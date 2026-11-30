@@ -1,4 +1,4 @@
-import type { Bird, Cohort } from './archive';
+import type { Bird, Cohort, SeparationSampling } from './archive';
 import { UTC_DAY_MS } from './replay';
 
 export type Alignment = 'calendar' | 'elapsed';
@@ -12,7 +12,7 @@ export type ComparisonSelection = {
   view: ComparisonView;
   layer?: 'movement';
   layout?: 'shared';
-  sample?: 'first-available';
+  sample?: Exclude<SeparationSampling, 'day-start'>;
   coverage?: 'day';
   day?: number;
   offsetMillis?: number;
@@ -66,6 +66,7 @@ export function readComparisonLink(search: string, cohorts: Cohort[]): Compariso
 
   const align = query.get('align');
   const metric = query.get('chart');
+  const sample = query.get('sample');
   const requestedView = query.get('view');
   const view = requestedView === 'paired' || requestedView === 'streams' ? requestedView : 'chart';
   const requestedDay = unsignedInteger(query.get('day') ?? '0');
@@ -90,7 +91,7 @@ export function readComparisonLink(search: string, cohorts: Cohort[]): Compariso
     view,
     layer: view !== 'chart' && query.get('layer') === 'movement' ? 'movement' : undefined,
     layout: view !== 'chart' && query.get('layout') === 'shared' ? 'shared' : undefined,
-    sample: metric === 'separation' && query.get('sample') === 'first-available' ? 'first-available' : undefined,
+    sample: metric === 'separation' && (sample === 'first-available' || sample === 'closest') ? sample : undefined,
     coverage: metric === 'separation' && query.get('coverage') === 'day' ? 'day' : undefined,
     day,
     offsetMillis,

@@ -278,6 +278,7 @@ svg { flex-shrink: 0; }
 .separation-day .replay-range { grid-column: 1 / -1; margin: 0; }
 .separation-result { display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between; gap: .4rem .8rem; }
 .separation-result strong { font-variant-numeric: tabular-nums; }
+.separation-actions { display: flex; flex-wrap: wrap; gap: .35rem; }
 .separation-times {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));

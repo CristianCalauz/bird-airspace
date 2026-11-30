@@ -2,6 +2,12 @@
 
 Add the newest dated entry at the top. Record the change or question, what we tried, what the evidence showed, and the next step. Link the relevant commit, demo, screenshot, or benchmark so a future reader can trace the outcome.
 
+## 2026-11-30 — Find the closest sampled positions
+
+- **Java.** The closest mode selects each day’s minimum from the same whole-hour and shared-window boundary points returned by the coverage endpoint. It picks the earlier sample on ties and preserves days with missing coverage as gaps. [Replay API](../README.md#replay-api)
+- **Browser.** **Jump to closest sample** selects the lowest point on the chart. Among the UTC samples for Linus B and Redrunner, the closest estimated positions were about 135 m apart at 14:00 UTC on 8 September 2018. The chart, coverage panel, and map show distances under a kilometre in metres. [Chart example](../README.md#bird-airspace)
+- **Verification.** Matched 228 daily minima to the coverage samples for the storks in both orders, two cranes, and a stork–crane elapsed comparison. Chrome checked matching chart and map distances, exact share links, session reuse, and touch at 320 pixels. All 34 Java tests passed, including equal distances and an isolated shared fix.
+
 ## 2026-11-30 — Show GPS coverage within a shared UTC date
 
 - **Java.** The coverage endpoint places both tracks on the selected UTC date, intersects their usable GPS windows, and returns the distance at each shared boundary and whole hour. Its offsets are measured from midnight UTC. [Replay API](../README.md#replay-api)

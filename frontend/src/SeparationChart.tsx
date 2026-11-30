@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, type CSSProperties } from 'react';
-import type { DailySeparation, SeparationSampling } from './archive';
+import { formatSeparation, type DailySeparation, type SeparationSampling } from './archive';
 import { withinDayLabel } from './comparisonLinks';
 import { UTC_DAY_MS } from './replay';
 import { SeparationCoverage } from './SeparationCoverage';
@@ -32,7 +32,16 @@ export function SeparationChart({ points, day, onDayChange, onReplay, left, righ
   const dayLabel = calendar ? dateTick.format(sample.leftTime)
     : offset ? `Day ${sample.day} + ${withinDayLabel(offset)}` : `Day ${sample.day}`;
   const firstAvailable = sampling === 'first-available';
-  const distance = sample.km === null ? 'Distance unavailable' : `${numbers.format(sample.km)} km`;
+  const closestMode = sampling === 'closest';
+  const closest = closestMode ? points.reduce<DailySeparation | undefined>((nearest, point) => {
+    if (point.km === null) return nearest;
+    return nearest?.km == null || point.km < nearest.km ? point : nearest;
+  }, undefined) : undefined;
+  const closestDay = closest?.day;
+  const distanceFormat = closestMode ? tickNumbers : numbers;
+  const distance = sample.km === null ? 'Distance unavailable' : formatSeparation(sample.km, distanceFormat);
+  const calendarOffset = (calendarTime ?? sample.leftTime) - coverageStart;
+  const coverageOffset = calendarOffset >= 0 && calendarOffset < UTC_DAY_MS ? calendarOffset : offset;
 
   useEffect(() => {
     const canvas = ref.current;
@@ -82,7 +91,6 @@ export function SeparationChart({ points, day, onDayChange, onReplay, left, righ
       context!.setLineDash([]);
 
       context!.strokeStyle = '#27735e';
-      context!.fillStyle = '#27735e';
       context!.lineWidth = 2;
       context!.beginPath();
       let gap = true;
@@ -96,8 +104,10 @@ export function SeparationChart({ points, day, onDayChange, onReplay, left, righ
       context!.stroke();
       for (const { day, km } of points) {
         if (km === null) continue;
+        const radius = day === sample.day ? 4.5 : day === closestDay ? 4 : 2;
+        context!.fillStyle = day === closestDay ? '#a65a43' : '#27735e';
         context!.beginPath();
-        context!.arc(x(day), y(km), day === sample.day ? 4.5 : 2, 0, 2 * Math.PI);
+        context!.arc(x(day), y(km), radius, 0, 2 * Math.PI);
         context!.fill();
       }
     }
@@ -106,7 +116,7 @@ export function SeparationChart({ points, day, onDayChange, onReplay, left, righ
     const observer = new ResizeObserver(draw);
     observer.observe(canvas);
     return () => observer.disconnect();
-  }, [calendar, lastDay, points, sample]);
+  }, [calendar, closestDay, lastDay, points, sample]);
 
   const clocks = [
     { name: left.name, time: sample.leftTime, phase: sample.leftPhase },
@@ -114,7 +124,7 @@ export function SeparationChart({ points, day, onDayChange, onReplay, left, righ
   ];
   return <section className="separation-chart" aria-label="Replay separation">
     <canvas ref={ref} className="journey-chart" role="img"
-      aria-label={`Distance between replay positions by ${calendar ? 'UTC date' : 'elapsed day'}. Breaks indicate days without both positions.`}
+      aria-label={`${closestMode ? 'Closest sampled distance' : 'Distance between replay positions'} by ${calendar ? 'UTC date' : 'elapsed day'}. Breaks indicate days without both positions.`}
       onClick={event => {
         const bounds = event.currentTarget.getBoundingClientRect();
         const fraction = (event.clientX - bounds.left - PLOT_LEFT) / Math.max(1, bounds.width - PLOT_LEFT - PLOT_RIGHT);
@@ -131,10 +141,15 @@ export function SeparationChart({ points, day, onDayChange, onReplay, left, righ
       </div>
       <div className="separation-result">
         <strong>{distance}</strong>
-        <button className="atlas-action" type="button" onClick={() => onReplay(sample)}>
-          {calendar ? 'Show time on shared map'
-            : firstAvailable ? (sample.km === null ? 'Show day start on shared map' : 'Show sample on shared map') : 'Show day on shared map'}
-        </button>
+        <div className="separation-actions">
+          {closestDay !== undefined && <button className="atlas-action" type="button" onClick={() => onDayChange(closestDay)}>
+            Jump to closest sample
+          </button>}
+          <button className="atlas-action" type="button" onClick={() => onReplay(sample)}>
+            {calendar ? 'Show time on shared map'
+              : firstAvailable || closestMode ? (sample.km === null ? 'Show day start on shared map' : 'Show sample on shared map') : 'Show day on shared map'}
+          </button>
+        </div>
       </div>
       <dl className="separation-times">
         {clocks.map(({ name, time, phase }, index) => <div key={index}>
@@ -144,13 +159,15 @@ export function SeparationChart({ points, day, onDayChange, onReplay, left, righ
       </dl>
     </div>
     <p className="comparison-note"><strong>{available} of {points.length} {calendar ? 'UTC dates' : 'elapsed days'} have both positions.</strong>{' '}
-      {calendar ? (firstAvailable ? 'Each date uses the first shared position time within the overlapping recording span.'
+      {closestMode ? (calendar ? 'Each date uses the shortest distance at a whole hour or shared window boundary.'
+        : 'Each elapsed day uses the shortest distance at a sampled time. The two dates can differ.')
+        : calendar ? (firstAvailable ? 'Each date uses the first shared position time within the overlapping recording span.'
         : 'Samples use midnight UTC, or the start of the overlap on the first date.') : firstAvailable
         ? 'Each sample uses the earliest shared elapsed time within the day. Days without a sample show the day start.'
         : 'Each checkpoint uses the same number of days since each bird’s first GPS fix. Their dates can differ.'}</p>
     <SeparationCoverage day={sample.day} utcDate={calendar ? coverageStart : undefined}
       left={left} right={right} open={coverageOpen}
-      replayOffset={calendar ? (calendarTime ?? sample.leftTime) - coverageStart : replayOffset}
+      replayOffset={calendar ? coverageOffset : replayOffset}
       onOpenChange={onCoverageChange}
       onReplay={offset => onReplay({ day: sample.day, leftTime: coverageStart + offset })} />
   </section>;

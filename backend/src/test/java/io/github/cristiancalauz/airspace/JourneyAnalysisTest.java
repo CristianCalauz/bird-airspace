@@ -4,6 +4,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.data.Offset.offset;
 import static io.github.cristiancalauz.airspace.JourneyAnalysis.SeparationAlignment.CALENDAR;
 import static io.github.cristiancalauz.airspace.JourneyAnalysis.SeparationAlignment.ELAPSED;
+import static io.github.cristiancalauz.airspace.JourneyAnalysis.SeparationSampling.CLOSEST;
+import static io.github.cristiancalauz.airspace.JourneyAnalysis.SeparationSampling.DAY_START;
+import static io.github.cristiancalauz.airspace.JourneyAnalysis.SeparationSampling.FIRST_AVAILABLE;
 
 import io.github.cristiancalauz.airspace.MigrationArchive.Observation;
 import io.github.cristiancalauz.airspace.MigrationArchive.PositionWindow;
@@ -94,7 +97,7 @@ class JourneyAnalysisTest {
         var first = archive(fix(0, 0), fix(21, 2), fix(27, 4), fix(72, 12), fix(96, 16));
         var second = archive(fix(10, 1), fix(34, 4), fix(58, 7), fix(82, 12));
         var samples = JourneyAnalysis.separation(first, first.catalogue().birds().getFirst(),
-                second, second.catalogue().birds().getFirst(), false, ELAPSED);
+                second, second.catalogue().birds().getFirst(), DAY_START, ELAPSED);
 
         assertThat(samples).extracting(JourneyAnalysis.DailySeparation::day).containsExactly(0L, 1L, 2L, 3L);
         assertThat(samples).extracting(JourneyAnalysis.DailySeparation::leftPhase)
@@ -113,7 +116,7 @@ class JourneyAnalysisTest {
         var first = archive(fix(0, 0), fix(25, 1), fix(31, 2), fix(56, 3), fix(70, 4), fix(80, 5));
         var second = archive(fix(10, 0), fix(37, 3), fix(41, 4), fix(60, 5), fix(61, 6), fix(82, 7));
         var samples = JourneyAnalysis.separation(first, first.catalogue().birds().getFirst(),
-                second, second.catalogue().birds().getFirst(), true, ELAPSED);
+                second, second.catalogue().birds().getFirst(), FIRST_AVAILABLE, ELAPSED);
 
         assertThat(samples).hasSize(4);
         assertThat(samples.get(1).leftTime()).isEqualTo(Duration.ofHours(27).toMillis());
@@ -132,7 +135,7 @@ class JourneyAnalysisTest {
         var second = archive(fix(10, 0), fix(22, 5), fix(28, 6), fix(64, 8), fix(76, 11), fix(78, 13));
         var left = first.catalogue().birds().getFirst();
         var right = second.catalogue().birds().getFirst();
-        var samples = JourneyAnalysis.separation(first, left, second, right, true, CALENDAR);
+        var samples = JourneyAnalysis.separation(first, left, second, right, FIRST_AVAILABLE, CALENDAR);
 
         assertThat(samples).extracting(JourneyAnalysis.DailySeparation::day).containsExactly(0L, 1L, 2L, 3L);
         assertThat(samples).extracting(JourneyAnalysis.DailySeparation::leftTime)
@@ -143,13 +146,33 @@ class JourneyAnalysisTest {
         assertThat(samples.get(2).km()).isNull();
         assertThat(samples.getLast().km()).isZero();
 
-        var dayStart = JourneyAnalysis.separation(first, left, second, right, false, CALENDAR).getFirst();
+        var dayStart = JourneyAnalysis.separation(first, left, second, right, DAY_START, CALENDAR).getFirst();
         assertThat(dayStart.leftTime()).isEqualTo(right.start());
         assertThat(dayStart.km()).isNull();
 
         var disjoint = archive(fix(8, 1), fix(9, 4));
-        assertThat(JourneyAnalysis.separation(disjoint, disjoint.catalogue().birds().getFirst(), second, right, true, CALENDAR))
+        assertThat(JourneyAnalysis.separation(disjoint, disjoint.catalogue().birds().getFirst(), second, right, FIRST_AVAILABLE, CALENDAR))
                 .isEmpty();
+    }
+
+    @Test
+    void closestSeparationUsesHourlySamplesAndBoundariesAndKeepsTheEarlierTie() {
+        long boundary = Duration.ofHours(26).plusMinutes(30).toMillis();
+        var first = archive(fix(0, 0), fix(1, 0), fix(2, 0), fix(3, 0), fix(26, 0), fix(29, 0), fix(72, 0));
+        var second = archive(fix(0, 2), fix(1, 1), fix(2, 1), fix(3, 2), new Observation(boundary, 0.25, 0),
+                fix(29, 0.5), fix(72, 0));
+        var samples = JourneyAnalysis.separation(first, first.catalogue().birds().getFirst(),
+                second, second.catalogue().birds().getFirst(), CLOSEST, CALENDAR);
+
+        assertThat(samples).extracting(JourneyAnalysis.DailySeparation::leftTime)
+                .containsExactly(fix(1, 0).time(), boundary, fix(48, 0).time(), fix(72, 0).time());
+        assertThat(samples).allSatisfy(point -> assertThat(point.rightTime()).isEqualTo(point.leftTime()));
+        assertThat(samples.getFirst().km()).isCloseTo(111.195, offset(0.001));
+        assertThat(samples.get(1).leftPhase()).isEqualTo("estimated");
+        assertThat(samples.get(1).rightPhase()).isEqualTo("recorded");
+        assertThat(samples.get(1).km()).isCloseTo(27.799, offset(0.001));
+        assertThat(samples.get(2).km()).isNull();
+        assertThat(samples.getLast().km()).isZero();
     }
 
     @Test

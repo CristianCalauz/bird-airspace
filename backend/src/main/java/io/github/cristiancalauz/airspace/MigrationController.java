@@ -114,15 +114,16 @@ class MigrationController {
     @GetMapping("/journey-separation")
     List<JourneyAnalysis.DailySeparation> separation(@RequestParam String left, @RequestParam String right,
             @RequestParam(defaultValue = "day-start") String sample, @RequestParam(defaultValue = "elapsed") String align) {
-        boolean firstAvailable = switch (sample) {
-            case "day-start" -> false;
-            case "first-available" -> true;
+        var sampling = switch (sample) {
+            case "day-start" -> JourneyAnalysis.SeparationSampling.DAY_START;
+            case "first-available" -> JourneyAnalysis.SeparationSampling.FIRST_AVAILABLE;
+            case "closest" -> JourneyAnalysis.SeparationSampling.CLOSEST;
             default -> throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unknown separation sampling mode");
         };
         var alignment = separationAlignment(align);
         var first = comparisonTrack(left);
         var second = comparisonTrack(right);
-        return JourneyAnalysis.separation(first.archive(), first.bird(), second.archive(), second.bird(), firstAvailable, alignment);
+        return JourneyAnalysis.separation(first.archive(), first.bird(), second.archive(), second.bird(), sampling, alignment);
     }
 
     @GetMapping("/journey-coverage")

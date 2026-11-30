@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { LngLat } from 'maplibre-gl';
-import type { Archive, MapRegion, Position } from './archive';
+import { formatSeparation, type Archive, type MapRegion, type Position } from './archive';
 import { MapSummary } from './BirdInspector';
 import { MigrationMap, type MapProjection } from './MigrationMap';
 import { UTC_DAY_MS } from './replay';
@@ -60,7 +60,7 @@ export function SharedReplayMap({ left, right, leftRegion, rightRegion, showMove
     <dl className="shared-map-distance">
       <div>
         <dt>Distance between replay positions</dt>
-        <dd>{distance === undefined ? 'Unavailable' : `${kilometres.format(distance)} km`}</dd>
+        <dd>{distance === undefined ? 'Unavailable' : formatSeparation(distance, kilometres)}</dd>
       </div>
       <div>
         <dt>Position source</dt>

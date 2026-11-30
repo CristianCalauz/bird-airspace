@@ -71,7 +71,11 @@ export type DailySeparation = {
   rightPhase: Position['phase'];
   km: number | null;
 };
-export type SeparationSampling = 'day-start' | 'first-available';
+export type SeparationSampling = 'day-start' | 'first-available' | 'closest';
+
+export function formatSeparation(km: number, kilometres: Intl.NumberFormat): string {
+  return km < 1 ? `${Math.round(km * 1000)} m` : `${kilometres.format(km)} km`;
+}
 export type PositionWindow = { from: number; through: number };
 export type IntradayDistance = { offset: number; km: number; estimated: boolean };
 export type DayCoverage = Record<'left' | 'right' | 'shared', PositionWindow[]> & { distance: IntradayDistance[][] };
@@ -157,7 +161,7 @@ export function loadDailyMovement(cohort: string, birdId: string, signal: AbortS
 
 export function loadJourneySeparation(left: string, right: string, sample: SeparationSampling, calendar: boolean, signal: AbortSignal): Promise<DailySeparation[]> {
   const query = new URLSearchParams({ left, right });
-  if (sample === 'first-available') query.set('sample', sample);
+  if (sample !== 'day-start') query.set('sample', sample);
   if (calendar) query.set('align', 'calendar');
   return readJson<DailySeparation[]>(`/api/journey-separation?${query}`, signal);
 }

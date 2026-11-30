@@ -466,11 +466,12 @@ export function JourneyComparison({ cohorts, replayReady, onReplay }: {
           {separationSelected && <div className="compare-field separation-sampling">
             <label htmlFor="separation-sampling">Daily sample</label>
             <select id="separation-sampling" value={sampling} onChange={event => {
-              const sample = event.target.value === 'first-available' ? 'first-available' : undefined;
-              setSelection(current => ({ ...current, sample }));
+              const sample = event.target.value as SeparationSampling;
+              setSelection(current => ({ ...current, sample: sample === 'day-start' ? undefined : sample }));
             }}>
               <option value="day-start">Start of day</option>
               <option value="first-available">First shared position</option>
+              <option value="closest">Closest sampled positions</option>
             </select>
           </div>}
         </div>

@@ -1,5 +1,5 @@
 import { useEffect, useId, useState } from 'react';
-import { loadJourneyCoverage, type DayCoverage, type PositionWindow } from './archive';
+import { formatSeparation, loadJourneyCoverage, type DayCoverage, type PositionWindow } from './archive';
 import { withinDayLabel } from './comparisonLinks';
 import { IntradayDistanceChart } from './IntradayDistanceChart';
 import { UTC_DAY_MS } from './replay';
@@ -95,7 +95,7 @@ function CoverageLanes({ day, utcDate, left, right, replayOffset, onReplay }: Pr
           {point.offset === window.from ? 'Show window start on shared map' : 'Show sample on shared map'}
         </button>
       </div>
-      <p className="intraday-distance-result"><strong>{kilometres.format(point.km)} km</strong>
+      <p className="intraday-distance-result"><strong>{formatSeparation(point.km, kilometres)}</strong>
         <span>{point.estimated ? 'Includes an estimated position' : 'Both positions are GPS fixes'}</span></p>
     </> : <p className="coverage-status">{calendar ? 'No shared GPS coverage on this UTC date.' : 'No overlap on this elapsed day.'}</p>}
   </div>;

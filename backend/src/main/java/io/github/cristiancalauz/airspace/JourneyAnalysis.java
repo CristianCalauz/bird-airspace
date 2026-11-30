@@ -7,6 +7,7 @@ import io.github.cristiancalauz.airspace.MigrationArchive.Position;
 import io.github.cristiancalauz.airspace.MigrationArchive.PositionWindow;
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 
 final class JourneyAnalysis {
@@ -91,7 +92,7 @@ final class JourneyAnalysis {
     }
 
     static List<DailySeparation> separation(MigrationArchive leftArchive, Bird left, MigrationArchive rightArchive,
-            Bird right, boolean firstAvailable, SeparationAlignment alignment) {
+            Bird right, SeparationSampling sampling, SeparationAlignment alignment) {
         boolean calendar = alignment == SeparationAlignment.CALENDAR;
         long from = calendar ? overlapStart(left, right) : 0;
         long through = calendar ? overlapEnd(left, right) : sharedDuration(left, right);
@@ -104,14 +105,22 @@ final class JourneyAnalysis {
         for (long day = firstDay; day <= lastDay; day++) {
             long midnight = day * DAY_MILLIS;
             long dayStart = Math.max(from, midnight);
-            long offset = firstAvailable ? sharedPositionTime(leftArchive, left, rightArchive, right,
-                    leftOrigin, rightOrigin, dayStart, Math.min(through, midnight + DAY_MILLIS - 1)) : dayStart;
+            long dayIndex = day - firstDay;
+            long offset = switch (sampling) {
+                case DAY_START -> dayStart;
+                case FIRST_AVAILABLE -> sharedPositionTime(leftArchive, left, rightArchive, right, leftOrigin,
+                        rightOrigin, dayStart, Math.min(through, midnight + DAY_MILLIS - 1));
+                case CLOSEST -> dayCoverage(leftArchive, left, rightArchive, right, dayIndex, true, alignment)
+                        .distance().stream().flatMap(List::stream)
+                        .min(Comparator.comparingDouble(IntradayDistance::km).thenComparingLong(IntradayDistance::offset))
+                        .map(sample -> midnight + sample.offset()).orElse(dayStart);
+            };
             long leftTime = leftOrigin + offset;
             long rightTime = rightOrigin + offset;
             var first = leftArchive.positionAt(left.id(), leftTime);
             var second = rightArchive.positionAt(right.id(), rightTime);
             Double km = current(first) && current(second) ? distanceKm(first, second) : null;
-            points.add(new DailySeparation(day - firstDay, leftTime, rightTime, first.phase(), second.phase(), km));
+            points.add(new DailySeparation(dayIndex, leftTime, rightTime, first.phase(), second.phase(), km));
         }
         return List.copyOf(points);
     }
@@ -252,6 +261,7 @@ final class JourneyAnalysis {
     public record DailyMovement(long time, double km, long observedMillis, int segments, boolean gapBefore) {}
     public record MovementProfile(long maxGapMillis, List<DailyMovement> points) {}
     enum SeparationAlignment { ELAPSED, CALENDAR }
+    enum SeparationSampling { DAY_START, FIRST_AVAILABLE, CLOSEST }
     public record DailySeparation(long day, long leftTime, long rightTime, String leftPhase, String rightPhase, Double km) {}
     public record IntradayDistance(long offset, double km, boolean estimated) {}
     public record DayCoverage(List<PositionWindow> left, List<PositionWindow> right, List<PositionWindow> shared,
