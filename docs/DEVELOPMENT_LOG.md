@@ -2,6 +2,12 @@
 
 Add the newest dated entry at the top. Record the change or question, what we tried, what the evidence showed, and the next step. Link the relevant commit, demo, screenshot, or benchmark so a future reader can trace the outcome.
 
+## 2026-11-30 — Paired demo deployment check
+
+- **Launch check.** Added `--paired` to the smoke script. It requests the shared demo page, verifies the browser assets, and checks two live Java streams at the first GPS fixes for Linus B and Crane 15015. The stork must advance while the crane sends a later heartbeat at the same time and revision. The script removes both sessions and prints the demo URL. [Launch commands](DEPLOYMENT.md#verify-the-deployment)
+- **Verification.** Ran the packaged app through a streaming proxy with virtual writers and with two platform writers. The proxy observed both streams connected when playback began. Retried past two startup responses and confirmed that a writer mismatch and a failed second session creation leave no sessions behind. The original stork and featured-crane checks still pass.
+- **Next step.** Render still returns HTTP 404 with `x-render-routing: no-server`. Apply the Blueprint in a connected Render workspace, then run the paired check and open its printed link on the public HTTPS address. [Render setup](DEPLOYMENT.md#deploy-on-render)
+
 ## 2026-11-30 — Shareable paired stream demo
 
 - **Browser.** **Share comparison** keeps the selected birds, chart, alignment, and paired view. Opening a paired link starts two fresh Java sessions paused at their first fixes. The diagnostics view opens with each writer and its counters visible. [Try the local demo](../README.md#bird-airspace)

@@ -4,15 +4,30 @@ import { parseArgs } from 'node:util';
 
 const { values, positionals } = parseArgs({ allowPositionals: true, options: {
   crane: { type: 'boolean' },
+  paired: { type: 'boolean' },
   writer: { type: 'string' },
 } });
 assert.ok(positionals.length <= 1, 'Provide one base URL');
+assert.ok(!(values.crane && values.paired), 'Choose either --crane or --paired');
 assert.ok(values.writer === undefined || ['virtual', 'platform'].includes(values.writer), '--writer must be virtual or platform');
 const base = new URL(positionals[0] ?? 'http://127.0.0.1:8080');
-const crane = values.crane && {
+const featuredCrane = {
   cohort: 'crane-2016', birdId: 'crane-15015', time: Date.parse('2016-11-29T06:30:34.000Z'),
   coordinates: [-1.341053, 43.039597], altitudeM: 1222,
 };
+const linusFirstFix = {
+  cohort: 'first', birdId: 'linus-b', time: Date.parse('2018-07-30T02:00:41.000Z'),
+  coordinates: [8.572756, 47.910852],
+};
+const craneFirstFix = {
+  ...featuredCrane, time: Date.parse('2016-09-01T02:09:34.000Z'), coordinates: [24.573635, 55.347183], altitudeM: 90,
+};
+const pairedQuery = new URLSearchParams({
+  left: `${linusFirstFix.cohort}/${linusFirstFix.birdId}`,
+  right: `${craneFirstFix.cohort}/${craneFirstFix.birdId}`,
+  chart: 'distance', align: 'elapsed', view: 'streams',
+});
+const pairedPath = `/?${pairedQuery}#paired-replay`;
 const request = (path, options) => fetch(new URL(path, base), { signal: AbortSignal.timeout(20_000), ...options });
 
 async function send(path, body, expectedStatus) {
@@ -46,12 +61,12 @@ function streamFrames(stream) {
   };
 }
 
-async function withReplayStream(path, consume) {
+async function withReplayStream(path, consume, timeout = 10_000) {
   const lifetime = new AbortController();
   try {
     const stream = await request(`${path}/events`, {
       headers: { Accept: 'text/event-stream' },
-      signal: AbortSignal.any([lifetime.signal, AbortSignal.timeout(10_000)]),
+      signal: AbortSignal.any([lifetime.signal, AbortSignal.timeout(timeout)]),
     });
     assert.equal(stream.status, 200, 'replay stream');
     assert.match(stream.headers.get('content-type') ?? '', /^text\/event-stream\b/);
@@ -61,13 +76,13 @@ async function withReplayStream(path, consume) {
   }
 }
 
-async function waitForAtlas() {
+async function waitForAtlas(path) {
   const deadline = performance.now() + 90_000;
   let lastStatus = 'no response';
   while (performance.now() < deadline) {
     const remaining = Math.max(1, Math.floor(deadline - performance.now()));
     try {
-      const page = await request('/', { signal: AbortSignal.timeout(Math.min(20_000, remaining)) });
+      const page = await request(path, { signal: AbortSignal.timeout(Math.min(20_000, remaining)) });
       if (page.status === 200) {
         const html = await page.text();
         if (/<title>Bird Airspace/.test(html)) return html;
@@ -89,65 +104,118 @@ async function waitForAtlas() {
   throw new Error(`Atlas home did not become ready within 90 seconds (${lastStatus})`);
 }
 
-const home = await waitForAtlas();
-const entry = home.match(/<script\b[^>]*\bsrc="(\/assets\/[^"<>]+\.js)"/)?.[1];
-assert.ok(entry, 'home page includes a bundled JavaScript entry');
-const cataloguePath = crane ? `/api/season?${new URLSearchParams({ cohort: crane.cohort })}` : '/api/season';
-const [bundle, catalogue] = await Promise.all([request(entry, { method: 'HEAD' }), request(cataloguePath)]);
-assert.equal(bundle.status, 200, 'browser JavaScript entry');
-assert.match(bundle.headers.get('content-type') ?? '', /^(?:text|application)\/javascript\b/, 'browser JavaScript media type');
-assert.equal(catalogue.status, 200, 'season catalogue');
-const season = await catalogue.json();
-const bird = crane ? season.birds.find(entry => entry.id === crane.birdId) : season.birds[0];
-assert.ok(bird && bird.start <= bird.end, 'catalogue has a tracked bird');
-const time = crane ? crane.time : bird.start;
-assert.ok(time >= bird.start && time <= bird.end, 'archived replay includes the requested fix');
+async function checkBrowserAssets() {
+  const home = await waitForAtlas(values.paired ? pairedPath : '/');
+  const entry = home.match(/<script\b[^>]*\bsrc="(\/assets\/[^"<>]+\.js)"/)?.[1];
+  assert.ok(entry, 'home page includes a bundled JavaScript entry');
+  const bundle = await request(entry, { method: 'HEAD' });
+  assert.equal(bundle.status, 200, 'browser JavaScript entry');
+  assert.match(bundle.headers.get('content-type') ?? '', /^(?:text|application)\/javascript\b/, 'browser JavaScript media type');
 
-for (const tile of ['0/0/0', '3/3/3']) {
-  const relief = await request(`/relief/${tile}.webp`, { method: 'HEAD' });
-  assert.equal(relief.status, 200, `bundled relief tile ${tile}`);
-  assert.match(relief.headers.get('content-type') ?? '', /^image\/webp\b/, `relief tile ${tile} media type`);
+  for (const tile of ['0/0/0', '3/3/3']) {
+    const relief = await request(`/relief/${tile}.webp`, { method: 'HEAD' });
+    assert.equal(relief.status, 200, `bundled relief tile ${tile}`);
+    assert.match(relief.headers.get('content-type') ?? '', /^image\/webp\b/, `relief tile ${tile} media type`);
+  }
 }
 
-const selection = crane ? { cohort: crane.cohort, birdId: crane.birdId, time } : { time };
-const created = await send('/api/replays', selection, 201);
-const path = `/api/replays/${created.id}`;
-try {
-  const sought = await withReplayStream(path, async next => {
-    const start = await next(frame => frame.id === created.id);
-    assert.equal(start.time, time, 'first frame matches the requested date');
-    assert.equal(start.playing, false, 'replay starts paused');
-    const position = start.positions[bird.id];
-    assert.equal(position?.phase, 'recorded', 'starting fix is observed');
-    assert.ok(['virtual', 'platform'].includes(start.writer), 'stream frame identifies its Java writer');
-    if (values.writer !== undefined) assert.equal(start.writer, values.writer, 'configured Java writer');
-    if (crane) {
-      assert.deepEqual(Object.keys(start.positions), [bird.id], 'stream is scoped to the featured crane');
-      assert.deepEqual(position.coordinates, crane.coordinates, 'featured crane coordinates');
-      assert.equal(position.lastFix.altitudeM, crane.altitudeM, 'featured crane altitude');
-    }
-    const seek = await send(`${path}/commands`, { action: 'seek', time: bird.end }, 200);
-    const frame = await next(update => update.id === created.id && update.revision >= seek.revision);
-    assert.equal(frame.time, bird.end, 'stream reflects a seek');
-    assert.ok(frame.sequence > start.sequence, 'frames are ordered');
-    return frame;
-  });
-
-  await withReplayStream(path, async next => {
-    const resumed = await next(frame => frame.id === created.id);
-    assert.equal(resumed.writer, sought.writer, 'reconnection uses the configured Java writer');
-    assert.equal(resumed.time, sought.time, 'reconnection preserves the sought time');
-    assert.equal(resumed.revision, sought.revision, 'reconnection resumes the current revision');
-    assert.equal(resumed.playing, false, 'reconnection preserves the paused state');
-    assert.ok(resumed.sequence > sought.sequence, 'reconnection receives a fresh frame');
-    const heartbeat = await next(frame => frame.id === created.id && frame.sequence > resumed.sequence);
-    assert.equal(heartbeat.time, resumed.time, 'paused heartbeat preserves the time');
-    assert.equal(heartbeat.revision, resumed.revision, 'paused heartbeat preserves the revision');
-    assert.equal(heartbeat.playing, false, 'heartbeat comes from a paused replay');
-  });
-} finally {
-  const removed = await request(path, { method: 'DELETE' });
-  assert.equal(removed.status, 204, 'replay session cleanup');
+async function withReplaySession(selection, check) {
+  const { id } = await send('/api/replays', selection, 201);
+  const path = `/api/replays/${id}`;
+  try {
+    await check(path, id);
+  } finally {
+    const removed = await request(path, { method: 'DELETE' });
+    assert.equal(removed.status, 204, 'replay session cleanup');
+  }
 }
 
+function assertStartingFix(frame, birdId, time, expected) {
+  assert.equal(frame.time, time, `${birdId} first frame matches the requested date`);
+  assert.equal(frame.playing, false, `${birdId} starts paused`);
+  const position = frame.positions[birdId];
+  assert.equal(position?.phase, 'recorded', `${birdId} starts at an observed fix`);
+  assert.ok(['virtual', 'platform'].includes(frame.writer), `${birdId} stream identifies its Java writer`);
+  if (values.writer !== undefined) assert.equal(frame.writer, values.writer, `${birdId} configured Java writer`);
+  if (expected) {
+    assert.deepEqual(Object.keys(frame.positions), [birdId], `${birdId} stream is bird-scoped`);
+    assert.deepEqual(position.coordinates, expected.coordinates, `${birdId} starting coordinates`);
+    if (expected.altitudeM !== undefined) assert.equal(position.lastFix.altitudeM, expected.altitudeM, `${birdId} starting altitude`);
+  }
+}
+
+async function checkSingleReplay(expected) {
+  const catalogue = await request(expected ? `/api/season?${new URLSearchParams({ cohort: expected.cohort })}` : '/api/season');
+  assert.equal(catalogue.status, 200, 'season catalogue');
+  const season = await catalogue.json();
+  const bird = expected ? season.birds.find(entry => entry.id === expected.birdId) : season.birds[0];
+  assert.ok(bird && bird.start <= bird.end, 'catalogue has a tracked bird');
+  const time = expected?.time ?? bird.start;
+  assert.ok(time >= bird.start && time <= bird.end, 'archived replay includes the requested fix');
+  const selection = expected ? { cohort: expected.cohort, birdId: bird.id, time } : { time };
+
+  await withReplaySession(selection, async (path, id) => {
+    const sought = await withReplayStream(path, async next => {
+      const start = await next(frame => frame.id === id);
+      assertStartingFix(start, bird.id, time, expected);
+      const seek = await send(`${path}/commands`, { action: 'seek', time: bird.end }, 200);
+      const frame = await next(update => update.id === id && update.revision >= seek.revision);
+      assert.equal(frame.time, bird.end, 'stream reflects a seek');
+      assert.ok(frame.sequence > start.sequence, 'frames are ordered');
+      return frame;
+    });
+
+    await withReplayStream(path, async next => {
+      const resumed = await next(frame => frame.id === id);
+      assert.equal(resumed.writer, sought.writer, 'reconnection uses the configured Java writer');
+      assert.equal(resumed.time, sought.time, 'reconnection preserves the sought time');
+      assert.equal(resumed.revision, sought.revision, 'reconnection resumes the current revision');
+      assert.equal(resumed.playing, false, 'reconnection preserves the paused state');
+      assert.ok(resumed.sequence > sought.sequence, 'reconnection receives a fresh frame');
+      const heartbeat = await next(frame => frame.id === id && frame.sequence > resumed.sequence);
+      assert.equal(heartbeat.time, resumed.time, 'paused heartbeat preserves the time');
+      assert.equal(heartbeat.revision, resumed.revision, 'paused heartbeat preserves the revision');
+      assert.equal(heartbeat.playing, false, 'heartbeat comes from a paused replay');
+    });
+  });
+}
+
+async function checkPairedReplays() {
+  const streamTimeout = 15_000;
+  await withReplaySession({ cohort: linusFirstFix.cohort, birdId: linusFirstFix.birdId }, async (leftPath, leftId) => {
+    await withReplaySession({ cohort: craneFirstFix.cohort, birdId: craneFirstFix.birdId }, async (rightPath, rightId) => {
+      assert.notEqual(leftId, rightId, 'paired replays have separate sessions');
+      await withReplayStream(leftPath, async leftNext => {
+        await withReplayStream(rightPath, async rightNext => {
+          const [left, right] = await Promise.all([leftNext(() => true), rightNext(() => true)]);
+          assert.equal(left.id, leftId, 'stork stream matches its session');
+          assert.equal(right.id, rightId, 'crane stream matches its session');
+          assertStartingFix(left, linusFirstFix.birdId, linusFirstFix.time, linusFirstFix);
+          assertStartingFix(right, craneFirstFix.birdId, craneFirstFix.time, craneFirstFix);
+
+          const started = await send(`${leftPath}/commands`, { action: 'play' }, 200);
+          const [playing, heartbeat] = await Promise.all([
+            leftNext(frame => frame.revision >= started.revision && frame.time > started.time),
+            rightNext(frame => frame.sequence > right.sequence && frame.emittedAt >= started.emittedAt),
+          ]);
+          assert.equal(playing.id, leftId, 'advancing frame comes from the stork session');
+          assert.equal(playing.playing, true, 'stork stream advances during playback');
+          assert.equal(playing.writer, left.writer, 'stork still uses its configured Java writer');
+          assert.equal(heartbeat.id, rightId, 'heartbeat comes from the crane session');
+          assert.equal(heartbeat.revision, right.revision, 'crane stays at the original revision alongside the playing stork');
+          assert.equal(heartbeat.writer, right.writer, 'crane still uses its configured Java writer');
+          assertStartingFix(heartbeat, craneFirstFix.birdId, craneFirstFix.time, craneFirstFix);
+        }, streamTimeout);
+      }, streamTimeout);
+    });
+  });
+}
+
+await checkBrowserAssets();
+if (values.paired) {
+  await checkPairedReplays();
+  console.log(`Verified independent stork and crane streams for ${new URL(pairedPath, base)}`);
+} else {
+  await checkSingleReplay(values.crane ? featuredCrane : undefined);
+}
 console.log(`Bird Airspace smoke check passed at ${base.origin}`);

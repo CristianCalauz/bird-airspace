@@ -16,14 +16,17 @@ Free services can spin down while idle. The smoke script waits up to 90 seconds 
 
 ## Verify the deployment
 
-Run the smoke check with the exact service URL. It checks the home page, the JavaScript entry referenced by that page, the track catalogue, and bundled overview and detail relief tiles. It opens a paused event stream, seeks to a known fix, and reconnects on the same session. The next frame must preserve the sought time and paused state, and the stream must deliver a later heartbeat before the check removes the session.
+Run the smoke check with the exact service URL. The default check verifies the home page, the JavaScript entry referenced by that page, the track catalogue, and bundled overview and detail relief tiles. It opens a paused event stream, seeks to a known fix, and reconnects on the same session. The next frame must preserve the sought time and paused state, and the stream must deliver a later heartbeat before the check removes the session.
 
 ```sh
 node scripts/smoke.mjs http://127.0.0.1:8080
 node scripts/smoke.mjs https://your-atlas.example.com --crane --writer=virtual
+node scripts/smoke.mjs https://your-atlas.example.com --paired --writer=virtual
 ```
 
 The public launch command starts the featured Crane 15015 replay at `2016-11-29T06:30:34.000Z`. It checks that the first frame contains that crane’s recorded coordinates and 1,222 m altitude. `--writer=virtual` requires the virtual-thread writer in the stream. Omit `--crane` to check the original stork archive, or use `--writer=platform` on a server configured with platform writers.
+
+`--paired` checks the shareable demo with Linus B and Crane 15015. It requests the shared page and its browser assets, opens two concurrent event streams, and matches both paused first frames to their GPS fixes. It then plays Linus B and requires an advancing stork frame and a crane heartbeat at the unchanged, paused fix. The script deletes both sessions and prints the browser link. Open that link on a desktop and a phone to check the maps and diagnostics.
 
 If the check reports that Render has no service assigned to the hostname, open the service dashboard and use the URL shown there. The smoke check detects this case from Render’s `no-server` routing header.
 
