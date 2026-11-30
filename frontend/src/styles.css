@@ -58,6 +58,13 @@ svg { flex-shrink: 0; }
 .map-frame .maplibregl-ctrl-scale { margin-left: .85rem; margin-bottom: .65rem; border-color: #afc5b6; color: #fcfff9; background: #172c33d1; font: .71rem "Segoe UI", system-ui, sans-serif; }
 .map-frame .maplibregl-ctrl-attrib { margin-right: .65rem; margin-bottom: .55rem; }
 .map-fit { position: absolute; z-index: 2; top: 5.2rem; right: .85rem; width: 31px; height: 32px; padding: 0; color: var(--ink); }
+.map-frame[data-projection="globe"] { background: #0d1a22; }
+.map-frame[data-projection="globe"] .map-label { visibility: hidden; }
+.map-projection { position: absolute; z-index: 2; right: .85rem; bottom: 2.6rem; display: flex; gap: .2rem; padding: .2rem; border: 1px solid #98b5a45c; border-radius: .55rem; background: #14262ded; }
+.map-projection button { display: inline-flex; align-items: center; justify-content: center; gap: .4rem; min-height: 2.25rem; padding: 0 .65rem; border: 1px solid transparent; border-radius: .33rem; color: #edf6ec; background: transparent; font-size: .875rem; font-weight: 650; }
+.map-projection button:hover { background: #28433f; }
+.map-projection button[aria-pressed="true"] { border-color: #bdcebe; background: #e5efe4; color: var(--ink); }
+.map-projection button:focus-visible { outline-color: #d1f3bd; outline-offset: 1px; }
 .map-message { position: absolute; inset: 0; display: grid; place-content: center; gap: .65rem; padding: 1rem; color: #e5f0e8; }
 .map-message h2 { margin: 0; font: 400 1.9rem/1.1 Georgia, serif; }
 .map-message p { margin: 0; color: #c3d3c9; }
@@ -205,11 +212,13 @@ svg { flex-shrink: 0; }
   .map-legend span { gap: .24rem; }
   .map-frame .maplibregl-ctrl-top-right .maplibregl-ctrl { margin: .55rem .55rem 0 0; }
   .map-fit { top: 4.85rem; right: .55rem; }
+  .map-projection { right: .55rem; }
   .timeline { padding: .7rem; }
-  .timeline-top { grid-template-columns: auto 1fr auto; gap: .42rem; }
+  .timeline-top { grid-template-columns: auto minmax(0, 1fr) auto; gap: .42rem; }
   .transport { gap: .29rem; }
   .play-button { min-width: 4rem; gap: .27rem; padding-inline: .42rem; }
   .restart-button { width: 2rem; }
+  .timeline-date { white-space: normal; }
   .timeline-date time { font-size: .79rem; }
   .speed-control span { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; }
   .speed-control select { max-width: 5rem; padding: .32rem .1rem; font-size: .76rem; }

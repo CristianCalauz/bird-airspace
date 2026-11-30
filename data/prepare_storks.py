@@ -18,6 +18,8 @@ ARCHIVE_SHA256 = "930afdea6d079f6a3305e49bb84c15f10a7215ccadebdab718b1f7c6449b5c
 COHORTS = {
     "first": {"Charlie": "charlie", "Hansi": "hansi", "Linus B": "linus-b", "Mirabell": "mirabell"},
     "more": {"Angela": "angela", "Europa": "europa", "Redrunner": "redrunner", "Wendelina": "wendelina"},
+    "northern-spain": {"Louis": "louis", "Muffine": "muffine", "Sara": "sara", "Sierit": "sierit"},
+    "iberia": {"Linus A": "linus-a", "Wendelin": "wendelin", "Zozu": "zozu"},
 }
 
 

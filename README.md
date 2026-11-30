@@ -1,8 +1,8 @@
 # Bird Airspace
 
-Bird Airspace replays historical bird migrations in the browser. It follows eight white storks in two groups from autumn 2018. Play or scrub the timeline, select a bird to see its route and last GPS fix, or compare two journeys by calendar date or days since each bird's first fix. Featured journeys and possible stopovers open the matching observation on the map. **Share journey** copies a link to the current bird and replay time.
+Bird Airspace replays historical bird migrations in the browser. It follows 15 white storks in four groups from autumn 2018. Play or scrub the timeline, select a bird to see its route and last GPS fix, or compare two journeys by calendar date or days since each bird's first fix. Switch between **Map** and **Globe** to see the same replay at corridor or world scale. Featured journeys and possible stopovers open the matching observation. **Share journey** copies a link to the current bird and replay time.
 
-The project pairs **React, TypeScript, and MapLibre GL JS** with **Java 25 and Spring Boot**. Java imports the two groups concurrently, indexes the fixes, calculates the journey analyses, and runs an independent replay clock per browser tab. A virtual thread handles each event stream by default. The browser renders the map, shows archived positions while connecting and previewing seeks, and respects the system’s reduced-motion setting. The bird inspector opens as a drawer on phones, and the track summary provides position details when WebGL is unavailable.
+The project pairs **React, TypeScript, and MapLibre GL JS** with **Java 25 and Spring Boot**. Java imports each group on its own virtual thread, indexes the fixes, calculates the journey analyses, and runs an independent replay clock per browser tab. A virtual thread handles each event stream by default. The browser renders the map, shows archived positions while connecting and previewing seeks, and respects the system’s reduced-motion setting. The bird inspector opens as a drawer on phones, and the track summary provides position details when WebGL is unavailable.
 
 ## Run locally
 
@@ -53,7 +53,7 @@ A link uses `cohort`, `bird`, and a UTC timestamp in `at`. The browser restores 
 
 | Endpoint | Response |
 | --- | --- |
-| `GET /api/cohorts` | Both track groups and their birds. |
+| `GET /api/cohorts` | Track groups and their birds. |
 | `GET /api/season?cohort=…` | Season bounds, UTC timestamp range, gap threshold, and the bird catalogue. |
 | `GET /api/birds/{birdId}/track?cohort=…&from=…&to=…` | Ordered GPS fixes in the inclusive interval. Both bounds are optional UTC epoch milliseconds. |
 | `GET /api/birds/{birdId}/journey?cohort=…` | Cumulative distance, observation gaps, and possible stopovers. |
@@ -62,7 +62,7 @@ A link uses `cohort`, `bird`, and a UTC timestamp in `at`. The browser restores 
 | `GET /api/replays/{id}/events` | Stream `frame` events with the clock, revision, sequence, speed, and positions for the selected group. |
 | `DELETE /api/replays/{id}` | End the session and close its stream. |
 
-The `cohort` parameter defaults to `first` for the original four birds. Use `more` for Angela, Europa, Redrunner, and Wendelina.
+The `cohort` parameter defaults to `first` for the original four birds. Other groups are `more`, `northern-spain`, and `iberia`. [Group membership and source](data/README.md#white-storks)
 
 ## Project notes
 

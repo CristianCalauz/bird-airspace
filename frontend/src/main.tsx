@@ -5,7 +5,7 @@ import { loadArchive, loadCohorts, positionAt, type Archive, type Cohort, type P
 import { DesktopBirdInspector, MapSummary, MobileBirdInspector } from './BirdInspector';
 import { JourneyComparison } from './JourneyComparison';
 import { FeaturedJourneys, journeyUrl, readJourneyLink, ShareJourney, type JourneySelection } from './JourneyLinks';
-import { MigrationMap } from './MigrationMap';
+import { MigrationMap, type MapProjection } from './MigrationMap';
 import { useReplay } from './replay';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import './styles.css';
@@ -24,7 +24,13 @@ function replayTime(archive: Archive, requested?: number) {
   return Math.max(archive.start, Math.min(archive.end, requested ?? Math.round(archive.start + (archive.end - archive.start) * 0.53)));
 }
 
-function Replay({ archive, cohort, target }: { archive: Archive; cohort: string; target: OpenJourney | null }) {
+function Replay({ archive, cohort, target, projection, onProjectionChange }: {
+  archive: Archive;
+  cohort: string;
+  target: OpenJourney | null;
+  projection: MapProjection;
+  onProjectionChange: (projection: MapProjection) => void;
+}) {
   const { start, end, tracks } = archive;
   const [selected, setSelected] = useState(() => defaultBird(archive, target?.birdId));
   const initialTime = useRef(replayTime(archive, target?.time));
@@ -59,6 +65,7 @@ function Replay({ archive, cohort, target }: { archive: Archive; cohort: string;
     <div className="atlas-layout">
       <section className="replay-panel" aria-label="Migration replay">
         <MigrationMap archive={archive} positions={positions} selected={selected} onSelect={setSelected}
+          projection={projection} onProjectionChange={onProjectionChange}
           fallback={<MapSummary bird={selectedTrack} position={position} />} />
         <div className="timeline">
           <div className="timeline-top">
@@ -113,6 +120,7 @@ function App() {
   const [cohorts, setCohorts] = useState<Cohort[]>([]);
   const [target, setTarget] = useState<OpenJourney | null>(() => readJourneyLink(window.location.search));
   const [cohort, setCohort] = useState(() => target?.cohort ?? 'first');
+  const [projection, setProjection] = useState<MapProjection>('mercator');
   const [loaded, setLoaded] = useState<{ cohort: string; archive: Archive }>();
   const [failedCohort, setFailedCohort] = useState<string>();
   const [catalogueFailed, setCatalogueFailed] = useState(false);
@@ -206,6 +214,7 @@ function App() {
         </section>
         <div id="migration-replay" tabIndex={-1}>
           {archive ? <Replay key={cohort} archive={archive} cohort={cohort}
+            projection={projection} onProjectionChange={setProjection}
             target={target?.cohort === cohort ? target : null} /> : failedCohort === cohort || (!cohortKnown && catalogueFailed) ? (
             <section className="load-state" role="status"><h2>The archive couldn’t load</h2>
               <button className="play-button" type="button" onClick={retry}>Try again</button>

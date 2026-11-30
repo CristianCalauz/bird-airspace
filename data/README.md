@@ -4,9 +4,18 @@
 
 Fiedler W, Flack A, Schäfle W, Keeves B, Quetting M, Eid B, Schmid H, and Wikelski M (2019). *Data from: Study “LifeTrack White Stork SW Germany” (2013–2019).* Movebank Data Repository. The authors of `moveVis` describe the underlying LifeTrack data as CC0 1.0 and publish the 15-bird sample used here. [Movebank DOI](https://doi.org/10.5441/001/1.ck04mn78) · [moveVis data and licence](https://movevis.org/reference/whitestork_data.html)
 
-The demo uses two groups between 30 July and 29 September 2018 UTC. The original group has Charlie, Hansi, Linus B, and Mirabell. The second group adds Angela, Europa, Redrunner, and Wendelina from the same study and season. They share a start region and show different routes through Europe and into North Africa. The groups organise the demo, and each bird's last fix marks the limit of its displayed record.
+The demo includes all 15 birds in the pinned sample from 30 July through 29 September 2018 UTC. The birds share a start region in southwestern Germany and take different routes through Europe and into North Africa. Each bird's last fix marks the limit of its displayed record.
 
-The exporter retains the first recorded position per bird in each 30-minute UTC bucket and each bird's final observation. It rounds coordinates to six decimal places and timestamps to milliseconds. That yields **9,078 fixes** in the original group and **6,425 fixes** in the second. The Java importer validates each CSV, keeps the first valid fix when a bird and timestamp repeat, and sorts each track by time. The map breaks a route where adjacent retained fixes are more than six hours apart. Within a shorter interval the moving marker is an estimated position. The hollow, faded marker shows a last known fix through a gap or after the record ends.
+| Track group | Birds | Retained fixes |
+| --- | --- | ---: |
+| Original four (`first`) | Charlie, Hansi, Linus B, Mirabell | 9,078 |
+| Four more storks (`more`) | Angela, Europa, Redrunner, Wendelina | 6,425 |
+| Northern Spain (`northern-spain`) | Louis, Muffine, Sara, Sierit | 7,487 |
+| Iberia and beyond (`iberia`) | Linus A, Wendelin, Zozu | 5,259 |
+
+Northern Spain groups birds whose southernmost retained fixes are in northeastern Spain. The Iberia and beyond group spans tracks that reach central and southern Spain and, in Wendelin's case, Morocco.
+
+The exporter retains the first recorded position per bird in each 30-minute UTC bucket and each bird's final observation. It rounds coordinates to six decimal places and timestamps to milliseconds. The four groups contain **28,249 fixes** in total. The Java importer validates each CSV, keeps the first valid fix when a bird and timestamp repeat, and sorts each track by time. The map breaks a route where adjacent retained fixes are more than six hours apart. Within a shorter interval the moving marker is an estimated position. The hollow, faded marker shows a last known fix through a gap or after the record ends.
 
 ## Compare journeys
 
@@ -21,18 +30,28 @@ Download the [pinned `whitestork_data.rda` file](https://raw.githubusercontent.c
 ```sh
 uv run --python 3.12 data/prepare_storks.py /path/to/whitestork_data.rda data/storks-2018.csv
 uv run --python 3.12 data/prepare_storks.py /path/to/whitestork_data.rda data/storks-2018-more.csv --cohort more
+uv run --python 3.12 data/prepare_storks.py /path/to/whitestork_data.rda data/storks-2018-northern-spain.csv --cohort northern-spain
+uv run --python 3.12 data/prepare_storks.py /path/to/whitestork_data.rda data/storks-2018-iberia.csv --cohort iberia
 ```
 
-Python is used for this one-time export from the R archive. The Java application imports both CSVs concurrently on startup.
+Python is used for this one-time export from the R archive. The Java application imports all four CSVs concurrently on startup.
 
 | File | SHA-256 |
 | --- | --- |
 | `storks-2018.csv` | `349e323cb2350d677b5c67c8be2118458c698ceb3049efb6d73b8ceb4aa68947` |
 | `storks-2018-more.csv` | `107d8e0b0c2a49ca662780e321e4bd7aa499089d32d9a33b5a32768a6757c436` |
+| `storks-2018-northern-spain.csv` | `726fb983c7e86a198b99bbf8be903c5ec0f1205e01d975c6698d5303e5bc624c` |
+| `storks-2018-iberia.csv` | `485d3159135bccb7dc22ab9f0f2d454d9c313f3df1dfbcbebed147f122f86c27` |
 
 ## Map and photograph
 
 - The display map is derived from Natural Earth 1:50m administrative boundaries, version 5.1.2, in the public domain. The script retains polygons around the migration region and rounds coordinates to keep the local asset small. [Source GeoJSON](https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_50m_admin_0_countries.geojson) · [Natural Earth terms](https://www.naturalearthdata.com/about/terms-of-use/)
+- The globe uses the coarser Natural Earth 1:110m country polygons from the same release. The generated asset retains worldwide coverage and is requested when a visitor switches to Globe. [World source GeoJSON](https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_110m_admin_0_countries.geojson)
 - Charles J. Sharp photographed the white stork in flight with a transmitter. The app uses the resized Commons image and crops its presentation in the species card. [Photograph](https://commons.wikimedia.org/wiki/File:White_stork_(Ciconia_ciconia)_in_flight_with_transmitter.jpg) · [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
 
-Regenerate the basemap with `node data/prepare-map.mjs /path/to/countries.geojson frontend/public/corridor.geojson`.
+Regenerate the basemaps with the corresponding source files.
+
+```sh
+node data/prepare-map.mjs ne_50m_admin_0_countries.geojson frontend/public/corridor.geojson
+node data/prepare-map.mjs ne_110m_admin_0_countries.geojson frontend/public/world.geojson --world
+```

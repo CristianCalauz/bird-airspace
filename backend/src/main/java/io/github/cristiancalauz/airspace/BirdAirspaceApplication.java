@@ -27,7 +27,9 @@ public class BirdAirspaceApplication {
     MigrationLibrary migrationLibrary() throws ExecutionException, InterruptedException {
         var sources = List.of(
                 new Source(MigrationLibrary.DEFAULT_COHORT, "Original four", "data/storks-2018.csv"),
-                new Source("more", "Four more storks", "data/storks-2018-more.csv"));
+                new Source("more", "Four more storks", "data/storks-2018-more.csv"),
+                new Source("northern-spain", "Northern Spain", "data/storks-2018-northern-spain.csv"),
+                new Source("iberia", "Iberia and beyond", "data/storks-2018-iberia.csv"));
         try (var executor = Executors.newVirtualThreadPerTaskExecutor()) {
             var imports = sources.stream().map(source -> executor.submit(() -> read(source))).toList();
             var datasets = new ArrayList<MigrationLibrary.Dataset>(imports.size());

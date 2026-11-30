@@ -1,29 +1,42 @@
 import type { FeatureCollection, LineString, Point } from 'geojson';
-import { LocateFixed } from 'lucide-react';
-import { Map, Marker, NavigationControl, ScaleControl, type GeoJSONSource, type StyleSpecification } from 'maplibre-gl';
+import { Globe2, LocateFixed, Map as MapIcon } from 'lucide-react';
+import { Map, Marker, NavigationControl, ScaleControl, type GeoJSONSource, type LngLatBoundsLike, type StyleSpecification } from 'maplibre-gl';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { Archive, Position } from './archive';
 
 const EMPTY: FeatureCollection = { type: 'FeatureCollection', features: [] };
+const CORRIDOR_BOUNDS: LngLatBoundsLike = [[-31, 19], [34, 64]];
+const BASEMAPS = { mercator: '/corridor.geojson', globe: '/world.geojson' };
+const FLAT_MIN_ZOOM = 2.7;
 const LABELS: [string, number, number, boolean?][] = [
   ['FRANCE', 2.1, 46.45], ['GERMANY', 10.65, 50.6], ['SPAIN', -3.7, 40.2],
   ['PORTUGAL', -8.4, 39.4], ['ITALY', 12.6, 43.8], ['MOROCCO', -6.1, 32.9],
   ['ALGERIA', 3.2, 33.3], ['Atlantic Ocean', -14, 41.5, true], ['Mediterranean Sea', 5.8, 37.7, true],
 ];
 
-const GRID: FeatureCollection<LineString> = {
-  type: 'FeatureCollection',
-  features: [
-    ...[-20, -15, -10, -5, 0, 5, 10, 15, 20].map(longitude => [[longitude, 20], [longitude, 65]]),
-    ...[25, 30, 35, 40, 45, 50, 55, 60].map(latitude => [[-30, latitude], [30, latitude]]),
-  ].map(coordinates => ({ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates } })),
-};
+function graticule(lines: number[][][]): FeatureCollection<LineString> {
+  return {
+    type: 'FeatureCollection',
+    features: lines.map(coordinates => ({ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates } })),
+  };
+}
+
+const CORRIDOR_GRID = graticule([
+  ...[-20, -15, -10, -5, 0, 5, 10, 15, 20].map(longitude => [[longitude, 20], [longitude, 65]]),
+  ...[25, 30, 35, 40, 45, 50, 55, 60].map(latitude => [[-30, latitude], [30, latitude]]),
+]);
+const WORLD_GRID = graticule([
+  ...Array.from({ length: 12 }, (_, index) => [[index * 30 - 180, -85], [index * 30 - 180, 85]]),
+  ...[-60, -30, 0, 30, 60].map(latitude => Array.from({ length: 3 }, (_, index) => [index * 180 - 180, latitude])),
+]);
 
 const STYLE: StyleSpecification = {
   version: 8,
+  projection: { type: 'mercator' },
+  sky: { 'sky-color': '#101d25', 'horizon-color': '#101d25', 'atmosphere-blend': 0.3 },
   sources: {
-    geography: { type: 'geojson', data: '/corridor.geojson', attribution: 'Made with <a href="https://www.naturalearthdata.com/">Natural Earth</a>' },
-    grid: { type: 'geojson', data: GRID },
+    geography: { type: 'geojson', data: BASEMAPS.mercator, attribution: 'Made with <a href="https://www.naturalearthdata.com/">Natural Earth</a>' },
+    grid: { type: 'geojson', data: CORRIDOR_GRID },
   },
   layers: [
     { id: 'ocean', type: 'background', paint: { 'background-color': '#182d35' } },
@@ -66,9 +79,19 @@ function fitRoutes(map: Map, archive: Archive) {
   map.fitBounds([[west, south], [east, north]], { padding: 46, duration: 0, maxZoom: 6 });
 }
 
-type Props = { archive: Archive; positions: Record<string, Position>; selected: string; onSelect: (id: string) => void; fallback: ReactNode };
+export type MapProjection = keyof typeof BASEMAPS;
 
-export function MigrationMap({ archive, positions, selected, onSelect, fallback }: Props) {
+type Props = {
+  archive: Archive;
+  positions: Record<string, Position>;
+  selected: string;
+  onSelect: (id: string) => void;
+  projection: MapProjection;
+  onProjectionChange: (projection: MapProjection) => void;
+  fallback: ReactNode;
+};
+
+export function MigrationMap({ archive, positions, selected, onSelect, projection, onProjectionChange, fallback }: Props) {
   const container = useRef<HTMLDivElement>(null);
   const mapRef = useRef<Map | null>(null);
   const [ready, setReady] = useState(false);
@@ -81,7 +104,7 @@ export function MigrationMap({ archive, positions, selected, onSelect, fallback 
     try {
       map = new Map({
         container: container.current!, style: STYLE, center: [-1, 40], zoom: 3.5,
-        minZoom: 2.7, maxZoom: 8, maxBounds: [[-31, 19], [34, 64]],
+        minZoom: FLAT_MIN_ZOOM, maxZoom: 8, maxBounds: CORRIDOR_BOUNDS,
         renderWorldCopies: false, dragRotate: false, pitchWithRotate: false,
         attributionControl: { compact: true },
       });
@@ -144,6 +167,30 @@ export function MigrationMap({ archive, positions, selected, onSelect, fallback 
 
   useEffect(() => {
     const map = mapRef.current;
+    if (!ready || !map || map.getProjection()?.type === projection) return;
+
+    map.getSource<GeoJSONSource>('geography')?.setData(BASEMAPS[projection]);
+    map.getSource<GeoJSONSource>('grid')?.setData(projection === 'globe' ? WORLD_GRID : CORRIDOR_GRID);
+    map.setProjection({ type: projection });
+    if (projection === 'globe') {
+      map.setMaxBounds(null);
+      map.setMinZoom(0);
+      const { west, south, east, north } = archive.bounds;
+      const latitude = (south + north) / 2;
+      const { clientWidth, clientHeight } = map.getContainer();
+      // MapLibre scales the globe by latitude to match the flat map's local scale.
+      const diameter = Math.min(clientWidth, clientHeight) * 0.9;
+      const zoom = Math.log2(diameter * Math.PI * Math.cos(latitude * Math.PI / 180) / 512);
+      map.jumpTo({ center: [(west + east) / 2, latitude], zoom: Math.max(0, zoom) });
+    } else {
+      map.setMinZoom(FLAT_MIN_ZOOM);
+      map.setMaxBounds(CORRIDOR_BOUNDS);
+      fitRoutes(map, archive);
+    }
+  }, [archive, projection, ready]);
+
+  useEffect(() => {
+    const map = mapRef.current;
     if (ready && map?.getLayer('selected-route')) {
       map.setFilter('selected-route', ['==', ['get', 'birdId'], selected]);
     }
@@ -155,8 +202,10 @@ export function MigrationMap({ archive, positions, selected, onSelect, fallback 
   }, [archive, positions, ready, selected]);
 
   return (
-    <div className="map-frame">
-      <div className="map-canvas" ref={container} role="region" aria-label="Map of white stork migration routes" aria-hidden={unavailable || undefined} />
+    <div className="map-frame" data-projection={projection}>
+      <div className="map-canvas" ref={container} role="region"
+        aria-label={projection === 'globe' ? 'Globe of white stork migration routes' : 'Map of white stork migration routes'}
+        aria-hidden={unavailable || undefined} />
       {unavailable && fallback}
       {!unavailable && <>
         <div className="map-legend" aria-label="Map legend">
@@ -166,6 +215,12 @@ export function MigrationMap({ archive, positions, selected, onSelect, fallback 
         </div>
         <button className="map-fit icon-button" type="button" title="Fit all routes" aria-label="Fit all routes" disabled={!ready}
           onClick={() => { if (mapRef.current) fitRoutes(mapRef.current, archive); }}><LocateFixed size={17} /></button>
+        <div className="map-projection" role="group" aria-label="Map projection">
+          <button type="button" aria-pressed={projection === 'mercator'} disabled={!ready}
+            onClick={() => onProjectionChange('mercator')}><MapIcon size={15} aria-hidden="true" /> Map</button>
+          <button type="button" aria-pressed={projection === 'globe'} disabled={!ready}
+            onClick={() => onProjectionChange('globe')}><Globe2 size={15} aria-hidden="true" /> Globe</button>
+        </div>
       </>}
     </div>
   );

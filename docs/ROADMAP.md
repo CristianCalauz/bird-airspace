@@ -32,11 +32,27 @@ The local release uses independent Java replay clocks and streams positions from
 
 ## v1.0 — Public migration atlas
 
-The release candidate is built and verified locally. Publishing a public URL and running the smoke check against it are the remaining release steps.
+The release candidate is built, verified locally, and pushed to GitHub. Connecting the hosting account and running the smoke check against the published URL are the remaining release steps. [Deployment guide](DEPLOYMENT.md)
 
 - Three featured journeys link directly to archived fixes or a documented gap. Shareable URLs restore the selected track group, bird, and paused replay time.
 - The bird inspector opens as a drawer on phones. The atlas shows a text summary without WebGL and advances in daily steps during reduced-motion playback.
 - **Release check.** Open and copy a shared journey on desktop or mobile, verify the position status, and follow the source citation. Run the [deployment smoke check](DEPLOYMENT.md#verify-the-deployment) against the published URL. Reviewers can reproduce the [Java benchmark](REPLAY_BENCHMARK.md) from the repository.
+
+## v1.1 — Globe view
+
+The globe is available in the local build. The detailed migration corridor opens by default.
+
+- Rotate a globe with bundled world geography to see where a migration sits among the continents. Zoom back to the tracks with **Fit all routes**. [Basemap sources](../data/README.md)
+- Projection changes preserve the selected bird, replay time, and connection to Java. The view choice also persists when switching track groups in the same visit.
+- **Release check.** Switch views with a paused journey open, verify the same observation in both views, seek while the globe is active, and check the projection controls on a phone.
+
+## v1.2 — Complete the 2018 sample
+
+The local build now includes all 15 white storks and 28,249 retained fixes from the pinned sample. [Groups and source](../data/README.md#white-storks)
+
+- Add seven birds across the Northern Spain and Iberia and beyond groups. Keep the original group and bird identifiers so archived journey links continue to resolve.
+- Import the four files in parallel with one Java virtual thread per file. Keep each map replay to at most four tracks while allowing comparisons across any two groups.
+- **Release check.** Regenerate all four CSVs, open a new group's journey link at an exact GPS fix, and jump from a cross-group comparison to a possible stopover.
 
 ## Frontend and deployment
 
@@ -48,8 +64,8 @@ Open on a full-width map framed around the selected migration corridor. Put the 
 
 | Expansion | What it adds |
 | --- | --- |
-| Better graphics | A custom basemap, a globe view for long migrations, shaded terrain, clearer separation of overlapping trails, and density layers for larger cohorts. Add altitude views where the dataset supplies a usable altitude measurement. [MapLibre graphics capabilities](https://maplibre.org/projects/gl-js/) |
-| More birds | Broaden white stork coverage across European breeding regions first. Then add another species, such as common cranes or ospreys, once a reusable GPS dataset is available. Keep filters and citations specific to each study. |
+| Better graphics | Add shaded terrain, clearer separation of overlapping trails, and density layers for larger cohorts. Add altitude views where the dataset supplies a usable altitude measurement. [MapLibre graphics capabilities](https://maplibre.org/projects/gl-js/) |
+| More birds | Add white stork tracks from another season or breeding region once a reusable GPS dataset is available. Then add another species, such as common cranes or ospreys. Keep filters and citations specific to each study. |
 | Environmental context | Overlay historical winds from the replay date and show how their resolution compares with the GPS tracks. Let users compare routes across seasons and inspect the conditions around a stopover. |
 | Larger archives | Add repeatable batch imports and evaluate a spatial database or vector tiles when track density or query measurements justify them. Use profiling to decide which path to optimise. |
 
