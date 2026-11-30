@@ -34,7 +34,8 @@ def track(archive, tag, expected_hash):
         longitude = float(row["Longitude(E)"].replace(",", "."))
         latitude = float(row["Latitude(N)"].replace(",", "."))
         if -180 <= longitude <= 180 and -90 <= latitude <= 90:
-            fixes.setdefault(instant, (longitude, latitude))
+            altitude = row["Altitude(m)"].strip()
+            fixes.setdefault(instant, (longitude, latitude, None if altitude in ("", "NA") else int(altitude)))
 
     if not fixes:
         raise ValueError(f"No valid fixes for tag {tag} in the display window")
@@ -51,11 +52,11 @@ def main():
         tracks = {tag: track(archive, tag, digest) for tag, digest in SOURCE_FILES.items()}
     with args.output.open("w", encoding="utf-8", newline="") as output:
         writer = csv.writer(output, lineterminator="\n")
-        writer.writerow(["bird_id", "name", "timestamp", "longitude", "latitude"])
+        writer.writerow(["bird_id", "name", "timestamp", "longitude", "latitude", "altitude_m"])
         for tag, fixes in tracks.items():
-            for instant, (longitude, latitude) in fixes:
+            for instant, (longitude, latitude, altitude) in fixes:
                 stamp = instant.isoformat(timespec="milliseconds").replace("+00:00", "Z")
-                writer.writerow([f"osprey-{tag}", f"Osprey {tag}", stamp, f"{longitude:.6f}", f"{latitude:.6f}"])
+                writer.writerow([f"osprey-{tag}", f"Osprey {tag}", stamp, f"{longitude:.6f}", f"{latitude:.6f}", altitude])
             print(f"Osprey {tag}: {len(fixes)} GPS fixes")
 
 

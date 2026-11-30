@@ -47,6 +47,12 @@ python data/prepare_ospreys.py osprey-dryad.zip data/ospreys-2011.csv
 
 Track overlap and journey comparisons include the osprey archive. Bundled NOAA wind data cover the two stork seasons. A comparison with an osprey shows gaps where wind samples are unavailable.
 
+## GPS altitude
+
+The osprey CSV retains `Altitude(m)` as `altitude_m`. Of the 6,331 fixes, 6,312 have numeric readings from 0 to 2,047 m, including 33 recorded zeros. The other 19 fixes retain their horizontal coordinates. The study uses tag altitude with atmospheric pressure levels above sea level, and the data dictionary gives metres without specifying a vertical datum. The atlas displays the reported altitude. Deriving height above terrain would require a separate ground elevation and a compatible vertical reference. [Dryad archive and data dictionary](https://doi.org/10.5061/dryad.w6m905qt2) · [Study methods](https://doi.org/10.1111/jav.03016)
+
+Java returns optional `altitudeM` on the recorded fix, including `lastFix` in a replay frame. On the chart, the cursor follows the Java replay time. Lines connect consecutive readings up to six hours apart and break at any fix with a missing reading. Between recorded positions the readout labels the prior measurement as **Last fix**. The chart jumps to the earliest fix at the highest reported altitude when several readings tie.
+
 ## Compare journeys
 
 The distance profile adds great-circle distances between adjacent retained fixes up to six hours apart. Longer intervals appear as breaks in the chart. Calendar alignment uses the recorded UTC timestamps. Elapsed alignment starts at day zero for the first displayed observation of each bird.

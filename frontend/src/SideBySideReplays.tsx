@@ -1,5 +1,6 @@
 import { Pause, Play, RotateCcw } from 'lucide-react';
 import { useCallback, useEffect, useId, useState, type CSSProperties } from 'react';
+import { AltitudeProfile } from './AltitudeProfile';
 import { loadArchive, positionAt, type Archive, type Bird, type Cohort } from './archive';
 import { MapSummary } from './BirdInspector';
 import { MigrationMap, type MapProjection } from './MigrationMap';
@@ -68,6 +69,8 @@ function BirdReplay({ archive, cohort, choiceKey, register }: {
           {status === 'offline' ? <>Replay connection lost. <button type="button" onClick={retry}>Reconnect</button></> :
             status === 'reconnecting' ? 'Reconnecting to the replay…' : 'Connecting to the replay…'}
         </div>}
+        <AltitudeProfile track={bird} time={time} position={position} start={start} end={end}
+          maxGapMillis={archive.maxGapMillis} canSeek={!disabled} onSeek={stamp => command({ action: 'seek', time: stamp })} />
       </div>
     </>
   );

@@ -40,6 +40,25 @@ class TrackImporterTest {
     }
 
     @Test
+    void retainsHorizontalFixesWithOptionalAltitude() throws IOException {
+        var imported = TrackImporter.read(new StringReader(HEADER.stripTrailing() + ",altitude_m\n" + """
+                osprey,Osprey,2011-08-01T10:00:00Z,12,53,0
+                osprey,Osprey,2011-08-01T11:00:00Z,12,52,
+                osprey,Osprey,2011-08-01T12:00:00Z,12,51,NaN
+                osprey,Osprey,2011-08-01T13:00:00Z,12,50,85.5
+                """));
+        var archive = imported.archive();
+        long first = Instant.parse("2011-08-01T10:00:00Z").toEpochMilli();
+        var span = archive.catalogue();
+        assertThat(imported.invalidRows()).isZero();
+        assertThat(archive.observations("osprey", first, span.end()).orElseThrow())
+                .extracting(MigrationArchive.Observation::altitudeM).containsExactly(0.0, null, null, 85.5);
+        var between = archive.positionAt("osprey", first + 1800000);
+        assertThat(between.phase()).isEqualTo("estimated");
+        assertThat(between.lastFix().altitudeM()).isEqualTo(0.0);
+    }
+
+    @Test
     void rejectsEmptyOrUnrecognisedArchives() {
         assertThatThrownBy(() -> TrackImporter.read(new StringReader(HEADER)))
                 .isInstanceOf(IOException.class).hasMessageContaining("no valid GPS observations");

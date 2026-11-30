@@ -2,6 +2,13 @@
 
 Add the newest dated entry at the top. Record the change or question, what we tried, what the evidence showed, and the next step. Link the relevant commit, demo, screenshot, or benchmark so a future reader can trace the outcome.
 
+## 2026-11-30 — GPS altitude during replay
+
+- **Archive and Java.** Added 6,312 reported osprey altitudes, including 33 zeros. All 6,331 times and horizontal positions matched the previous export. Java includes altitude on recorded fixes and carries the most recent fix in its replay snapshots. [Data and vertical reference](../data/README.md#gps-altitude)
+- **Browser.** The altitude chart uses a cursor driven by the replay clock and shows separate line sections across missing readings and GPS gaps. **Go to peak** seeks and pauses at the highest recorded reading in the selected map’s own session.
+- **Verification.** A virtual-thread event stream carried the 1,550 m Morocco reading. Chrome checked all 99 line sections for Osprey 52029, its 1,842 m peak seek, a zero reading, missing values, a GPS gap, the paired clock, and the 320-pixel layout. All 19 Java tests and the packaged smoke check passed.
+- **Next step.** Measure mixed-cohort replay latency under sustained load. [Current Java replay benchmark](REPLAY_BENCHMARK.md)
+
 ## 2026-11-30 — Ospreys and comparisons between species
 
 - **Archive.** Added four osprey tracks and 6,331 GPS fixes from autumn 2011. Two runs of the exporter matched byte for byte. The atlas now covers 22 birds and 43,072 fixes across three study seasons. [Study, date window, and exporter](../data/README.md#ospreys)

@@ -1,5 +1,7 @@
 package io.github.cristiancalauz.airspace;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
+
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -106,7 +108,12 @@ final class MigrationArchive {
 
     record Track(String name, NavigableMap<Long, Observation> observations) {}
 
-    public record Observation(long time, double longitude, double latitude) {}
+    public record Observation(long time, double longitude, double latitude,
+            @JsonInclude(JsonInclude.Include.NON_NULL) Double altitudeM) {
+        Observation(long time, double longitude, double latitude) {
+            this(time, longitude, latitude, null);
+        }
+    }
     public record Position(String phase, List<Double> coordinates, Observation lastFix) {
         private static Position atFix(String phase, Observation observation) {
             return new Position(phase, List.of(observation.longitude(), observation.latitude()), observation);

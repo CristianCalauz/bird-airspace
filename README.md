@@ -10,6 +10,8 @@ Open **Java replay diagnostics** below the timeline to see the thread serving yo
 
 Open **Side-by-side replay** in **Compare journeys** to run the selected birds on separate maps. Each map starts paused at its bird's first fix and can be played, restarted, or scrubbed independently. Use **Both replays** to seek or start both birds at the same elapsed day, or pause them together. The shared slider covers the days present in both journeys. The comparison panel opens two Java sessions on demand and closes them when you collapse it.
 
+Open **GPS altitude** under an osprey replay to see tag readings in metres and a cursor that follows the replay clock. **Go to peak** pauses the replay at the highest reported reading. [Altitude data and gaps](data/README.md#gps-altitude)
+
 ## Run locally
 
 With JDK 25, Maven 3.9 or later, and Node 24 on your path, run these commands from the repository root.
@@ -67,13 +69,13 @@ Use **Share comparison** to copy a link to the two selected birds, chart, and ti
 | `GET /api/track-coverage?season=spring-2016` | Half-degree cell origins and distinct birds with a retained fix in each cell for the selected season. Defaults to `autumn-2018`. |
 | `GET /api/wind?day=2018-09-12` | Regional daily mean wind at 850 hPa on a 2.5° grid. Components are eastward and northward in metres per second. |
 | `GET /api/season?cohort=…` | Season bounds, UTC timestamp range, gap threshold, and the bird catalogue. |
-| `GET /api/birds/{birdId}/track?cohort=…&from=…&to=…` | Ordered GPS fixes in the inclusive interval. Both bounds are optional UTC epoch milliseconds. |
+| `GET /api/birds/{birdId}/track?cohort=…&from=…&to=…` | Ordered GPS fixes in the inclusive interval, with `altitudeM` where recorded. Both bounds are optional UTC epoch milliseconds. |
 | `GET /api/birds/{birdId}/journey?cohort=…` | Cumulative distance, observation gaps, and possible stopovers with the nearest daily wind sample when available. |
 | `GET /api/birds/{birdId}/stopovers/{from}/wind?cohort=…` | Daily wind speeds and directions at one grid point from the stopover's first UTC day through its last. `from` is the first fix's UTC epoch millisecond timestamp. |
 | `GET /api/birds/{birdId}/wind-profile?cohort=…` | Daily regional wind speed at the grid point nearest each UTC day's first GPS fix, with breaks across missing samples. |
 | `POST /api/replays` | Create a paused replay for an optional `cohort`, `birdId`, and UTC epoch-millisecond `time`. Returns the session ID and initial snapshot. A bird replay starts at its first fix by default and publishes only that bird's positions. |
 | `POST /api/replays/{id}/commands` | Apply `play` with an optional start `time`, `pause`, `seek` with `time`, or `speed` with a multiplier from `0.5` through `4`. Times are UTC epoch milliseconds. Returns the resulting snapshot. |
-| `GET /api/replays/{id}/events` | Stream `frame` events with the clock, revision, sequence, speed, positions, and the live stream writer type. |
+| `GET /api/replays/{id}/events` | Stream `frame` events with the clock, revision, sequence, speed, positions, and the live stream writer type. Each last fix can include `altitudeM`. |
 | `DELETE /api/replays/{id}` | End the session and close its stream. |
 
 The `cohort` parameter defaults to `first` for the original four birds. Other stork groups are `more`, `northern-spain`, `iberia`, and `eastern-2016`. The osprey group is `osprey-2011`. [Stork data](data/README.md#white-storks) · [Osprey data](data/README.md#ospreys)

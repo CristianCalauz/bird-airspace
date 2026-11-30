@@ -10,14 +10,17 @@ import java.util.regex.Pattern;
 
 final class TrackImporter {
     private static final String HEADER = "bird_id,name,timestamp,longitude,latitude";
+    private static final String ALTITUDE_HEADER = HEADER + ",altitude_m";
     private static final Pattern BIRD_ID = Pattern.compile("[a-z0-9]+(?:-[a-z0-9]+)*");
 
     private TrackImporter() {}
 
     static ImportResult read(Reader source) throws IOException {
         var reader = new BufferedReader(source);
-        if (!HEADER.equals(reader.readLine())) {
-            throw new IOException("Expected CSV header " + HEADER);
+        var header = reader.readLine();
+        boolean hasAltitude = ALTITUDE_HEADER.equals(header);
+        if (!hasAltitude && !HEADER.equals(header)) {
+            throw new IOException("Expected CSV header " + HEADER + " with optional altitude_m");
         }
 
         var tracks = new TreeMap<String, MigrationArchive.Track>();
@@ -26,7 +29,7 @@ final class TrackImporter {
         String line;
         while ((line = reader.readLine()) != null) {
             var columns = line.split(",", -1);
-            var observation = parseObservation(columns);
+            var observation = parseObservation(columns, hasAltitude);
             if (observation == null) {
                 invalidRows++;
                 continue;
@@ -46,8 +49,8 @@ final class TrackImporter {
         return new ImportResult(new MigrationArchive(tracks), invalidRows, duplicateRows);
     }
 
-    private static MigrationArchive.Observation parseObservation(String[] columns) {
-        if (columns.length != 5 || !BIRD_ID.matcher(columns[0]).matches() || columns[1].isBlank()) {
+    private static MigrationArchive.Observation parseObservation(String[] columns, boolean hasAltitude) {
+        if (columns.length != (hasAltitude ? 6 : 5) || !BIRD_ID.matcher(columns[0]).matches() || columns[1].isBlank()) {
             return null;
         }
         try {
@@ -58,8 +61,18 @@ final class TrackImporter {
                     || !Double.isFinite(latitude) || Math.abs(latitude) > 90) {
                 return null;
             }
-            return new MigrationArchive.Observation(time, longitude, latitude);
+            return new MigrationArchive.Observation(time, longitude, latitude, hasAltitude ? parseAltitude(columns[5]) : null);
         } catch (DateTimeParseException | NumberFormatException | ArithmeticException exception) {
+            return null;
+        }
+    }
+
+    private static Double parseAltitude(String value) {
+        if (value.isBlank()) return null;
+        try {
+            var altitude = Double.parseDouble(value);
+            return Double.isFinite(altitude) ? altitude : null;
+        } catch (NumberFormatException exception) {
             return null;
         }
     }

@@ -1,4 +1,4 @@
-export type Observation = { time: number; longitude: number; latitude: number };
+export type Observation = { time: number; longitude: number; latitude: number; altitudeM?: number };
 
 export type Bird = {
   id: string;

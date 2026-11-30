@@ -138,6 +138,12 @@ The local build now includes all 15 white storks and 28,249 retained fixes from 
 - Include species and region in the Java catalogue. Update the species card and map labels when a group changes. Let visitors compare and run an osprey and a stork side by side through independent Java replay sessions.
 - **Release check.** Match the Java tracks to the published export. Check the exact osprey featured link, species labels, maps at 320 pixels, and comparisons across species. Confirm that a wind chart keeps available stork data alongside an osprey with no samples.
 
+## v1.17 — GPS altitude during replay
+
+- Preserve tag altitude on the osprey’s archived fixes and include it in Java replay snapshots. Keep all horizontal fixes and omit altitude when a reading is missing.
+- Show a profile with a replay cursor and a jump to the highest recorded value in the main and side-by-side replays. Break the plot at missing readings and GPS gaps.
+- **Release check.** Match the exported readings, preserve recorded zero, seek to the featured fix and peak, and review the chart at 320 pixels. Run the stork replays through the same test suite.
+
 ## Frontend and deployment
 
 Use **React, TypeScript, Vite, and MapLibre GL JS**. React handles the timeline, filters, and bird inspector. MapLibre handles the basemap, trails, and moving markers with GeoJSON layers. Update the map layers directly between frames so the React interface only renders when its visible state changes. [Vite guide](https://vite.dev/guide/) · [MapLibre route animation example](https://maplibre.org/maplibre-gl-js/docs/examples/animate-a-point-along-a-route/)
@@ -148,7 +154,7 @@ Open on a full-width map framed around the selected migration corridor. Put the 
 
 | Expansion | What it adds |
 | --- | --- |
-| Better graphics | Add higher-detail relief in the flight corridors. Add altitude views where the dataset supplies a usable altitude measurement. [MapLibre graphics capabilities](https://maplibre.org/projects/gl-js/) |
+| Better graphics | Add higher-detail relief in the flight corridors. Explore height above terrain when a dataset supplies a compatible vertical reference. [MapLibre graphics capabilities](https://maplibre.org/projects/gl-js/) |
 | More birds | Add common cranes or new stork and osprey study regions once suitable GPS archives are available. Keep filters and citations specific to each study. |
 | Environmental context | Explore additional model variables around the archived routes, with sampling rules tied to each variable's resolution. |
 | Larger archives | Add repeatable batch imports and evaluate a spatial database or vector tiles when track density or query measurements justify them. Use profiling to decide which path to optimise. |

@@ -106,6 +106,18 @@ svg { flex-shrink: 0; }
 .replay-range::-webkit-slider-thumb { appearance: none; width: .95rem; height: .95rem; margin-top: -.32rem; border: 2px solid #f5f9f4; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
 .replay-range::-moz-range-thumb { width: .75rem; height: .75rem; border: 2px solid #f5f9f4; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
 .timeline-ticks { display: flex; justify-content: space-between; color: var(--muted); font-size: .77rem; font-variant-numeric: tabular-nums; }
+.altitude-profile { margin-top: .65rem; border: 1px solid var(--line); border-radius: .55rem; background: #f7f9f3; }
+.altitude-profile summary { padding: .68rem .75rem; color: var(--accent); font-size: .88rem; font-weight: 700; cursor: pointer; }
+.altitude-profile summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: .45rem; }
+.altitude-reading { float: inline-end; color: var(--muted); font-size: .8rem; font-variant-numeric: tabular-nums; }
+.altitude-profile-body { padding: 0 .75rem .65rem; }
+.altitude-profile-meta { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .28rem .5rem; color: var(--muted); font-size: .8rem; }
+.altitude-plot { position: relative; margin-top: .35rem; }
+.altitude-plot canvas { display: block; width: 100%; height: 12.5rem; }
+.paired-replay .altitude-plot canvas { height: 10rem; }
+.altitude-cursor-track { position: absolute; pointer-events: none; }
+.altitude-cursor { position: absolute; top: 0; bottom: 0; border-left: 1.5px solid #9a5836; }
+.altitude-profile-body p { margin: .25rem 0 0; color: var(--muted); font-size: .78rem; }
 .replay-status { display: flex; align-items: center; gap: .45rem; margin-top: .55rem; color: var(--muted); font-size: .86rem; }
 .replay-status button { border: 1px solid var(--line); border-radius: .33rem; color: var(--accent); background: var(--panel); padding: .25rem .42rem; }
 .replay-actions { display: flex; align-items: center; justify-content: end; gap: .55rem; margin-top: .85rem; padding-top: .65rem; border-top: 1px solid var(--line); }

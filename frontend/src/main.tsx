@@ -1,6 +1,7 @@
 import { Bird, CalendarDays, Database, Pause, Play, RotateCcw } from 'lucide-react';
 import { StrictMode, useEffect, useRef, useState, type CSSProperties } from 'react';
 import { createRoot } from 'react-dom/client';
+import { AltitudeProfile } from './AltitudeProfile';
 import { loadArchive, loadCohorts, loadTrackCoverage, positionAt, type Archive, type Cohort, type MigrationSeason, type Position, type TrackCoverage } from './archive';
 import { DesktopBirdInspector, MapSummary, MobileBirdInspector } from './BirdInspector';
 import { JourneyComparison } from './JourneyComparison';
@@ -121,6 +122,8 @@ function Replay({ archive, cohort, season, target, projection, onProjectionChang
             <MobileBirdInspector {...inspector} />
             <ShareJourney selection={{ cohort, birdId: selectedTrack.id, time }} disabled={!frame} />
           </div>
+          <AltitudeProfile track={selectedTrack} time={time} position={position} start={start} end={end}
+            maxGapMillis={archive.maxGapMillis} canSeek={!controlsDisabled} onSeek={stamp => command({ action: 'seek', time: stamp })} />
           <ReplayDiagnostics readMetrics={readMetrics} connected={status === 'connected'} />
         </div>
       </section>
