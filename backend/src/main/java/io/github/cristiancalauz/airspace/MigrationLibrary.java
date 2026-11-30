@@ -1,6 +1,7 @@
 package io.github.cristiancalauz.airspace;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
+import java.time.LocalDate;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
@@ -20,7 +21,7 @@ final class MigrationLibrary implements AutoCloseable {
     private final Map<String, Dataset> datasets;
     private final List<Cohort> cohorts;
     private final Map<String, TrackCoverage.Grid> coverage;
-    private final ConcurrentHashMap<String, CompletableFuture<SeasonPairs.Ranking>> rankings = new ConcurrentHashMap<>();
+    private final ConcurrentHashMap<String, CompletableFuture<SeasonPairs.Index>> pairIndexes = new ConcurrentHashMap<>();
     private final ExecutorService rankingWorkers = Executors.newFixedThreadPool(Math.min(2, Runtime.getRuntime().availableProcessors()),
             Thread.ofPlatform().name("season-ranking-", 0).factory());
 
@@ -46,21 +47,21 @@ final class MigrationLibrary implements AutoCloseable {
         return Optional.ofNullable(datasets.get(id)).map(Dataset::archive);
     }
 
-    Optional<CompletionStage<SeasonPairs.Ranking>> closestPairs(String season) {
+    Optional<CompletionStage<SeasonPairs.Ranking>> closestPairs(String season, LocalDate from, LocalDate through) {
         if (!coverage.containsKey(season)) return Optional.empty();
-        var result = rankings.computeIfAbsent(season, key -> CompletableFuture.supplyAsync(() -> rankSeason(key), rankingWorkers));
-        return Optional.of(result.whenComplete((ranking, error) -> {
-            if (error != null) rankings.remove(season, result);
-        }));
+        var result = pairIndexes.computeIfAbsent(season, key -> CompletableFuture.supplyAsync(() -> indexSeason(key), rankingWorkers));
+        return Optional.of(result.whenComplete((index, error) -> {
+            if (error != null) pairIndexes.remove(season, result);
+        }).thenApply(index -> index.rank(from, through)));
     }
 
-    private SeasonPairs.Ranking rankSeason(String season) {
+    private SeasonPairs.Index indexSeason(String season) {
         var tracks = cohorts.stream().filter(cohort -> cohort.season().id().equals(season))
                 .flatMap(cohort -> cohort.birds().stream().map(bird -> new SeasonPairs.Track(
                         cohort.id() + "/" + bird.id(), datasets.get(cohort.id()).archive(), bird)))
                 .sorted(Comparator.comparing(SeasonPairs.Track::key))
                 .toList();
-        return SeasonPairs.rank(tracks);
+        return SeasonPairs.index(tracks);
     }
 
     @Override

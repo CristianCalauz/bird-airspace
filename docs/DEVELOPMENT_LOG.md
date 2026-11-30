@@ -2,6 +2,12 @@
 
 Add the newest dated entry at the top. Record the change or question, what we tried, what the evidence showed, and the next step. Link the relevant commit, demo, screenshot, or benchmark so a future reader can trace the outcome.
 
+## 2026-11-30 — Rank pairs within a UTC date range
+
+- **Java.** The season future now caches each pair’s daily samples. Both inclusive date bounds use that index and retain the selected sample’s day in the full pair chart. The whole-season response stays cached with the index. [Replay API](../README.md#replay-api)
+- **Browser.** **Apply dates** updates the ranking and **Clear dates** restores the season. From 7 to 12 September, 90 of the 105 autumn stork pairs have a usable sample. Mirabell and Redrunner’s top sampled separation is an estimated 14 m at 15:00 UTC on 11 September 2018.
+- **Verification.** Compared date-filtered responses with the individual charts for all 117 pairs across four seasons. Checked single-day, open-ended, reversed, and empty ranges, exact map links, and touch at 320 pixels. The packaged ranking check also passed with both platform replay writer slots occupied. All 36 Java tests passed. [Smoke check](DEPLOYMENT.md#verify-the-deployment)
+
 ## 2026-11-30 — Find the closest sampled pairs in a season
 
 - **Java.** The ranking reuses the same UTC sampler as the pair chart and returns one result per unordered pair with a shared sample. Requests for a season share a `CompletableFuture` running on a pool of at most two analysis workers. Completed results stay in memory for the bundled archive, and failed results can be retried. [Replay API](../README.md#replay-api)

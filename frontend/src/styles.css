@@ -228,6 +228,9 @@ svg { flex-shrink: 0; }
 .season-pairs summary { padding: .58rem .75rem; color: var(--accent); cursor: pointer; font-size: .9rem; font-weight: 700; }
 .season-pairs-body { padding: 0 .75rem .75rem; }
 .season-pairs-body .compare-field { width: fit-content; max-width: 100%; }
+.season-pair-dates { display: flex; flex-wrap: wrap; align-items: end; gap: .5rem .65rem; margin-top: .65rem; }
+.season-pair-dates input[type="date"] { min-height: 2.35rem; max-width: 100%; padding: .3rem .45rem; border: 1px solid var(--line); border-radius: .42rem; color: var(--ink); background: var(--panel); font: inherit; }
+.season-pair-date-actions { display: flex; flex-wrap: wrap; gap: .38rem; }
 .season-pair-list { display: grid; gap: .35rem; margin: .65rem 0; padding: 0; list-style: none; }
 .season-pair-list a { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .24rem .55rem; padding: .5rem .62rem; border: 1px solid var(--line); border-radius: .44rem; background: var(--panel); text-decoration: none; }
 .season-pair-list a:hover { border-color: #97baaa; background: #f8fbf4; }

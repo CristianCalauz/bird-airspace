@@ -4,22 +4,25 @@ import { reopenComparison } from './AtlasTour';
 import { calendarReplayLabel, comparisonUrl } from './comparisonLinks';
 
 const kilometres = new Intl.NumberFormat('en-GB', { maximumFractionDigits: 1 });
+const day = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 const INITIAL_ROWS = 6;
+const ALL_DATES = { from: '', through: '' };
+type Dates = typeof ALL_DATES;
 
-function SeasonPairResults({ season, cohorts }: { season: string; cohorts: Cohort[] }) {
+function SeasonPairResults({ season, cohorts, dates }: { season: string; cohorts: Cohort[]; dates: Dates }) {
   const [ranking, setRanking] = useState<SeasonPairRanking | 'failed'>();
   const [attempt, setAttempt] = useState(0);
   const [showAll, setShowAll] = useState(false);
 
   useEffect(() => {
     const controller = new AbortController();
-    loadSeasonPairs(season, controller.signal).then(result => {
+    loadSeasonPairs(season, dates, controller.signal).then(result => {
       if (!controller.signal.aborted) setRanking(result);
     }, () => {
       if (!controller.signal.aborted) setRanking('failed');
     });
     return () => controller.abort();
-  }, [attempt, season]);
+  }, [attempt, dates, season]);
 
   if (ranking === undefined) return <p className="comparison-note" role="status">Checking sampled distances…</p>;
   if (ranking === 'failed') {
@@ -33,7 +36,8 @@ function SeasonPairResults({ season, cohorts }: { season: string; cohorts: Cohor
   const names = new Map<string, string>(cohorts.filter(group => group.season.id === season).flatMap(group =>
     group.birds.map(bird => [`${group.id}/${bird.id}`, bird.name] as const)));
   const pairs = ranking.pairs.filter(pair => names.has(pair.left) && names.has(pair.right));
-  if (pairs.length === 0) return <p className="comparison-note" role="status">No pairs have shared GPS samples in this season.</p>;
+  if (pairs.length === 0) return <p className="comparison-note" role="status">{dates.from || dates.through
+    ? 'No pairs have shared GPS samples in the selected dates.' : 'No pairs have shared GPS samples in this season.'}</p>;
   const pairCount = names.size === ranking.birdCount ? ranking.pairCount : names.size * (names.size - 1) / 2;
 
   return <>
@@ -63,6 +67,56 @@ function SeasonPairResults({ season, cohorts }: { season: string; cohorts: Cohor
   </>;
 }
 
+function SeasonPairFilter({ season, cohorts }: { season: string; cohorts: Cohort[] }) {
+  const fromId = useId();
+  const throughId = useId();
+  const [draft, setDraft] = useState(ALL_DATES);
+  const [applied, setApplied] = useState(ALL_DATES);
+  const [invalid, setInvalid] = useState(false);
+  const birds = cohorts.filter(cohort => cohort.season.id === season).flatMap(cohort => cohort.birds);
+  const start = birds.length ? new Date(Math.min(...birds.map(bird => bird.start))).toISOString().slice(0, 10) : undefined;
+  const end = birds.length ? new Date(Math.max(...birds.map(bird => bird.end))).toISOString().slice(0, 10) : undefined;
+  const filtered = applied.from || applied.through;
+  const dateLabel = filtered && (applied.from === applied.through ? day.format(Date.parse(applied.from))
+    : applied.from && applied.through ? `${day.format(Date.parse(applied.from))} to ${day.format(Date.parse(applied.through))}`
+    : applied.from ? `From ${day.format(Date.parse(applied.from))}` : `Through ${day.format(Date.parse(applied.through))}`);
+
+  return <>
+    <form className="season-pair-dates" onSubmit={event => {
+      event.preventDefault();
+      const reversed = Boolean(draft.from && draft.through && draft.from > draft.through);
+      setInvalid(reversed);
+      if (!reversed) setApplied(current => draft.from === current.from && draft.through === current.through ? current : draft);
+    }}>
+      <div className="compare-field">
+        <label htmlFor={fromId}>From date (UTC)</label>
+        <input id={fromId} type="date" min={start} max={end} value={draft.from} onChange={event => {
+          setDraft({ ...draft, from: event.target.value });
+          setInvalid(false);
+        }} />
+      </div>
+      <div className="compare-field">
+        <label htmlFor={throughId}>Through date (UTC)</label>
+        <input id={throughId} type="date" min={start} max={end} value={draft.through} onChange={event => {
+          setDraft({ ...draft, through: event.target.value });
+          setInvalid(false);
+        }} />
+      </div>
+      <div className="season-pair-date-actions">
+        <button className="atlas-action" type="submit">Apply dates</button>
+        <button className="atlas-action" type="button" disabled={!draft.from && !draft.through && !filtered} onClick={() => {
+          setDraft(ALL_DATES);
+          setApplied(ALL_DATES);
+          setInvalid(false);
+        }}>Clear dates</button>
+      </div>
+    </form>
+    {invalid && <p className="comparison-note" role="alert">The end date must be on or after the start date.</p>}
+    {dateLabel && <p className="comparison-note" role="status">{dateLabel} UTC</p>}
+    <SeasonPairResults key={`${applied.from}:${applied.through}`} season={season} cohorts={cohorts} dates={applied} />
+  </>;
+}
+
 export function SeasonPairComparison({ cohorts, defaultSeason }: { cohorts: Cohort[]; defaultSeason: string }) {
   const [open, setOpen] = useState(false);
   const [selected, setSelected] = useState<string>();
@@ -79,7 +133,7 @@ export function SeasonPairComparison({ cohorts, defaultSeason }: { cohorts: Coho
           {seasons.map(option => <option key={option.id} value={option.id}>{option.species.name} · {option.label}</option>)}
         </select>
       </div>
-      <SeasonPairResults key={season} season={season} cohorts={cohorts} />
+      <SeasonPairFilter key={season} season={season} cohorts={cohorts} />
     </div>}
   </details>;
 }

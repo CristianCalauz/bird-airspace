@@ -201,6 +201,13 @@ async function checkSeasonRanking() {
   assert.ok(sample, 'season ranking includes a cross-group stork pair');
   assert.equal(sample.time, Date.parse('2018-09-08T14:00:00.000Z'), 'the ranking keeps the storks’ exact UTC sample');
   assert.equal(Math.round(sample.km * 1000), 135, 'the ranking keeps the storks’ sampled separation');
+
+  const date = '2018-09-08';
+  const filtered = await request(`/api/season-pairs?season=autumn-2018&from=${date}&through=${date}`);
+  assert.equal(filtered.status, 200, 'season ranking accepts an inclusive UTC date filter');
+  const daily = await filtered.json();
+  assert.ok(daily.pairs.every(pair => new Date(pair.time).toISOString().slice(0, 10) === date), 'the ranking stays within the selected date');
+  assert.deepEqual(daily.pairs.find(pair => pair.left === sample.left && pair.right === sample.right), sample);
 }
 
 async function checkPairedReplays() {

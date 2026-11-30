@@ -40,7 +40,7 @@ The **Within-day distance** trace samples both positions at each whole hour insi
 
 Choose **Closest sampled positions** under **Daily sample** to plot the shortest of those sampled distances on each date. **Jump to closest sample** selects the lowest point across the chart. **Calendar date** compares the birds at the same instant, and the GPS coverage panel shows the hourly or boundary sample behind that result. [Closest sampled positions for Linus B and Redrunner](http://localhost:8080/?left=first%2Flinus-b&right=more%2Fredrunner&chart=separation&align=calendar&sample=closest&coverage=day&sampleDay=40#comparison-title)
 
-Open **Closest pairs by season** in **Compare journeys** to rank all the birds in an archived season, including birds from different track groups. Each row shows the pair’s closest hourly or GPS-window boundary sample at a common UTC time. Open a row to see the matching chart, coverage sample, and framed map. Java calculates each season on demand in an executor separate from the replay writers. Requests for the same season share a `CompletableFuture` and reuse its completed result.
+Open **Closest pairs by season** in **Compare journeys** to rank all the birds in an archived season, including birds from different track groups. Set either or both UTC date bounds and choose **Apply dates** to rank samples within that period. Each row shows the pair’s closest hourly or GPS-window boundary sample at a common UTC time. Open a row to see the matching chart, coverage sample, and framed map. Java builds a season’s daily sample index on demand in an executor separate from the replay writers. Requests for the same season share one `CompletableFuture` and reuse its index for all date ranges.
 
 **Share comparison** preserves an expanded **GPS coverage** panel. When the saved replay time matches a distance sample, opening the link also selects that point on the trace.
 
@@ -114,7 +114,7 @@ Choose **Along-track** in the **Chart** menu to see when regional wind points wi
 | Endpoint | Response |
 | --- | --- |
 | `GET /api/cohorts` | Track groups, season and species metadata, and birds. Seasons with GPS altitude include `altitudeReference`. |
-| `GET /api/season-pairs?season=autumn-2018` | Number of birds and possible pairs in a season, then ranked pairs with a usable UTC sample. Each result gives both track keys, the closest sampled timestamp and day index, kilometres, and whether it includes an estimated position. |
+| `GET /api/season-pairs?season=autumn-2018` | Number of birds and possible pairs in a season, then ranked pairs with a usable UTC sample. Optional `from` and `through` filters are inclusive UTC dates in `YYYY-MM-DD` form. Each result gives both track keys, the closest sampled timestamp, its day index in the pair’s full chart, kilometres, and whether it includes an estimated position. |
 | `GET /api/track-coverage?season=spring-2016` | Half-degree cell origins and distinct birds with a retained fix in each cell for the selected season. Defaults to `autumn-2018`. |
 | `GET /api/wind?day=2018-09-12` | Regional daily mean wind at 850 hPa on a 2.5° grid. Components are eastward and northward in metres per second. |
 | `GET /api/season?cohort=…` | Season bounds, UTC timestamp range, gap threshold, and the bird catalogue. |

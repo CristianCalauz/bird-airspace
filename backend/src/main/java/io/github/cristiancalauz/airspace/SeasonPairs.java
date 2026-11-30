@@ -1,11 +1,13 @@
 package io.github.cristiancalauz.airspace;
 
+import java.time.Duration;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
-import java.util.Optional;
 
 final class SeasonPairs {
+    private static final long DAY_MILLIS = Duration.ofDays(1).toMillis();
     private static final Comparator<JourneyAnalysis.DailySeparation> SAMPLE_ORDER = Comparator
             .comparingDouble((JourneyAnalysis.DailySeparation sample) -> sample.km())
             .thenComparingLong(JourneyAnalysis.DailySeparation::leftTime);
@@ -14,26 +16,57 @@ final class SeasonPairs {
 
     private SeasonPairs() {}
 
-    static Ranking rank(List<Track> tracks) {
-        var ranked = new ArrayList<Pair>();
+    static Index index(List<Track> tracks) {
+        var pairs = new ArrayList<PairSamples>();
         int pairCount = 0;
         for (int i = 0; i < tracks.size(); i++) {
             for (int j = i + 1; j < tracks.size(); j++) {
                 pairCount++;
-                closest(tracks.get(i), tracks.get(j)).ifPresent(ranked::add);
+                var left = tracks.get(i);
+                var right = tracks.get(j);
+                var samples = JourneyAnalysis.separation(left.archive(), left.bird(), right.archive(), right.bird(),
+                                JourneyAnalysis.SeparationSampling.CLOSEST, JourneyAnalysis.SeparationAlignment.CALENDAR).stream()
+                        .filter(sample -> sample.km() != null).sorted(SAMPLE_ORDER).toList();
+                if (!samples.isEmpty()) pairs.add(new PairSamples(left.key(), right.key(), samples));
             }
         }
-        ranked.sort(PAIR_ORDER);
-        return new Ranking(tracks.size(), pairCount, List.copyOf(ranked));
+        return new Index(tracks.size(), pairCount, List.copyOf(pairs));
     }
 
-    private static Optional<Pair> closest(Track left, Track right) {
-        return JourneyAnalysis.separation(left.archive(), left.bird(), right.archive(), right.bird(),
-                        JourneyAnalysis.SeparationSampling.CLOSEST, JourneyAnalysis.SeparationAlignment.CALENDAR).stream()
-                .filter(sample -> sample.km() != null)
-                .min(SAMPLE_ORDER)
-                .map(sample -> new Pair(left.key(), right.key(), sample.leftTime(), sample.day(), sample.km(),
-                        sample.leftPhase().equals("estimated") || sample.rightPhase().equals("estimated")));
+    private record PairSamples(String left, String right, List<JourneyAnalysis.DailySeparation> samples) {
+        Pair result(JourneyAnalysis.DailySeparation sample) {
+            return new Pair(left, right, sample.leftTime(), sample.day(), sample.km(),
+                    sample.leftPhase().equals("estimated") || sample.rightPhase().equals("estimated"));
+        }
+    }
+
+    static final class Index {
+        private final List<PairSamples> pairs;
+        private final Ranking wholeSeason;
+
+        Index(int birdCount, int pairCount, List<PairSamples> pairs) {
+            this.pairs = pairs;
+            wholeSeason = new Ranking(birdCount, pairCount,
+                    pairs.stream().map(pair -> pair.result(pair.samples().getFirst())).sorted(PAIR_ORDER).toList());
+        }
+
+        Ranking rank(LocalDate from, LocalDate through) {
+            if (from == null && through == null) return wholeSeason;
+            long firstDay = from == null ? Long.MIN_VALUE : from.toEpochDay();
+            long lastDay = through == null ? Long.MAX_VALUE : through.toEpochDay();
+            var results = new ArrayList<Pair>();
+            for (var pair : pairs) {
+                for (var sample : pair.samples()) {
+                    long day = Math.floorDiv(sample.leftTime(), DAY_MILLIS);
+                    if (day >= firstDay && day <= lastDay) {
+                        results.add(pair.result(sample));
+                        break;
+                    }
+                }
+            }
+            results.sort(PAIR_ORDER);
+            return new Ranking(wholeSeason.birdCount(), wholeSeason.pairCount(), List.copyOf(results));
+        }
     }
 
     record Track(String key, MigrationArchive archive, MigrationArchive.Bird bird) {}

@@ -8,6 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.io.IOException;
 import java.io.StringReader;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
@@ -40,8 +41,8 @@ class MigrationLibraryTest {
                 new MigrationLibrary.Dataset("south", "South", autumn, archive("bird-c", 1.3)),
                 new MigrationLibrary.Dataset("late", "Late", autumn, archive("bird-d", 1.0, "2018-09-14T14:00:00Z")),
                 new MigrationLibrary.Dataset("east", "East", spring, archive("bird-e", 1.0))))) {
-            var first = library.closestPairs(autumn.id()).orElseThrow().toCompletableFuture();
-            var second = library.closestPairs(autumn.id()).orElseThrow().toCompletableFuture();
+            var first = library.closestPairs(autumn.id(), null, null).orElseThrow().toCompletableFuture();
+            var second = library.closestPairs(autumn.id(), null, null).orElseThrow().toCompletableFuture();
             var ranking = first.join();
             assertSame(ranking, second.join());
             assertEquals(4, ranking.birdCount());
@@ -52,8 +53,39 @@ class MigrationLibraryTest {
             assertEquals(Instant.parse("2018-09-12T14:00:00Z").toEpochMilli(), nearest.time());
             assertEquals(0, nearest.day());
             assertFalse(nearest.estimated());
-            assertTrue(library.closestPairs("unknown").isEmpty());
-            assertEquals(List.of(), library.closestPairs(spring.id()).orElseThrow().toCompletableFuture().join().pairs());
+            assertTrue(library.closestPairs("unknown", null, null).isEmpty());
+            assertEquals(List.of(), library.closestPairs(spring.id(), null, null).orElseThrow().toCompletableFuture().join().pairs());
+        }
+    }
+
+    @Test
+    void ranksInclusiveUtcDatesFromTheSameSeasonIndex() throws IOException {
+        var stork = new MigrationLibrary.Species("white-stork", "White stork", "storks", "Ciconia ciconia");
+        var autumn = new MigrationLibrary.Season("autumn", "Autumn", "Autumn", "Western flyway", false, stork, "western-flyway", null);
+        var tracks = TrackImporter.read(new StringReader("""
+                bird_id,name,timestamp,longitude,latitude
+                bird-a,Bird A,2018-09-12T23:59:59.999Z,1.0,40.1
+                bird-a,Bird A,2018-09-13T12:00:00Z,1.0,40.1
+                bird-b,Bird B,2018-09-12T23:59:59.999Z,1.05,40.1
+                bird-b,Bird B,2018-09-13T12:00:00Z,1.2,40.1
+                """)).archive();
+        try (var library = new MigrationLibrary(List.of(new MigrationLibrary.Dataset("first", "First", autumn, tracks)))) {
+            var firstDay = LocalDate.parse("2018-09-12");
+            var secondDay = firstDay.plusDays(1);
+            var full = library.closestPairs(autumn.id(), null, null).orElseThrow().toCompletableFuture().join();
+            var first = library.closestPairs(autumn.id(), firstDay, firstDay).orElseThrow().toCompletableFuture().join();
+            var second = library.closestPairs(autumn.id(), secondDay, null).orElseThrow().toCompletableFuture().join();
+
+            assertEquals(full.pairs(), first.pairs());
+            assertEquals(Instant.parse("2018-09-12T23:59:59.999Z").toEpochMilli(), first.pairs().getFirst().time());
+            assertEquals(Instant.parse("2018-09-13T12:00:00Z").toEpochMilli(), second.pairs().getFirst().time());
+            assertEquals(1, second.pairs().getFirst().day());
+            assertTrue(second.pairs().getFirst().km() > first.pairs().getFirst().km());
+            assertEquals(first, library.closestPairs(autumn.id(), null, firstDay).orElseThrow().toCompletableFuture().join());
+            var empty = library.closestPairs(autumn.id(), null, firstDay.minusDays(1)).orElseThrow().toCompletableFuture().join();
+            assertEquals(1, empty.pairCount());
+            assertTrue(empty.pairs().isEmpty());
+            assertSame(full, library.closestPairs(autumn.id(), null, null).orElseThrow().toCompletableFuture().join());
         }
     }
 

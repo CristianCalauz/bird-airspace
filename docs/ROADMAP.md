@@ -362,6 +362,11 @@ The local build now includes all 15 white storks and 28,249 retained fixes from 
 - Rank the closest UTC samples across every pair of birds in a season. Reuse one result per season and run the analysis independently of the replay writer pool.
 - **Release check.** Match the rankings to the paired charts for all four seasons. Open an exact result on the map, test first use and retry, and verify that the ranking can finish while the platform replay writer is occupied.
 
+## v1.60 — Rank pairs within a UTC date range
+
+- Keep daily pair samples in each season’s cache so visitors can change the date range and open exact stops on the map. Support either inclusive UTC date bound and a reset to the full season.
+- **Release check.** Match filtered results from all seasons to the paired charts. Verify single-day and open-ended ranges, empty and invalid requests, season switching, and touch at 320 pixels.
+
 ## Frontend and deployment
 
 Use **React, TypeScript, Vite, and MapLibre GL JS**. React handles the timeline, filters, and bird inspector. MapLibre handles the basemap, trails, and moving markers with GeoJSON layers. Update the map layers directly between frames so the React interface only renders when its visible state changes. [Vite guide](https://vite.dev/guide/) · [MapLibre route animation example](https://maplibre.org/maplibre-gl-js/docs/examples/animate-a-point-along-a-route/)
