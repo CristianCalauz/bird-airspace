@@ -24,26 +24,58 @@ export type PairedCommandSample = {
   leftDeliveryMs?: number | null; rightDeliveryMs?: number | null;
 };
 
+type PairedCommandReadout = PairedCommandSample & { leftName: string; rightName: string };
+
 function deliveryTime(elapsed: number | null | undefined) {
   if (elapsed === undefined) return 'Waiting for frame';
   if (elapsed === null) return 'Timed out';
   return `${numbers.format(elapsed)} ms`;
 }
 
-export function PairedCommandMetrics({ action, gapMs, roundTripMs, leftDeliveryMs, rightDeliveryMs, leftName, rightName }: PairedCommandSample & {
-  leftName: string; rightName: string;
-}) {
+function PairedCommandTimeline({ roundTripMs, leftDeliveryMs, rightDeliveryMs, leftName, rightName }: PairedCommandReadout) {
+  const latest = Math.max(10, roundTripMs, leftDeliveryMs ?? 0, rightDeliveryMs ?? 0);
+  const step = 10 ** Math.floor(Math.log10(latest));
+  const limit = Math.ceil(latest / step) * step;
+  const rows = [
+    { label: 'HTTP response', elapsed: roundTripMs, colour: 'response' },
+    { label: leftName, elapsed: leftDeliveryMs, colour: 'left' },
+    { label: rightName, elapsed: rightDeliveryMs, colour: 'right' },
+  ];
+
+  return (
+    <figure className="paired-command-timeline" aria-hidden="true">
+      <figcaption><strong>Command delivery timeline</strong><span>Time since request</span></figcaption>
+      <div className="paired-command-timeline-axis">
+        <span>0 ms</span><span>{numbers.format(limit / 2)}</span><span>{numbers.format(limit)} ms</span>
+      </div>
+      {rows.map(({ label, elapsed, colour }) => (
+        <div className="paired-command-timeline-row" key={colour}>
+          <span>{label}</span>
+          <div className="paired-command-timeline-track">
+            {elapsed != null && <i className={`paired-command-timeline-${colour}`} style={{ left: `${100 * elapsed / limit}%` }} />}
+          </div>
+        </div>
+      ))}
+    </figure>
+  );
+}
+
+export function PairedCommandMetrics(sample: PairedCommandReadout) {
+  const { action, gapMs, roundTripMs, leftDeliveryMs, rightDeliveryMs, leftName, rightName } = sample;
   const [factor, unit] = CLOCK_UNITS.find(([threshold]) => gapMs >= threshold) ?? [1, 'ms'];
   return (
-    <dl className="replay-metrics paired-command-metrics" aria-label="Shared command diagnostics" aria-live="polite">
-      <div><dt>Last shared action</dt><dd>{PAIRED_ACTIONS[action]}</dd></div>
-      <div><dt>Elapsed clock gap</dt><dd>{numbers.format(gapMs / factor)} {unit}</dd></div>
-      <div><dt>Request round trip</dt><dd>{numbers.format(roundTripMs)} ms</dd></div>
-      <div><dt>Stream delivery</dt><dd className="paired-command-delivery">
-        <span><span>{leftName}</span> <strong>{deliveryTime(leftDeliveryMs)}</strong></span>
-        <span><span>{rightName}</span> <strong>{deliveryTime(rightDeliveryMs)}</strong></span>
-      </dd></div>
-    </dl>
+    <>
+      <dl className="replay-metrics paired-command-metrics" aria-label="Shared command diagnostics" aria-live="polite">
+        <div><dt>Last shared action</dt><dd>{PAIRED_ACTIONS[action]}</dd></div>
+        <div><dt>Elapsed clock gap</dt><dd>{numbers.format(gapMs / factor)} {unit}</dd></div>
+        <div><dt>Request round trip</dt><dd>{numbers.format(roundTripMs)} ms</dd></div>
+        <div><dt>Stream delivery</dt><dd className="paired-command-delivery">
+          <span><span>{leftName}</span> <strong>{deliveryTime(leftDeliveryMs)}</strong></span>
+          <span><span>{rightName}</span> <strong>{deliveryTime(rightDeliveryMs)}</strong></span>
+        </dd></div>
+      </dl>
+      <PairedCommandTimeline {...sample} />
+    </>
   );
 }
 

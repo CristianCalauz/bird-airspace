@@ -2,10 +2,17 @@
 
 Add the newest dated entry at the top. Record the change or question, what we tried, what the evidence showed, and the next step. Link the relevant commit, demo, screenshot, or benchmark so a future reader can trace the outcome.
 
+## 2026-11-30 — Plot when a shared command reaches the browser
+
+- **Browser.** The paired diagnostics plot the HTTP response and each updated stream frame against the time the browser sent the shared request. Java returns both clock snapshots together and publishes each bird’s next frame independently. The text readout gives the exact values and reports pending or timed-out streams. [Browser diagnostics](REPLAY_BENCHMARK.md#browser-diagnostics)
+- **Verification.** Chrome delayed the HTTP response by 380 ms and the crane’s frame callback by 1.1 seconds. The plot placed the stork before the response and the crane after it. Marker coordinates matched the readout in both writer modes and at 320 pixels. A withheld frame left an empty lane through timeout. All 26 Java tests and both paired smoke checks passed.
+- **Hosting.** Render still reports `no-server` at the demo address. [Deployment guide](DEPLOYMENT.md#deploy-on-render)
+
 ## 2026-11-30 — Check the deployment image on Linux
 
 - **Build.** GitHub Actions builds the Render Dockerfile, including the Java test suite. It starts the image on the port Render supplies and runs the featured crane and paired replay checks with virtual and platform writers. Failed checks print the Java logs. [Replay container workflow](../.github/workflows/replay-container.yml)
 - **Startup.** The first Linux build passed all 26 Java tests. Its smoke check connected before Java was listening, and Docker closed the socket. The homepage readiness probe now retries early socket closures within the existing 90-second wait. [First runner log](https://github.com/CristianCalauz/bird-airspace/actions/runs/46475764295)
+- **Verification.** The second Linux run built the image, passed all 26 Java tests, and passed the crane and paired replay checks with both writer modes. [Successful workflow run](https://github.com/CristianCalauz/bird-airspace/actions/runs/46476325759)
 - **Hosting.** The container check runs on a GitHub runner. The public release still needs an assigned Render service and a smoke check through its HTTPS endpoint. [Deployment guide](DEPLOYMENT.md)
 
 ## 2026-11-30 — Compare paired trials inside the atlas

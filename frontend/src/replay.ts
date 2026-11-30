@@ -40,10 +40,10 @@ export function commandReplayPair(action: PairedReplayAction, left: { id: string
   return postReplay<{ left: Frame; right: Frame }>('/api/replays/paired-commands', { action, left, right }, AbortSignal.timeout(10_000));
 }
 
-export function watchReplayDelivery(observe: ObserveReplayFrames, id: string, started: number, signal: AbortSignal) {
+export function watchReplayDelivery(observe: ObserveReplayFrames, id: string, signal: AbortSignal) {
   const earlyFrames = new Map<number, number>();
   let target: number | undefined;
-  let resolveArrival: (elapsed: number | null) => void = () => {};
+  let resolveArrival: (receivedAt: number | null) => void = () => {};
   const arrival = new Promise<number | null>(resolve => { resolveArrival = resolve; });
   const unsubscribe = observe(({ id: session, revision, receivedAt }) => {
     if (session !== id) return;
@@ -51,16 +51,16 @@ export function watchReplayDelivery(observe: ObserveReplayFrames, id: string, st
       // The event stream can carry the command revision before the POST response arrives.
       if (!earlyFrames.has(revision)) earlyFrames.set(revision, receivedAt);
     } else if (revision >= target) {
-      finish(receivedAt - started);
+      finish(receivedAt);
     }
   });
   const cancel = () => finish(null);
 
-  function finish(elapsed: number | null) {
+  function finish(receivedAt: number | null) {
     unsubscribe();
     signal.removeEventListener('abort', cancel);
     earlyFrames.clear();
-    resolveArrival(elapsed);
+    resolveArrival(receivedAt);
   }
 
   if (signal.aborted) cancel();
@@ -70,7 +70,7 @@ export function watchReplayDelivery(observe: ObserveReplayFrames, id: string, st
     target = revision;
     for (const [observed, receivedAt] of earlyFrames) {
       if (observed >= target) {
-        finish(receivedAt - started);
+        finish(receivedAt);
         break;
       }
     }

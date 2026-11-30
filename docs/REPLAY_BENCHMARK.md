@@ -14,7 +14,7 @@ In **Side-by-side replay**, turn on **Show Java stream diagnostics** to inspect 
 
 After a shared command, **Elapsed clock gap** shows the absolute difference between the two elapsed replay times returned by Java. Each elapsed time is measured from that bird’s first fix. **Request round trip** measures the browser time from sending the shared request through decoding its response. The readout describes the last successful shared command for those two sessions.
 
-**Stream delivery** measures from pressing the shared control to decoding the first event frame with the command’s revision or a later revision on each connection. The browser can decode a stream frame before the command response arrives. The readout waits up to 15 seconds for each stream.
+**Stream delivery** measures from sending the shared request to decoding the first event frame with the command’s revision or a later revision on each connection. The **Command delivery timeline** plots both stream arrivals and the decoded HTTP response on the same browser clock. A stream marker can appear to the left of the HTTP marker when its frame arrives first. The readout waits up to 15 seconds for each stream and the plot leaves its lane empty while there is no matching frame.
 
 Open **Paired command load test** to compare the recorded delivery counts across writer configurations. The trial selector shows either repeat or the sum of both repeats for each configuration. The atlas builds the chart from the same JSON linked below. [Paired command workload](#paired-command-workload)
 

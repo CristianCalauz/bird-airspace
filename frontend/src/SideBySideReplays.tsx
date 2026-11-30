@@ -164,29 +164,29 @@ function ReplayPair({ left, right, showDiagnostics, onDiagnosticsChange, showMov
     const pair = { leftId: leftReplay.id, rightId: rightReplay.id };
     setSending(true);
     setResult(undefined);
-    const started = performance.now();
     delivery.current?.abort();
     const monitor = new AbortController();
     delivery.current = monitor;
     const deadline = window.setTimeout(() => monitor.abort(), 15_000);
     monitor.signal.addEventListener('abort', () => window.clearTimeout(deadline), { once: true });
-    const confirmLeft = watchReplayDelivery(leftReplay.observeFrames, pair.leftId, started, monitor.signal);
-    const confirmRight = watchReplayDelivery(rightReplay.observeFrames, pair.rightId, started, monitor.signal);
+    const confirmLeft = watchReplayDelivery(leftReplay.observeFrames, pair.leftId, monitor.signal);
+    const confirmRight = watchReplayDelivery(rightReplay.observeFrames, pair.rightId, monitor.signal);
+    const started = performance.now();
 
-    function recordDelivery(side: 'leftDeliveryMs' | 'rightDeliveryMs', elapsed: number | null) {
+    function recordDelivery(side: 'leftDeliveryMs' | 'rightDeliveryMs', receivedAt: number | null) {
       if (delivery.current !== monitor) return;
+      const elapsed = receivedAt === null ? null : receivedAt - started;
       setResult(current => current?.sample ? { ...current, sample: { ...current.sample, [side]: elapsed } } : current);
     }
 
     try {
-      const requestStarted = performance.now();
       const frames = await commandReplayPair(action, { id: pair.leftId, time: leftTime }, { id: pair.rightId, time: rightTime });
-      const roundTripMs = performance.now() - requestStarted;
+      const roundTripMs = performance.now() - started;
       if (frames.left.id !== pair.leftId || frames.right.id !== pair.rightId) throw new Error('Unexpected replay in paired command response');
       const gapMs = Math.abs((frames.left.time - left.bird.start) - (frames.right.time - right.bird.start));
       setResult({ ...pair, sample: { action, gapMs, roundTripMs } });
-      const leftDelivery = confirmLeft(frames.left.revision).then(elapsed => recordDelivery('leftDeliveryMs', elapsed));
-      const rightDelivery = confirmRight(frames.right.revision).then(elapsed => recordDelivery('rightDeliveryMs', elapsed));
+      const leftDelivery = confirmLeft(frames.left.revision).then(receivedAt => recordDelivery('leftDeliveryMs', receivedAt));
+      const rightDelivery = confirmRight(frames.right.revision).then(receivedAt => recordDelivery('rightDeliveryMs', receivedAt));
       void Promise.all([leftDelivery, rightDelivery]).then(() => window.clearTimeout(deadline));
     } catch {
       monitor.abort();

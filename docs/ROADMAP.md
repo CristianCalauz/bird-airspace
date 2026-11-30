@@ -277,6 +277,11 @@ The local build now includes all 15 white storks and 28,249 retained fixes from 
 - Build the Render Dockerfile on Linux and run the Java tests during the build. Verify the packaged browser assets, featured crane, and paired stork and crane streams with both Java writer modes.
 - **Release check.** Confirm the workflow on `main`, with the container listening on the host-provided port. Run the HTTPS deployment check separately once the public service is assigned. [Deployment checks](DEPLOYMENT.md#check-the-container-on-github)
 
+## v1.43 — Plot shared command delivery
+
+- Plot the HTTP response and both stream arrivals for the latest shared command on the same browser timeline. Keep the elapsed replay clock gap and exact delivery values in the readout.
+- **Release check.** Verify a frame arriving before the HTTP response and another arriving afterward. Exercise an empty lane, timeouts, bird replacement, and touch at 320 pixels.
+
 ## Frontend and deployment
 
 Use **React, TypeScript, Vite, and MapLibre GL JS**. React handles the timeline, filters, and bird inspector. MapLibre handles the basemap, trails, and moving markers with GeoJSON layers. Update the map layers directly between frames so the React interface only renders when its visible state changes. [Vite guide](https://vite.dev/guide/) · [MapLibre route animation example](https://maplibre.org/maplibre-gl-js/docs/examples/animate-a-point-along-a-route/)
