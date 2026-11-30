@@ -9,6 +9,7 @@ final class JourneyAnalysis {
     static final double STOPOVER_RADIUS_KM = 10;
     static final int STOPOVER_MIN_HOURS = 24;
     private static final double EARTH_RADIUS_KM = 6371.0088;
+    private static final long DAY_MILLIS = Duration.ofDays(1).toMillis();
 
     private JourneyAnalysis() {}
 
@@ -57,6 +58,33 @@ final class JourneyAnalysis {
         return new AltitudeProfile(List.copyOf(points), peak);
     }
 
+    static MovementProfile dailyMovement(Iterable<Observation> observations, long gapLimitMillis) {
+        var points = new ArrayList<DailyMovement>();
+        Observation previous = null;
+        DailyMovement sample = null;
+        long sampleDay = 0;
+        for (var current : observations) {
+            var first = previous;
+            previous = current;
+            if (first == null) continue;
+            long duration = current.time() - first.time();
+            long day = Math.floorDiv(first.time(), DAY_MILLIS);
+            if (duration <= 0 || duration > gapLimitMillis || day != Math.floorDiv(current.time(), DAY_MILLIS)) continue;
+
+            double km = distanceKm(first, current);
+            if (sample != null && day == sampleDay) {
+                sample = new DailyMovement(sample.time(), sample.km() + km, sample.observedMillis() + duration,
+                        sample.segments() + 1, sample.gapBefore());
+            } else {
+                if (sample != null) points.add(sample);
+                sample = new DailyMovement(first.time(), km, duration, 1, sample != null && day - sampleDay > 1);
+                sampleDay = day;
+            }
+        }
+        if (sample != null) points.add(sample);
+        return new MovementProfile(gapLimitMillis, List.copyOf(points));
+    }
+
     private static void addStopover(List<Observation> observations, List<Stopover> stopovers, int from, int to) {
         var first = observations.get(from);
         var last = observations.get(to);
@@ -88,6 +116,8 @@ final class JourneyAnalysis {
     public record Distance(long time, double km, boolean gapBefore) {}
     public record Altitude(long time, double altitudeM, boolean gapBefore) {}
     public record AltitudeProfile(List<Altitude> points, Altitude peak) {}
+    public record DailyMovement(long time, double km, long observedMillis, int segments, boolean gapBefore) {}
+    public record MovementProfile(long maxGapMillis, List<DailyMovement> points) {}
     public record Stopover(long from, long to, double longitude, double latitude, int observations) {}
     public record Profile(double totalKm, List<Distance> points, List<Stopover> stopovers,
             double stopoverRadiusKm, int stopoverMinHours) {}

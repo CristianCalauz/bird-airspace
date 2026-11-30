@@ -75,6 +75,11 @@ final class MigrationArchive {
                 .map(track -> JourneyAnalysis.altitude(track.observations().values(), MAX_GAP_MILLIS));
     }
 
+    Optional<JourneyAnalysis.MovementProfile> dailyMovement(String birdId) {
+        return Optional.ofNullable(tracks.get(birdId))
+                .map(track -> JourneyAnalysis.dailyMovement(track.observations().values(), MAX_GAP_MILLIS));
+    }
+
     Map<String, Position> positionsAt(long time) {
         var result = new LinkedHashMap<String, Position>();
         for (var bird : catalogue.birds()) {

@@ -1,7 +1,7 @@
 import type { Cohort } from './archive';
 
 export type Alignment = 'calendar' | 'elapsed';
-export type Metric = 'distance' | 'wind' | 'along-track-wind' | 'altitude';
+export type Metric = 'distance' | 'movement' | 'wind' | 'along-track-wind' | 'altitude';
 export type ComparisonView = 'chart' | 'paired' | 'streams';
 export type ComparisonSelection = {
   left: string;
@@ -25,7 +25,7 @@ export function readComparisonLink(search: string, cohorts: Cohort[]): Compariso
   return {
     left,
     right,
-    metric: metric === 'wind' || metric === 'along-track-wind' || metric === 'altitude' ? metric : 'distance',
+    metric: metric === 'movement' || metric === 'wind' || metric === 'along-track-wind' || metric === 'altitude' ? metric : 'distance',
     alignment: align === 'calendar' || align === 'elapsed' ? align : undefined,
     view: view === 'paired' || view === 'streams' ? view : 'chart',
   };

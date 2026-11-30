@@ -59,6 +59,10 @@ export type AlongTrackWindProfile = {
 };
 type AltitudeReading = { time: number; altitudeM: number; gapBefore: boolean };
 export type RouteAltitudeProfile = { points: AltitudeReading[]; peak: AltitudeReading | null };
+export type DailyMovementProfile = {
+  maxGapMillis: number;
+  points: { time: number; km: number; observedMillis: number; segments: number; gapBefore: boolean }[];
+};
 
 export function altitudeReferenceLabel(reference?: AltitudeReference): string {
   return reference === 'mean-sea-level' ? 'Metres above mean sea level' : 'Metres with an unspecified vertical reference';
@@ -133,6 +137,11 @@ export function loadAlongTrackWind(cohort: string, birdId: string, signal: Abort
 export function loadAltitudeProfile(cohort: string, birdId: string, signal: AbortSignal): Promise<RouteAltitudeProfile> {
   const query = new URLSearchParams({ cohort });
   return readJson<RouteAltitudeProfile>(`/api/birds/${encodeURIComponent(birdId)}/altitude-profile?${query}`, signal);
+}
+
+export function loadDailyMovement(cohort: string, birdId: string, signal: AbortSignal): Promise<DailyMovementProfile> {
+  const query = new URLSearchParams({ cohort });
+  return readJson<DailyMovementProfile>(`/api/birds/${encodeURIComponent(birdId)}/daily-movement?${query}`, signal);
 }
 
 export async function loadArchive(cohort: string, signal: AbortSignal, birdId?: string): Promise<Archive> {

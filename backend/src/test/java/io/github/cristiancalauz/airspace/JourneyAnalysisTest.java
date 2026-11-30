@@ -54,6 +54,36 @@ class JourneyAnalysisTest {
                 .isEqualTo(new JourneyAnalysis.AltitudeProfile(List.of(), null));
     }
 
+    @Test
+    void totalsDailyMovementWithoutBridgingMidnightOrLongGaps() {
+        long hour = Duration.ofHours(1).toMillis();
+        var observations = List.of(fix(-2, -50), fix(0, 0), fix(2, 1), fix(8, 1), fix(16, 100),
+                fix(17, 101), fix(24, 109), fix(25, 110), fix(72, 5), fix(73, 5));
+        var result = JourneyAnalysis.dailyMovement(observations, 6 * hour);
+
+        assertThat(result.maxGapMillis()).isEqualTo(6 * hour);
+        assertThat(result.points()).hasSize(3);
+        var first = result.points().getFirst();
+        assertThat(first.time()).isZero();
+        assertThat(first.km()).isCloseTo(222.39, offset(0.01));
+        assertThat(first.observedMillis()).isEqualTo(9 * hour);
+        assertThat(first.segments()).isEqualTo(3);
+        assertThat(first.gapBefore()).isFalse();
+        var second = result.points().get(1);
+        assertThat(second.time()).isEqualTo(24 * hour);
+        assertThat(second.km()).isCloseTo(111.20, offset(0.01));
+        assertThat(second.observedMillis()).isEqualTo(hour);
+        assertThat(second.segments()).isEqualTo(1);
+        assertThat(second.gapBefore()).isFalse();
+        assertThat(result.points().getLast()).isEqualTo(new JourneyAnalysis.DailyMovement(72 * hour, 0, hour, 1, true));
+    }
+
+    @Test
+    void omitsDaysWithoutAContributingSegment() {
+        assertThat(JourneyAnalysis.dailyMovement(List.of(fix(23, 0), fix(24, 1)), Duration.ofHours(6).toMillis()).points())
+                .isEmpty();
+    }
+
     private static Observation fix(int hour, double longitude) {
         return new Observation(Duration.ofHours(hour).toMillis(), longitude, 0);
     }

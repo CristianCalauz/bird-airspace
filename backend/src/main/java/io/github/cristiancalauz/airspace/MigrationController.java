@@ -104,6 +104,13 @@ class MigrationController {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Unknown bird"));
     }
 
+    @GetMapping("/birds/{birdId}/daily-movement")
+    JourneyAnalysis.MovementProfile dailyMovement(@PathVariable String birdId,
+            @RequestParam(defaultValue = MigrationLibrary.DEFAULT_COHORT) String cohort) {
+        return archive(cohort).dailyMovement(birdId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Unknown bird"));
+    }
+
     private JourneyAnalysis.Profile journeyProfile(String cohort, String birdId) {
         return archive(cohort).journey(birdId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Unknown bird"));

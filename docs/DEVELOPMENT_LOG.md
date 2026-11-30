@@ -2,6 +2,13 @@
 
 Add the newest dated entry at the top. Record the change or question, what we tried, what the evidence showed, and the next step. Link the relevant commit, demo, screenshot, or benchmark so a future reader can trace the outcome.
 
+## 2026-11-30 — Daily movement across the migration archives
+
+- **Java.** Added a daily movement profile that sums great-circle distances for adjacent fixes on the same UTC date and within the archive’s six-hour threshold. Each result carries its first contributing fix, segment count, and the hours covered by those segments. [Sampling method](../data/README.md#daily-movement)
+- **Browser.** **Daily movement** adds a shareable chart with calendar and elapsed alignment. Each bird’s sample list shows distance and coverage for the day and can open the contributing fix in the replay. [Example comparison](../README.md#journey-links)
+- **Verification.** Recalculated the distances from the 48,176 archived GPS fixes using three-dimensional unit vectors. Matched all 1,683 daily values, 46,465 contributing segments, and five day gaps across 25 birds. Chrome checked both alignments, link copying, retry, missing samples, exact fix navigation, and the 320-pixel layout. All 23 Java tests, the comparison regressions, and the packaged paired smoke check passed.
+- **Hosting.** The assigned public URL is still pending. Render returned `no-server` at the expected hostname. [Deployment guide](DEPLOYMENT.md#deploy-on-render)
+
 ## 2026-11-30 — Java replay demo at the top of the atlas
 
 - **Browser.** **Try the Java replay demo** opens Linus B and Crane 15015 at their first fixes with diagnostics visible. The prompt above the pair asks visitors to play one bird and watch its counter while the other stays paused. The link uses the same URL format as **Share comparison** and the paired deployment check. [Local demo](../README.md#bird-airspace)

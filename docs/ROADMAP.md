@@ -227,6 +227,11 @@ The local build now includes all 15 white storks and 28,249 retained fixes from 
 - Link from above the main map to the stork and crane replays with diagnostics already open. Give visitors one action to try so they can see the two playback counters move independently.
 - **Release check.** Open from the keyboard and a phone, follow the link in a new tab, reopen after collapsing the panel, and verify both clocks start paused.
 
+## v1.33 — Compare movement by UTC day
+
+- Aggregate recorded GPS segments into daily distances in Java. Compare daily movement across all three species and inspect the hours covered by each sample.
+- **Release check.** Match the daily totals, gaps, and contributing fixes against the archived CSVs. Open a shared chart, change time alignment, and jump from a sample to its recorded GPS fix.
+
 ## Frontend and deployment
 
 Use **React, TypeScript, Vite, and MapLibre GL JS**. React handles the timeline, filters, and bird inspector. MapLibre handles the basemap, trails, and moving markers with GeoJSON layers. Update the map layers directly between frames so the React interface only renders when its visible state changes. [Vite guide](https://vite.dev/guide/) · [MapLibre route animation example](https://maplibre.org/maplibre-gl-js/docs/examples/animate-a-point-along-a-route/)

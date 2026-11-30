@@ -1,6 +1,6 @@
 # Bird Airspace
 
-Bird Airspace replays historical bird migrations in the browser. Follow 18 white storks across two flyways, four ospreys from northern Germany to West Africa, and three common cranes from Lithuania through western Europe. Choose a group under **Tracks**, scrub the timeline, and use **Compare journeys** to compare distance, regional winds, or GPS altitude by calendar date or days since each bird's first fix. Switch between **Map** and **Globe** to see the same replay at corridor or world scale. **Track overlap** shows where birds in the selected season recorded fixes. Turn on **Wind** to see the regional field for the replay date or open **Wind during stay** to see daily wind changes at a possible stopover. **Share journey** copies a link to the current bird and replay time.
+Bird Airspace replays historical bird migrations in the browser. Follow 18 white storks across two flyways, four ospreys from northern Germany to West Africa, and three common cranes from Lithuania through western Europe. Choose a group under **Tracks**, scrub the timeline, and use **Compare journeys** to compare cumulative distance, daily movement, regional winds, or GPS altitude by calendar date or days since each bird's first fix. Switch between **Map** and **Globe** to see the same replay at corridor or world scale. **Track overlap** shows where birds in the selected season recorded fixes. Turn on **Wind** to see the regional field for the replay date or open **Wind during stay** to see daily wind changes at a possible stopover. **Share journey** copies a link to the current bird and replay time.
 
 The selected bird's route is solid up to the replay position and dashed for later fixes in the archive. The highlight follows the replay on the map, globe, and side-by-side maps. Lines break where more than six hours separate GPS fixes. Zoom in to see finer Natural Earth terrain along the migration routes. [Basemap sources](data/README.md#map-and-photograph)
 
@@ -65,6 +65,8 @@ Open [Crane 15015’s first retained fix in Spain](http://localhost:8080/?cohort
 
 Use **Share comparison** to copy a link to the two selected birds, chart, and time alignment. The link opens directly at **Compare journeys**. With the local server running, try [Linus B and Gili’s daily wind speeds aligned by days since first fix](http://localhost:8080/?left=first%2Flinus-b&right=eastern-2016%2Fgili&chart=wind&align=elapsed#comparison-title).
 
+Choose **Daily movement** to compare how far each bird moved between recorded GPS fixes on each UTC day. Open a bird’s samples to see the hours covered and jump to the first contributing fix. [Linus B and Crane 15015 by days since first fix](http://localhost:8080/?left=first%2Flinus-b&right=crane-2016%2Fcrane-15015&chart=movement&align=elapsed#comparison-title)
+
 In **Compare journeys**, the **GPS altitude** chart overlays two birds’ readings and **Show peak on map** opens the highest fix. Try [Osprey 52029 and Osprey 70107 by days since first fix](http://localhost:8080/?left=osprey-2011%2Fosprey-52029&right=osprey-2011%2Fosprey-70107&chart=altitude&align=elapsed#comparison-title).
 
 In a mixed comparison, each card labels the source’s vertical reference. Try [Crane 15015 and Osprey 52029 by days since first fix](http://localhost:8080/?left=crane-2016%2Fcrane-15015&right=osprey-2011%2Fosprey-52029&chart=altitude&align=elapsed#comparison-title).
@@ -83,6 +85,7 @@ Choose **Along-track** in the **Chart** menu to see when regional wind points wi
 | `GET /api/season?cohort=…` | Season bounds, UTC timestamp range, gap threshold, and the bird catalogue. |
 | `GET /api/birds/{birdId}/track?cohort=…&from=…&to=…` | Ordered GPS fixes in the inclusive interval, with `altitudeM` where recorded. Both bounds are optional UTC epoch milliseconds. |
 | `GET /api/birds/{birdId}/journey?cohort=…` | Cumulative distance, observation gaps, and possible stopovers with the nearest daily wind sample when available. |
+| `GET /api/birds/{birdId}/daily-movement?cohort=…` | Recorded kilometres by UTC day, first contributing fix, sampled duration in milliseconds, segment count, and gaps in day coverage. |
 | `GET /api/birds/{birdId}/stopovers/{from}/wind?cohort=…` | Daily wind speeds and directions at one grid point from the stopover's first UTC day through its last. `from` is the first fix's UTC epoch millisecond timestamp. |
 | `GET /api/birds/{birdId}/wind-profile?cohort=…` | Daily regional wind speed at the grid point nearest each UTC day's first GPS fix, with breaks across missing samples. |
 | `GET /api/birds/{birdId}/along-track-wind?cohort=…` | Signed wind component in m/s for each sampled UTC day, with the segment’s first (`time`) and last (`to`) GPS timestamps, selection rules, and gap flags. |

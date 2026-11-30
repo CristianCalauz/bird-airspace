@@ -90,6 +90,12 @@ Each stopover can display a [historical wind](#historical-wind) sample from its 
 
 Choose **Wind speed** in the comparison chart to follow daily model conditions along each journey. Java samples the grid point nearest the first retained fix of each UTC day, so the point can change as the bird moves. The chart breaks across days without a matched sample. Each bird's summary shows the arithmetic mean over its sampled days and lists the individual values.
 
+### Daily movement
+
+Java sums great-circle distances between adjacent fixes that are at most six hours apart and fall on the same UTC day. Each result includes the timestamp of the first contributing fix, the count of qualifying segments, and the sum of their durations. Days without a qualifying segment leave a break, while observed zero-distance segments count toward coverage.
+
+The chart places each point at its first contributing fix. For elapsed alignment, day zero is the first GPS fix of that bird’s journey. Open the sample list to see the recorded distance and hours covered, or jump to that point in the replay.
+
 ### Wind along track
 
 Java selects the first pair of consecutive fixes each UTC day that are at least 10 km apart and at most six hours apart. Both fixes must fall on the same UTC date. The 10 km threshold is an atlas choice to filter short changes in position. Java uses the initial great-circle bearing of the pair and looks up the daily 850 hPa wind at the grid point nearest the first fix. [Great-circle course formula](https://ntrs.nasa.gov/api/citations/20050186557/downloads/20050186557.pdf) · [NOAA wind source](#historical-wind)
