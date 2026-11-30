@@ -372,6 +372,11 @@ The local build now includes all 15 white storks and 28,249 retained fixes from 
 - Let visitors select one bird across the groups in a season. Keep the applied UTC date range and show how many of the bird’s possible pairs have a usable sample. Reuse the shared season index and open each result at its exact sample.
 - **Release check.** Match every bird’s results to the season rankings, including empty dates and birds in the wrong season. Verify fast filter changes, exact links, and touch at 320 pixels. Check concurrent season, date, and bird queries while both Java replay writers are streaming.
 
+## v1.62 — Show when Java shares an index build
+
+- Show whether a season ranking request started a build, joined it, or reused the finished index. Measure the index build and the current ranking with Java’s monotonic clock.
+- **Release check.** Verify the three states with a held worker and observe overlapping requests on a fresh packaged atlas. Check the browser timing on desktop and at 320 pixels. In each replay writer mode, verify that concurrent requests report the same build time. [Season analysis timing](REPLAY_BENCHMARK.md#season-analysis-timing)
+
 ## Frontend and deployment
 
 Use **React, TypeScript, Vite, and MapLibre GL JS**. React handles the timeline, filters, and bird inspector. MapLibre handles the basemap, trails, and moving markers with GeoJSON layers. Update the map layers directly between frames so the React interface only renders when its visible state changes. [Vite guide](https://vite.dev/guide/) · [MapLibre route animation example](https://maplibre.org/maplibre-gl-js/docs/examples/animate-a-point-along-a-route/)

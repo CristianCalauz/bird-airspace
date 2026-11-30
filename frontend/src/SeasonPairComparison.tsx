@@ -1,50 +1,73 @@
 import { useEffect, useId, useState } from 'react';
-import { formatSeparation, loadSeasonPairs, type Bird, type Cohort, type SeasonPairRanking } from './archive';
+import { formatSeparation, loadSeasonPairs, type Bird, type Cohort, type SeasonAnalysis, type SeasonPairResponse } from './archive';
 import { reopenComparison } from './AtlasTour';
 import { calendarReplayLabel, comparisonUrl } from './comparisonLinks';
 
 const kilometres = new Intl.NumberFormat('en-GB', { maximumFractionDigits: 1 });
 const day = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+const milliseconds = new Intl.NumberFormat('en-GB', { maximumFractionDigits: 3 });
 const INITIAL_ROWS = 6;
 const ALL_DATES = { from: '', through: '' };
 type Dates = typeof ALL_DATES;
 
+const INDEX_ACCESS = {
+  built: 'Started a new index build',
+  shared: 'Shared an in-flight build',
+  cached: 'Reused the finished index',
+};
+
+function SeasonAnalysisTiming({ access, buildMs, rankMs }: SeasonAnalysis) {
+  return <aside className="season-analysis" aria-label="Java season analysis">
+    <p><strong>Java season analysis</strong> <span>{INDEX_ACCESS[access]}</span></p>
+    <dl>
+      <div><dt>Original index build</dt><dd>{milliseconds.format(buildMs)} ms</dd></div>
+      <div><dt>This ranking</dt><dd>{milliseconds.format(rankMs)} ms</dd></div>
+    </dl>
+  </aside>;
+}
+
 function SeasonPairResults({ season, tracks, bird, dates }: {
   season: string; tracks: ReadonlyMap<string, Bird>; bird: string; dates: Dates;
 }) {
-  const [ranking, setRanking] = useState<SeasonPairRanking | 'failed'>();
+  const [result, setResult] = useState<SeasonPairResponse | 'failed'>();
   const [attempt, setAttempt] = useState(0);
   const [showAll, setShowAll] = useState(false);
 
   useEffect(() => {
     const controller = new AbortController();
-    loadSeasonPairs(season, bird, dates, controller.signal).then(result => {
-      if (!controller.signal.aborted) setRanking(result);
+    loadSeasonPairs(season, bird, dates, controller.signal).then(response => {
+      if (!controller.signal.aborted) setResult(response);
     }, () => {
-      if (!controller.signal.aborted) setRanking('failed');
+      if (!controller.signal.aborted) setResult('failed');
     });
     return () => controller.abort();
   }, [attempt, bird, dates, season]);
 
-  if (ranking === undefined) return <p className="comparison-note" role="status">Checking sampled distances…</p>;
-  if (ranking === 'failed') {
+  if (result === undefined) return <p className="comparison-note" role="status">Checking sampled distances…</p>;
+  if (result === 'failed') {
     return <p className="comparison-note" role="status">The closest pairs couldn’t load.{' '}
       <button className="atlas-action" type="button" onClick={() => {
-        setRanking(undefined);
+        setResult(undefined);
         setAttempt(current => current + 1);
       }}>Try again</button>
     </p>;
   }
+  const { ranking, analysis } = result;
+  const timing = analysis && <SeasonAnalysisTiming {...analysis} />;
   const pairs = ranking.pairs.filter(pair => tracks.has(pair.left) && tracks.has(pair.right));
   const selectedName = tracks.get(bird)?.name;
-  if (pairs.length === 0) return <p className="comparison-note" role="status">
-    No pairs{selectedName ? ` with ${selectedName}` : ''} have shared GPS samples {dates.from || dates.through
-      ? 'in the selected dates.' : 'in this season.'}
-  </p>;
+  if (pairs.length === 0) return <>
+    {timing}
+    <p className="comparison-note" role="status">
+      No pairs{selectedName ? ` with ${selectedName}` : ''} have shared GPS samples {dates.from || dates.through
+        ? 'in the selected dates.' : 'in this season.'}
+    </p>
+  </>;
   const pairCount = tracks.size === ranking.birdCount ? ranking.pairCount
     : bird ? tracks.size - 1 : tracks.size * (tracks.size - 1) / 2;
 
   return <>
+    {timing}
     <p className="comparison-note"><strong>{pairs.length} of {pairCount} pairs have a shared sample.</strong>{' '}
       Each pair uses its shortest distance at a whole hour or GPS coverage boundary.</p>
     <ol className="season-pair-list">

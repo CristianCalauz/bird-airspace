@@ -191,15 +191,21 @@ async function checkSingleReplay(expected) {
   });
 }
 
+function rankingTiming(response) {
+  const header = response.headers.get('server-timing') ?? '';
+  const timing = /^season-index;desc=(built|shared|cached);dur=(\d+\.\d{3}), season-rank;dur=(\d+\.\d{3})$/.exec(header);
+  assert.ok(timing, 'season ranking publishes Java timings');
+  assert.equal(response.headers.get('cache-control'), 'no-store', 'each timing belongs to a live request');
+  return { access: timing[1], buildMs: Number(timing[2]), rankMs: Number(timing[3]) };
+}
+
 async function checkSeasonRanking() {
   const date = '2018-09-08';
   const bird = 'first/linus-b';
   const dailyPath = `/api/season-pairs?season=autumn-2018&from=${date}&through=${date}`;
-  const [response, filtered, focused] = await Promise.all([
-    request('/api/season-pairs?season=autumn-2018'),
-    request(dailyPath),
-    request(`${dailyPath}&bird=${encodeURIComponent(bird)}`),
-  ]);
+  const focusedPath = `${dailyPath}&bird=${encodeURIComponent(bird)}`;
+  const responses = await Promise.all([request('/api/season-pairs?season=autumn-2018'), request(dailyPath), request(focusedPath)]);
+  const [response, filtered, focused] = responses;
   assert.equal(response.status, 200, 'season ranking responds while both streams are open');
   const ranking = await response.json();
   assert.equal(ranking.birdCount, 15, 'season ranking includes all autumn 2018 storks');
@@ -214,8 +220,19 @@ async function checkSeasonRanking() {
   assert.ok(daily.pairs.every(pair => new Date(pair.time).toISOString().slice(0, 10) === date), 'the ranking stays within the selected date');
   assert.deepEqual(daily.pairs.find(pair => pair.left === sample.left && pair.right === sample.right), sample);
   assert.equal(focused.status, 200, 'season ranking accepts a cohort-qualified bird filter');
-  assert.deepEqual(await focused.json(), { birdCount: 15, pairCount: 14,
+  const birdRanking = await focused.json();
+  assert.deepEqual(birdRanking, { birdCount: 15, pairCount: 14,
     pairs: daily.pairs.filter(pair => pair.left === bird || pair.right === bird) });
+
+  const timings = responses.map(rankingTiming);
+  assert.ok(timings.filter(timing => timing.access === 'built').length <= 1, 'concurrent requests schedule at most one build');
+  const cached = await request(focusedPath);
+  assert.equal(cached.status, 200);
+  const warm = rankingTiming(cached);
+  assert.equal(warm.access, 'cached', 'the repeat request reuses the finished index');
+  assert.ok(timings.every(timing => timing.buildMs === warm.buildMs), 'all requests report the same original build time');
+  assert.deepEqual(await cached.json(), birdRanking);
+  console.log(`Java season index ${warm.buildMs} ms (${timings.map(timing => timing.access).join(', ')}), cached bird ranking ${warm.rankMs} ms`);
 }
 
 async function checkPairedReplays() {

@@ -26,6 +26,14 @@ After a shared command, **Elapsed clock gap** shows the absolute difference betw
 
 Open **Paired command load test** to compare the recorded delivery counts across writer configurations. The trial selector shows either repeat or the sum of both repeats for each configuration. The atlas builds the chart from the same JSON linked below. [Paired command workload](#paired-command-workload)
 
+## Season analysis timing
+
+The daily sample index is built once per season and server process. The controller reports how a request obtained the index in the `season-index` metric. The `built` description means it scheduled the build. The `shared` description means it found the shared `CompletableFuture` still pending. The `cached` description means it found a completed index. [Server-Timing specification](https://www.w3.org/TR/server-timing/#the-server-timing-header-field)
+
+**Original index build** measures from the analysis worker starting until the index is ready. Later requests report that same duration. **This ranking** corresponds to `season-rank` and measures applying the requested filters and preparing the ranked result for serialization. Both values use the JVM’s monotonic clock and are reported in milliseconds.
+
+Run the paired smoke check against a freshly started atlas to see the season index build while both replay streams are open. It makes three concurrent ranking requests and immediately repeats the bird query to check reuse. In the browser, open **Closest pairs by season**, then change the bird or dates to see the finished index reused. [Paired smoke check](DEPLOYMENT.md#verify-the-deployment)
+
 ## Local results
 
 On 30 November 2026, the v0.3 virtual-thread configuration delivered frames to all 64 viewers during the eight-second run. The 32-thread platform pool served 32 of 64 viewers during that window. Both configurations served all 16 viewers in the smaller run. The same replay backend is included in v1.0.

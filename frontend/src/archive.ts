@@ -74,6 +74,8 @@ export type DailySeparation = {
 export type SeparationSampling = 'day-start' | 'first-available' | 'closest';
 export type SeasonPair = { left: string; right: string; time: number; day: number; km: number; estimated: boolean };
 export type SeasonPairRanking = { birdCount: number; pairCount: number; pairs: SeasonPair[] };
+export type SeasonAnalysis = { access: 'built' | 'shared' | 'cached'; buildMs: number; rankMs: number };
+export type SeasonPairResponse = { ranking: SeasonPairRanking; analysis: SeasonAnalysis | undefined };
 
 export function formatSeparation(km: number, kilometres: Intl.NumberFormat): string {
   if (km > 0 && km < 0.001) return 'Under 1 m';
@@ -114,10 +116,14 @@ export type Position =
 
 const COLOURS = ['#f2cd76', '#9ad3f0', '#86e7b2', '#eba7b6'];
 
-async function readJson<T>(url: string, signal: AbortSignal): Promise<T> {
+async function readResponse(url: string, signal: AbortSignal): Promise<Response> {
   const response = await fetch(url, { signal });
   if (!response.ok) throw new Error(`Archive request returned HTTP ${response.status}`);
-  return response.json() as Promise<T>;
+  return response;
+}
+
+async function readJson<T>(url: string, signal: AbortSignal): Promise<T> {
+  return (await readResponse(url, signal)).json() as Promise<T>;
 }
 
 export function loadCohorts(signal: AbortSignal): Promise<Cohort[]> {
@@ -128,12 +134,25 @@ export function loadTrackCoverage(season: string, signal: AbortSignal): Promise<
   return readJson<TrackCoverage>(`/api/track-coverage?${new URLSearchParams({ season })}`, signal);
 }
 
-export function loadSeasonPairs(season: string, bird: string, dates: { from: string; through: string }, signal: AbortSignal): Promise<SeasonPairRanking> {
+export async function loadSeasonPairs(season: string, bird: string, dates: { from: string; through: string },
+  signal: AbortSignal): Promise<SeasonPairResponse> {
   const query = new URLSearchParams({ season });
   if (bird) query.set('bird', bird);
   if (dates.from) query.set('from', dates.from);
   if (dates.through) query.set('through', dates.through);
-  return readJson<SeasonPairRanking>(`/api/season-pairs?${query}`, signal);
+  const response = await readResponse(`/api/season-pairs?${query}`, signal);
+  const ranking = await response.json() as SeasonPairRanking;
+  return { ranking, analysis: seasonAnalysis(response.headers.get('Server-Timing') ?? '') };
+}
+
+function seasonAnalysis(timing: string): SeasonAnalysis | undefined {
+  const index = /(?:^|,)\s*season-index;desc=(\w+);dur=(\d+(?:\.\d+)?)(?=\s*(?:,|$))/.exec(timing);
+  const rank = /(?:^|,)\s*season-rank;dur=(\d+(?:\.\d+)?)(?=\s*(?:,|$))/.exec(timing);
+  if (!index || !rank) return;
+  const access = index[1];
+  if (access === 'built' || access === 'shared' || access === 'cached') {
+    return { access, buildMs: Number(index[2]), rankMs: Number(rank[1]) };
+  }
 }
 
 export function loadWind(day: string, signal: AbortSignal): Promise<WindField> {

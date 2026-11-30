@@ -2,6 +2,12 @@
 
 Add the newest dated entry at the top. Record the change or question, what we tried, what the evidence showed, and the next step. Link the relevant commit, demo, screenshot, or benchmark so a future reader can trace the outcome.
 
+## 2026-11-30 — Show when Java shares an index build
+
+- **Java.** The season ranking’s `Server-Timing` header reports how the request used the shared `CompletableFuture`, the original build duration, and the time spent on this ranking. The browser shows these values in **Java season analysis**. [Timing method](REPLAY_BENCHMARK.md#season-analysis-timing)
+- **Local trial.** Two Chrome tabs shared the autumn stork index build of 285.929 ms. A later bird-and-date request reused that index and spent 0.768 ms on its ranking. With both platform writer slots occupied, one request built the index and two joined it. All three reported the same 281.096 ms build.
+- **Verification.** A held analysis worker made the three request states reproducible in the Java tests. All 36 tests and the packaged crane and paired checks passed in both writer modes. Chrome matched the readout to the API on desktop and at 320 pixels, including a response from which the timing header was removed.
+
 ## 2026-11-30 — Find the closest sampled pairs for one bird
 
 - **Java.** Bird and date filters share the same season `CompletableFuture`. The ranking checks the cohort-qualified track key against the season, skips pairs that exclude the chosen bird, and reports how many possible partners it has. [Replay API](../README.md#replay-api)

@@ -42,6 +42,8 @@ Choose **Closest sampled positions** under **Daily sample** to plot the shortest
 
 Open **Closest pairs by season** in **Compare journeys** to rank all the birds in an archived season, including birds from different track groups. Choose **Bird in pair** to find one bird’s closest sampled positions to its season peers. Set either or both UTC date bounds and choose **Apply dates** to rank samples within that period. Each row shows the pair’s closest hourly or GPS-window boundary sample at a common UTC time. Open a row to see the matching chart, coverage sample, and framed map. Java builds a season’s daily sample index on demand in an executor separate from the replay writers. Requests for the same season share one `CompletableFuture` and reuse its index across birds and date ranges.
 
+**Java season analysis** shows whether the latest request started an index build, joined a running build, or reused a finished one. Change the bird or dates to see the cached ranking time alongside the original build time. [Season analysis timing](docs/REPLAY_BENCHMARK.md#season-analysis-timing)
+
 **Share comparison** preserves an expanded **GPS coverage** panel. When the saved replay time matches a distance sample, opening the link also selects that point on the trace.
 
 Open **GPS altitude** under a crane or osprey replay to see tag readings in metres and a cursor that follows the replay clock. **Go to peak** pauses the replay at the highest retained reading. [Altitude sources and gaps](data/README.md#gps-altitude)

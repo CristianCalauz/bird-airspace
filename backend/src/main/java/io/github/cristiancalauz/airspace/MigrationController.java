@@ -2,10 +2,13 @@ package io.github.cristiancalauz.airspace;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Locale;
 import java.util.concurrent.CompletionStage;
 
 import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -36,7 +39,7 @@ class MigrationController {
     }
 
     @GetMapping("/season-pairs")
-    CompletionStage<SeasonPairs.Ranking> closestPairs(@RequestParam(defaultValue = MigrationLibrary.DEFAULT_SEASON) String season,
+    CompletionStage<ResponseEntity<SeasonPairs.Ranking>> closestPairs(@RequestParam(defaultValue = MigrationLibrary.DEFAULT_SEASON) String season,
             @RequestParam(required = false) String bird,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate through) {
@@ -45,7 +48,11 @@ class MigrationController {
         }
         return library.closestPairs(season, bird, from, through)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
-                        bird == null ? "Unknown season" : "Unknown season or bird in that season"));
+                        bird == null ? "Unknown season" : "Unknown season or bird in that season"))
+                .thenApply(result -> ResponseEntity.ok().cacheControl(CacheControl.noStore())
+                        .header("Server-Timing", String.format(Locale.ROOT, "season-index;desc=%s;dur=%.3f, season-rank;dur=%.3f",
+                                result.access().name().toLowerCase(Locale.ROOT), result.buildMs(), result.rankMs()))
+                        .body(result.ranking()));
     }
 
     @GetMapping("/wind")

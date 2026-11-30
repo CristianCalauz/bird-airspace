@@ -11,6 +11,7 @@ import java.util.concurrent.CompletionStage;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -21,11 +22,16 @@ final class MigrationLibrary implements AutoCloseable {
     private final Map<String, Dataset> datasets;
     private final List<Cohort> cohorts;
     private final Map<String, TrackCoverage.Grid> coverage;
-    private final ConcurrentHashMap<String, CompletableFuture<SeasonPairs.Index>> pairIndexes = new ConcurrentHashMap<>();
-    private final ExecutorService rankingWorkers = Executors.newFixedThreadPool(Math.min(2, Runtime.getRuntime().availableProcessors()),
-            Thread.ofPlatform().name("season-ranking-", 0).factory());
+    private final ConcurrentHashMap<String, CompletableFuture<IndexedSeason>> pairIndexes = new ConcurrentHashMap<>();
+    private final ExecutorService rankingWorkers;
 
     MigrationLibrary(List<Dataset> datasets) {
+        this(datasets, Executors.newFixedThreadPool(Math.min(2, Runtime.getRuntime().availableProcessors()),
+                Thread.ofPlatform().name("season-ranking-", 0).factory()));
+    }
+
+    MigrationLibrary(List<Dataset> datasets, ExecutorService rankingWorkers) {
+        this.rankingWorkers = rankingWorkers;
         this.datasets = datasets.stream().collect(Collectors.toUnmodifiableMap(Dataset::id, Function.identity()));
         cohorts = datasets.stream().map(dataset -> new Cohort(dataset.id(), dataset.label(), dataset.season(),
                 dataset.archive().catalogue().birds())).toList();
@@ -47,25 +53,40 @@ final class MigrationLibrary implements AutoCloseable {
         return Optional.ofNullable(datasets.get(id)).map(Dataset::archive);
     }
 
-    Optional<CompletionStage<SeasonPairs.Ranking>> closestPairs(String season, String bird, LocalDate from, LocalDate through) {
+    Optional<CompletionStage<RankedPairs>> closestPairs(String season, String bird, LocalDate from, LocalDate through) {
         if (!coverage.containsKey(season)) return Optional.empty();
         if (bird != null && cohorts.stream().filter(cohort -> cohort.season().id().equals(season))
                 .noneMatch(cohort -> cohort.birds().stream().anyMatch(track -> bird.equals(cohort.id() + "/" + track.id())))) {
             return Optional.empty();
         }
-        var result = pairIndexes.computeIfAbsent(season, key -> CompletableFuture.supplyAsync(() -> indexSeason(key), rankingWorkers));
+        var scheduledHere = new AtomicBoolean();
+        var result = pairIndexes.computeIfAbsent(season, key -> {
+            scheduledHere.set(true);
+            return CompletableFuture.supplyAsync(() -> indexSeason(key), rankingWorkers);
+        });
+        IndexAccess access = scheduledHere.get() ? IndexAccess.BUILT : result.isDone() ? IndexAccess.CACHED : IndexAccess.SHARED;
         return Optional.of(result.whenComplete((index, error) -> {
             if (error != null) pairIndexes.remove(season, result);
-        }).thenApply(index -> index.rank(bird, from, through)));
+        }).thenApply(index -> {
+            long startedAt = System.nanoTime();
+            var ranking = index.data().rank(bird, from, through);
+            return new RankedPairs(ranking, access, index.buildMs(), elapsedMs(startedAt));
+        }));
     }
 
-    private SeasonPairs.Index indexSeason(String season) {
+    private IndexedSeason indexSeason(String season) {
+        long startedAt = System.nanoTime();
         var tracks = cohorts.stream().filter(cohort -> cohort.season().id().equals(season))
                 .flatMap(cohort -> cohort.birds().stream().map(bird -> new SeasonPairs.Track(
                         cohort.id() + "/" + bird.id(), datasets.get(cohort.id()).archive(), bird)))
                 .sorted(Comparator.comparing(SeasonPairs.Track::key))
                 .toList();
-        return SeasonPairs.index(tracks);
+        var index = SeasonPairs.index(tracks);
+        return new IndexedSeason(index, elapsedMs(startedAt));
+    }
+
+    private static double elapsedMs(long startedAt) {
+        return (System.nanoTime() - startedAt) / 1_000_000.0;
     }
 
     @Override
@@ -73,6 +94,9 @@ final class MigrationLibrary implements AutoCloseable {
         rankingWorkers.close();
     }
 
+    private record IndexedSeason(SeasonPairs.Index data, double buildMs) {}
+    enum IndexAccess { BUILT, SHARED, CACHED }
+    record RankedPairs(SeasonPairs.Ranking ranking, IndexAccess access, double buildMs, double rankMs) {}
     record Dataset(String id, String label, Season season, MigrationArchive archive) {}
 
     public record Species(String id, String name, String plural, String scientificName) {}

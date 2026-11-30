@@ -231,6 +231,11 @@ svg { flex-shrink: 0; }
 .season-pair-dates { display: flex; flex-wrap: wrap; align-items: end; gap: .5rem .65rem; margin-top: .65rem; }
 .season-pair-dates input[type="date"] { min-height: 2.35rem; max-width: 100%; padding: .3rem .45rem; border: 1px solid var(--line); border-radius: .42rem; color: var(--ink); background: var(--panel); font: inherit; }
 .season-pair-date-actions { display: flex; flex-wrap: wrap; gap: .38rem; }
+.season-analysis { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .4rem .9rem; margin: .65rem 0; padding: .5rem .62rem; border: 1px solid var(--line); border-radius: .44rem; background: var(--panel); font-size: .82rem; }
+.season-analysis p, .season-analysis dl { display: flex; flex-wrap: wrap; gap: .25rem .7rem; margin: 0; }
+.season-analysis span, .season-analysis dt { color: var(--muted); }
+.season-analysis dl div { display: flex; flex-wrap: wrap; gap: .25rem; }
+.season-analysis dd { margin: 0; font-variant-numeric: tabular-nums; font-weight: 700; }
 .season-pair-list { display: grid; gap: .35rem; margin: .65rem 0; padding: 0; list-style: none; }
 .season-pair-list a { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .24rem .55rem; padding: .5rem .62rem; border: 1px solid var(--line); border-radius: .44rem; background: var(--panel); text-decoration: none; }
 .season-pair-list a:hover { border-color: #97baaa; background: #f8fbf4; }
