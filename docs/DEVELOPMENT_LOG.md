@@ -2,6 +2,12 @@
 
 Add the newest dated entry at the top. Record the change or question, what we tried, what the evidence showed, and the next step. Link the relevant commit, demo, screenshot, or benchmark so a future reader can trace the outcome.
 
+## 2026-11-30 — Measure shared command delivery by stream
+
+- **Browser.** Paired diagnostics show when each stream first delivers a frame containing the shared command’s revision or a later revision. Each measurement starts at the shared action and follows one session ID. Early frames are kept until the HTTP response identifies the target revision. [Measurement definitions](REPLAY_BENCHMARK.md#browser-diagnostics)
+- **Verification.** Chrome delayed the HTTP response by 380 ms and the crane’s event callback by 1.1 seconds. It confirmed one delivery before the response and the other afterward, accepted a later revision, and showed the 15-second timeout for a withheld stream. The displayed times from this exercise include the injected delays. Both writer modes, touch at 320 pixels, all 26 Java tests, and the packaged paired smoke checks passed.
+- **Hosting.** Render still reports `no-server` at the expected hostname. [Deployment guide](DEPLOYMENT.md#deploy-on-render)
+
 ## 2026-11-30 — Show the result of a shared command
 
 - **Browser.** Paired diagnostics show the last shared action, the difference in elapsed replay time between the two Java snapshots, and the time the browser took to receive and decode the response. The readout belongs to the two session IDs in that request. [Measurement definitions](REPLAY_BENCHMARK.md#browser-diagnostics)

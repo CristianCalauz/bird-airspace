@@ -23,6 +23,8 @@ export type ReplayMetrics = {
   playingFrames: number;
   reconnects: number;
 };
+type StreamReceipt = { id: string; revision: number; receivedAt: number };
+export type ObserveReplayFrames = (listener: (receipt: StreamReceipt) => void) => () => void;
 type Status = 'connecting' | 'connected' | 'reconnecting' | 'offline';
 const EMPTY_METRICS: ReplayMetrics = { frames: 0, playingFrames: 0, reconnects: 0 };
 
@@ -36,6 +38,45 @@ async function postReplay<T>(path: string, payload: unknown, signal?: AbortSigna
 
 export function commandReplayPair(action: PairedReplayAction, left: { id: string; time?: number }, right: { id: string; time?: number }) {
   return postReplay<{ left: Frame; right: Frame }>('/api/replays/paired-commands', { action, left, right }, AbortSignal.timeout(10_000));
+}
+
+export function watchReplayDelivery(observe: ObserveReplayFrames, id: string, started: number, signal: AbortSignal) {
+  const earlyFrames = new Map<number, number>();
+  let target: number | undefined;
+  let resolveArrival: (elapsed: number | null) => void = () => {};
+  const arrival = new Promise<number | null>(resolve => { resolveArrival = resolve; });
+  const unsubscribe = observe(({ id: session, revision, receivedAt }) => {
+    if (session !== id) return;
+    if (target === undefined) {
+      // The event stream can carry the command revision before the POST response arrives.
+      if (!earlyFrames.has(revision)) earlyFrames.set(revision, receivedAt);
+    } else if (revision >= target) {
+      finish(receivedAt - started);
+    }
+  });
+  const cancel = () => finish(null);
+
+  function finish(elapsed: number | null) {
+    unsubscribe();
+    signal.removeEventListener('abort', cancel);
+    earlyFrames.clear();
+    resolveArrival(elapsed);
+  }
+
+  if (signal.aborted) cancel();
+  else signal.addEventListener('abort', cancel, { once: true });
+
+  return (revision: number) => {
+    target = revision;
+    for (const [observed, receivedAt] of earlyFrames) {
+      if (observed >= target) {
+        finish(receivedAt - started);
+        break;
+      }
+    }
+    earlyFrames.clear();
+    return arrival;
+  };
 }
 
 function closeSession(id: string) {
@@ -58,6 +99,7 @@ export function useReplay(cohort: string, start: number, end: number, initialTim
   const retryTime = useRef(initialTime);
   const send = useRef<(command: ReplayCommand) => void>(() => {});
   const metrics = useRef(EMPTY_METRICS);
+  const streamObserver = useRef<((receipt: StreamReceipt) => void) | undefined>(undefined);
 
   useEffect(() => {
     const lifetime = new AbortController();
@@ -139,15 +181,17 @@ export function useReplay(cohort: string, start: number, end: number, initialTim
       source.addEventListener('frame', event => {
         const snapshot = JSON.parse(event.data) as Frame;
         if (lifetime.signal.aborted || failed || snapshot.id !== id) return;
+        const receivedAt = performance.now();
         const previous = metrics.current;
         metrics.current = {
           writer: snapshot.writer ?? previous.writer,
-          firstFrameMs: previous.firstFrameMs ?? performance.now() - openedAt,
+          firstFrameMs: previous.firstFrameMs ?? receivedAt - openedAt,
           frames: previous.frames + 1,
           playingFrames: previous.playingFrames + (snapshot.playing ? 1 : 0),
           reconnects: previous.reconnects,
         };
         receive(snapshot);
+        streamObserver.current?.({ id: snapshot.id, revision: snapshot.revision, receivedAt });
       });
       source.onopen = () => {
         if (lifetime.signal.aborted || failed) return;
@@ -172,6 +216,12 @@ export function useReplay(cohort: string, start: number, end: number, initialTim
 
   const command = useCallback((next: ReplayCommand) => send.current(next), []);
   const readMetrics = useCallback(() => metrics.current, []);
+  const observeFrames: ObserveReplayFrames = useCallback(listener => {
+    streamObserver.current = listener;
+    return () => {
+      if (streamObserver.current === listener) streamObserver.current = undefined;
+    };
+  }, []);
   let time = frame?.time ?? initialTime;
   let playing = frame?.playing ?? false;
   let speed = frame?.speed ?? 1;
@@ -186,7 +236,7 @@ export function useReplay(cohort: string, start: number, end: number, initialTim
       case 'speed': speed = next.speed; break;
     }
   }
-  return { frame, time, playing, speed, status, command, reducedMotion, readMetrics, busy: pending.length > 0, retry: () => {
+  return { frame, time, playing, speed, status, command, reducedMotion, readMetrics, observeFrames, busy: pending.length > 0, retry: () => {
     retryTime.current = frame?.time ?? initialTime;
     setAttempt(value => value + 1);
   } };

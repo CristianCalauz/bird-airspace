@@ -14,6 +14,8 @@ In **Side-by-side replay**, turn on **Show Java stream diagnostics** to inspect 
 
 After a shared command, **Elapsed clock gap** shows the absolute difference between the two elapsed replay times returned by Java. Each elapsed time is measured from that bird’s first fix. **Request round trip** measures the browser time from sending the shared request through decoding its response. The readout describes the last successful shared command for those two sessions.
 
+**Stream delivery** measures from pressing the shared control to decoding the first event frame with the command’s revision or a later revision on each connection. The browser can decode a stream frame before the command response arrives. The readout waits up to 15 seconds for each stream.
+
 ## Local results
 
 On 30 November 2026, the v0.3 virtual-thread configuration delivered frames to all 64 viewers during the eight-second run. The 32-thread platform pool served 32 of 64 viewers during that window. Both configurations served all 16 viewers in the smaller run. The same replay backend is included in v1.0.

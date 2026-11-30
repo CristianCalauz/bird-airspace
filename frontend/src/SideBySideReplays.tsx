@@ -4,7 +4,7 @@ import { AltitudeProfile } from './AltitudeProfile';
 import { loadArchive, positionAt, type Archive, type Bird, type Cohort } from './archive';
 import { MapSummary } from './BirdInspector';
 import { MigrationMap, type MapProjection } from './MigrationMap';
-import { commandReplayPair, keyboardSeek, UTC_DAY_MS, useReplay, type PairedReplayAction } from './replay';
+import { commandReplayPair, keyboardSeek, UTC_DAY_MS, useReplay, watchReplayDelivery, type ObserveReplayFrames, type PairedReplayAction } from './replay';
 import { PairedCommandMetrics, ReplayStreamMetrics, type PairedCommandSample } from './ReplayDiagnostics';
 import { lastSharedReplayDay, type ComparisonView } from './comparisonLinks';
 
@@ -12,7 +12,7 @@ export type JourneyChoice = { cohort: Cohort; bird: Bird; key: string };
 export type ReplayStart = { day: number };
 
 const date = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
-type ActiveReplay = { id: string; busy: boolean };
+type ActiveReplay = { id: string; busy: boolean; observeFrames: ObserveReplayFrames };
 type RegisterReplay = (choiceKey: string, replay?: ActiveReplay) => void;
 type SharedCommandResult = { leftId: string; rightId: string; sample?: PairedCommandSample };
 
@@ -25,7 +25,7 @@ function BirdReplay({ archive, cohort, choiceKey, register, showDiagnostics, sho
   const [projection, setProjection] = useState<MapProjection>('mercator');
   const { start, end } = archive;
   const openingTime = start + (startAt?.day ?? 0) * UTC_DAY_MS;
-  const { frame, time, playing, status, command, retry, readMetrics, busy } = useReplay(cohort.id, start, end, openingTime, bird.id);
+  const { frame, time, playing, status, command, retry, readMetrics, observeFrames, busy } = useReplay(cohort.id, start, end, openingTime, bird.id);
   const appliedStart = useRef(startAt);
   const position = (frame?.time === time ? frame.positions[bird.id] : undefined) ?? positionAt(bird, time, archive.maxGapMillis);
   const disabled = controlsLocked || !frame || status === 'offline';
@@ -41,9 +41,9 @@ function BirdReplay({ archive, cohort, choiceKey, register, showDiagnostics, sho
 
   useEffect(() => {
     if (!sessionId) return;
-    register(choiceKey, { id: sessionId, busy });
+    register(choiceKey, { id: sessionId, busy, observeFrames });
     return () => register(choiceKey);
-  }, [busy, choiceKey, register, sessionId]);
+  }, [busy, choiceKey, observeFrames, register, sessionId]);
 
   return (
     <>
@@ -134,11 +134,18 @@ function ReplayPair({ left, right, showDiagnostics, onDiagnosticsChange, showMov
   const [sessions, setSessions] = useState(() => new Map<string, ActiveReplay>());
   const [sending, setSending] = useState(false);
   const [result, setResult] = useState<SharedCommandResult>();
+  const delivery = useRef<AbortController>(null);
   const maximum = lastSharedReplayDay(left.bird, right.bird);
   const leftReplay = sessions.get(left.key);
   const rightReplay = sessions.get(right.key);
   const ready = !sending && leftReplay && rightReplay && !leftReplay.busy && !rightReplay.busy;
   const lastCommand = result && result.leftId === leftReplay?.id && result.rightId === rightReplay?.id ? result : undefined;
+
+  useEffect(() => () => {
+    const active = delivery.current;
+    delivery.current = null;
+    active?.abort();
+  }, []);
 
   const register: RegisterReplay = useCallback((choiceKey, replay) => {
     setSessions(current => {
@@ -157,13 +164,31 @@ function ReplayPair({ left, right, showDiagnostics, onDiagnosticsChange, showMov
     setSending(true);
     setResult(undefined);
     const started = performance.now();
+    delivery.current?.abort();
+    const monitor = new AbortController();
+    delivery.current = monitor;
+    const deadline = window.setTimeout(() => monitor.abort(), 15_000);
+    monitor.signal.addEventListener('abort', () => window.clearTimeout(deadline), { once: true });
+    const confirmLeft = watchReplayDelivery(leftReplay.observeFrames, pair.leftId, started, monitor.signal);
+    const confirmRight = watchReplayDelivery(rightReplay.observeFrames, pair.rightId, started, monitor.signal);
+
+    function recordDelivery(side: 'leftDeliveryMs' | 'rightDeliveryMs', elapsed: number | null) {
+      if (delivery.current !== monitor) return;
+      setResult(current => current?.sample ? { ...current, sample: { ...current.sample, [side]: elapsed } } : current);
+    }
+
     try {
+      const requestStarted = performance.now();
       const frames = await commandReplayPair(action, { id: pair.leftId, time: leftTime }, { id: pair.rightId, time: rightTime });
-      const roundTripMs = performance.now() - started;
+      const roundTripMs = performance.now() - requestStarted;
       if (frames.left.id !== pair.leftId || frames.right.id !== pair.rightId) throw new Error('Unexpected replay in paired command response');
       const gapMs = Math.abs((frames.left.time - left.bird.start) - (frames.right.time - right.bird.start));
       setResult({ ...pair, sample: { action, gapMs, roundTripMs } });
+      const leftDelivery = confirmLeft(frames.left.revision).then(elapsed => recordDelivery('leftDeliveryMs', elapsed));
+      const rightDelivery = confirmRight(frames.right.revision).then(elapsed => recordDelivery('rightDeliveryMs', elapsed));
+      void Promise.all([leftDelivery, rightDelivery]).then(() => window.clearTimeout(deadline));
     } catch {
+      monitor.abort();
       setResult(pair);
     } finally {
       setSending(false);
@@ -202,7 +227,8 @@ function ReplayPair({ left, right, showDiagnostics, onDiagnosticsChange, showMov
         </div>
         {shareLink}
       </div>
-      {showDiagnostics && lastCommand?.sample && <PairedCommandMetrics {...lastCommand.sample} />}
+      {showDiagnostics && lastCommand?.sample && <PairedCommandMetrics {...lastCommand.sample}
+        leftName={left.bird.name} rightName={right.bird.name} />}
       <div className="paired-replay-grid">
         <ReplayPane key={left.key} choice={left} colour="#86e7b2" register={register}
           showDiagnostics={showDiagnostics} showMovement={showMovement} startAt={startAt} controlsLocked={sending} />

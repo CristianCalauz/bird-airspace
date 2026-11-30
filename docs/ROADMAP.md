@@ -257,6 +257,11 @@ The local build now includes all 15 white storks and 28,249 retained fixes from 
 - Show the last shared action, the gap between the elapsed clocks sampled by Java, and browser request round trip in paired diagnostics.
 - **Release check.** Verify a shared seek produces zero gap and that advancing one bird changes the gap on the next shared pause. Check delayed and failed responses, bird replacement, and the phone layout.
 
+## v1.39 — Show when each replay stream receives a shared command
+
+- Add a delivery time per bird using the first decoded event frame that carries the command’s revision or a later one. Keep early frames while waiting for the HTTP response.
+- **Release check.** Verify early and late delivery, a skipped revision, a timed-out stream, and the readout on a phone.
+
 ## Frontend and deployment
 
 Use **React, TypeScript, Vite, and MapLibre GL JS**. React handles the timeline, filters, and bird inspector. MapLibre handles the basemap, trails, and moving markers with GeoJSON layers. Update the map layers directly between frames so the React interface only renders when its visible state changes. [Vite guide](https://vite.dev/guide/) · [MapLibre route animation example](https://maplibre.org/maplibre-gl-js/docs/examples/animate-a-point-along-a-route/)
