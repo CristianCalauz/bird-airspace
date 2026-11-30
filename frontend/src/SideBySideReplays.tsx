@@ -6,6 +6,7 @@ import { MapSummary } from './BirdInspector';
 import { MigrationMap, type MapProjection } from './MigrationMap';
 import { commandReplayPair, keyboardSeek, UTC_DAY_MS, useReplay, watchReplayDelivery, type ObserveReplayFrames, type PairedReplayAction } from './replay';
 import { PairedCommandMetrics, ReplayStreamMetrics, type PairedCommandSample } from './ReplayDiagnostics';
+import { PairedBenchmark } from './PairedBenchmark';
 import { lastSharedReplayDay, type ComparisonView } from './comparisonLinks';
 
 export type JourneyChoice = { cohort: Cohort; bird: Bird; key: string };
@@ -229,6 +230,7 @@ function ReplayPair({ left, right, showDiagnostics, onDiagnosticsChange, showMov
       </div>
       {showDiagnostics && lastCommand?.sample && <PairedCommandMetrics {...lastCommand.sample}
         leftName={left.bird.name} rightName={right.bird.name} />}
+      {showDiagnostics && <PairedBenchmark />}
       <div className="paired-replay-grid">
         <ReplayPane key={left.key} choice={left} colour="#86e7b2" register={register}
           showDiagnostics={showDiagnostics} showMovement={showMovement} startAt={startAt} controlsLocked={sending} />

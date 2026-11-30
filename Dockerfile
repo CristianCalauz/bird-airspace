@@ -3,6 +3,7 @@ WORKDIR /build/frontend
 COPY frontend/package*.json ./
 RUN npm ci
 COPY frontend/ ./
+COPY bench/results/paired-replay-2026-11-30.json /build/bench/results/
 RUN npm run build
 
 FROM maven:3.10.2-eclipse-temurin-25-noble AS backend

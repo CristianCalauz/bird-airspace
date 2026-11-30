@@ -267,6 +267,11 @@ The local build now includes all 15 white storks and 28,249 retained fixes from 
 - Offer 32 Linus B and Crane 15015 pairs and measure the shared HTTP commands and the frames delivered to both streams.
 - **Release check.** Run the same workload twice with virtual threads and with pools of 32 and 64 platform writers. Record how many commands reached both streams, one stream, or zero streams before the trial ended.
 
+## v1.41 — Compare paired trials inside the atlas
+
+- Show the recorded outcomes for the three writer configurations in the paired diagnostics. Let visitors inspect either trial or combine both.
+- **Release check.** Match each selected view to the raw results, verify the live replays keep their sessions during filtering, and check the desktop, phone, and build paths.
+
 ## Frontend and deployment
 
 Use **React, TypeScript, Vite, and MapLibre GL JS**. React handles the timeline, filters, and bird inspector. MapLibre handles the basemap, trails, and moving markers with GeoJSON layers. Update the map layers directly between frames so the React interface only renders when its visible state changes. [Vite guide](https://vite.dev/guide/) · [MapLibre route animation example](https://maplibre.org/maplibre-gl-js/docs/examples/animate-a-point-along-a-route/)

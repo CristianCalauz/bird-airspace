@@ -16,6 +16,8 @@ After a shared command, **Elapsed clock gap** shows the absolute difference betw
 
 **Stream delivery** measures from pressing the shared control to decoding the first event frame with the command’s revision or a later revision on each connection. The browser can decode a stream frame before the command response arrives. The readout waits up to 15 seconds for each stream.
 
+Open **Paired command load test** to compare the recorded delivery counts across writer configurations. The trial selector shows either repeat or the sum of both repeats for each configuration. The atlas builds the chart from the same JSON linked below. [Paired command workload](#paired-command-workload)
+
 ## Local results
 
 On 30 November 2026, the v0.3 virtual-thread configuration delivered frames to all 64 viewers during the eight-second run. The 32-thread platform pool served 32 of 64 viewers during that window. Both configurations served all 16 viewers in the smaller run. The same replay backend is included in v1.0.

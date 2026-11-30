@@ -2,6 +2,13 @@
 
 Add the newest dated entry at the top. Record the change or question, what we tried, what the evidence showed, and the next step. Link the relevant commit, demo, screenshot, or benchmark so a future reader can trace the outcome.
 
+## 2026-11-30 — Compare paired trials inside the atlas
+
+- **Browser.** **Paired command load test** sits under the paired diagnostics. The selector shows either trial or both for each writer configuration. The chart uses the raw run counts at build time and shows delivery to both streams, one stream, or neither. [Recorded trials and method](REPLAY_BENCHMARK.md#paired-command-workload)
+- **Verification.** Chrome matched all displayed counts and bar proportions to the six raw runs. The selector preserved both active Java sessions, and a shared seek still updated the live diagnostics above the chart. Keyboard controls, touch at 320 pixels, the existing replay browser checks, and the packaged paired smoke check passed.
+- **Build.** The packaged atlas and all 26 Java tests passed. A separate local build used the Docker frontend file layout with the benchmark JSON copied into place. The Vite dev server also loaded the raw JSON import. A container-engine build remains pending.
+- **Hosting.** Render still reports `no-server` at the expected hostname. [Deployment guide](DEPLOYMENT.md#deploy-on-render)
+
 ## 2026-11-30 — Measure shared commands under load
 
 - **Workload.** Added `--workload=paired` to run Linus B and Crane 15015 comparisons. Each burst pauses and restarts several pairs using the Java endpoint. The client matches the acknowledged revision against the two live event streams and records their deliveries separately. [Method and reproduction](REPLAY_BENCHMARK.md#paired-command-workload)
