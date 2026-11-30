@@ -33,6 +33,8 @@ Java flags a possible stopover when an uninterrupted sequence of fixes spans at 
 
 Each stopover can display a [historical wind](#historical-wind) sample from its first recorded fix. Java looks up the fix's UTC date, rounds latitude and longitude independently to the nearest 2.5° grid coordinate, and reads the vector if that point exists. **Wind during stay** follows that same grid point from the first through the last UTC date of the stay, including partial first and last days. The chart shows daily mean speed in metres per second and the compass direction the air was moving toward. Samples below 0.25 m/s are shown as calm. Days without a model sample appear as missing.
 
+Choose **Wind speed** in the comparison chart to follow daily model conditions along each journey. Java samples the grid point nearest the first retained fix of each UTC day, so the point can change as the bird moves. The chart breaks across days without a matched sample. Each bird's summary shows the arithmetic mean over its sampled days and lists the individual values.
+
 ## Track overlap
 
 Java groups retained GPS fixes into a grid of 0.5° longitude by 0.5° latitude. Each bird contributes once per cell regardless of how many fixes it has there. The layer covers every track group and the full date range of the selected season. Two birds can contribute to the same cell on different dates. Each cell represents recorded fixes in the sample. Its physical area varies with latitude, and inferred positions between fixes do not contribute.

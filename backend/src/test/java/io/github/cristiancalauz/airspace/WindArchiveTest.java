@@ -103,4 +103,31 @@ class WindArchiveTest {
         assertEquals(5, series.readings().getLast().speedMs());
         assertEquals(270, series.readings().getLast().towardDegrees());
     }
+
+    @Test
+    void samplesOnlyTheFirstFixPerUtcDayAndBreaksAcrossMissingSamples() throws IOException {
+        var archive = WindArchive.read(new StringReader(HEADER + """
+                2018-09-12,-5.0,35.0,3.000,4.000
+                2018-09-12,-7.5,35.0,6.000,8.000
+                2018-09-13,-5.0,35.0,1.000,0.000
+                2018-09-15,-5.0,35.0,6.000,8.000
+                2018-09-16,-5.0,35.0,0.000,4.000
+                """));
+        long start = Instant.parse("2018-09-12T03:00:00Z").toEpochMilli();
+        long day = 86_400_000L;
+        var profile = archive.route(List.of(
+                new MigrationArchive.Observation(start, -5, 35),
+                new MigrationArchive.Observation(start + 3_600_000, -7.5, 35),
+                new MigrationArchive.Observation(start + day, -20, 35),
+                new MigrationArchive.Observation(start + day + 3_600_000, -5, 35),
+                new MigrationArchive.Observation(start + 3 * day, -5, 35),
+                new MigrationArchive.Observation(start + 4 * day, -5, 35)));
+
+        assertEquals(List.of(
+                new WindArchive.RoutePoint(start, 5, false),
+                new WindArchive.RoutePoint(start + 3 * day, 10, true),
+                new WindArchive.RoutePoint(start + 4 * day, 4, false)), profile.points());
+        assertEquals(850, profile.pressureHpa());
+        assertEquals(2.5, profile.gridDegrees());
+    }
 }

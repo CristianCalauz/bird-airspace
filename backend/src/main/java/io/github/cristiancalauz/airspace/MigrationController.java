@@ -81,6 +81,12 @@ class MigrationController {
         return wind.series(stay.from(), stay.to(), stay.longitude(), stay.latitude());
     }
 
+    @GetMapping("/birds/{birdId}/wind-profile")
+    WindArchive.RouteProfile windProfile(@PathVariable String birdId,
+            @RequestParam(defaultValue = MigrationLibrary.DEFAULT_COHORT) String cohort) {
+        return wind.route(track(birdId, cohort, null, null));
+    }
+
     private JourneyAnalysis.Profile journeyProfile(String cohort, String birdId) {
         return archive(cohort).journey(birdId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Unknown bird"));

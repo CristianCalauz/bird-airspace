@@ -2,6 +2,12 @@
 
 Add the newest dated entry at the top. Record the change or question, what we tried, what the evidence showed, and the next step. Link the relevant commit, demo, screenshot, or benchmark so a future reader can trace the outcome.
 
+## 2026-11-30 — Wind speed along journeys
+
+- **Java.** Added a wind profile for each bird. It samples the model grid at the first retained GPS fix of each UTC day and marks breaks when dates lack a match. [Sampling method](../data/README.md#compare-journeys)
+- **Comparison.** The chart can show distance or regional wind speed in either time alignment. Wind profiles load when selected. The summary cards show the mean across sampled days and let visitors inspect individual values.
+- **Verification.** Independent lookups matched all 1,095 profile points across 18 birds. A Java test verified daily selection and breaks for both missing fixes and missing model values. Sixteen Java tests and the packaged smoke check passed. Chrome verified both axes, retry, and the 320-pixel layout.
+
 ## 2026-11-30 — Daily winds during a stopover
 
 - **Java.** Added a daily wind endpoint keyed by the first fix of an archived stopover. It samples one grid point across the stay, derives the date span in UTC, and preserves dates with missing model data. [Sampling method](../data/README.md#compare-journeys)

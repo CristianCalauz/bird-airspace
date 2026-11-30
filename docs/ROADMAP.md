@@ -96,6 +96,12 @@ The local build now includes all 15 white storks and 28,249 retained fixes from 
 - The journey comparison requests the series when a visitor expands **Wind during stay** and shows speed and compass direction by date.
 - **Release check.** Verify UTC date boundaries and missing days, match both seasons' series against the wind exports, and open the chart by keyboard and touch.
 
+## v1.10 — Wind speed along journeys
+
+- Java samples regional wind at the first GPS fix of each UTC day along the route. [Sampling method](../data/README.md#compare-journeys)
+- Compare two birds' daily wind speeds by calendar date or elapsed days. Show the mean and sample count for each bird, with a list of individual readings.
+- **Release check.** Match all profile points to both archives, verify breaks across missing samples, and switch the chart between distance and wind on desktop and mobile.
+
 ## Frontend and deployment
 
 Use **React, TypeScript, Vite, and MapLibre GL JS**. React handles the timeline, filters, and bird inspector. MapLibre handles the basemap, trails, and moving markers with GeoJSON layers. Update the map layers directly between frames so the React interface only renders when its visible state changes. [Vite guide](https://vite.dev/guide/) · [MapLibre route animation example](https://maplibre.org/maplibre-gl-js/docs/examples/animate-a-point-along-a-route/)
@@ -108,7 +114,7 @@ Open on a full-width map framed around the selected migration corridor. Put the 
 | --- | --- |
 | Better graphics | Add shaded terrain and improve the visual separation of overlapping individual trails. Add altitude views where the dataset supplies a usable altitude measurement. [MapLibre graphics capabilities](https://maplibre.org/projects/gl-js/) |
 | More birds | Add white stork tracks from another season or breeding region once a reusable GPS dataset is available. Then add another species, such as common cranes or ospreys. Keep filters and citations specific to each study. |
-| Environmental context | Sample regional daily winds along an archived route so visitors can compare the conditions of two journeys. |
+| Environmental context | Explore additional model variables around the archived routes, with sampling rules tied to each variable's resolution. |
 | Larger archives | Add repeatable batch imports and evaluate a spatial database or vector tiles when track density or query measurements justify them. Use profiling to decide which path to optimise. |
 
 ## Keeping the plan current

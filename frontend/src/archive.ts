@@ -39,6 +39,11 @@ export type StopoverWindSeries = {
   latitude: number;
   readings: { day: string; speedMs: number | null; towardDegrees: number | null }[];
 };
+export type RouteWindProfile = {
+  pressureHpa: number;
+  gridDegrees: number;
+  points: { time: number; speedMs: number; gapBefore: boolean }[];
+};
 export type Stopover = {
   from: number;
   to: number;
@@ -94,6 +99,11 @@ export function loadStopoverWind(cohort: string, birdId: string, from: number, s
 export function loadJourney(cohort: string, birdId: string, signal: AbortSignal): Promise<Journey> {
   const query = new URLSearchParams({ cohort });
   return readJson<Journey>(`/api/birds/${encodeURIComponent(birdId)}/journey?${query}`, signal);
+}
+
+export function loadWindProfile(cohort: string, birdId: string, signal: AbortSignal): Promise<RouteWindProfile> {
+  const query = new URLSearchParams({ cohort });
+  return readJson<RouteWindProfile>(`/api/birds/${encodeURIComponent(birdId)}/wind-profile?${query}`, signal);
 }
 
 export async function loadArchive(cohort: string, signal: AbortSignal): Promise<Archive> {

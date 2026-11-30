@@ -7,6 +7,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.time.format.DateTimeParseException;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -94,6 +95,24 @@ final class WindArchive {
         return new DailySeries(PRESSURE_HPA, GRID_DEGREES, point.longitude(), point.latitude(), readings);
     }
 
+    RouteProfile route(List<MigrationArchive.Observation> fixes) {
+        var points = new ArrayList<RoutePoint>();
+        LocalDate visitedDay = null;
+        LocalDate lastSampleDay = null;
+        for (var fix : fixes) {
+            var day = utcDay(fix.time());
+            if (day.equals(visitedDay)) continue;
+            visitedDay = day;
+            var sample = sampleAt(day, nearestPoint(fix.longitude(), fix.latitude())).orElse(null);
+            if (sample == null) continue;
+
+            boolean gapBefore = lastSampleDay != null && !day.equals(lastSampleDay.plusDays(1));
+            points.add(new RoutePoint(fix.time(), sample.speedMs(), gapBefore));
+            lastSampleDay = day;
+        }
+        return new RouteProfile(PRESSURE_HPA, GRID_DEGREES, List.copyOf(points));
+    }
+
     private Optional<Sample> sampleAt(LocalDate day, GridPoint point) {
         var grid = days.get(day);
         if (grid == null) {
@@ -133,4 +152,8 @@ final class WindArchive {
 
     public record DailySeries(int pressureHpa, double gridDegrees, double longitude, double latitude,
             List<DailyReading> readings) {}
+
+    public record RoutePoint(long time, double speedMs, boolean gapBefore) {}
+
+    public record RouteProfile(int pressureHpa, double gridDegrees, List<RoutePoint> points) {}
 }
