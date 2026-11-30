@@ -191,21 +191,27 @@ async function checkSingleReplay(expected) {
   });
 }
 
-function rankingTiming(response) {
+function rankingTiming(response, metric = 'season-rank') {
   const header = response.headers.get('server-timing') ?? '';
-  const timing = /^season-index;desc=(built|shared|cached);dur=(\d+\.\d{3}), season-rank;dur=(\d+\.\d{3})$/.exec(header);
-  assert.ok(timing, 'season ranking publishes Java timings');
+  const timing = /^season-index;desc=(built|shared|cached);dur=(\d+\.\d{3}), (season-rank|season-count);dur=(\d+\.\d{3})$/.exec(header);
+  assert.ok(timing, 'season analysis publishes Java timings');
+  assert.equal(timing[3], metric);
   assert.equal(response.headers.get('cache-control'), 'no-store', 'each timing belongs to a live request');
-  return { access: timing[1], buildMs: Number(timing[2]), rankMs: Number(timing[3]) };
+  return { access: timing[1], buildMs: Number(timing[2]), rankMs: Number(timing[4]) };
 }
 
 async function checkSeasonRanking() {
   const date = '2018-09-08';
   const bird = 'first/linus-b';
-  const dailyPath = `/api/season-pairs?season=autumn-2018&from=${date}&through=${date}`;
-  const focusedPath = `${dailyPath}&bird=${encodeURIComponent(bird)}`;
-  const responses = await Promise.all([request('/api/season-pairs?season=autumn-2018'), request(dailyPath), request(focusedPath)]);
-  const [response, filtered, focused] = responses;
+  const dateQuery = `season=autumn-2018&from=${date}&through=${date}`;
+  const birdQuery = `${dateQuery}&bird=${encodeURIComponent(bird)}`;
+  const focusedPath = `/api/season-pairs?${birdQuery}`;
+  const [response, filtered, focused, counts] = await Promise.all([
+    request('/api/season-pairs?season=autumn-2018'),
+    request(`/api/season-pairs?${dateQuery}`),
+    request(focusedPath),
+    request(`/api/season-pair-days?${birdQuery}`),
+  ]);
   assert.equal(response.status, 200, 'season ranking responds while both streams are open');
   const ranking = await response.json();
   assert.equal(ranking.birdCount, 15, 'season ranking includes all autumn 2018 storks');
@@ -224,7 +230,14 @@ async function checkSeasonRanking() {
   assert.deepEqual(birdRanking, { birdCount: 15, pairCount: 14,
     pairs: daily.pairs.filter(pair => pair.left === bird || pair.right === bird) });
 
-  const timings = responses.map(rankingTiming);
+  assert.equal(counts.status, 200, 'daily counts respond while both streams are open');
+  assert.deepEqual(await counts.json(), { pairCount: birdRanking.pairCount, days: [{
+    date, sampledPairs: birdRanking.pairs.length,
+    within1Km: birdRanking.pairs.filter(pair => pair.km <= 1).length,
+    within10Km: birdRanking.pairs.filter(pair => pair.km <= 10).length,
+    within100Km: birdRanking.pairs.filter(pair => pair.km <= 100).length,
+  }] });
+  const timings = [rankingTiming(response), rankingTiming(filtered), rankingTiming(focused), rankingTiming(counts, 'season-count')];
   assert.ok(timings.filter(timing => timing.access === 'built').length <= 1, 'concurrent requests schedule at most one build');
   const cached = await request(focusedPath);
   assert.equal(cached.status, 200);

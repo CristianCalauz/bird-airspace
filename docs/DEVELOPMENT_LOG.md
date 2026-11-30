@@ -2,6 +2,12 @@
 
 Add the newest dated entry at the top. Record the change or question, what we tried, what the evidence showed, and the next step. Link the relevant commit, demo, screenshot, or benchmark so a future reader can trace the outcome.
 
+## 2026-11-30 — Count close samples by UTC date
+
+- **Java.** The daily count and ranking endpoints share the season’s `CompletableFuture`. Each date uses one minimum per pair and counts samples at or below 1, 10, and 100 km. Dates inside the archive with zero shared samples stay in the series. [Replay API](../README.md#replay-api)
+- **Browser.** **Daily pair counts** charts comparable pairs and the subset within the chosen threshold. The chart opens the matrix for a selected date and keeps the bird filter. On 8 September 2018, Linus B had shared samples with twelve other storks, including two at a sampled separation of 1 km or less.
+- **Verification.** Matched 341 archived dates and 18 filtered dates to their rankings across four seasons. Chrome verified lazy loading, retry, threshold changes, exact map samples, and touch at 320 pixels. All 36 Java tests passed. The packaged count and ranking requests shared one build while both replay streams were open, including with both platform writer slots occupied. [Smoke check](DEPLOYMENT.md#verify-the-deployment)
+
 ## 2026-11-30 — Feature the stork matrix in the Atlas tour
 
 - **Browser.** **Find the closest stork pairs** opens the matrix for 7–12 September 2018. The thumbnail comes from that filtered matrix. Of 105 possible pairs, 90 have a shared sample. Mirabell and Redrunner’s closest sampled positions were an estimated 14 m apart at 15:00 UTC on 11 September. [Local Atlas tour](http://localhost:8080/#atlas-tour)

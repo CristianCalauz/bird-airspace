@@ -3,6 +3,7 @@ package io.github.cristiancalauz.airspace;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
 
@@ -30,10 +31,20 @@ final class SeasonPairs {
                 if (!samples.isEmpty()) pairs.add(new PairSamples(left.key(), right.key(), samples));
             }
         }
-        return new Index(tracks.size(), pairCount, List.copyOf(pairs));
+        long firstDay = tracks.stream().mapToLong(track -> utcDay(track.bird().start())).min().orElse(0);
+        long lastDay = tracks.stream().mapToLong(track -> utcDay(track.bird().end())).max().orElse(-1);
+        return new Index(tracks.size(), pairCount, List.copyOf(pairs), firstDay, lastDay);
+    }
+
+    private static long utcDay(long time) {
+        return Math.floorDiv(time, DAY_MILLIS);
     }
 
     private record PairSamples(String left, String right, List<JourneyAnalysis.DailySeparation> samples) {
+        boolean matches(String bird) {
+            return bird == null || bird.equals(left) || bird.equals(right);
+        }
+
         Pair result(JourneyAnalysis.DailySeparation sample) {
             return new Pair(left, right, sample.leftTime(), sample.day(), sample.km(),
                     sample.leftPhase().equals("estimated") || sample.rightPhase().equals("estimated"));
@@ -43,9 +54,13 @@ final class SeasonPairs {
     static final class Index {
         private final List<PairSamples> pairs;
         private final Ranking wholeSeason;
+        private final long firstDay;
+        private final long lastDay;
 
-        Index(int birdCount, int pairCount, List<PairSamples> pairs) {
+        Index(int birdCount, int pairCount, List<PairSamples> pairs, long firstDay, long lastDay) {
             this.pairs = pairs;
+            this.firstDay = firstDay;
+            this.lastDay = lastDay;
             wholeSeason = new Ranking(birdCount, pairCount,
                     pairs.stream().map(pair -> pair.result(pair.samples().getFirst())).sorted(PAIR_ORDER).toList());
         }
@@ -56,9 +71,9 @@ final class SeasonPairs {
             long lastDay = through == null ? Long.MAX_VALUE : through.toEpochDay();
             var results = new ArrayList<Pair>();
             for (var pair : pairs) {
-                if (bird != null && !bird.equals(pair.left()) && !bird.equals(pair.right())) continue;
+                if (!pair.matches(bird)) continue;
                 for (var sample : pair.samples()) {
-                    long day = Math.floorDiv(sample.leftTime(), DAY_MILLIS);
+                    long day = utcDay(sample.leftTime());
                     if (day >= firstDay && day <= lastDay) {
                         results.add(pair.result(sample));
                         break;
@@ -66,12 +81,53 @@ final class SeasonPairs {
                 }
             }
             results.sort(PAIR_ORDER);
-            int pairCount = bird == null ? wholeSeason.pairCount() : wholeSeason.birdCount() - 1;
-            return new Ranking(wholeSeason.birdCount(), pairCount, List.copyOf(results));
+            return new Ranking(wholeSeason.birdCount(), possiblePairs(bird), List.copyOf(results));
+        }
+
+        DailyCounts dailyCounts(String bird, LocalDate from, LocalDate through) {
+            long start = from == null ? firstDay : Math.max(firstDay, from.toEpochDay());
+            long end = through == null ? lastDay : Math.min(lastDay, through.toEpochDay());
+            if (start > end) return new DailyCounts(possiblePairs(bird), List.of());
+            var totals = new Tally[Math.toIntExact(end - start + 1)];
+            Arrays.setAll(totals, ignored -> new Tally());
+            for (var pair : pairs) {
+                if (!pair.matches(bird)) continue;
+                for (var sample : pair.samples()) {
+                    long date = utcDay(sample.leftTime());
+                    if (date >= start && date <= end) totals[(int) (date - start)].count(sample.km());
+                }
+            }
+            var days = new ArrayList<DayCounts>(totals.length);
+            for (int offset = 0; offset < totals.length; offset++) {
+                var day = totals[offset];
+                days.add(new DayCounts(LocalDate.ofEpochDay(start + offset).toString(),
+                        day.sampled, day.within1Km, day.within10Km, day.within100Km));
+            }
+            return new DailyCounts(possiblePairs(bird), List.copyOf(days));
+        }
+
+        private int possiblePairs(String bird) {
+            return bird == null ? wholeSeason.pairCount() : wholeSeason.birdCount() - 1;
+        }
+    }
+
+    private static final class Tally {
+        int sampled;
+        int within1Km;
+        int within10Km;
+        int within100Km;
+
+        void count(double km) {
+            sampled++;
+            if (km <= 1) within1Km++;
+            if (km <= 10) within10Km++;
+            if (km <= 100) within100Km++;
         }
     }
 
     record Track(String key, MigrationArchive archive, MigrationArchive.Bird bird) {}
     public record Pair(String left, String right, long time, long day, double km, boolean estimated) {}
     public record Ranking(int birdCount, int pairCount, List<Pair> pairs) {}
+    public record DayCounts(String date, int sampledPairs, int within1Km, int within10Km, int within100Km) {}
+    public record DailyCounts(int pairCount, List<DayCounts> days) {}
 }

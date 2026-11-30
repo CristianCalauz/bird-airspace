@@ -53,7 +53,18 @@ final class MigrationLibrary implements AutoCloseable {
         return Optional.ofNullable(datasets.get(id)).map(Dataset::archive);
     }
 
-    Optional<CompletionStage<RankedPairs>> closestPairs(String season, String bird, LocalDate from, LocalDate through) {
+    Optional<CompletionStage<PairAnalysis<SeasonPairs.Ranking>>> closestPairs(
+            String season, String bird, LocalDate from, LocalDate through) {
+        return analyzePairs(season, bird, index -> index.rank(bird, from, through));
+    }
+
+    Optional<CompletionStage<PairAnalysis<SeasonPairs.DailyCounts>>> pairDays(
+            String season, String bird, LocalDate from, LocalDate through) {
+        return analyzePairs(season, bird, index -> index.dailyCounts(bird, from, through));
+    }
+
+    private <T> Optional<CompletionStage<PairAnalysis<T>>> analyzePairs(
+            String season, String bird, Function<SeasonPairs.Index, T> analyze) {
         if (!coverage.containsKey(season)) return Optional.empty();
         if (bird != null && cohorts.stream().filter(cohort -> cohort.season().id().equals(season))
                 .noneMatch(cohort -> cohort.birds().stream().anyMatch(track -> bird.equals(cohort.id() + "/" + track.id())))) {
@@ -69,8 +80,8 @@ final class MigrationLibrary implements AutoCloseable {
             if (error != null) pairIndexes.remove(season, result);
         }).thenApply(index -> {
             long startedAt = System.nanoTime();
-            var ranking = index.data().rank(bird, from, through);
-            return new RankedPairs(ranking, access, index.buildMs(), elapsedMs(startedAt));
+            var analysis = analyze.apply(index.data());
+            return new PairAnalysis<>(analysis, access, index.buildMs(), elapsedMs(startedAt));
         }));
     }
 
@@ -96,7 +107,7 @@ final class MigrationLibrary implements AutoCloseable {
 
     private record IndexedSeason(SeasonPairs.Index data, double buildMs) {}
     enum IndexAccess { BUILT, SHARED, CACHED }
-    record RankedPairs(SeasonPairs.Ranking ranking, IndexAccess access, double buildMs, double rankMs) {}
+    record PairAnalysis<T>(T data, IndexAccess access, double buildMs, double analysisMs) {}
     record Dataset(String id, String label, Season season, MigrationArchive archive) {}
 
     public record Species(String id, String name, String plural, String scientificName) {}

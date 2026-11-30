@@ -3,6 +3,7 @@ import { formatSeparation, loadSeasonPairs, type Bird, type Cohort, type SeasonA
 import { reopenComparison } from './AtlasTour';
 import { calendarReplayLabel, seasonPairUrl } from './comparisonLinks';
 import { SeasonPairMatrix } from './SeasonPairMatrix';
+import { SeasonPairDays } from './SeasonPairDays';
 import { ALL_PAIR_DATES, SEASON_PAIRS_ANCHOR, readSeasonPairLink, seasonPairDateBounds, seasonPairRankingUrl, type SeasonPairDates, type SeasonPairLink } from './seasonPairLinks';
 import { ShareLink } from './ShareLink';
 
@@ -152,6 +153,7 @@ function SeasonPairFilter({ season, cohorts, showMatrix, initial }: {
     </form>
     {invalid && <p className="comparison-note" role="alert">The end date must be on or after the start date.</p>}
     {dateLabel && <p className="comparison-note" role="status">{dateLabel} UTC</p>}
+    <SeasonPairDays season={season} bird={bird} dates={applied} />
     <SeasonPairResults key={`${bird}:${applied.from}:${applied.through}`} season={season}
       tracks={tracks} bird={bird} dates={applied} showMatrix={showMatrix} />
   </>;
@@ -195,7 +197,9 @@ export function SeasonPairComparison({ cohorts, defaultSeason, replayReady }: {
     return () => cancelAnimationFrame(frame);
   }, [panel.linked, panel.visit, replayReady]);
 
-  return <details className="season-pairs" open={open} onToggle={event => setOpen(event.currentTarget.open)}>
+  return <details className="season-pairs" open={open} onToggle={event => {
+    if (event.target === event.currentTarget) setOpen(event.currentTarget.open);
+  }}>
     <summary id={SEASON_PAIRS_ANCHOR} ref={summary}>Closest pairs by season</summary>
     {open && <div className="season-pairs-body">
       <div className="season-pair-toolbar">

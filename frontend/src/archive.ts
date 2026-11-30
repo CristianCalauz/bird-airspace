@@ -74,6 +74,8 @@ export type DailySeparation = {
 export type SeparationSampling = 'day-start' | 'first-available' | 'closest';
 export type SeasonPair = { left: string; right: string; time: number; day: number; km: number; estimated: boolean };
 export type SeasonPairRanking = { birdCount: number; pairCount: number; pairs: SeasonPair[] };
+export type SeasonPairDay = { date: string; sampledPairs: number; within1Km: number; within10Km: number; within100Km: number };
+export type SeasonPairDaySeries = { pairCount: number; days: SeasonPairDay[] };
 export type SeasonAnalysis = { access: 'built' | 'shared' | 'cached'; buildMs: number; rankMs: number };
 export type SeasonPairResponse = { ranking: SeasonPairRanking; analysis: SeasonAnalysis | undefined };
 
@@ -134,15 +136,23 @@ export function loadTrackCoverage(season: string, signal: AbortSignal): Promise<
   return readJson<TrackCoverage>(`/api/track-coverage?${new URLSearchParams({ season })}`, signal);
 }
 
-export async function loadSeasonPairs(season: string, bird: string, dates: { from: string; through: string },
-  signal: AbortSignal): Promise<SeasonPairResponse> {
+function seasonPairQuery(season: string, bird: string, dates: { from: string; through: string }) {
   const query = new URLSearchParams({ season });
   if (bird) query.set('bird', bird);
   if (dates.from) query.set('from', dates.from);
   if (dates.through) query.set('through', dates.through);
-  const response = await readResponse(`/api/season-pairs?${query}`, signal);
+  return query;
+}
+
+export async function loadSeasonPairs(season: string, bird: string, dates: { from: string; through: string },
+  signal: AbortSignal): Promise<SeasonPairResponse> {
+  const response = await readResponse(`/api/season-pairs?${seasonPairQuery(season, bird, dates)}`, signal);
   const ranking = await response.json() as SeasonPairRanking;
   return { ranking, analysis: seasonAnalysis(response.headers.get('Server-Timing') ?? '') };
+}
+
+export function loadSeasonPairDays(season: string, bird: string, dates: { from: string; through: string }, signal: AbortSignal) {
+  return readJson<SeasonPairDaySeries>(`/api/season-pair-days?${seasonPairQuery(season, bird, dates)}`, signal);
 }
 
 function seasonAnalysis(timing: string): SeasonAnalysis | undefined {

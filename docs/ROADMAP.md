@@ -392,6 +392,11 @@ The local build now includes all 15 white storks and 28,249 retained fixes from 
 - Open the autumn stork matrix at 7–12 September 2018 from a tour card illustrated with the rendered matrix. Visitors can see the Java timing, change the dates, or open a sample on the map.
 - **Release check.** Verify the date bounds, 90 sampled pairs, the exact top sample, the warm index on clearing the dates, and the tour layout by keyboard and at 320 pixels.
 
+## v1.66 — Count close samples by UTC date
+
+- Chart each day’s comparable pairs and the subset within 1, 10, or 100 km. Reuse the season index for both the chart and the rankings. Open any date’s matrix with the same bird filter.
+- **Release check.** Match every daily count to the corresponding ranking across all seasons. Verify date and bird filters, empty days, retry, paired replay links, and touch at 320 pixels. Run the count and rank queries simultaneously while both Java streams are open.
+
 ## Frontend and deployment
 
 Use **React, TypeScript, Vite, and MapLibre GL JS**. React handles the timeline, filters, and bird inspector. MapLibre handles the basemap, trails, and moving markers with GeoJSON layers. Update the map layers directly between frames so the React interface only renders when its visible state changes. [Vite guide](https://vite.dev/guide/) · [MapLibre route animation example](https://maplibre.org/maplibre-gl-js/docs/examples/animate-a-point-along-a-route/)

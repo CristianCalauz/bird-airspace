@@ -46,6 +46,8 @@ Choose **Distance matrix** to scan all pairs in one table or one bird’s compar
 
 Choose **Share rankings** to copy a link that opens the panel with its season, bird, applied UTC dates, and current view. [Open Linus B’s 8 September matrix locally](http://localhost:8080/?pairSeason=autumn-2018&pairBird=first%2Flinus-b&pairFrom=2018-09-08&pairThrough=2018-09-08&pairView=matrix#season-pairs)
 
+Open **Daily pair counts** to see how many pairs had shared samples on each UTC date. Select 1, 10, or 100 km to see how many of those pairs reached that sampled separation or less. Choose a day and open its matrix to inspect the exact samples.
+
 **Java season analysis** shows whether the latest request started an index build, joined a running build, or reused a finished one. Change the bird or dates to see the cached ranking time alongside the original build time. [Season analysis timing](docs/REPLAY_BENCHMARK.md#season-analysis-timing)
 
 **Share comparison** preserves an expanded **GPS coverage** panel. When the saved replay time matches a distance sample, opening the link also selects that point on the trace.
@@ -121,6 +123,7 @@ Choose **Along-track** in the **Chart** menu to see when regional wind points wi
 | --- | --- |
 | `GET /api/cohorts` | Track groups, season and species metadata, and birds. Seasons with GPS altitude include `altitudeReference`. |
 | `GET /api/season-pairs?season=autumn-2018` | Returns the season’s bird count and ranked pairs with a usable UTC sample. Optional `bird=first/linus-b` limits the ranking and possible pair count to pairs containing that track. Unknown track keys and tracks in another season return HTTP 404. Optional `from` and `through` filters are inclusive UTC dates in `YYYY-MM-DD` form. Each result gives both track keys, the closest sampled timestamp, its day index in the pair’s full chart, kilometres, and whether it includes an estimated position. |
+| `GET /api/season-pair-days?season=autumn-2018` | Reuses the season pair index and accepts the same bird and UTC date filters. Returns the number of possible pairs and a row for each date within the archive and requested range, including dates with zero shared samples. `sampledPairs` counts pairs with any usable sample. `within1Km`, `within10Km`, and `within100Km` count pairs at or below each threshold using their shortest sample that day. |
 | `GET /api/track-coverage?season=spring-2016` | Half-degree cell origins and distinct birds with a retained fix in each cell for the selected season. Defaults to `autumn-2018`. |
 | `GET /api/wind?day=2018-09-12` | Regional daily mean wind at 850 hPa on a 2.5° grid. Components are eastward and northward in metres per second. |
 | `GET /api/season?cohort=…` | Season bounds, UTC timestamp range, gap threshold, and the bird catalogue. |
