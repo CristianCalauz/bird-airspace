@@ -3,6 +3,7 @@ import { formatSeparation, loadSeasonPairRecurrence, SEASON_PAIR_THRESHOLDS, typ
 import { reopenComparison } from './AtlasTour';
 import { calendarReplayLabel, seasonPairUrl } from './comparisonLinks';
 import type { SeasonPairDates } from './seasonPairLinks';
+import { SeasonPairHistory } from './SeasonPairHistory';
 
 const kilometres = new Intl.NumberFormat('en-GB', { maximumFractionDigits: 1 });
 const INITIAL_ROWS = 6;
@@ -12,6 +13,7 @@ function CloseDayRanking({ season, bird, dates, tracks, withinKm }: Filters & { 
   const [ranking, setRanking] = useState<Recurrence | 'failed'>();
   const [attempt, setAttempt] = useState(0);
   const [showAll, setShowAll] = useState(false);
+  const [expanded, setExpanded] = useState<string>();
   useEffect(() => {
     const controller = new AbortController();
     loadSeasonPairRecurrence(season, bird, dates, withinKm, controller.signal).then(
@@ -35,10 +37,13 @@ function CloseDayRanking({ season, bird, dates, tracks, withinKm }: Filters & { 
     <p className="comparison-note"><strong>{pairs.length} of {ranking.pairCount} possible pairs reached {ranking.withinKm} km or less.</strong>{' '}
       Each pair counts once per UTC date. Open a row to see its closest sample.</p>
     <ol className="season-pair-list season-close-list">
-      {(showAll ? pairs : pairs.slice(0, INITIAL_ROWS)).map(({ closest, closeDays, sampledDays }) =>
-        <li key={closest.left + ':' + closest.right}>
+      {(showAll ? pairs : pairs.slice(0, INITIAL_ROWS)).map(({ closest, closeDays, sampledDays }) => {
+        const key = closest.left + ':' + closest.right;
+        const name = `${tracks.get(closest.left)?.name} and ${tracks.get(closest.right)?.name}`;
+        const open = expanded === key;
+        return <li key={key} className="season-close-row">
           <a href={seasonPairUrl(closest).href} onClick={reopenComparison}>
-            <span className="season-pair-name">{tracks.get(closest.left)?.name} and {tracks.get(closest.right)?.name}</span>
+            <span className="season-pair-name">{name}</span>
             <strong className="season-close-count">{closeDays} of {sampledDays} sampled {sampledDays === 1 ? 'day' : 'days'}</strong>
             <span className="season-close-bar" aria-hidden="true"><span style={{ width: `${closeDays / sampledDays * 100}%` }} /></span>
             <span className="season-pair-time">
@@ -47,7 +52,13 @@ function CloseDayRanking({ season, bird, dates, tracks, withinKm }: Filters & { 
               <span>{closest.estimated ? 'Includes an estimated position' : 'Both positions are GPS fixes'}</span>
             </span>
           </a>
-        </li>)}
+          <button type="button" className="atlas-action" aria-expanded={open}
+            aria-label={`${open ? 'Hide' : 'Show'} dates for ${name}`} onClick={() => setExpanded(open ? undefined : key)}>
+            {open ? 'Hide dates' : 'Show dates'}
+          </button>
+          {open && <SeasonPairHistory season={season} pair={closest} name={name} dates={dates} withinKm={withinKm} />}
+        </li>;
+      })}
     </ol>
     {pairs.length > INITIAL_ROWS && <button className="atlas-action" type="button" aria-expanded={showAll}
       onClick={() => setShowAll(current => !current)}>{showAll ? 'Show fewer pairs' : `Show all ${pairs.length} pairs`}</button>}

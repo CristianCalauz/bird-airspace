@@ -2,6 +2,12 @@
 
 Add the newest dated entry at the top. Record the change or question, what we tried, what the evidence showed, and the next step. Link the relevant commit, demo, screenshot, or benchmark so a future reader can trace the outcome.
 
+## 2026-11-30 — Inspect the dates behind a close-day ranking
+
+- **Java.** Each date returns its closest shared sample or a gap. Java computes the longest run of consecutive dates at or below the threshold from the same season index used by the rankings. [Replay API](../README.md#replay-api)
+- **Browser.** **Show dates** opens the pair’s timeline and lets visitors replay any date with a sample. At a 10 km threshold from 7 to 12 September 2018, Linus B and Redrunner had a gap on the 7th, close samples on the 8th and 9th, and farther samples on the next three dates.
+- **Verification.** Checked all 117 pair histories against 341 daily rankings across four seasons. Added a Java test for runs interrupted by both missing coverage and farther samples. All 37 Java tests passed. Chrome checked retry, switching pairs, and an exact replay on touch at 320 pixels. Both writer modes passed the concurrent analysis smoke check. [Smoke check](DEPLOYMENT.md#verify-the-deployment)
+
 ## 2026-11-30 — Rank pairs by close days
 
 - **Java.** The recurring ranking counts each pair’s closest sample once per UTC date and keeps the number of days with shared samples. It sorts by close days, using closest distance and earliest time for ties. This query shares the existing season `CompletableFuture`. [Replay API](../README.md#replay-api)

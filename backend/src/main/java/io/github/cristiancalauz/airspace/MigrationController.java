@@ -65,10 +65,27 @@ class MigrationController {
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate through,
             @RequestParam(defaultValue = "10") double withinKm) {
         validateDateRange(from, through);
+        validateThreshold(withinKm);
+        return pairResponse(library.pairRecurrence(season, bird, from, through, withinKm), bird, "season-repeat");
+    }
+
+    @GetMapping("/season-pair-history")
+    CompletionStage<ResponseEntity<SeasonPairs.PairHistory>> pairHistory(
+            @RequestParam(defaultValue = MigrationLibrary.DEFAULT_SEASON) String season,
+            @RequestParam String left, @RequestParam String right,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate through,
+            @RequestParam(defaultValue = "10") double withinKm) {
+        validateDateRange(from, through);
+        validateThreshold(withinKm);
+        if (left.equals(right)) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Choose two distinct tracks");
+        return pairResponse(library.pairHistory(season, left, right, from, through, withinKm), left, "season-history");
+    }
+
+    private static void validateThreshold(double withinKm) {
         if (!Double.isFinite(withinKm) || withinKm < 0) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "withinKm must be finite and at least zero");
         }
-        return pairResponse(library.pairRecurrence(season, bird, from, through, withinKm), bird, "season-repeat");
     }
 
     private static void validateDateRange(LocalDate from, LocalDate through) {

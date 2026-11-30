@@ -81,6 +81,8 @@ export type SeasonPairRecurrence = {
   pairCount: number;
   pairs: { closest: SeasonPair; closeDays: number; sampledDays: number }[];
 };
+export type SeasonPairHistoryDay = { date: string; sample: SeasonPair | null; close: boolean };
+export type SeasonPairHistory = { withinKm: number; longestRun: number; days: SeasonPairHistoryDay[] };
 export const SEASON_PAIR_THRESHOLDS = { within1Km: 1, within10Km: 10, within100Km: 100 } as const;
 export type SeasonAnalysis = { access: 'built' | 'shared' | 'cached'; buildMs: number; rankMs: number };
 export type SeasonPairResponse = { ranking: SeasonPairRanking; analysis: SeasonAnalysis | undefined };
@@ -166,6 +168,15 @@ export function loadSeasonPairRecurrence(season: string, bird: string, dates: { 
   const query = seasonPairQuery(season, bird, dates);
   query.set('withinKm', String(withinKm));
   return readJson<SeasonPairRecurrence>(`/api/season-pair-recurrence?${query}`, signal);
+}
+
+export function loadSeasonPairHistory(season: string, pair: SeasonPair, dates: { from: string; through: string },
+  withinKm: number, signal: AbortSignal) {
+  const query = seasonPairQuery(season, '', dates);
+  query.set('left', pair.left);
+  query.set('right', pair.right);
+  query.set('withinKm', String(withinKm));
+  return readJson<SeasonPairHistory>(`/api/season-pair-history?${query}`, signal);
 }
 
 function seasonAnalysis(timing: string): SeasonAnalysis | undefined {

@@ -2,6 +2,7 @@ package io.github.cristiancalauz.airspace;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -149,6 +150,46 @@ class MigrationLibraryTest {
             var twice = library.pairRecurrence(autumn.id(), null, null, null, 100)
                     .orElseThrow().toCompletableFuture().join().data();
             assertEquals(new SeasonPairs.Recurrence(100, 1, List.of(new SeasonPairs.RecurringPair(closest, 2, 2))), twice);
+        }
+    }
+
+    @Test
+    void pairHistoryBreaksRunsAtGapsAndFartherSamples() throws IOException {
+        var stork = new MigrationLibrary.Species("white-stork", "White stork", "storks", "Ciconia ciconia");
+        var autumn = new MigrationLibrary.Season("autumn", "Autumn", "Autumn", "Western flyway", false, stork, "western-flyway", null);
+        var tracks = TrackImporter.read(new StringReader("""
+                bird_id,name,timestamp,longitude,latitude
+                bird-a,Bird A,2018-09-07T14:00:00Z,1.0,40.1
+                bird-a,Bird A,2018-09-08T14:00:00Z,1.0,40.1
+                bird-a,Bird A,2018-09-09T14:00:00Z,1.0,40.1
+                bird-a,Bird A,2018-09-10T14:00:00Z,1.0,40.1
+                bird-a,Bird A,2018-09-11T14:00:00Z,1.0,40.1
+                bird-a,Bird A,2018-09-12T14:00:00Z,1.0,40.1
+                bird-a,Bird A,2018-09-13T14:00:00Z,1.0,40.1
+                bird-b,Bird B,2018-09-07T14:00:00Z,1.01,40.1
+                bird-b,Bird B,2018-09-08T14:00:00Z,1.01,40.1
+                bird-b,Bird B,2018-09-10T14:00:00Z,1.01,40.1
+                bird-b,Bird B,2018-09-11T14:00:00Z,1.3,40.1
+                bird-b,Bird B,2018-09-12T14:00:00Z,1.01,40.1
+                bird-b,Bird B,2018-09-13T14:00:00Z,1.01,40.1
+                """)).archive();
+        try (var library = new MigrationLibrary(List.of(new MigrationLibrary.Dataset("first", "First", autumn, tracks)))) {
+            var history = library.pairHistory(autumn.id(), "first/bird-a", "first/bird-b", null, null, 10)
+                    .orElseThrow().toCompletableFuture().join().data();
+            assertEquals(7, history.days().size());
+            assertEquals(2, history.longestRun());
+            assertEquals(List.of(true, true, false, true, false, true, true),
+                    history.days().stream().map(SeasonPairs.PairDay::close).toList());
+            assertNull(history.days().get(2).sample());
+            assertTrue(history.days().get(4).sample().km() > 10);
+            assertEquals(4, history.days().get(4).sample().day());
+
+            var clipped = library.pairHistory(autumn.id(), "first/bird-b", "first/bird-a",
+                    LocalDate.parse("2018-09-08"), LocalDate.parse("2018-09-12"), 10)
+                    .orElseThrow().toCompletableFuture().join().data();
+            assertEquals(1, clipped.longestRun());
+            assertEquals(history.days().subList(1, 6), clipped.days());
+            assertTrue(library.pairHistory(autumn.id(), "first/bird-a", "no/bird", null, null, 10).isEmpty());
         }
     }
 

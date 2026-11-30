@@ -68,13 +68,21 @@ final class MigrationLibrary implements AutoCloseable {
         return analyzePairs(season, bird, index -> index.recurrence(bird, from, through, withinKm));
     }
 
+    Optional<CompletionStage<PairAnalysis<SeasonPairs.PairHistory>>> pairHistory(
+            String season, String left, String right, LocalDate from, LocalDate through, double withinKm) {
+        if (!hasTrack(season, right)) return Optional.empty();
+        return analyzePairs(season, left, index -> index.history(left, right, from, through, withinKm));
+    }
+
+    private boolean hasTrack(String season, String key) {
+        return cohorts.stream().filter(cohort -> cohort.season().id().equals(season))
+                .anyMatch(cohort -> cohort.birds().stream().anyMatch(track -> key.equals(cohort.id() + "/" + track.id())));
+    }
+
     private <T> Optional<CompletionStage<PairAnalysis<T>>> analyzePairs(
             String season, String bird, Function<SeasonPairs.Index, T> analyze) {
         if (!coverage.containsKey(season)) return Optional.empty();
-        if (bird != null && cohorts.stream().filter(cohort -> cohort.season().id().equals(season))
-                .noneMatch(cohort -> cohort.birds().stream().anyMatch(track -> bird.equals(cohort.id() + "/" + track.id())))) {
-            return Optional.empty();
-        }
+        if (bird != null && !hasTrack(season, bird)) return Optional.empty();
         var scheduledHere = new AtomicBoolean();
         var result = pairIndexes.computeIfAbsent(season, key -> {
             scheduledHere.set(true);

@@ -193,7 +193,7 @@ async function checkSingleReplay(expected) {
 
 function rankingTiming(response, metric = 'season-rank') {
   const header = response.headers.get('server-timing') ?? '';
-  const timing = /^season-index;desc=(built|shared|cached);dur=(\d+\.\d{3}), (season-rank|season-count|season-repeat);dur=(\d+\.\d{3})$/.exec(header);
+  const timing = /^season-index;desc=(built|shared|cached);dur=(\d+\.\d{3}), (season-rank|season-count|season-repeat|season-history);dur=(\d+\.\d{3})$/.exec(header);
   assert.ok(timing, 'season analysis publishes Java timings');
   assert.equal(timing[3], metric);
   assert.equal(response.headers.get('cache-control'), 'no-store', 'each timing belongs to a live request');
@@ -203,21 +203,24 @@ function rankingTiming(response, metric = 'season-rank') {
 async function checkSeasonRanking() {
   const date = '2018-09-08';
   const bird = 'first/linus-b';
+  const partner = 'more/redrunner';
   const dateQuery = `season=autumn-2018&from=${date}&through=${date}`;
   const birdQuery = `${dateQuery}&bird=${encodeURIComponent(bird)}`;
   const focusedPath = `/api/season-pairs?${birdQuery}`;
-  const [response, filtered, focused, counts, recurrence] = await Promise.all([
+  const historyPath = `/api/season-pair-history?${dateQuery}&left=${encodeURIComponent(bird)}&right=${encodeURIComponent(partner)}&withinKm=1`;
+  const [response, filtered, focused, counts, recurrence, history] = await Promise.all([
     request('/api/season-pairs?season=autumn-2018'),
     request(`/api/season-pairs?${dateQuery}`),
     request(focusedPath),
     request(`/api/season-pair-days?${birdQuery}`),
     request(`/api/season-pair-recurrence?${birdQuery}&withinKm=10`),
+    request(historyPath),
   ]);
   assert.equal(response.status, 200, 'season ranking responds while both streams are open');
   const ranking = await response.json();
   assert.equal(ranking.birdCount, 15, 'season ranking includes all autumn 2018 storks');
   assert.equal(ranking.pairCount, 105, 'season ranking considers all unordered pairs');
-  const sample = ranking.pairs.find(pair => pair.left === 'first/linus-b' && pair.right === 'more/redrunner');
+  const sample = ranking.pairs.find(pair => pair.left === bird && pair.right === partner);
   assert.ok(sample, 'season ranking includes a cross-group stork pair');
   assert.equal(sample.time, Date.parse('2018-09-08T14:00:00.000Z'), 'the ranking keeps the storks’ exact UTC sample');
   assert.equal(Math.round(sample.km * 1000), 135, 'the ranking keeps the storks’ sampled separation');
@@ -241,8 +244,10 @@ async function checkSeasonRanking() {
   assert.equal(recurrence.status, 200, 'close-day rankings respond while both streams are open');
   assert.deepEqual(await recurrence.json(), { withinKm: 10, pairCount: birdRanking.pairCount,
     pairs: birdRanking.pairs.filter(pair => pair.km <= 10).map(closest => ({ closest, closeDays: 1, sampledDays: 1 })) });
+  assert.equal(history.status, 200, 'pair history responds while both streams are open');
+  assert.deepEqual(await history.json(), { withinKm: 1, longestRun: 1, days: [{ date, sample, close: true }] });
   const timings = [rankingTiming(response), rankingTiming(filtered), rankingTiming(focused),
-    rankingTiming(counts, 'season-count'), rankingTiming(recurrence, 'season-repeat')];
+    rankingTiming(counts, 'season-count'), rankingTiming(recurrence, 'season-repeat'), rankingTiming(history, 'season-history')];
   assert.ok(timings.filter(timing => timing.access === 'built').length <= 1, 'concurrent requests schedule at most one build');
   const cached = await request(focusedPath);
   assert.equal(cached.status, 200);

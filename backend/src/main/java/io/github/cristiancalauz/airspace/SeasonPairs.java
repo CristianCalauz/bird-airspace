@@ -87,8 +87,8 @@ final class SeasonPairs {
         }
 
         DailyCounts dailyCounts(String bird, LocalDate from, LocalDate through) {
-            long start = from == null ? firstDay : Math.max(firstDay, from.toEpochDay());
-            long end = through == null ? lastDay : Math.min(lastDay, through.toEpochDay());
+            long start = boundedStart(from);
+            long end = boundedEnd(through);
             if (start > end) return new DailyCounts(possiblePairs(bird), List.of());
             var totals = new Tally[Math.toIntExact(end - start + 1)];
             Arrays.setAll(totals, ignored -> new Tally());
@@ -109,8 +109,8 @@ final class SeasonPairs {
         }
 
         Recurrence recurrence(String bird, LocalDate from, LocalDate through, double withinKm) {
-            long start = from == null ? firstDay : from.toEpochDay();
-            long end = through == null ? lastDay : through.toEpochDay();
+            long start = boundedStart(from);
+            long end = boundedEnd(through);
             var results = new ArrayList<RecurringPair>();
             for (var pair : pairs) {
                 if (!pair.matches(bird)) continue;
@@ -130,6 +130,40 @@ final class SeasonPairs {
             }
             results.sort(RECURRENCE_ORDER);
             return new Recurrence(withinKm, possiblePairs(bird), List.copyOf(results));
+        }
+
+        PairHistory history(String left, String right, LocalDate from, LocalDate through, double withinKm) {
+            long start = boundedStart(from);
+            long end = boundedEnd(through);
+            if (start > end) return new PairHistory(withinKm, 0, List.of());
+
+            var byDay = new Pair[Math.toIntExact(end - start + 1)];
+            pairs.stream().filter(pair -> pair.matches(left) && pair.matches(right)).findFirst().ifPresent(pair -> {
+                for (var sample : pair.samples()) {
+                    long date = utcDay(sample.leftTime());
+                    if (date >= start && date <= end) byDay[(int) (date - start)] = pair.result(sample);
+                }
+            });
+
+            int run = 0;
+            int longestRun = 0;
+            var days = new ArrayList<PairDay>(byDay.length);
+            for (int offset = 0; offset < byDay.length; offset++) {
+                var sample = byDay[offset];
+                boolean close = sample != null && sample.km() <= withinKm;
+                run = close ? run + 1 : 0;
+                longestRun = Math.max(longestRun, run);
+                days.add(new PairDay(LocalDate.ofEpochDay(start + offset).toString(), sample, close));
+            }
+            return new PairHistory(withinKm, longestRun, List.copyOf(days));
+        }
+
+        private long boundedStart(LocalDate from) {
+            return from == null ? firstDay : Math.max(firstDay, from.toEpochDay());
+        }
+
+        private long boundedEnd(LocalDate through) {
+            return through == null ? lastDay : Math.min(lastDay, through.toEpochDay());
         }
 
         private int possiblePairs(String bird) {
@@ -158,4 +192,6 @@ final class SeasonPairs {
     public record DailyCounts(int pairCount, List<DayCounts> days) {}
     public record RecurringPair(Pair closest, int closeDays, int sampledDays) {}
     public record Recurrence(double withinKm, int pairCount, List<RecurringPair> pairs) {}
+    public record PairDay(String date, Pair sample, boolean close) {}
+    public record PairHistory(double withinKm, int longestRun, List<PairDay> days) {}
 }

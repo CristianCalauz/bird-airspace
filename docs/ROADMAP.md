@@ -402,6 +402,11 @@ The local build now includes all 15 white storks and 28,249 retained fixes from 
 - Rank the pairs by how many UTC dates reached the selected sampled separation. Show shared sample days alongside close days. Open each pair’s exact closest sample.
 - **Release check.** Compare the rankings with the daily results across all seasons. Check threshold boundaries, date and bird filters, empty results, and exact replay links at 320 pixels. Verify that the new query shares the same Java index with counts and rankings while both streams are open.
 
+## v1.68 — Inspect the dates behind a close-day ranking
+
+- Show qualifying samples, farther samples, and GPS gaps on a timeline for each ranked pair. Report the longest consecutive run and open the closest sample on any sampled date.
+- **Release check.** Match histories to the daily rankings for every pair. Verify that gaps and farther samples interrupt a run, including a clipped UTC range. Check retry, switching pairs, and touch playback at 320 pixels.
+
 ## Frontend and deployment
 
 Use **React, TypeScript, Vite, and MapLibre GL JS**. React handles the timeline, filters, and bird inspector. MapLibre handles the basemap, trails, and moving markers with GeoJSON layers. Update the map layers directly between frames so the React interface only renders when its visible state changes. [Vite guide](https://vite.dev/guide/) · [MapLibre route animation example](https://maplibre.org/maplibre-gl-js/docs/examples/animate-a-point-along-a-route/)
