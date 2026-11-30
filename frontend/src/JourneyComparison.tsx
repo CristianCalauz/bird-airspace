@@ -1,6 +1,8 @@
 import { MapPin } from 'lucide-react';
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { loadJourney, loadWindProfile, type Cohort, type Journey, type ReplayTarget, type RouteWindProfile } from './archive';
+import { comparisonUrl, readComparisonLink, type Alignment, type ComparisonSelection, type Metric } from './comparisonLinks';
+import { ShareLink } from './ShareLink';
 import { SideBySideReplays, type JourneyChoice } from './SideBySideReplays';
 import { StopoverWeather } from './StopoverWeather';
 import { formatWind } from './wind';
@@ -11,8 +13,6 @@ const ticks = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short',
 const yearTicks = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 const numbers = new Intl.NumberFormat('en-GB', { maximumFractionDigits: 0 });
 const windNumbers = new Intl.NumberFormat('en-GB', { maximumFractionDigits: 1 });
-type Alignment = 'calendar' | 'elapsed';
-type Metric = 'distance' | 'wind';
 type ProfilePair = [Journey, Journey];
 type WindPair = [RouteWindProfile, RouteWindProfile];
 
@@ -170,12 +170,21 @@ function JourneySummary({ choice, profile, wind, index, onReplay }: {
   );
 }
 
-export function JourneyComparison({ cohorts, onReplay }: { cohorts: Cohort[]; onReplay: (target: ReplayTarget) => void }) {
+export function JourneyComparison({ cohorts, replayReady, onReplay }: {
+  cohorts: Cohort[];
+  replayReady: boolean;
+  onReplay: (target: ReplayTarget) => void;
+}) {
   const choices = cohorts.flatMap(cohort => cohort.birds.map(bird => ({ cohort, bird, key: `${cohort.id}/${bird.id}` })));
-  const [leftKey, setLeft] = useState(() => choices.find(choice => choice.bird.id === 'linus-b')?.key ?? choices[0].key);
-  const [rightKey, setRight] = useState(() => choices.find(choice => choice.bird.id === 'redrunner')?.key ?? choices[1].key);
-  const [selectedAlignment, setAlignment] = useState<Alignment>();
-  const [metric, setMetric] = useState<Metric>('distance');
+  const [selection, setSelection] = useState<ComparisonSelection>(() => readComparisonLink(window.location.search, cohorts) ?? {
+    left: choices.find(choice => choice.bird.id === 'linus-b')?.key ?? choices[0].key,
+    right: choices.find(choice => choice.bird.id === 'redrunner')?.key ?? choices[1].key,
+    metric: 'distance',
+  });
+  const { left: leftKey, right: rightKey, metric, alignment: selectedAlignment } = selection;
+  const [pendingAnchor, setPendingAnchor] = useState(() => window.location.hash === '#comparison-title'
+    && Boolean(readComparisonLink(window.location.search, cohorts)));
+  const heading = useRef<HTMLHeadingElement>(null);
   const [windLoad, setWindLoad] = useState<{ key: string; result: WindPair | 'failed' }>();
   const [loaded, setLoaded] = useState<{ key: string; profiles: ProfilePair }>();
   const [failedKey, setFailedKey] = useState<string>();
@@ -186,6 +195,31 @@ export function JourneyComparison({ cohorts, onReplay }: { cohorts: Cohort[]; on
   const alignment = selectedAlignment ?? (left.cohort.season.id === right.cohort.season.id ? 'calendar' : 'elapsed');
   const windResult = windLoad?.key === pairKey ? windLoad.result : undefined;
   const wind = metric === 'wind' && Array.isArray(windResult) ? windResult : undefined;
+
+  useEffect(() => {
+    function restoreComparison() {
+      const linked = readComparisonLink(window.location.search, cohorts);
+      setPendingAnchor(Boolean(linked) && window.location.hash === '#comparison-title');
+      if (linked) {
+        setSelection(linked);
+        setFailedKey(undefined);
+      }
+    }
+    window.addEventListener('popstate', restoreComparison);
+    return () => window.removeEventListener('popstate', restoreComparison);
+  }, [cohorts]);
+
+  useEffect(() => {
+    if (!pendingAnchor || !replayReady) return;
+    const frame = requestAnimationFrame(() => {
+      if (window.location.hash === '#comparison-title') {
+        heading.current?.scrollIntoView({ block: 'start' });
+        heading.current?.focus({ preventScroll: true });
+      }
+      setPendingAnchor(false);
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [pendingAnchor, replayReady]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -231,15 +265,15 @@ export function JourneyComparison({ cohorts, onReplay }: { cohorts: Cohort[]; on
   return (
     <section className="comparison" aria-labelledby="comparison-title">
       <div className="comparison-header">
-        <div><h2 id="comparison-title">Compare journeys</h2><p>Compare distance and regional wind along two routes.</p></div>
+        <div><h2 id="comparison-title" ref={heading} tabIndex={-1}>Compare journeys</h2><p>Compare distance and regional wind along two routes.</p></div>
         <div className="comparison-controls">
           <div className="compare-field"><label htmlFor="journey-metric">Chart</label>
-            <select id="journey-metric" value={metric} onChange={event => setMetric(event.target.value as Metric)}>
+            <select id="journey-metric" value={metric} onChange={event => setSelection({ ...selection, metric: event.target.value as Metric })}>
               <option value="distance">Distance</option><option value="wind">Wind speed</option>
             </select>
           </div>
           <div className="compare-field"><label htmlFor="journey-alignment">Align by</label>
-            <select id="journey-alignment" value={alignment} onChange={event => setAlignment(event.target.value as Alignment)}>
+            <select id="journey-alignment" value={alignment} onChange={event => setSelection({ ...selection, alignment: event.target.value as Alignment })}>
               <option value="calendar">Calendar date</option><option value="elapsed">Days since first fix</option>
             </select>
           </div>
@@ -248,12 +282,16 @@ export function JourneyComparison({ cohorts, onReplay }: { cohorts: Cohort[]; on
       <div className="compare-birds">
         <div className="compare-field" style={{ '--series-colour': COLOURS[0] } as CSSProperties}>
           <label htmlFor="journey-first"><i aria-hidden="true" />First bird</label>
-          <select id="journey-first" value={leftKey} onChange={event => { setFailedKey(undefined); setLeft(event.target.value); }}>{options(rightKey)}</select>
+          <select id="journey-first" value={leftKey} onChange={event => { setFailedKey(undefined); setSelection({ ...selection, left: event.target.value }); }}>{options(rightKey)}</select>
         </div>
         <div className="compare-field" style={{ '--series-colour': COLOURS[1] } as CSSProperties}>
           <label htmlFor="journey-second"><i aria-hidden="true" />Second bird</label>
-          <select id="journey-second" value={rightKey} onChange={event => { setFailedKey(undefined); setRight(event.target.value); }}>{options(leftKey)}</select>
+          <select id="journey-second" value={rightKey} onChange={event => { setFailedKey(undefined); setSelection({ ...selection, right: event.target.value }); }}>{options(leftKey)}</select>
         </div>
+      </div>
+      <div className="comparison-actions">
+        <ShareLink title="Share comparison" label="Comparison link" description="Open the same two birds, chart, and time alignment."
+          getUrl={() => comparisonUrl({ ...selection, alignment })} />
       </div>
       {profiles ? <>
         {metric === 'distance' || wind?.some(profile => profile.points.length > 0) ?

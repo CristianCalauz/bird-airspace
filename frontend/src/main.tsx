@@ -215,7 +215,7 @@ function App() {
     setTarget(null);
     setFailedCohort(undefined);
     setCohort(id);
-    if (window.location.search) window.history.replaceState(null, '', journeyUrl({ cohort: id }));
+    if (readJourneyLink(window.location.search)) window.history.replaceState(null, '', journeyUrl({ cohort: id }));
   }
 
   return (
@@ -257,7 +257,8 @@ function App() {
           ) : <p className="load-state" role="status">Loading the migration archive…</p>}
         </div>
         {cohorts.length > 0 && <FeaturedJourneys onOpen={openJourney} />}
-        {cohorts.length > 0 ? <JourneyComparison cohorts={cohorts} onReplay={openJourney} /> : catalogueFailed && archive && (
+        {cohorts.length > 0 ? <JourneyComparison cohorts={cohorts} replayReady={Boolean(archive) || failedCohort === cohort}
+          onReplay={openJourney} /> : catalogueFailed && archive && (
           <div className="comparison-status" role="status">The track library couldn’t load. <button type="button" onClick={retry}>Try again</button></div>
         )}
         <footer id="data-credits" className="credits">

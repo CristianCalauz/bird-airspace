@@ -53,6 +53,8 @@ For deployment configuration and a smoke check of the published address, see the
 
 A link uses `cohort`, `bird`, and a UTC timestamp in `at`. The browser restores the selected record and starts paused. Try [Linus B at the Strait of Gibraltar](http://localhost:8080/?cohort=first&bird=linus-b&at=2018-09-12T14%3A00%3A32.000Z) or [Gili’s first spring fix](http://localhost:8080/?cohort=eastern-2016&bird=gili&at=2016-02-06T06%3A20%3A56.000Z) when the local server is running. Links stay meaningful across server restarts because they use archive identifiers and dates.
 
+Use **Share comparison** to copy a link to the two selected birds, chart, and time alignment. The link opens directly at **Compare journeys**. With the local server running, try [Linus B and Gili’s daily wind speeds aligned by days since first fix](http://localhost:8080/?left=first%2Flinus-b&right=eastern-2016%2Fgili&chart=wind&align=elapsed#comparison-title).
+
 ## Replay API
 
 | Endpoint | Response |

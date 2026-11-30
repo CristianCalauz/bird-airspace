@@ -1,5 +1,4 @@
-import { Copy, Link2, X } from 'lucide-react';
-import { useRef, useState } from 'react';
+import { ShareLink } from './ShareLink';
 
 export type JourneySelection = { cohort: string; birdId?: string; time?: number };
 
@@ -78,44 +77,7 @@ export function FeaturedJourneys({ onOpen }: { onOpen: (selection: JourneySelect
 }
 
 export function ShareJourney({ selection, disabled }: { selection: JourneySelection; disabled: boolean }) {
-  const dialog = useRef<HTMLDialogElement>(null);
-  const field = useRef<HTMLInputElement>(null);
-  const [url, setUrl] = useState('');
-  const [result, setResult] = useState('');
-
-  function open() {
-    setUrl(journeyUrl(selection).href);
-    setResult('');
-    dialog.current?.showModal();
-  }
-
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(url);
-      setResult('Link copied.');
-    } catch {
-      field.current?.focus();
-      field.current?.select();
-      setResult('Link selected for copying.');
-    }
-  }
-
-  return <>
-    <button className="atlas-action" type="button" disabled={disabled} onClick={open} aria-haspopup="dialog">
-      <Link2 size={17} /> Share journey
-    </button>
-    <dialog ref={dialog} className="atlas-dialog share-dialog" aria-labelledby="share-title">
-      <div className="dialog-heading">
-        <h2 id="share-title">Share journey</h2>
-        <button className="dialog-close" type="button" aria-label="Close share dialog" onClick={() => dialog.current?.close()}><X size={20} /></button>
-      </div>
-      <p>Anyone with this link can open the same bird and replay date.</p>
-      <label htmlFor="journey-url">Journey link</label>
-      <div className="share-field">
-        <input ref={field} id="journey-url" value={url} readOnly onFocus={event => event.currentTarget.select()} />
-        <button className="play-button" type="button" onClick={() => void copy()}><Copy size={15} /> Copy link</button>
-      </div>
-      {result && <p className="share-result" role="status">{result}</p>}
-    </dialog>
-  </>;
+  return <ShareLink title="Share journey" label="Journey link"
+    description="Anyone with this link can open the same bird and replay date."
+    getUrl={() => journeyUrl(selection)} disabled={disabled} />;
 }

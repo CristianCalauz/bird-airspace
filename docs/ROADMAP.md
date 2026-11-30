@@ -114,6 +114,12 @@ The local build now includes all 15 white storks and 28,249 retained fixes from 
 - Send the requested timestamp with each play command so Java starts each clock at the selected point. The individual controls can then move either replay.
 - **Release check.** Verify both exact timestamps for an autumn and spring pair, pause both, then seek just one. Check keyboard and touch access and change one selected bird during the comparison.
 
+## v1.13 — Shareable comparisons
+
+- Copy a link to the selected pair of birds, chart, and time alignment. Open the link at **Compare journeys**, ready to inspect the two routes or start the paired replays.
+- Check the bird identifiers against the archive catalogue before fetching profiles. Restore a valid comparison when navigating back from an individual journey.
+- **Release check.** Copy and reopen a comparison across seasons, verify browser history and keyboard access, and open it on a 320-pixel screen.
+
 ## Frontend and deployment
 
 Use **React, TypeScript, Vite, and MapLibre GL JS**. React handles the timeline, filters, and bird inspector. MapLibre handles the basemap, trails, and moving markers with GeoJSON layers. Update the map layers directly between frames so the React interface only renders when its visible state changes. [Vite guide](https://vite.dev/guide/) · [MapLibre route animation example](https://maplibre.org/maplibre-gl-js/docs/examples/animate-a-point-along-a-route/)

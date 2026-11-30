@@ -2,6 +2,12 @@
 
 Add the newest dated entry at the top. Record the change or question, what we tried, what the evidence showed, and the next step. Link the relevant commit, demo, screenshot, or benchmark so a future reader can trace the outcome.
 
+## 2026-11-30 — Shareable comparisons
+
+- **Comparison.** **Share comparison** copies the current bird pair, chart, and time alignment. The link opens and focuses **Compare journeys** after the main replay layout loads. Both birds must exist in the archive catalogue before the browser requests their profiles.
+- **Verification.** Chrome copied and reopened the Linus B and Gili wind comparison, restored it with Back after opening an individual journey, and fell back to the default pair for invalid bird IDs. Keyboard access and clipboard text selection at 320 pixels passed. All 18 Java tests and the packaged smoke check passed.
+- **Next step.** Run the same link check on the public Java deployment when it is available. [Comparison example](../README.md#journey-links)
+
 ## 2026-11-30 — Shared elapsed-day controls
 
 - **Java.** A play command can carry a UTC start timestamp. The session bounds the timestamp to the track window and starts its clock there. An explicit start at the final fix leaves the replay paused.

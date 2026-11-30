@@ -181,6 +181,7 @@ svg { flex-shrink: 0; }
 .comparison { min-width: 0; margin-top: 1.5rem; padding: 1.2rem 1.3rem; border: 1px solid var(--line); border-radius: .9rem; background: var(--panel); box-shadow: 0 8px 25px #3145320a; }
 .comparison-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: .85rem; }
 .comparison-controls { display: flex; flex-wrap: wrap; align-items: end; gap: .5rem; }
+.comparison-actions { display: flex; justify-content: flex-end; margin-top: .65rem; }
 .comparison-header h2 { margin: 0; font: 400 clamp(1.9rem, 3.3vw, 2.8rem)/1 Georgia, serif; letter-spacing: -.055em; scroll-margin-top: 1.2rem; }
 .comparison-header p { margin: .4rem 0 0; color: var(--muted); }
 .compare-birds { display: grid; grid-template-columns: 1fr 1fr; gap: .85rem; margin-top: .98rem; }
