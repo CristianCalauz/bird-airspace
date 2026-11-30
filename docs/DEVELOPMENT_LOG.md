@@ -2,6 +2,12 @@
 
 Add the newest dated entry at the top. Record the change or question, what we tried, what the evidence showed, and the next step. Link the relevant commit, demo, screenshot, or benchmark so a future reader can trace the outcome.
 
+## 2026-11-30 — Historical wind
+
+- **Data.** Exported 62 days of NOAA NCEP/NCAR Reanalysis 1 daily winds at 850 hPa on a 2.5° grid. The subset covers the archived migration corridor and reproduced byte for byte. [Source, scale, and reproduction](../data/README.md#historical-wind)
+- **Replay.** Java indexes the bundled fields by UTC date and serves them through `/api/wind`. The browser requests the field when Wind is enabled and the replay date changes. It cancels requests superseded by a seek. The arrows follow the selected projection and use colour to show speed.
+- **Verification.** The API matched all 8,866 bundled vectors. Chrome checked rendering, delayed requests during rapid seeks, switching between Map and Globe, the 320-pixel layout, and replay continuity. Eleven Java tests and the packaged-app smoke check passed.
+
 ## 2026-11-30 — Track overlap
 
 - **Method.** Added an optional overlay for the number of distinct tagged birds with a fix in each half-degree cell. A bird contributes once per cell across the season, so repeated fixes at a stopover do not increase the count. Java builds the immutable grid once after startup imports. [Method and limitations](../data/README.md#track-overlap)

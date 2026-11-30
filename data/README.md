@@ -27,6 +27,20 @@ Java flags a possible stopover when an uninterrupted sequence of fixes spans at 
 
 Java groups retained GPS fixes into a grid of 0.5° longitude by 0.5° latitude. Each bird contributes once per cell regardless of how many fixes it has there. The layer covers every track group and the full date range. Two birds can contribute to the same cell on different dates. Each cell represents recorded fixes in the sample. Its physical area varies with latitude, and inferred positions between fixes do not contribute.
 
+## Historical wind
+
+The **Wind** overlay uses NCEP/NCAR Reanalysis 1 daily means provided by the NOAA Physical Sciences Laboratory in Boulder, Colorado. It shows the model's eastward and northward wind components at the 850 hPa pressure level. The regional grid runs from 27.5°N to 52.5°N and from 15°W to 15°E. Daily fields cover 30 July through 29 September 2018 UTC. [NOAA reanalysis documentation](https://www.psl.noaa.gov/data/gridded/data.ncep.reanalysis.html)
+
+The 2.5° grid spacing corresponds to roughly 280 km north to south and 170–250 km east to west. The arrows point in the direction the air is moving and use colour for speed in metres per second. Arrows appear at speeds of at least 0.25 m/s. Each field averages a full UTC day at a pressure level whose altitude varies with atmospheric conditions. It provides regional context alongside the individual GPS fixes.
+
+Regenerate the 8,866 bundled vectors with Python 3.12. The script downloads the daily zonal (`uwnd`) and meridional (`vwnd`) subsets from NOAA, checks the dates and grid axes, and writes both components to three decimal places.
+
+```sh
+python data/prepare_wind.py data/wind-2018.csv
+```
+
+The SHA-256 of `wind-2018.csv` is `583e66825260e7c146c4cd09216a747048d94e70507cff7158483438a0fa8a0c`.
+
 ## Regenerate the archive
 
 Download the [pinned `whitestork_data.rda` file](https://raw.githubusercontent.com/16EAGLE/moveVis/cf88cdcc0a44bd48c7f0bd35bc3f40f6d3f94283/data/whitestork_data.rda). The converter checks its SHA-256 before reading it. With `uv` and Python 3.12 or later, run from the repository root.

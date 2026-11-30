@@ -5,7 +5,7 @@ import { loadArchive, loadCohorts, loadTrackCoverage, positionAt, type Archive, 
 import { DesktopBirdInspector, MapSummary, MobileBirdInspector } from './BirdInspector';
 import { JourneyComparison } from './JourneyComparison';
 import { FeaturedJourneys, journeyUrl, readJourneyLink, ShareJourney, type JourneySelection } from './JourneyLinks';
-import { MigrationMap, type CoverageOverlay, type MapProjection } from './MigrationMap';
+import { MigrationMap, type CoverageOverlay, type MapProjection, type WindOverlay } from './MigrationMap';
 import { useReplay } from './replay';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import './styles.css';
@@ -14,6 +14,7 @@ const DAY_MS = 86_400_000;
 const dateLabel = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
 const fullDate = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
 type OpenJourney = JourneySelection & { focus?: boolean };
+type MapLayer = 'coverage' | 'wind';
 
 function defaultBird(archive: Archive, requested?: string) {
   return (archive.tracks.find(track => track.id === requested) ?? archive.tracks.find(track => track.id === 'linus-b')
@@ -24,13 +25,14 @@ function replayTime(archive: Archive, requested?: number) {
   return Math.max(archive.start, Math.min(archive.end, requested ?? Math.round(archive.start + (archive.end - archive.start) * 0.53)));
 }
 
-function Replay({ archive, cohort, target, projection, onProjectionChange, coverage }: {
+function Replay({ archive, cohort, target, projection, onProjectionChange, coverage, wind }: {
   archive: Archive;
   cohort: string;
   target: OpenJourney | null;
   projection: MapProjection;
   onProjectionChange: (projection: MapProjection) => void;
   coverage: CoverageOverlay;
+  wind: Omit<WindOverlay, 'day'>;
 }) {
   const { start, end, tracks } = archive;
   const [selected, setSelected] = useState(() => defaultBird(archive, target?.birdId));
@@ -67,6 +69,7 @@ function Replay({ archive, cohort, target, projection, onProjectionChange, cover
       <section className="replay-panel" aria-label="Migration replay">
         <MigrationMap archive={archive} positions={positions} selected={selected} onSelect={setSelected}
           projection={projection} onProjectionChange={onProjectionChange} coverage={coverage}
+          wind={{ ...wind, day: new Date(time).toISOString().slice(0, 10) }}
           fallback={<MapSummary bird={selectedTrack} position={position} />} />
         <div className="timeline">
           <div className="timeline-top">
@@ -122,7 +125,7 @@ function App() {
   const [target, setTarget] = useState<OpenJourney | null>(() => readJourneyLink(window.location.search));
   const [cohort, setCohort] = useState(() => target?.cohort ?? 'first');
   const [projection, setProjection] = useState<MapProjection>('mercator');
-  const [coverageEnabled, setCoverageEnabled] = useState(false);
+  const [mapLayer, setMapLayer] = useState<MapLayer>();
   const [coverage, setCoverage] = useState<TrackCoverage | 'failed'>();
   const [loaded, setLoaded] = useState<{ cohort: string; archive: Archive }>();
   const [failedCohort, setFailedCohort] = useState<string>();
@@ -130,6 +133,7 @@ function App() {
   const [attempt, setAttempt] = useState(0);
   const archive = loaded?.cohort === cohort ? loaded.archive : undefined;
   const cohortKnown = cohort === 'first' || cohorts.some(group => group.id === cohort);
+  const coverageEnabled = mapLayer === 'coverage';
 
   useEffect(() => {
     if (!coverageEnabled || coverage !== undefined) return;
@@ -142,9 +146,9 @@ function App() {
     return () => controller.abort();
   }, [coverage, coverageEnabled]);
 
-  function toggleCoverage() {
+  function toggleLayer(layer: MapLayer) {
     if (coverage === 'failed') setCoverage(undefined);
-    setCoverageEnabled(enabled => !enabled);
+    setMapLayer(current => current === layer ? undefined : layer);
   }
 
   useEffect(() => {
@@ -234,7 +238,8 @@ function App() {
         <div id="migration-replay" tabIndex={-1}>
           {archive ? <Replay key={cohort} archive={archive} cohort={cohort}
             projection={projection} onProjectionChange={setProjection}
-            coverage={{ enabled: coverageEnabled, data: coverage, onToggle: toggleCoverage }}
+            coverage={{ enabled: coverageEnabled, data: coverage, onToggle: () => toggleLayer('coverage') }}
+            wind={{ enabled: mapLayer === 'wind', onToggle: () => toggleLayer('wind') }}
             target={target?.cohort === cohort ? target : null} /> : failedCohort === cohort || (!cohortKnown && catalogueFailed) ? (
             <section className="load-state" role="status"><h2>The archive couldn’t load</h2>
               <button className="play-button" type="button" onClick={retry}>Try again</button>
@@ -248,7 +253,8 @@ function App() {
         <footer id="data-credits" className="credits">
           <div><h2>Data & credits</h2><p>LifeTrack White Stork SW Germany, by Fiedler and colleagues. The displayed sample keeps the first fix in each 30-minute interval with data, plus each bird’s final fix. Gaps longer than six hours are left open.</p>
             <a href="https://doi.org/10.5441/001/1.ck04mn78">Movebank study</a> <span aria-hidden="true">·</span> <a href="https://movevis.org/reference/whitestork_data.html">Published sample and licence</a></div>
-          <div><p>Map from <a href="https://www.naturalearthdata.com/">Natural Earth</a>. White stork photograph by <a href="https://commons.wikimedia.org/wiki/File:White_stork_(Ciconia_ciconia)_in_flight_with_transmitter.jpg">Charles J. Sharp</a>, resized and displayed cropped under <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>.</p></div>
+          <div><p>Map from <a href="https://www.naturalearthdata.com/">Natural Earth</a>. White stork photograph by <a href="https://commons.wikimedia.org/wiki/File:White_stork_(Ciconia_ciconia)_in_flight_with_transmitter.jpg">Charles J. Sharp</a>, resized and displayed cropped under <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>.</p>
+            <p>Daily winds from NCEP/NCAR Reanalysis 1, provided by the <a href="https://www.psl.noaa.gov/data/gridded/data.ncep.reanalysis.html">NOAA Physical Sciences Laboratory</a>.</p></div>
         </footer>
       </main>
     </>

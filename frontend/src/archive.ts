@@ -25,6 +25,12 @@ export type TrackCoverage = {
   birdCount: number;
   cells: { west: number; south: number; birds: number }[];
 };
+export type WindField = {
+  day: string;
+  pressureHpa: number;
+  gridDegrees: number;
+  vectors: { longitude: number; latitude: number; eastward: number; northward: number }[];
+};
 export type Stopover = { from: number; to: number; longitude: number; latitude: number; observations: number };
 export type Journey = {
   totalKm: number;
@@ -52,6 +58,10 @@ export function loadCohorts(signal: AbortSignal): Promise<Cohort[]> {
 
 export function loadTrackCoverage(signal: AbortSignal): Promise<TrackCoverage> {
   return readJson<TrackCoverage>('/api/track-coverage', signal);
+}
+
+export function loadWind(day: string, signal: AbortSignal): Promise<WindField> {
+  return readJson<WindField>(`/api/wind?${new URLSearchParams({ day })}`, signal);
 }
 
 export function loadJourney(cohort: string, birdId: string, signal: AbortSignal): Promise<Journey> {

@@ -1,8 +1,9 @@
 import type { FeatureCollection, LineString, Point, Polygon } from 'geojson';
-import { Globe2, Layers, LocateFixed, Map as MapIcon } from 'lucide-react';
+import { Globe2, Layers, LocateFixed, Map as MapIcon, Wind } from 'lucide-react';
 import { Map, Marker, NavigationControl, ScaleControl, type GeoJSONSource, type LngLatBoundsLike, type StyleSpecification } from 'maplibre-gl';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import type { Archive, Position, TrackCoverage } from './archive';
+import { loadWind, type Archive, type Position, type TrackCoverage, type WindField } from './archive';
+import { WIND_BANDS, windArrows } from './wind';
 
 const EMPTY: FeatureCollection = { type: 'FeatureCollection', features: [] };
 const CORRIDOR_BOUNDS: LngLatBoundsLike = [[-31, 19], [34, 64]];
@@ -109,6 +110,7 @@ export type CoverageOverlay = {
   data: TrackCoverage | 'failed' | undefined;
   onToggle: () => void;
 };
+export type WindOverlay = { enabled: boolean; day: string; onToggle: () => void };
 
 type Props = {
   archive: Archive;
@@ -118,14 +120,16 @@ type Props = {
   projection: MapProjection;
   onProjectionChange: (projection: MapProjection) => void;
   coverage: CoverageOverlay;
+  wind: WindOverlay;
   fallback: ReactNode;
 };
 
-export function MigrationMap({ archive, positions, selected, onSelect, projection, onProjectionChange, coverage, fallback }: Props) {
+export function MigrationMap({ archive, positions, selected, onSelect, projection, onProjectionChange, coverage, wind, fallback }: Props) {
   const container = useRef<HTMLDivElement>(null);
   const mapRef = useRef<Map | null>(null);
   const [ready, setReady] = useState(false);
   const [unavailable, setUnavailable] = useState(false);
+  const [windResult, setWindResult] = useState<{ day: string; field?: WindField }>();
 
   useEffect(() => {
     setReady(false);
@@ -155,6 +159,17 @@ export function MigrationMap({ archive, positions, selected, onSelect, projectio
           'fill-color': ['step', ['get', 'birds'], COVERAGE_BANDS[0].colour,
             ...COVERAGE_BANDS.slice(1).flatMap(band => [band.minimum, band.colour])],
           'fill-opacity': 0.78,
+        },
+      });
+      map.addSource('wind', { type: 'geojson', data: EMPTY });
+      map.addLayer({
+        id: 'wind-arrows', type: 'line', source: 'wind',
+        layout: { 'line-cap': 'round', 'line-join': 'round' },
+        paint: {
+          'line-color': ['step', ['get', 'speed'], WIND_BANDS[0].colour,
+            ...WIND_BANDS.slice(1).flatMap(band => [band.minimum, band.colour])],
+          'line-width': 1.5,
+          'line-opacity': 0.9,
         },
       });
       map.addSource('routes', { type: 'geojson', data: routes(archive) });
@@ -246,6 +261,25 @@ export function MigrationMap({ archive, positions, selected, onSelect, projectio
     if (ready && source) source.setData(grid ? coveragePolygons(grid) : EMPTY);
   }, [grid, ready]);
 
+  const windDay = wind.enabled && ready && !unavailable ? wind.day : undefined;
+  const dailyWind = windResult?.day === windDay ? windResult : undefined;
+  useEffect(() => {
+    if (!windDay || dailyWind) return;
+    const controller = new AbortController();
+    loadWind(windDay, controller.signal).then(field => {
+      if (!controller.signal.aborted) setWindResult({ day: windDay, field });
+    }, () => {
+      if (!controller.signal.aborted) setWindResult({ day: windDay });
+    });
+    return () => controller.abort();
+  }, [dailyWind, windDay]);
+
+  const windField = dailyWind?.field;
+  useEffect(() => {
+    const source = mapRef.current?.getSource<GeoJSONSource>('wind');
+    if (ready && source) source.setData(windField ? windArrows(windField) : EMPTY);
+  }, [ready, windField]);
+
   return (
     <div className="map-frame" data-projection={projection}>
       <div className="map-canvas" ref={container} role="region"
@@ -259,9 +293,16 @@ export function MigrationMap({ archive, positions, selected, onSelect, projectio
             <span><i className="map-dot estimated" /> Estimated</span>
             <span><i className="map-dot stale" /> Last known</span>
           </div>
-          <button className="map-overlay-toggle" type="button" aria-pressed={coverage.enabled} disabled={!ready}
-            onClick={coverage.onToggle}><Layers size={15} aria-hidden="true" /> Track overlap</button>
-          {coverage.enabled && <div className="map-coverage-key" role="status">
+          <div className="map-overlay-buttons" role="group" aria-label="Map layers">
+            <button className="map-overlay-toggle" type="button" aria-pressed={coverage.enabled} disabled={!ready}
+              onClick={coverage.onToggle}><Layers size={15} aria-hidden="true" /> Track overlap</button>
+            <button className="map-overlay-toggle" type="button" aria-pressed={wind.enabled} disabled={!ready}
+              onClick={() => {
+                if (dailyWind && !dailyWind.field) setWindResult(undefined);
+                wind.onToggle();
+              }}><Wind size={15} aria-hidden="true" /> Wind</button>
+          </div>
+          {coverage.enabled && <div className="map-overlay-key" role="status">
             {grid ? <>
               <strong>Birds per {grid.cellDegrees}° cell</strong>
               <span>Full archive · {grid.birdCount} birds</span>
@@ -271,6 +312,18 @@ export function MigrationMap({ archive, positions, selected, onSelect, projectio
                 </span>)}
               </div>
             </> : coverage.data === 'failed' ? 'Track overlap couldn’t load.' : 'Loading track overlap…'}
+          </div>}
+          {wind.enabled && <div className="map-overlay-key" aria-label="Wind legend">
+            {windField ? <>
+              <strong>Daily winds · {windField.pressureHpa} hPa</strong>
+              <span><time dateTime={windField.day}>{windField.day}</time> UTC · {windField.gridDegrees}° grid</span>
+              <span>Arrows point downwind</span>
+              <div className="coverage-bands" aria-label="Wind speed in metres per second">
+                {WIND_BANDS.map(band => <span key={band.minimum}>
+                  <i aria-hidden="true" style={{ background: band.colour }} />{band.label}
+                </span>)} <span>m/s</span>
+              </div>
+            </> : dailyWind ? <span role="status">Wind data couldn’t load.</span> : <span>Loading winds…</span>}
           </div>}
         </div>
         <button className="map-fit icon-button" type="button" title="Fit all routes" aria-label="Fit all routes" disabled={!ready}

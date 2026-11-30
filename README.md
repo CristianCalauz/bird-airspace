@@ -1,6 +1,6 @@
 # Bird Airspace
 
-Bird Airspace replays historical bird migrations in the browser. It follows 15 white storks in four groups from autumn 2018. Play or scrub the timeline, select a bird to see its route and last GPS fix, or compare two journeys by calendar date or days since each bird's first fix. Switch between **Map** and **Globe** to see the same replay at corridor or world scale. Turn on **Track overlap** to see where birds from different groups recorded fixes. Featured journeys and possible stopovers open the matching observation. **Share journey** copies a link to the current bird and replay time.
+Bird Airspace replays historical bird migrations in the browser. It follows 15 white storks in four groups from autumn 2018. Play or scrub the timeline, select a bird to see its route and last GPS fix, or compare two journeys by calendar date or days since each bird's first fix. Switch between **Map** and **Globe** to see the same replay at corridor or world scale. Turn on **Track overlap** to see where birds recorded fixes or **Wind** to see regional winds for the replay date. Featured journeys and possible stopovers open the matching observation. **Share journey** copies a link to the current bird and replay time.
 
 The project pairs **React, TypeScript, and MapLibre GL JS** with **Java 25 and Spring Boot**. Java imports each group on its own virtual thread, indexes the fixes, calculates the journey analyses, and runs an independent replay clock per browser tab. A virtual thread handles each event stream by default. The browser renders the map, shows archived positions while connecting and previewing seeks, and respects the system’s reduced-motion setting. The bird inspector opens as a drawer on phones, and the track summary provides position details when WebGL is unavailable.
 
@@ -15,7 +15,7 @@ mvn -f backend/pom.xml clean package
 java -jar backend/target/bird-airspace-1.0.0.jar
 ```
 
-Open [localhost:8080](http://localhost:8080). The jar serves both the frontend and the Java API. The GPS archive, basemap, and photo are bundled, so playback does not need an internet connection.
+Open [localhost:8080](http://localhost:8080). The jar serves both the frontend and the Java API. The GPS tracks, daily wind fields, basemaps, and photo are bundled for offline playback.
 
 For frontend development, run `mvn -f backend/pom.xml spring-boot:run` and `npm --prefix frontend run dev` in separate terminals. Vite proxies `/api` to the Java server.
 
@@ -55,6 +55,7 @@ A link uses `cohort`, `bird`, and a UTC timestamp in `at`. The browser restores 
 | --- | --- |
 | `GET /api/cohorts` | Track groups and their birds. |
 | `GET /api/track-coverage` | Half-degree cell origins and distinct birds with a retained fix in each cell across the archive. |
+| `GET /api/wind?day=2018-09-12` | Regional daily mean wind at 850 hPa on a 2.5° grid. Components are eastward and northward in metres per second. |
 | `GET /api/season?cohort=…` | Season bounds, UTC timestamp range, gap threshold, and the bird catalogue. |
 | `GET /api/birds/{birdId}/track?cohort=…&from=…&to=…` | Ordered GPS fixes in the inclusive interval. Both bounds are optional UTC epoch milliseconds. |
 | `GET /api/birds/{birdId}/journey?cohort=…` | Cumulative distance, observation gaps, and possible stopovers. |

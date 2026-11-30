@@ -40,6 +40,14 @@ public class BirdAirspaceApplication {
         }
     }
 
+    @Bean
+    WindArchive windArchive() throws IOException {
+        var file = new ClassPathResource("data/wind-2018.csv");
+        try (var reader = new InputStreamReader(file.getInputStream(), StandardCharsets.UTF_8)) {
+            return WindArchive.read(reader);
+        }
+    }
+
     private MigrationLibrary.Dataset read(Source source) throws IOException {
         var file = new ClassPathResource(source.resource());
         try (var reader = new InputStreamReader(file.getInputStream(), StandardCharsets.UTF_8)) {

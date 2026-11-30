@@ -1,7 +1,9 @@
 package io.github.cristiancalauz.airspace;
 
+import java.time.LocalDate;
 import java.util.List;
 
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -14,9 +16,11 @@ import org.springframework.web.server.ResponseStatusException;
 @RequestMapping("/api")
 class MigrationController {
     private final MigrationLibrary library;
+    private final WindArchive wind;
 
-    MigrationController(MigrationLibrary library) {
+    MigrationController(MigrationLibrary library, WindArchive wind) {
         this.library = library;
+        this.wind = wind;
     }
 
     @GetMapping("/cohorts")
@@ -27,6 +31,12 @@ class MigrationController {
     @GetMapping("/track-coverage")
     TrackCoverage.Grid trackCoverage() {
         return library.coverage();
+    }
+
+    @GetMapping("/wind")
+    WindArchive.Field wind(@RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate day) {
+        return wind.field(day)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "No wind data for this date"));
     }
 
     @GetMapping("/season")
