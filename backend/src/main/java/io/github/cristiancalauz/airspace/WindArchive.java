@@ -81,13 +81,24 @@ final class WindArchive {
     }
 
     Optional<Sample> sampleAt(long timestamp, double longitude, double latitude) {
-        var day = LocalDate.ofInstant(Instant.ofEpochMilli(timestamp), ZoneOffset.UTC);
+        return sampleAt(utcDay(timestamp), nearestPoint(longitude, latitude));
+    }
+
+    DailySeries series(long from, long to, double longitude, double latitude) {
+        var point = nearestPoint(longitude, latitude);
+        var readings = utcDay(from).datesUntil(utcDay(to).plusDays(1))
+                .map(day -> sampleAt(day, point)
+                        .map(sample -> new DailyReading(day, sample.speedMs(), sample.towardDegrees()))
+                        .orElseGet(() -> new DailyReading(day, null, null)))
+                .toList();
+        return new DailySeries(PRESSURE_HPA, GRID_DEGREES, point.longitude(), point.latitude(), readings);
+    }
+
+    private Optional<Sample> sampleAt(LocalDate day, GridPoint point) {
         var grid = days.get(day);
         if (grid == null) {
             return Optional.empty();
         }
-        var point = new GridPoint(Math.round(longitude / GRID_DEGREES) * GRID_DEGREES,
-                Math.round(latitude / GRID_DEGREES) * GRID_DEGREES);
         var vector = grid.vectors().get(point);
         if (vector == null) {
             return Optional.empty();
@@ -96,6 +107,15 @@ final class WindArchive {
         Double toward = speed < CALM_THRESHOLD_MS ? null
                 : (Math.toDegrees(Math.atan2(vector.eastward(), vector.northward())) + 360) % 360;
         return Optional.of(new Sample(day, PRESSURE_HPA, GRID_DEGREES, vector, speed, toward));
+    }
+
+    private static LocalDate utcDay(long timestamp) {
+        return LocalDate.ofInstant(Instant.ofEpochMilli(timestamp), ZoneOffset.UTC);
+    }
+
+    private static GridPoint nearestPoint(double longitude, double latitude) {
+        return new GridPoint(Math.round(longitude / GRID_DEGREES) * GRID_DEGREES,
+                Math.round(latitude / GRID_DEGREES) * GRID_DEGREES);
     }
 
     private record DayGrid(Field field, Map<GridPoint, Vector> vectors) {}
@@ -108,4 +128,9 @@ final class WindArchive {
 
     public record Sample(LocalDate day, int pressureHpa, double gridDegrees, Vector vector,
             double speedMs, Double towardDegrees) {}
+
+    public record DailyReading(LocalDate day, Double speedMs, Double towardDegrees) {}
+
+    public record DailySeries(int pressureHpa, double gridDegrees, double longitude, double latitude,
+            List<DailyReading> readings) {}
 }

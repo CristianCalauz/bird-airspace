@@ -2,6 +2,12 @@
 
 Add the newest dated entry at the top. Record the change or question, what we tried, what the evidence showed, and the next step. Link the relevant commit, demo, screenshot, or benchmark so a future reader can trace the outcome.
 
+## 2026-11-30 — Daily winds during a stopover
+
+- **Java.** Added a daily wind endpoint keyed by the first fix of an archived stopover. It samples one grid point across the stay, derives the date span in UTC, and preserves dates with missing model data. [Sampling method](../data/README.md#compare-journeys)
+- **Comparison.** **Wind during stay** opens a chart with one bar, speed, and compass direction per available day. The browser requests it on demand and reuses a loaded series when the panel reopens.
+- **Verification.** All 105 daily readings for the 48 stopovers matched the bundled grids. Fifteen Java tests and the packaged smoke check passed. Chrome verified lazy loading, recovery from an HTTP error, keyboard and touch access, and the 320-pixel layout.
+
 ## 2026-11-30 — Winds on both flyways
 
 - **Archive.** Added 96 daily NOAA fields for spring 2016. The two bundled archives contain 57,250 vectors at 850 hPa, and both exports reproduced byte for byte. [Coverage and reproduction](../data/README.md#historical-wind)

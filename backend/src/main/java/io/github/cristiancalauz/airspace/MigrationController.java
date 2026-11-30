@@ -62,14 +62,28 @@ class MigrationController {
     @GetMapping("/birds/{birdId}/journey")
     Journey journey(@PathVariable String birdId,
             @RequestParam(defaultValue = MigrationLibrary.DEFAULT_COHORT) String cohort) {
-        var profile = archive(cohort).journey(birdId)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Unknown bird"));
+        var profile = journeyProfile(cohort, birdId);
         var stopovers = profile.stopovers().stream()
                 .map(stay -> new Stopover(stay.from(), stay.to(), stay.longitude(), stay.latitude(), stay.observations(),
                         wind.sampleAt(stay.from(), stay.longitude(), stay.latitude()).orElse(null)))
                 .toList();
         return new Journey(profile.totalKm(), profile.points(), stopovers, profile.stopoverRadiusKm(),
                 profile.stopoverMinHours());
+    }
+
+    @GetMapping("/birds/{birdId}/stopovers/{from}/wind")
+    WindArchive.DailySeries stopoverWind(@PathVariable String birdId, @PathVariable long from,
+            @RequestParam(defaultValue = MigrationLibrary.DEFAULT_COHORT) String cohort) {
+        var stay = journeyProfile(cohort, birdId).stopovers().stream()
+                .filter(candidate -> candidate.from() == from)
+                .findFirst()
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Unknown stopover"));
+        return wind.series(stay.from(), stay.to(), stay.longitude(), stay.latitude());
+    }
+
+    private JourneyAnalysis.Profile journeyProfile(String cohort, String birdId) {
+        return archive(cohort).journey(birdId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Unknown bird"));
     }
 
     private MigrationArchive archive(String cohort) {

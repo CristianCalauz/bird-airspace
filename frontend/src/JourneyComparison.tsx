@@ -1,14 +1,14 @@
 import { MapPin } from 'lucide-react';
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { loadJourney, type Bird, type Cohort, type Journey, type ReplayTarget } from './archive';
+import { StopoverWeather } from './StopoverWeather';
+import { formatWind } from './wind';
 
 const DAY_MS = 86_400_000;
 const COLOURS = ['#27735e', '#a65a43'] as const;
 const ticks = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
 const yearTicks = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 const numbers = new Intl.NumberFormat('en-GB', { maximumFractionDigits: 0 });
-const windSpeed = new Intl.NumberFormat('en-GB', { maximumFractionDigits: 1 });
-const compass = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
 type Alignment = 'calendar' | 'elapsed';
 type Choice = { cohort: Cohort; bird: Bird; key: string };
 type ProfilePair = [Journey, Journey];
@@ -114,18 +114,18 @@ function JourneySummary({ choice, profile, index, onReplay }: {
         {sample && <p className="stopover-wind-note">Daily wind at first fix · {sample.pressureHpa} hPa · {sample.gridDegrees}° grid</p>}
         {profile.stopovers.length > 0 ? <ul className="stopover-list">
           {profile.stopovers.map(stay => (
-            <li key={stay.from}>
+            <li key={`${choice.key}/${stay.from}`}>
               <div>
                 <strong>{ticks.format(stay.from)} – {ticks.format(stay.to)}</strong>
                 <span>{numbers.format((stay.to - stay.from) / 3_600_000)} h · {numbers.format(stay.observations)} fixes</span>
                 {stay.wind && <span className="stopover-wind">
-                  {stay.wind.towardDegrees === null ? 'Calm wind · under 0.25 m/s'
-                    : `Wind ${windSpeed.format(stay.wind.speedMs)} m/s toward ${compass[Math.round(stay.wind.towardDegrees / 45) % compass.length]}`}
+                  {stay.wind.towardDegrees !== null && 'Wind '}{formatWind(stay.wind.speedMs, stay.wind.towardDegrees)}
                 </span>}
               </div>
               <button type="button" onClick={() => onReplay({ cohort: choice.cohort.id, birdId: choice.bird.id, time: stay.from })}>
                 <MapPin size={14} /> Show on map
               </button>
+              {choice.cohort.season.hasWind && <StopoverWeather cohort={choice.cohort.id} birdId={choice.bird.id} from={stay.from} />}
             </li>
           ))}
         </ul> : <p>No stay met the {profile.stopoverMinHours}-hour threshold.</p>}

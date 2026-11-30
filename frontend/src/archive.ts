@@ -32,6 +32,13 @@ export type WindField = {
   gridDegrees: number;
   vectors: { longitude: number; latitude: number; eastward: number; northward: number }[];
 };
+export type StopoverWindSeries = {
+  pressureHpa: number;
+  gridDegrees: number;
+  longitude: number;
+  latitude: number;
+  readings: { day: string; speedMs: number | null; towardDegrees: number | null }[];
+};
 export type Stopover = {
   from: number;
   to: number;
@@ -77,6 +84,11 @@ export function loadTrackCoverage(season: string, signal: AbortSignal): Promise<
 
 export function loadWind(day: string, signal: AbortSignal): Promise<WindField> {
   return readJson<WindField>(`/api/wind?${new URLSearchParams({ day })}`, signal);
+}
+
+export function loadStopoverWind(cohort: string, birdId: string, from: number, signal: AbortSignal): Promise<StopoverWindSeries> {
+  const query = new URLSearchParams({ cohort });
+  return readJson<StopoverWindSeries>(`/api/birds/${encodeURIComponent(birdId)}/stopovers/${from}/wind?${query}`, signal);
 }
 
 export function loadJourney(cohort: string, birdId: string, signal: AbortSignal): Promise<Journey> {

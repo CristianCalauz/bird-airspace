@@ -7,6 +7,15 @@ export const WIND_BANDS = [
   { minimum: 10, label: '10+', colour: '#ffcf8d' },
 ];
 
+const speedFormat = new Intl.NumberFormat('en-GB', { maximumFractionDigits: 1 });
+const compass = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
+
+export function formatWind(speedMs: number, towardDegrees: number | null): string {
+  if (towardDegrees === null) return 'Calm wind · under 0.25 m/s';
+  const direction = compass[Math.round(towardDegrees / 45) % compass.length];
+  return `${speedFormat.format(speedMs)} m/s toward ${direction}`;
+}
+
 type WindArrow = { speed: number; overview: boolean };
 
 export function windArrows(field: WindField): FeatureCollection<MultiLineString, WindArrow> {

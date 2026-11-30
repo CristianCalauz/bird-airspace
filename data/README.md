@@ -31,7 +31,7 @@ The distance profile adds great-circle distances between adjacent retained fixes
 
 Java flags a possible stopover when an uninterrupted sequence of fixes spans at least 24 hours and each fix falls within 10 km of the sequence's initial position. A gap longer than six hours or a fix outside that radius ends the sequence. Candidates include stationary periods at the start or end of a track. Each result shows the date range and number of fixes and opens its initial fix on the map.
 
-Each stopover can display a [historical wind](#historical-wind) sample from its first recorded fix. Java looks up the fix's UTC date, rounds latitude and longitude independently to the nearest 2.5° grid coordinate, and reads the vector if that point exists. The comparison shows speed in metres per second and the compass direction the air was moving toward. Samples below 0.25 m/s are shown as calm. The sample represents the daily mean at one model grid point near the start of the stopover.
+Each stopover can display a [historical wind](#historical-wind) sample from its first recorded fix. Java looks up the fix's UTC date, rounds latitude and longitude independently to the nearest 2.5° grid coordinate, and reads the vector if that point exists. **Wind during stay** follows that same grid point from the first through the last UTC date of the stay, including partial first and last days. The chart shows daily mean speed in metres per second and the compass direction the air was moving toward. Samples below 0.25 m/s are shown as calm. Days without a model sample appear as missing.
 
 ## Track overlap
 

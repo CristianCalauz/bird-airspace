@@ -78,4 +78,29 @@ class WindArchiveTest {
         assertTrue(archive.sampleAt(lastMillisecond, -9.0, 35.3).isEmpty());
         assertTrue(archive.sampleAt(lastMillisecond - 86_400_000, -5.9, 35.3).isEmpty());
     }
+
+    @Test
+    void includesBothUtcEndpointsAndKeepsMissingDaysAtTheSameGridPoint() throws IOException {
+        var archive = WindArchive.read(new StringReader(HEADER + """
+                2016-02-28,30.0,-30.0,3.000,4.000
+                2016-02-29,32.5,-30.0,6.000,8.000
+                2016-03-01,30.0,-30.0,-5.000,0.000
+                """));
+        long from = Instant.parse("2016-02-28T23:45:00Z").toEpochMilli();
+        long to = Instant.parse("2016-03-01T00:00:00Z").toEpochMilli();
+
+        var series = archive.series(from, to, 29.6, -30.4);
+
+        assertEquals(30, series.longitude());
+        assertEquals(-30, series.latitude());
+        assertEquals(850, series.pressureHpa());
+        assertEquals(2.5, series.gridDegrees());
+        assertEquals(List.of(LocalDate.of(2016, 2, 28), LocalDate.of(2016, 2, 29), LocalDate.of(2016, 3, 1)),
+                series.readings().stream().map(WindArchive.DailyReading::day).toList());
+        assertEquals(5, series.readings().getFirst().speedMs());
+        assertNull(series.readings().get(1).speedMs());
+        assertNull(series.readings().get(1).towardDegrees());
+        assertEquals(5, series.readings().getLast().speedMs());
+        assertEquals(270, series.readings().getLast().towardDegrees());
+    }
 }
