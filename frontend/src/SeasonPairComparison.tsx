@@ -1,7 +1,8 @@
 import { useEffect, useId, useState } from 'react';
 import { formatSeparation, loadSeasonPairs, type Bird, type Cohort, type SeasonAnalysis, type SeasonPairResponse } from './archive';
 import { reopenComparison } from './AtlasTour';
-import { calendarReplayLabel, comparisonUrl } from './comparisonLinks';
+import { calendarReplayLabel, seasonPairUrl } from './comparisonLinks';
+import { SeasonPairMatrix } from './SeasonPairMatrix';
 
 const kilometres = new Intl.NumberFormat('en-GB', { maximumFractionDigits: 1 });
 const day = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
@@ -26,8 +27,8 @@ function SeasonAnalysisTiming({ access, buildMs, rankMs }: SeasonAnalysis) {
   </aside>;
 }
 
-function SeasonPairResults({ season, tracks, bird, dates }: {
-  season: string; tracks: ReadonlyMap<string, Bird>; bird: string; dates: Dates;
+function SeasonPairResults({ season, tracks, bird, dates, showMatrix }: {
+  season: string; tracks: ReadonlyMap<string, Bird>; bird: string; dates: Dates; showMatrix: boolean;
 }) {
   const [result, setResult] = useState<SeasonPairResponse | 'failed'>();
   const [attempt, setAttempt] = useState(0);
@@ -56,29 +57,23 @@ function SeasonPairResults({ season, tracks, bird, dates }: {
   const timing = analysis && <SeasonAnalysisTiming {...analysis} />;
   const pairs = ranking.pairs.filter(pair => tracks.has(pair.left) && tracks.has(pair.right));
   const selectedName = tracks.get(bird)?.name;
-  if (pairs.length === 0) return <>
-    {timing}
-    <p className="comparison-note" role="status">
-      No pairs{selectedName ? ` with ${selectedName}` : ''} have shared GPS samples {dates.from || dates.through
-        ? 'in the selected dates.' : 'in this season.'}
-    </p>
-  </>;
   const pairCount = tracks.size === ranking.birdCount ? ranking.pairCount
     : bird ? tracks.size - 1 : tracks.size * (tracks.size - 1) / 2;
 
   return <>
     {timing}
-    <p className="comparison-note"><strong>{pairs.length} of {pairCount} pairs have a shared sample.</strong>{' '}
-      Each pair uses its shortest distance at a whole hour or GPS coverage boundary.</p>
-    <ol className="season-pair-list">
-      {(showAll ? pairs : pairs.slice(0, INITIAL_ROWS)).map(pair => {
-        const link = comparisonUrl({
-          left: pair.left, right: pair.right, metric: 'separation', alignment: 'calendar',
-          view: 'paired', layout: 'shared', focus: 'positions', sample: 'closest', coverage: 'day',
-          calendarDay: pair.day, calendarTime: pair.time,
-        });
-        return <li key={pair.left + ':' + pair.right}>
-          <a href={link.href} onClick={reopenComparison}>
+    {pairs.length > 0
+      ? <p className="comparison-note"><strong>{pairs.length} of {pairCount} pairs have a shared sample.</strong>{' '}
+        Each pair uses its shortest distance at a whole hour or GPS coverage boundary.</p>
+      : <p className="comparison-note" role="status">
+        No pairs{selectedName ? ` with ${selectedName}` : ''} have shared GPS samples {dates.from || dates.through
+          ? 'in the selected dates.' : 'in this season.'}
+      </p>}
+    {showMatrix && tracks.size > 1 && <SeasonPairMatrix tracks={tracks} pairs={pairs} bird={bird} />}
+    {!showMatrix && pairs.length > 0 && <>
+      <ol className="season-pair-list">
+        {(showAll ? pairs : pairs.slice(0, INITIAL_ROWS)).map(pair => <li key={pair.left + ':' + pair.right}>
+          <a href={seasonPairUrl(pair).href} onClick={reopenComparison}>
             <span className="season-pair-name">{tracks.get(pair.left)?.name} and {tracks.get(pair.right)?.name}</span>
             <strong className="season-pair-distance">{formatSeparation(pair.km, kilometres)}</strong>
             <span className="season-pair-time">
@@ -86,15 +81,15 @@ function SeasonPairResults({ season, tracks, bird, dates }: {
               <span>{pair.estimated ? 'Includes an estimated position' : 'Both positions are GPS fixes'}</span>
             </span>
           </a>
-        </li>;
-      })}
-    </ol>
-    {pairs.length > INITIAL_ROWS && <button className="atlas-action" type="button" aria-expanded={showAll}
-      onClick={() => setShowAll(current => !current)}>{showAll ? 'Show fewer pairs' : `Show all ${pairs.length} pairs`}</button>}
+        </li>)}
+      </ol>
+      {pairs.length > INITIAL_ROWS && <button className="atlas-action" type="button" aria-expanded={showAll}
+        onClick={() => setShowAll(current => !current)}>{showAll ? 'Show fewer pairs' : `Show all ${pairs.length} pairs`}</button>}
+    </>}
   </>;
 }
 
-function SeasonPairFilter({ season, cohorts }: { season: string; cohorts: Cohort[] }) {
+function SeasonPairFilter({ season, cohorts, showMatrix }: { season: string; cohorts: Cohort[]; showMatrix: boolean }) {
   const birdId = useId();
   const fromId = useId();
   const throughId = useId();
@@ -155,13 +150,14 @@ function SeasonPairFilter({ season, cohorts }: { season: string; cohorts: Cohort
     {invalid && <p className="comparison-note" role="alert">The end date must be on or after the start date.</p>}
     {dateLabel && <p className="comparison-note" role="status">{dateLabel} UTC</p>}
     <SeasonPairResults key={`${bird}:${applied.from}:${applied.through}`} season={season}
-      tracks={tracks} bird={bird} dates={applied} />
+      tracks={tracks} bird={bird} dates={applied} showMatrix={showMatrix} />
   </>;
 }
 
 export function SeasonPairComparison({ cohorts, defaultSeason }: { cohorts: Cohort[]; defaultSeason: string }) {
   const [open, setOpen] = useState(false);
   const [selected, setSelected] = useState<string>();
+  const [showMatrix, setShowMatrix] = useState(false);
   const field = useId();
   const seasons = [...new Map(cohorts.map(cohort => [cohort.season.id, cohort.season])).values()];
   const season = selected ?? defaultSeason;
@@ -169,13 +165,19 @@ export function SeasonPairComparison({ cohorts, defaultSeason }: { cohorts: Coho
   return <details className="season-pairs" onToggle={event => setOpen(event.currentTarget.open)}>
     <summary>Closest pairs by season</summary>
     {open && <div className="season-pairs-body">
-      <div className="compare-field">
-        <label htmlFor={field}>Season for closest pairs</label>
-        <select id={field} value={season} onChange={event => setSelected(event.target.value)}>
-          {seasons.map(option => <option key={option.id} value={option.id}>{option.species.name} · {option.label}</option>)}
-        </select>
+      <div className="season-pair-toolbar">
+        <div className="compare-field">
+          <label htmlFor={field}>Season for closest pairs</label>
+          <select id={field} value={season} onChange={event => setSelected(event.target.value)}>
+            {seasons.map(option => <option key={option.id} value={option.id}>{option.species.name} · {option.label}</option>)}
+          </select>
+        </div>
+        <div className="season-pair-view" role="group" aria-label="Closest pairs view">
+          <button className="atlas-action" type="button" aria-pressed={!showMatrix} onClick={() => setShowMatrix(false)}>Ranked list</button>
+          <button className="atlas-action" type="button" aria-pressed={showMatrix} onClick={() => setShowMatrix(true)}>Distance matrix</button>
+        </div>
       </div>
-      <SeasonPairFilter key={season} season={season} cohorts={cohorts} />
+      <SeasonPairFilter key={season} season={season} cohorts={cohorts} showMatrix={showMatrix} />
     </div>}
   </details>;
 }

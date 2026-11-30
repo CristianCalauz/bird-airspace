@@ -1,4 +1,4 @@
-import type { Bird, Cohort, SeparationSampling } from './archive';
+import type { Bird, Cohort, SeasonPair, SeparationSampling } from './archive';
 import { UTC_DAY_MS } from './replay';
 
 export type Alignment = 'calendar' | 'elapsed';
@@ -126,4 +126,12 @@ export function comparisonUrl(selection: ComparisonSelection & { alignment: Alig
     if (selection.calendarTime !== undefined) url.searchParams.set('replayAt', new Date(selection.calendarTime).toISOString());
   }
   return url;
+}
+
+export function seasonPairUrl(pair: SeasonPair): URL {
+  return comparisonUrl({
+    left: pair.left, right: pair.right, metric: 'separation', alignment: 'calendar',
+    view: 'paired', layout: 'shared', focus: 'positions', sample: 'closest', coverage: 'day',
+    calendarDay: pair.day, calendarTime: pair.time,
+  });
 }

@@ -377,6 +377,11 @@ The local build now includes all 15 white storks and 28,249 retained fixes from 
 - Show whether a season ranking request started a build, joined it, or reused the finished index. Measure the index build and the current ranking with Java’s monotonic clock.
 - **Release check.** Verify the three states with a held worker and observe overlapping requests on a fresh packaged atlas. Check the browser timing on desktop and at 320 pixels. In each replay writer mode, verify that concurrent requests report the same build time. [Season analysis timing](REPLAY_BENCHMARK.md#season-analysis-timing)
 
+## v1.63 — Compare distances in a season matrix
+
+- Show each pair once in a colour-coded matrix with distances, estimates, and missing samples. Keep the same filters, sample links, and Java ranking response for both views.
+- **Release check.** Match the matrix cells to every season’s rankings, including days with incomplete coverage and one-bird queries. Verify the fixed headers and exact map links by keyboard and touch at 320 pixels.
+
 ## Frontend and deployment
 
 Use **React, TypeScript, Vite, and MapLibre GL JS**. React handles the timeline, filters, and bird inspector. MapLibre handles the basemap, trails, and moving markers with GeoJSON layers. Update the map layers directly between frames so the React interface only renders when its visible state changes. [Vite guide](https://vite.dev/guide/) · [MapLibre route animation example](https://maplibre.org/maplibre-gl-js/docs/examples/animate-a-point-along-a-route/)

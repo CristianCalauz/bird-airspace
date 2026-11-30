@@ -2,6 +2,12 @@
 
 Add the newest dated entry at the top. Record the change or question, what we tried, what the evidence showed, and the next step. Link the relevant commit, demo, screenshot, or benchmark so a future reader can trace the outcome.
 
+## 2026-11-30 — Compare distances in a season matrix
+
+- **Browser.** **Distance matrix** shows each pair once, with colour bands for distance and markers for estimates and missing GPS samples. Selecting a bird leaves its comparisons in one row. Frozen headers keep the bird names visible while scrolling.
+- **Java.** Switching between the ranked list and the matrix reuses the ranking response. Both views open the same UTC replay, coverage sample, and map framing. [Closest pairs by season](../README.md#bird-airspace)
+- **Verification.** Matched 117 pair cells across four seasons to their API results. Checked date and bird filters, empty ranges, and exact map links by keyboard and at 320 pixels. All 36 Java tests and the packaged virtual and platform writer smoke checks passed.
+
 ## 2026-11-30 — Show when Java shares an index build
 
 - **Java.** The season ranking’s `Server-Timing` header reports how the request used the shared `CompletableFuture`, the original build duration, and the time spent on this ranking. The browser shows these values in **Java season analysis**. [Timing method](REPLAY_BENCHMARK.md#season-analysis-timing)
