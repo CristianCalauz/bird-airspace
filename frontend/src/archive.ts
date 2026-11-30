@@ -72,8 +72,11 @@ export type DailySeparation = {
   km: number | null;
 };
 export type SeparationSampling = 'day-start' | 'first-available' | 'closest';
+export type SeasonPair = { left: string; right: string; time: number; day: number; km: number; estimated: boolean };
+export type SeasonPairRanking = { birdCount: number; pairCount: number; pairs: SeasonPair[] };
 
 export function formatSeparation(km: number, kilometres: Intl.NumberFormat): string {
+  if (km > 0 && km < 0.001) return 'Under 1 m';
   return km < 1 ? `${Math.round(km * 1000)} m` : `${kilometres.format(km)} km`;
 }
 export type PositionWindow = { from: number; through: number };
@@ -123,6 +126,10 @@ export function loadCohorts(signal: AbortSignal): Promise<Cohort[]> {
 
 export function loadTrackCoverage(season: string, signal: AbortSignal): Promise<TrackCoverage> {
   return readJson<TrackCoverage>(`/api/track-coverage?${new URLSearchParams({ season })}`, signal);
+}
+
+export function loadSeasonPairs(season: string, signal: AbortSignal): Promise<SeasonPairRanking> {
+  return readJson<SeasonPairRanking>(`/api/season-pairs?${new URLSearchParams({ season })}`, signal);
 }
 
 export function loadWind(day: string, signal: AbortSignal): Promise<WindField> {

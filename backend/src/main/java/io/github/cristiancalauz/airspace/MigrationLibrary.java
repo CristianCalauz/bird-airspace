@@ -1,19 +1,28 @@
 package io.github.cristiancalauz.airspace;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionStage;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
-final class MigrationLibrary {
+final class MigrationLibrary implements AutoCloseable {
     static final String DEFAULT_COHORT = "first";
     static final String DEFAULT_SEASON = "autumn-2018";
 
     private final Map<String, Dataset> datasets;
     private final List<Cohort> cohorts;
     private final Map<String, TrackCoverage.Grid> coverage;
+    private final ConcurrentHashMap<String, CompletableFuture<SeasonPairs.Ranking>> rankings = new ConcurrentHashMap<>();
+    private final ExecutorService rankingWorkers = Executors.newFixedThreadPool(Math.min(2, Runtime.getRuntime().availableProcessors()),
+            Thread.ofPlatform().name("season-ranking-", 0).factory());
 
     MigrationLibrary(List<Dataset> datasets) {
         this.datasets = datasets.stream().collect(Collectors.toUnmodifiableMap(Dataset::id, Function.identity()));
@@ -35,6 +44,28 @@ final class MigrationLibrary {
 
     Optional<MigrationArchive> archive(String id) {
         return Optional.ofNullable(datasets.get(id)).map(Dataset::archive);
+    }
+
+    Optional<CompletionStage<SeasonPairs.Ranking>> closestPairs(String season) {
+        if (!coverage.containsKey(season)) return Optional.empty();
+        var result = rankings.computeIfAbsent(season, key -> CompletableFuture.supplyAsync(() -> rankSeason(key), rankingWorkers));
+        return Optional.of(result.whenComplete((ranking, error) -> {
+            if (error != null) rankings.remove(season, result);
+        }));
+    }
+
+    private SeasonPairs.Ranking rankSeason(String season) {
+        var tracks = cohorts.stream().filter(cohort -> cohort.season().id().equals(season))
+                .flatMap(cohort -> cohort.birds().stream().map(bird -> new SeasonPairs.Track(
+                        cohort.id() + "/" + bird.id(), datasets.get(cohort.id()).archive(), bird)))
+                .sorted(Comparator.comparing(SeasonPairs.Track::key))
+                .toList();
+        return SeasonPairs.rank(tracks);
+    }
+
+    @Override
+    public void close() {
+        rankingWorkers.close();
     }
 
     record Dataset(String id, String label, Season season, MigrationArchive archive) {}

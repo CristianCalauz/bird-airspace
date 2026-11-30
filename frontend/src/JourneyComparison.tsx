@@ -5,6 +5,7 @@ import { calendarReplayLabel, calendarReplayRange, comparisonUrl, readComparison
 import type { ReplayTarget } from './JourneyLinks';
 import { ShareLink } from './ShareLink';
 import { SeparationChart } from './SeparationChart';
+import { SeasonPairComparison } from './SeasonPairComparison';
 import { SideBySideReplays, type JourneyChoice, type ReplayStart } from './SideBySideReplays';
 import { StopoverWeather } from './StopoverWeather';
 import { formatWind } from './wind';
@@ -478,6 +479,7 @@ export function JourneyComparison({ cohorts, replayReady, onReplay }: {
           </div>}
         </div>
       </div>
+      <SeasonPairComparison cohorts={cohorts} defaultSeason={left.cohort.season.id} />
       <div className="compare-birds">
         <div className="compare-field" style={{ '--series-colour': COLOURS[0] } as CSSProperties}>
           <label htmlFor="journey-first"><i aria-hidden="true" />First bird</label>

@@ -2,6 +2,12 @@
 
 Add the newest dated entry at the top. Record the change or question, what we tried, what the evidence showed, and the next step. Link the relevant commit, demo, screenshot, or benchmark so a future reader can trace the outcome.
 
+## 2026-11-30 — Find the closest sampled pairs in a season
+
+- **Java.** The ranking reuses the same UTC sampler as the pair chart and returns one result per unordered pair with a shared sample. Requests for a season share a `CompletableFuture` running on a pool of at most two analysis workers. Completed results stay in memory for the bundled archive, and failed results can be retried. [Replay API](../README.md#replay-api)
+- **Browser.** **Closest pairs by season** loads on demand and links directly to the corresponding chart sample and framed map. The 15 autumn storks have 105 sampled pairs. The first result puts Charlie and Hansi’s estimated positions under 1 m apart at 19:00 UTC on 30 July 2018.
+- **Verification.** Matched 117 pairs across four seasons to the pair endpoint. Eight simultaneous cold requests for the autumn ranking finished while the sole platform replay writer was occupied and a second stream was queued. Chrome checked retry, season switching, precise links, and touch at 320 pixels. All 35 Java tests passed. [Packaged smoke check](DEPLOYMENT.md#verify-the-deployment)
+
 ## 2026-11-30 — Frame both replay positions
 
 - **Browser.** **Fit both positions** frames the current GPS fixes or estimates on the shared map. The paired map can reach zoom 15, which separates the two markers in the 135 m sample. **Fit all routes** returns to the route overview.

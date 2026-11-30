@@ -191,6 +191,18 @@ async function checkSingleReplay(expected) {
   });
 }
 
+async function checkSeasonRanking() {
+  const response = await request('/api/season-pairs?season=autumn-2018');
+  assert.equal(response.status, 200, 'season ranking responds while both streams are open');
+  const ranking = await response.json();
+  assert.equal(ranking.birdCount, 15, 'season ranking includes all autumn 2018 storks');
+  assert.equal(ranking.pairCount, 105, 'season ranking considers all unordered pairs');
+  const sample = ranking.pairs.find(pair => pair.left === 'first/linus-b' && pair.right === 'more/redrunner');
+  assert.ok(sample, 'season ranking includes a cross-group stork pair');
+  assert.equal(sample.time, Date.parse('2018-09-08T14:00:00.000Z'), 'the ranking keeps the storks’ exact UTC sample');
+  assert.equal(Math.round(sample.km * 1000), 135, 'the ranking keeps the storks’ sampled separation');
+}
+
 async function checkPairedReplays() {
   // A full platform pool can wait for the paused writer to detect the old transport closing.
   const streamTimeout = 25_000;
@@ -206,6 +218,7 @@ async function checkPairedReplays() {
           assertStartingFix(right, craneFirstFix.birdId, craneFirstFix.time, craneFirstFix);
           assert.equal(left.writerConnection, 1, 'stork starts on its first connection');
           assert.equal(right.writerConnection, 1, 'crane starts on its first connection');
+          await checkSeasonRanking();
 
           const started = await send(`${leftPath}/commands`, { action: 'play' }, 200);
           const [playing, heartbeat] = await Promise.all([

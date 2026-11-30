@@ -2,6 +2,7 @@ package io.github.cristiancalauz.airspace;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.concurrent.CompletionStage;
 
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
@@ -31,6 +32,12 @@ class MigrationController {
     @GetMapping("/track-coverage")
     TrackCoverage.Grid trackCoverage(@RequestParam(defaultValue = MigrationLibrary.DEFAULT_SEASON) String season) {
         return library.coverage(season)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Unknown season"));
+    }
+
+    @GetMapping("/season-pairs")
+    CompletionStage<SeasonPairs.Ranking> closestPairs(@RequestParam(defaultValue = MigrationLibrary.DEFAULT_SEASON) String season) {
+        return library.closestPairs(season)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Unknown season"));
     }
 
