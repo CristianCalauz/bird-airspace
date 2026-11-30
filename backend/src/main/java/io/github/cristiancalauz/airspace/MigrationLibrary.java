@@ -38,7 +38,10 @@ final class MigrationLibrary {
 
     record Dataset(String id, String label, Season season, MigrationArchive archive) {}
 
-    public record Season(String id, String label, String heading, String description, boolean hasWind) {}
+    public record Species(String id, String name, String plural, String scientificName) {}
+
+    public record Season(String id, String label, String heading, String description, boolean hasWind,
+            Species species, String region) {}
 
     public record Cohort(String id, String label, Season season, List<MigrationArchive.Bird> birds) {}
 }

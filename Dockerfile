@@ -9,6 +9,7 @@ FROM maven:3.10.2-eclipse-temurin-25-noble AS backend
 WORKDIR /build
 COPY backend/ backend/
 COPY data/storks-*.csv data/
+COPY data/ospreys-*.csv data/
 COPY data/wind-*.csv data/
 COPY --from=frontend /build/frontend/dist frontend/dist
 RUN mvn -B -f backend/pom.xml package

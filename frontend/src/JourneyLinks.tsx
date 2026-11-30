@@ -23,6 +23,11 @@ const FEATURED = [
     description: 'Open Gili’s first GPS fix in the spring 2016 archive.',
     bird: 'Gili', cohort: 'eastern-2016', birdId: 'gili', time: Date.parse('2016-02-06T06:20:56.000Z'),
   },
+  {
+    title: 'An osprey over Morocco',
+    description: 'Follow the autumn route of a GPS-tagged osprey heading to West Africa.',
+    bird: 'Osprey 52029', cohort: 'osprey-2011', birdId: 'osprey-52029', time: Date.parse('2011-10-07T15:00:00.000Z'),
+  },
 ];
 
 const ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;

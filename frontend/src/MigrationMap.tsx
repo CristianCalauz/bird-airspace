@@ -2,7 +2,7 @@ import type { FeatureCollection, LineString, Point, Polygon } from 'geojson';
 import { Globe2, Layers, LocateFixed, Map as MapIcon, Wind } from 'lucide-react';
 import { Map, Marker, NavigationControl, ScaleControl, type FilterSpecification, type GeoJSONSource, type LineLayerSpecification, type StyleSpecification } from 'maplibre-gl';
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { loadWind, type Archive, type Observation, type Position, type TrackCoverage, type WindField } from './archive';
+import { loadWind, type Archive, type MapRegion, type Observation, type Position, type TrackCoverage, type WindField } from './archive';
 import { chunkRoute, routeProgress } from './routeProgress';
 import { WIND_BANDS, windArrows } from './wind';
 
@@ -37,11 +37,21 @@ const WESTERN_LABELS: MapLabel[] = [
   ['PORTUGAL', -8.4, 39.4], ['ITALY', 12.6, 43.8], ['MOROCCO', -6.1, 32.9],
   ['ALGERIA', 3.2, 33.3], ['Atlantic Ocean', -14, 41.5, true], ['Mediterranean Sea', 5.8, 37.7, true],
 ];
+const WEST_AFRICA_LABELS: MapLabel[] = [
+  ...WESTERN_LABELS, ['MAURITANIA', -10, 21], ['SENEGAL', -14.5, 13.6], ['MALI', -3.5, 16],
+  ['GUINEA', -10.85, 10.5], ['Gulf of Guinea', 1.7, 3.9, true],
+];
 const EASTERN_LABELS: MapLabel[] = [
   ['GERMANY', 10.65, 50.6], ['TÜRKİYE', 34, 39.1], ['EGYPT', 29.6, 26.5],
   ['SUDAN', 29.2, 16.5], ['ETHIOPIA', 39, 8.5], ['KENYA', 37.9, 0.5],
   ['TANZANIA', 35, -6], ['SOUTH AFRICA', 24.2, -29.4], ['Indian Ocean', 48, -13, true],
 ];
+
+const MAP_LABELS: Record<MapRegion, MapLabel[]> = {
+  'western-flyway': WESTERN_LABELS,
+  'eastern-flyway': EASTERN_LABELS,
+  'west-africa': WEST_AFRICA_LABELS,
+};
 
 function graticule(lines: number[][][]): FeatureCollection<LineString> {
   return {
@@ -150,12 +160,13 @@ type Props = {
   onProjectionChange: (projection: MapProjection) => void;
   coverage?: CoverageOverlay;
   wind?: WindOverlay;
-  label?: string;
+  label: string;
+  region: MapRegion;
   fallback: ReactNode;
 };
 
 export function MigrationMap({ archive, positions, selected, onSelect, projection, onProjectionChange,
-  coverage, wind, label, fallback }: Props) {
+  coverage, wind, label, region, fallback }: Props) {
   const container = useRef<HTMLDivElement>(null);
   const mapRef = useRef<Map | null>(null);
   const [ready, setReady] = useState(false);
@@ -260,7 +271,7 @@ export function MigrationMap({ archive, positions, selected, onSelect, projectio
         map.on('mouseenter', 'fix-markers', () => { map.getCanvas().style.cursor = 'pointer'; });
         map.on('mouseleave', 'fix-markers', () => { map.getCanvas().style.cursor = ''; });
       }
-      for (const [label, longitude, latitude, water] of regional ? WESTERN_LABELS : EASTERN_LABELS) {
+      for (const [label, longitude, latitude, water] of MAP_LABELS[region]) {
         const element = document.createElement('span');
         element.className = water ? 'map-label map-label-water' : 'map-label';
         element.textContent = label;
@@ -275,7 +286,7 @@ export function MigrationMap({ archive, positions, selected, onSelect, projectio
       mapRef.current = null;
       map.remove();
     };
-  }, [archive, onSelect, regional, tracks]);
+  }, [archive, onSelect, region, regional, tracks]);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -361,7 +372,7 @@ export function MigrationMap({ archive, positions, selected, onSelect, projectio
   return (
     <div className="map-frame" data-projection={projection}>
       <div className="map-canvas" ref={container} role="region"
-        aria-label={label ?? (projection === 'globe' ? 'Globe of white stork migration routes' : 'Map of white stork migration routes')}
+        aria-label={label}
         aria-hidden={unavailable || undefined} />
       {unavailable && fallback}
       {!unavailable && <>

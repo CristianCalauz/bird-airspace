@@ -12,12 +12,12 @@ type SendCommand = (command: ReplayCommand) => void;
 type RegisterReplay = (choiceKey: string, command?: SendCommand) => void;
 
 function BirdReplay({ archive, cohort, choiceKey, register }: {
-  archive: Archive; cohort: string; choiceKey: string; register: RegisterReplay;
+  archive: Archive; cohort: Cohort; choiceKey: string; register: RegisterReplay;
 }) {
   const [bird] = archive.tracks;
   const [projection, setProjection] = useState<MapProjection>('mercator');
   const { start, end } = archive;
-  const { frame, time, playing, status, command, retry } = useReplay(cohort, start, end, start, bird.id);
+  const { frame, time, playing, status, command, retry } = useReplay(cohort.id, start, end, start, bird.id);
   const position = (frame?.time === time ? frame.positions[bird.id] : undefined) ?? positionAt(bird, time, archive.maxGapMillis);
   const disabled = !frame || status === 'offline';
   const progress = (time - start) / Math.max(end - start, 1) * 100;
@@ -33,7 +33,7 @@ function BirdReplay({ archive, cohort, choiceKey, register }: {
   return (
     <>
       <MigrationMap archive={archive} positions={{ [bird.id]: position }} selected={bird.id}
-        projection={projection} onProjectionChange={setProjection}
+        projection={projection} onProjectionChange={setProjection} region={cohort.season.region}
         label={`${projection === 'globe' ? 'Globe' : 'Map'} of ${bird.name}’s migration route`}
         fallback={<MapSummary bird={bird} position={position} />} />
       <div className="paired-replay-controls">
@@ -91,10 +91,10 @@ function ReplayPane({ choice, colour, register }: { choice: JourneyChoice; colou
 
   return (
     <article className="paired-replay" aria-label={`${bird.name} replay`}>
-      <header><h3>{bird.name}</h3><span>{cohort.season.label}</span></header>
+      <header><h3>{bird.name}</h3><span>{cohort.season.species.name} · {cohort.season.label}</span></header>
       {loaded === 'failed' ? <p className="comparison-status" role="status">The track couldn’t load.
         <button type="button" onClick={() => { setLoaded(undefined); setAttempt(value => value + 1); }}>Try again</button>
-      </p> : loaded ? <BirdReplay archive={loaded} cohort={cohort.id} choiceKey={choice.key} register={register} />
+      </p> : loaded ? <BirdReplay archive={loaded} cohort={cohort} choiceKey={choice.key} register={register} />
         : <p className="comparison-status" role="status">Loading {bird.name}’s track…</p>}
     </article>
   );

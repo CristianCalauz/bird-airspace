@@ -1,6 +1,6 @@
 import { Bird, X } from 'lucide-react';
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
-import type { BirdTrack, Position } from './archive';
+import type { BirdTrack, Position, Species } from './archive';
 
 const fixTime = new Intl.DateTimeFormat('en-GB', {
   day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: 'UTC',
@@ -9,6 +9,10 @@ const day = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', t
 const number = new Intl.NumberFormat('en-GB');
 const statusLabels: Record<Position['phase'], string> = {
   waiting: 'Before first fix', recorded: 'GPS fix', estimated: 'Estimated position', gap: 'GPS gap', ended: 'Record ended',
+};
+const photos: Partial<Record<string, { src: string; width: number; height: number; alt: string }>> = {
+  'white-stork': { src: '/white-stork.jpg', width: 960, height: 640, alt: 'White stork in flight with a GPS transmitter on its back' },
+  osprey: { src: '/osprey.jpg', width: 960, height: 647, alt: 'Osprey in flight carrying a fish' },
 };
 
 function Coordinates({ point }: { point: [number, number] }) {
@@ -23,11 +27,11 @@ function FixDetails({ position }: { position: Position }) {
   </>;
 }
 
-type Props = { tracks: BirdTrack[]; selected: BirdTrack; position: Position; onSelect: (id: string) => void };
+type Props = { species: Species; tracks: BirdTrack[]; selected: BirdTrack; position: Position; onSelect: (id: string) => void };
 
-function BirdChoices({ tracks, selected, position, onSelect }: Props) {
+function BirdChoices({ species, tracks, selected, position, onSelect }: Props) {
   return <div className="birds-content">
-    <h2>Tracked storks <span>{tracks.length}</span></h2>
+    <h2>Tracked {species.plural} <span>{tracks.length}</span></h2>
     <ul className="bird-list" aria-label="Select a bird">
       {tracks.map(track => (
         <li key={track.id}>
@@ -50,11 +54,12 @@ function BirdChoices({ tracks, selected, position, onSelect }: Props) {
 }
 
 export function DesktopBirdInspector(props: Props) {
-  return <aside className="birds-panel" aria-label="Tracked storks">
-    <figure className="species-photo">
-      <img src="/white-stork.jpg" width="960" height="640" alt="White stork in flight with a GPS transmitter on its back" />
-      <figcaption><strong>White stork</strong> <i>Ciconia ciconia</i></figcaption>
-    </figure>
+  const photo = photos[props.species.id];
+  return <aside className="birds-panel" aria-label={`Tracked ${props.species.plural}`}>
+    {photo && <figure className="species-photo">
+      <img {...photo} />
+      <figcaption><strong>{props.species.name}</strong> <i>{props.species.scientificName}</i></figcaption>
+    </figure>}
     <BirdChoices {...props} />
   </aside>;
 }
@@ -73,7 +78,7 @@ export function MobileBirdInspector(props: Props) {
     <button className="atlas-action" type="button" onClick={() => { setOpen(true); drawer.current?.showModal(); }} aria-haspopup="dialog">
       <Bird size={17} /> Birds <span className="mobile-selected">{props.selected.name}</span>
     </button>
-    <dialog ref={drawer} className="atlas-dialog birds-drawer" aria-label="Tracked storks" onClose={() => setOpen(false)}>
+    <dialog ref={drawer} className="atlas-dialog birds-drawer" aria-label={`Tracked ${props.species.plural}`} onClose={() => setOpen(false)}>
       <button className="dialog-close" type="button" aria-label="Close bird inspector" onClick={() => drawer.current?.close()}><X size={20} /></button>
       {open && <BirdChoices {...props} />}
     </dialog>

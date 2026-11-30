@@ -25,6 +25,28 @@ Rotics S, Kaatz M, Turjeman S, Zurell D, Wikelski M, Sapir N, Eggers U, Fiedler 
 
 The Eastern flyway group (`eastern-2016`) contains Gili (`2421/HH847/Gili`), HH596 (`2301/HH596`), and Mina (`2320/HK607/Mina`). Their archived journeys start at different latitudes in Africa and end in Germany. The selected records run from 21 January through 25 April 2016 UTC and contain **8,492 retained fixes**. The exporter keeps the three tags' visible 2016 fixes and applies the same 30-minute sampling and final-fix rules.
 
+## Ospreys
+
+Meyburg B U and Holte D (2022). *Wind effects on the long-distance migration of GPS-tracked adult ospreys (Pandion haliaetus) from Germany.* Dryad. The study’s data are CC0 1.0. [Dataset DOI](https://doi.org/10.5061/dryad.w6m905qt2) · [Dryad reuse terms](https://datadryad.org/publication_policy) · [Associated paper and UTC recording schedule](https://doi.org/10.1111/jav.03016)
+
+The **Germany to West Africa** group (`osprey-2011`) includes every valid hourly GPS fix for four selected tags from 1 August through 31 October 2011 UTC. Each selected tag has fixes in northern Germany and in West Africa during the same autumn window. Positions are sorted, deduplicated by tag and timestamp, and rounded to six decimal places. The same six-hour gap rule applies as for storks.
+
+| Tag | GPS fixes |
+| --- | ---: |
+| 52029 | 1,566 |
+| 68562 | 1,813 |
+| 70107 | 1,653 |
+| 80937 | 1,299 |
+| **Total** | **6,331** |
+
+Download the [pinned Dryad ZIP for version 5](https://datadryad.org/api/v2/versions/346816/download), then run the exporter with Python 3. It checks each selected source file’s SHA-256 before reading the archive.
+
+```sh
+python data/prepare_ospreys.py osprey-dryad.zip data/ospreys-2011.csv
+```
+
+Track overlap and journey comparisons include the osprey archive. Bundled NOAA wind data cover the two stork seasons. A comparison with an osprey shows gaps where wind samples are unavailable.
+
 ## Compare journeys
 
 The distance profile adds great-circle distances between adjacent retained fixes up to six hours apart. Longer intervals appear as breaks in the chart. Calendar alignment uses the recorded UTC timestamps. Elapsed alignment starts at day zero for the first displayed observation of each bird.
@@ -94,6 +116,7 @@ python data/prepare_eastern_storks.py /path/to/eastern-flyway-gps.csv data/stork
 - The globe and eastern flyway map use the coarser Natural Earth 1:110m country polygons from the same release. The generated asset retains worldwide coverage. [World source GeoJSON](https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_110m_admin_0_countries.geojson)
 - Shaded relief uses Natural Earth’s public-domain 1:50m grayscale raster derived from downsampled SRTM Plus data. The bundled tiles use the archive marked `2.0.0` by its embedded version file. They use an earth-toned palette and leave the flat water tint transparent. [Natural Earth shaded relief](https://www.naturalearthdata.com/downloads/50m-raster-data/50m-shaded-relief/) · [Source ZIP](https://naturalearth.s3.amazonaws.com/50m_raster/SR_50M.zip)
 - Charles J. Sharp photographed the white stork in flight with a transmitter. The app uses the resized Commons image and crops its presentation in the species card. [Photograph](https://commons.wikimedia.org/wiki/File:White_stork_(Ciconia_ciconia)_in_flight_with_transmitter.jpg) · [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
+- NASA/Ken Thornsley photographed the osprey in flight carrying a fish. The app uses the 960-pixel Commons preview, cropped in the species card. [Photograph and public-domain credit](https://commons.wikimedia.org/wiki/File:Osprey_in_low-altitude_flight.jpg)
 
 Regenerate the basemaps with the corresponding source files.
 

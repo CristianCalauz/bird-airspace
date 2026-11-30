@@ -2,6 +2,13 @@
 
 Add the newest dated entry at the top. Record the change or question, what we tried, what the evidence showed, and the next step. Link the relevant commit, demo, screenshot, or benchmark so a future reader can trace the outcome.
 
+## 2026-11-30 — Ospreys and comparisons between species
+
+- **Archive.** Added four osprey tracks and 6,331 GPS fixes from autumn 2011. Two runs of the exporter matched byte for byte. The atlas now covers 22 birds and 43,072 fixes across three study seasons. [Study, date window, and exporter](../data/README.md#ospreys)
+- **Java and frontend.** Java imports the osprey group on its own virtual thread and returns species and region in the catalogue. The browser uses that data for the bird inspector, map labels, and comparison choices. Ospreys use the same coverage, distance, and replay endpoints as storks. Available stork wind readings remain visible in a pair that includes an osprey.
+- **Verification.** Matched every osprey fix and all 405 overlap cells to the CSV. Chrome opened the exact Morocco fix, sought a stork and an osprey to day one on separate Java clocks, and verified the 320-pixel bird drawer. All 18 Java tests and the packaged smoke check passed.
+- **Next step.** Review the published altitude field and its reference before adding an altitude view. [Graphics roadmap](ROADMAP.md#planned-expansions)
+
 ## 2026-11-30 — Shaded relief for both flyways
 
 - **Map.** Added Natural Earth relief behind the borders, route highlights, and analytic layers. The subdued shading carries through to the globe and the side-by-side maps. The original vector map appears while the raster loads.

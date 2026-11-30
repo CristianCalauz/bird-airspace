@@ -18,6 +18,7 @@ type MapLayer = 'coverage' | 'wind';
 const DEFAULT_SEASON: MigrationSeason = {
   id: 'autumn-2018', label: 'Autumn 2018', heading: 'The autumn migration',
   description: 'Follow GPS-tagged white storks from southern Germany towards North Africa.', hasWind: true,
+  species: { id: 'white-stork', name: 'White stork', plural: 'storks', scientificName: 'Ciconia ciconia' }, region: 'western-flyway',
 };
 
 function defaultBird(archive: Archive, requested?: string) {
@@ -29,9 +30,10 @@ function replayTime(archive: Archive, requested?: number) {
   return Math.max(archive.start, Math.min(archive.end, requested ?? Math.round(archive.start + (archive.end - archive.start) * 0.53)));
 }
 
-function Replay({ archive, cohort, target, projection, onProjectionChange, coverage, wind }: {
+function Replay({ archive, cohort, season, target, projection, onProjectionChange, coverage, wind }: {
   archive: Archive;
   cohort: string;
+  season: MigrationSeason;
   target: OpenJourney | null;
   projection: MapProjection;
   onProjectionChange: (projection: MapProjection) => void;
@@ -39,6 +41,7 @@ function Replay({ archive, cohort, target, projection, onProjectionChange, cover
   wind: Omit<WindOverlay, 'day'>;
 }) {
   const { start, end, tracks } = archive;
+  const { species } = season;
   const [selected, setSelected] = useState(() => defaultBird(archive, target?.birdId));
   const initialTime = useRef(replayTime(archive, target?.time));
   const { frame, time, playing, speed, status, command, reducedMotion, readMetrics, retry } = useReplay(cohort, start, end, initialTime.current);
@@ -66,7 +69,7 @@ function Replay({ archive, cohort, target, projection, onProjectionChange, cover
   const position: Position = positions[selectedTrack.id] ?? { phase: 'waiting' };
   const ticks = Array.from({ length: 5 }, (_, index) => start + (end - start) * index / 4);
   const progress = (time - start) / Math.max(end - start, 1) * 100;
-  const inspector = { tracks, selected: selectedTrack, position, onSelect: setSelected };
+  const inspector = { species, tracks, selected: selectedTrack, position, onSelect: setSelected };
 
   return (
     <div className="atlas-layout">
@@ -74,6 +77,8 @@ function Replay({ archive, cohort, target, projection, onProjectionChange, cover
         <MigrationMap archive={archive} positions={positions} selected={selected} onSelect={setSelected}
           projection={projection} onProjectionChange={onProjectionChange} coverage={coverage}
           wind={{ ...wind, day: new Date(time).toISOString().slice(0, 10) }}
+          region={season.region}
+          label={`${projection === 'globe' ? 'Globe' : 'Map'} of ${species.name.toLowerCase()} migration routes`}
           fallback={<MapSummary bird={selectedTrack} position={position} />} />
         <div className="timeline">
           <div className="timeline-top">
@@ -237,7 +242,7 @@ function App() {
             {archive && <div className="season"><CalendarDays size={19} /><span>{dateLabel.format(archive.start)} – {dateLabel.format(archive.end)} {new Date(archive.end).getUTCFullYear()}</span></div>}
             {cohorts.length > 0 && <div className="cohort-control"><label htmlFor="replay-cohort">Tracks</label>
               <select id="replay-cohort" value={cohort} onChange={event => changeGroup(event.target.value)}>
-                {seasons.map(period => <optgroup key={period.id} label={period.label}>
+                {seasons.map(period => <optgroup key={period.id} label={`${period.species.name} · ${period.label}`}>
                   {cohorts.filter(group => group.season.id === period.id)
                     .map(group => <option value={group.id} key={group.id}>{group.label}</option>)}
                 </optgroup>)}
@@ -246,7 +251,7 @@ function App() {
           </div>
         </section>
         <div id="migration-replay" tabIndex={-1}>
-          {archive ? <Replay key={cohort} archive={archive} cohort={cohort}
+          {archive ? <Replay key={cohort} archive={archive} cohort={cohort} season={season}
             projection={projection} onProjectionChange={setProjection}
             coverage={{ enabled: coverageEnabled, data: coverage, onToggle: () => toggleLayer('coverage') }}
             wind={{ available: season.hasWind, enabled: season.hasWind && mapLayer === 'wind', onToggle: () => toggleLayer('wind') }}
@@ -264,8 +269,10 @@ function App() {
         <footer id="data-credits" className="credits">
           <div><h2>Data & credits</h2><p>The atlas keeps the first fix in each 30-minute interval with data, plus each bird’s final fix. Gaps longer than six hours are left open.</p>
             <p>Autumn 2018 tracks from LifeTrack White Stork SW Germany, by Fiedler and colleagues. <a href="https://doi.org/10.5441/001/1.ck04mn78">Movebank study</a> <span aria-hidden="true">·</span> <a href="https://movevis.org/reference/whitestork_data.html">Published sample and licence</a></p>
-            <p>Spring 2016 tracks from the eastern flyway study by Rotics and colleagues. <a href="https://doi.org/10.5441/001/1.v8d24552">Eastern flyway GPS archive</a></p></div>
+            <p>Spring 2016 tracks from the eastern flyway study by Rotics and colleagues. <a href="https://doi.org/10.5441/001/1.v8d24552">Eastern flyway GPS archive</a></p>
+            <p>Autumn 2011 osprey tracks from Meyburg and Holte, published under CC0. <a href="https://doi.org/10.5061/dryad.w6m905qt2">Dryad osprey GPS archive</a></p></div>
           <div><p>Map boundaries and shaded relief from <a href="https://www.naturalearthdata.com/">Natural Earth</a>. White stork photograph by <a href="https://commons.wikimedia.org/wiki/File:White_stork_(Ciconia_ciconia)_in_flight_with_transmitter.jpg">Charles J. Sharp</a>, resized and displayed cropped under <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>.</p>
+            <p>Osprey photograph by <a href="https://commons.wikimedia.org/wiki/File:Osprey_in_low-altitude_flight.jpg">NASA/Ken Thornsley</a>.</p>
             <p>Daily winds from NCEP/NCAR Reanalysis 1, provided by the <a href="https://www.psl.noaa.gov/data/gridded/data.ncep.reanalysis.html">NOAA Physical Sciences Laboratory</a>.</p></div>
         </footer>
       </main>

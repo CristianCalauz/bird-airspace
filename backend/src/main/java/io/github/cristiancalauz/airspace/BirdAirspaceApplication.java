@@ -18,12 +18,19 @@ import org.springframework.core.io.ClassPathResource;
 @SpringBootApplication
 public class BirdAirspaceApplication {
     private static final Logger log = LoggerFactory.getLogger(BirdAirspaceApplication.class);
+    private static final MigrationLibrary.Species WHITE_STORK = new MigrationLibrary.Species(
+            "white-stork", "White stork", "storks", "Ciconia ciconia");
+    private static final MigrationLibrary.Species OSPREY = new MigrationLibrary.Species(
+            "osprey", "Osprey", "ospreys", "Pandion haliaetus");
     private static final MigrationLibrary.Season AUTUMN_2018 = new MigrationLibrary.Season(
             MigrationLibrary.DEFAULT_SEASON, "Autumn 2018", "The autumn migration",
-            "Follow GPS-tagged white storks from southern Germany towards North Africa.", true);
+            "Follow GPS-tagged white storks from southern Germany towards North Africa.", true, WHITE_STORK, "western-flyway");
     private static final MigrationLibrary.Season SPRING_2016 = new MigrationLibrary.Season(
             "spring-2016", "Spring 2016", "The spring migration",
-            "Follow GPS-tagged white storks from Africa to Germany along the eastern flyway.", true);
+            "Follow GPS-tagged white storks from Africa to Germany along the eastern flyway.", true, WHITE_STORK, "eastern-flyway");
+    private static final MigrationLibrary.Season OSPREY_AUTUMN_2011 = new MigrationLibrary.Season(
+            "osprey-autumn-2011", "Autumn 2011", "The osprey migration",
+            "Follow four GPS-tagged ospreys from northern Germany to West Africa.", false, OSPREY, "west-africa");
 
     public static void main(String[] args) {
         SpringApplication.run(BirdAirspaceApplication.class, args);
@@ -36,7 +43,8 @@ public class BirdAirspaceApplication {
                 new Source("more", "Four more storks", AUTUMN_2018, "data/storks-2018-more.csv"),
                 new Source("northern-spain", "Northern Spain", AUTUMN_2018, "data/storks-2018-northern-spain.csv"),
                 new Source("iberia", "Iberia and beyond", AUTUMN_2018, "data/storks-2018-iberia.csv"),
-                new Source("eastern-2016", "Eastern flyway", SPRING_2016, "data/storks-2016-east.csv"));
+                new Source("eastern-2016", "Eastern flyway", SPRING_2016, "data/storks-2016-east.csv"),
+                new Source("osprey-2011", "Germany to West Africa", OSPREY_AUTUMN_2011, "data/ospreys-2011.csv"));
         try (var executor = Executors.newVirtualThreadPerTaskExecutor()) {
             var imports = sources.stream().map(source -> executor.submit(() -> read(source))).toList();
             var datasets = new ArrayList<MigrationLibrary.Dataset>(imports.size());

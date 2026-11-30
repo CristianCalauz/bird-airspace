@@ -132,7 +132,7 @@ function JourneySummary({ choice, profile, wind, index, onReplay }: {
       <div className="journey-totals">
         <div className="journey-name">
           <h3><i aria-hidden="true" />{choice.bird.name}</h3>
-          <span className="journey-season">{choice.cohort.season.label}</span>
+          <span className="journey-season">{choice.cohort.season.species.name} · {choice.cohort.season.label}</span>
         </div>
         <span>{total}</span>
       </div>
@@ -256,7 +256,7 @@ export function JourneyComparison({ cohorts, replayReady, onReplay }: {
     return () => controller.abort();
   }, [leftKey, metric, pairKey, rightKey, windResult]);
 
-  const options = (excludedKey: string) => cohorts.map(cohort => <optgroup key={cohort.id} label={`${cohort.season.label} · ${cohort.label}`}>
+  const options = (excludedKey: string) => cohorts.map(cohort => <optgroup key={cohort.id} label={`${cohort.season.species.name} · ${cohort.season.label} · ${cohort.label}`}>
     {cohort.birds.map(bird => {
       const key = `${cohort.id}/${bird.id}`;
       return <option key={key} value={key} disabled={key === excludedKey}>{bird.name}</option>;

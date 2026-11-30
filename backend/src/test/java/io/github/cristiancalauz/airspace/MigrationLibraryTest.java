@@ -12,8 +12,9 @@ import org.junit.jupiter.api.Test;
 class MigrationLibraryTest {
     @Test
     void sumsCoverageAcrossGroupsWithinTheSameSeason() throws IOException {
-        var autumn = new MigrationLibrary.Season("autumn-2018", "Autumn 2018", "Autumn", "Western flyway", true);
-        var spring = new MigrationLibrary.Season("spring-2016", "Spring 2016", "Spring", "Eastern flyway", false);
+        var stork = new MigrationLibrary.Species("white-stork", "White stork", "storks", "Ciconia ciconia");
+        var autumn = new MigrationLibrary.Season("autumn-2018", "Autumn 2018", "Autumn", "Western flyway", true, stork, "western-flyway");
+        var spring = new MigrationLibrary.Season("spring-2016", "Spring 2016", "Spring", "Eastern flyway", false, stork, "eastern-flyway");
         var library = new MigrationLibrary(List.of(
                 new MigrationLibrary.Dataset("first", "First", autumn, archive("bird-a", 1.1)),
                 new MigrationLibrary.Dataset("more", "More", autumn, archive("bird-b", 1.2)),

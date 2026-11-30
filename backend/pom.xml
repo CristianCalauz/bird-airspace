@@ -37,6 +37,7 @@
                 <targetPath>data</targetPath>
                 <includes>
                     <include>storks-*.csv</include>
+                    <include>ospreys-*.csv</include>
                     <include>wind-*.csv</include>
                 </includes>
             </resource>
