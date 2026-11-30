@@ -5,7 +5,8 @@ import { calendarReplayLabel, seasonPairUrl } from './comparisonLinks';
 import { SeasonPairMatrix } from './SeasonPairMatrix';
 import { SeasonPairDays } from './SeasonPairDays';
 import { SeasonPairRecurrence } from './SeasonPairRecurrence';
-import { ALL_PAIR_DATES, SEASON_PAIRS_ANCHOR, readSeasonPairLink, seasonPairDateBounds, seasonPairRankingUrl, type SeasonPairDates, type SeasonPairLink } from './seasonPairLinks';
+import { ALL_PAIR_DATES, PAIR_HISTORY_ID, SEASON_PAIRS_ANCHOR, readSeasonPairLink, seasonPairDateBounds, seasonPairRankingUrl,
+  type SeasonPairDates, type SeasonPairLink } from './seasonPairLinks';
 import { ShareLink } from './ShareLink';
 
 const kilometres = new Intl.NumberFormat('en-GB', { maximumFractionDigits: 1 });
@@ -91,8 +92,8 @@ function SeasonPairResults({ season, tracks, bird, dates, showMatrix }: {
   </>;
 }
 
-function SeasonPairFilter({ season, cohorts, showMatrix, initial }: {
-  season: string; cohorts: Cohort[]; showMatrix: boolean; initial?: SeasonPairLink;
+function SeasonPairFilter({ season, cohorts, showMatrix, initial, replayReady }: {
+  season: string; cohorts: Cohort[]; showMatrix: boolean; initial?: SeasonPairLink; replayReady: boolean;
 }) {
   const birdId = useId();
   const fromId = useId();
@@ -100,6 +101,7 @@ function SeasonPairFilter({ season, cohorts, showMatrix, initial }: {
   const [bird, setBird] = useState(initial?.bird ?? '');
   const [draft, setDraft] = useState(initial?.dates ?? ALL_PAIR_DATES);
   const [applied, setApplied] = useState(initial?.dates ?? ALL_PAIR_DATES);
+  const [history, setHistory] = useState(initial?.history);
   const [invalid, setInvalid] = useState(false);
   const groups = cohorts.filter(cohort => cohort.season.id === season);
   const tracks = new Map(groups.flatMap(group =>
@@ -115,11 +117,17 @@ function SeasonPairFilter({ season, cohorts, showMatrix, initial }: {
       event.preventDefault();
       const reversed = Boolean(draft.from && draft.through && draft.from > draft.through);
       setInvalid(reversed);
-      if (!reversed) setApplied(current => draft.from === current.from && draft.through === current.through ? current : draft);
+      if (!reversed && (draft.from !== applied.from || draft.through !== applied.through)) {
+        setApplied(draft);
+        setHistory(undefined);
+      }
     }}>
       <div className="compare-field">
         <label htmlFor={birdId}>Bird in pair</label>
-        <select id={birdId} value={bird} onChange={event => setBird(event.target.value)}>
+        <select id={birdId} value={bird} onChange={event => {
+          setBird(event.target.value);
+          setHistory(undefined);
+        }}>
           <option value="">All birds</option>
           {groups.map(group => <optgroup key={group.id} label={group.label}>
             {group.birds.map(track => <option key={track.id} value={`${group.id}/${track.id}`}>{track.name}</option>)}
@@ -145,6 +153,7 @@ function SeasonPairFilter({ season, cohorts, showMatrix, initial }: {
         <button className="atlas-action" type="button" disabled={!draft.from && !draft.through && !filtered} onClick={() => {
           setDraft(ALL_PAIR_DATES);
           setApplied(ALL_PAIR_DATES);
+          setHistory(undefined);
           setInvalid(false);
         }}>Clear dates</button>
         <ShareLink title="Share rankings" label="Season rankings link"
@@ -155,7 +164,8 @@ function SeasonPairFilter({ season, cohorts, showMatrix, initial }: {
     {invalid && <p className="comparison-note" role="alert">The end date must be on or after the start date.</p>}
     {dateLabel && <p className="comparison-note" role="status">{dateLabel} UTC</p>}
     <SeasonPairDays season={season} bird={bird} dates={applied} />
-    <SeasonPairRecurrence season={season} bird={bird} dates={applied} tracks={tracks} />
+    <SeasonPairRecurrence season={season} bird={bird} dates={applied} tracks={tracks} showMatrix={showMatrix}
+      initial={history} replayReady={replayReady} />
     <SeasonPairResults key={`${bird}:${applied.from}:${applied.through}`} season={season}
       tracks={tracks} bird={bird} dates={applied} showMatrix={showMatrix} />
   </>;
@@ -193,6 +203,7 @@ export function SeasonPairComparison({ cohorts, defaultSeason, replayReady }: {
     const frame = requestAnimationFrame(() => {
       if (window.location.hash !== `#${SEASON_PAIRS_ANCHOR}`) return;
       focusedVisit.current = panel.visit;
+      if (panel.linked?.history && document.getElementById(PAIR_HISTORY_ID)) return;
       summary.current?.scrollIntoView({ block: 'start' });
       summary.current?.focus({ preventScroll: true });
     });
@@ -221,7 +232,8 @@ export function SeasonPairComparison({ cohorts, defaultSeason, replayReady }: {
             onClick={() => setPanel(current => ({ ...current, showMatrix: true }))}>Distance matrix</button>
         </div>
       </div>
-      <SeasonPairFilter key={`${season}:${panel.visit}`} season={season} cohorts={cohorts} showMatrix={showMatrix} initial={panel.linked} />
+      <SeasonPairFilter key={`${season}:${panel.visit}`} season={season} cohorts={cohorts} showMatrix={showMatrix}
+        initial={panel.linked} replayReady={replayReady} />
     </div>}
   </details>;
 }

@@ -2,6 +2,11 @@
 
 Add the newest dated entry at the top. Record the change or question, what we tried, what the evidence showed, and the next step. Link the relevant commit, demo, screenshot, or benchmark so a future reader can trace the outcome.
 
+## 2026-11-30 — Share a pair’s exact timeline date
+
+- **Browser.** **Share pair timeline** keeps the pair, threshold, bird and UTC date filters, list or matrix view, and selected day. The link expands and focuses the timeline. A pair below the first six rows becomes visible when its link opens. [Local gap example](../README.md#bird-airspace)
+- **Verification.** Chrome restored Linus B and Redrunner’s 7 September 2018 GPS gap and the 10 September sample in fresh tabs. The 10 September replay opened at 04:30:06 UTC, and Back restored the timeline selection. Reversed bird keys, invalid filters, and the manual-copy fallback at 320 pixels passed. All 37 Java tests and the packaged smoke checks in both writer modes passed.
+
 ## 2026-11-30 — Inspect the dates behind a close-day ranking
 
 - **Java.** Each date returns its closest shared sample or a gap. Java computes the longest run of consecutive dates at or below the threshold from the same season index used by the rankings. [Replay API](../README.md#replay-api)

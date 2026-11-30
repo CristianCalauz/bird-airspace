@@ -52,6 +52,8 @@ Open **Rank pairs by close days** to compare how often the same pair met a dista
 
 Choose **Show dates** on a pair to see its longest run of consecutive close days and the sample or coverage gap on every UTC date. Select any date with a shared sample to open that day’s closest positions on the map.
 
+Choose **Share pair timeline** to save the two birds, applied filters, distance threshold, and selected date. [Open the 7 September 2018 GPS gap for Linus B and Redrunner locally](http://localhost:8080/?pairSeason=autumn-2018&pairBird=first%2Flinus-b&pairFrom=2018-09-07&pairThrough=2018-09-12&pairLeft=first%2Flinus-b&pairRight=more%2Fredrunner&pairWithinKm=1&pairDate=2018-09-07#season-pairs)
+
 **Java season analysis** shows whether the latest request started an index build, joined a running build, or reused a finished one. Change the bird or dates to see the cached ranking time alongside the original build time. [Season analysis timing](docs/REPLAY_BENCHMARK.md#season-analysis-timing)
 
 **Share comparison** preserves an expanded **GPS coverage** panel. When the saved replay time matches a distance sample, opening the link also selects that point on the trace.

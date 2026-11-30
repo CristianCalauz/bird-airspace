@@ -1,9 +1,10 @@
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { formatSeparation, loadSeasonPairHistory, type SeasonPair, type SeasonPairHistory as History,
   type SeasonPairHistoryDay } from './archive';
 import { reopenComparison } from './AtlasTour';
 import { calendarReplayLabel, seasonPairUrl } from './comparisonLinks';
-import type { SeasonPairDates } from './seasonPairLinks';
+import { PAIR_HISTORY_ID, SEASON_PAIRS_ANCHOR, seasonPairRankingUrl, type SeasonPairLink } from './seasonPairLinks';
+import { ShareLink } from './ShareLink';
 
 const kilometres = new Intl.NumberFormat('en-GB', { maximumFractionDigits: 1 });
 const dayFormat = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
@@ -14,9 +15,11 @@ function historyState(day: SeasonPairHistoryDay) {
   return day.sample ? 'farther' : 'gap';
 }
 
-function PairDayStrip({ history, pair }: { history: History; pair: SeasonPair }) {
+function PairDayStrip({ history, pair, initialDate, shareUrl }: {
+  history: History; pair: SeasonPair; initialDate?: string; shareUrl: (date: string) => URL;
+}) {
   const dateId = useId();
-  const [date, setDate] = useState(() => new Date(pair.time).toISOString().slice(0, 10));
+  const [date, setDate] = useState(() => initialDate || new Date(pair.time).toISOString().slice(0, 10));
   const selected = history.days.find(day => day.date === date) ?? history.days[0];
   const states = { close: `${history.withinKm} km or less`, farther: 'Farther sample', gap: 'No shared sample' };
   const sample = selected.sample;
@@ -50,15 +53,22 @@ function PairDayStrip({ history, pair }: { history: History; pair: SeasonPair })
       <strong>{formatSeparation(sample.km, kilometres)}</strong> at {calendarReplayLabel(sample.time)}.{' '}
       {sample.estimated ? 'Includes an estimated position.' : 'Both positions are GPS fixes.'}
     </> : <><strong>{dateName(selected.date)} UTC.</strong> No shared GPS sample.</>}</p>
-    {sample && <a className="atlas-action" href={seasonPairUrl(sample).href} onClick={reopenComparison}>Replay {dateName(selected.date)} sample</a>}
+    <div className="season-history-actions">
+      {sample && <a className="atlas-action" href={seasonPairUrl(sample).href} onClick={reopenComparison}>Replay {dateName(selected.date)} sample</a>}
+      <ShareLink title="Share pair timeline" label="Pair timeline link"
+        description="Open this pair with the same filters, distance threshold, and selected date."
+        getUrl={() => shareUrl(selected.date)} />
+    </div>
   </>;
 }
 
-export function SeasonPairHistory({ season, pair, dates, withinKm, name }: {
-  season: string; pair: SeasonPair; dates: SeasonPairDates; withinKm: number; name: string;
+export function SeasonPairHistory({ season, pair, bird, dates, withinKm, name, showMatrix, initialDate, replayReady }: Omit<SeasonPairLink, 'history'> & {
+  pair: SeasonPair; withinKm: number; name: string; initialDate?: string; replayReady: boolean;
 }) {
   const [history, setHistory] = useState<History | 'failed'>();
   const [attempt, setAttempt] = useState(0);
+  const region = useRef<HTMLDivElement>(null);
+  const focused = useRef(false);
   useEffect(() => {
     const controller = new AbortController();
     loadSeasonPairHistory(season, pair, dates, withinKm, controller.signal).then(
@@ -68,14 +78,27 @@ export function SeasonPairHistory({ season, pair, dates, withinKm, name }: {
     return () => controller.abort();
   }, [attempt, season, pair, dates, withinKm]);
 
-  return <div className="season-pair-history" role="region" aria-label={`Sample dates for ${name}`}>
+  useEffect(() => {
+    if (initialDate === undefined || history === undefined || !replayReady || focused.current) return;
+    const frame = requestAnimationFrame(() => {
+      if (window.location.hash !== `#${SEASON_PAIRS_ANCHOR}`) return;
+      focused.current = true;
+      region.current?.parentElement?.scrollIntoView({ block: 'start' });
+      region.current?.focus({ preventScroll: true });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [history, initialDate, replayReady]);
+
+  return <div id={PAIR_HISTORY_ID} ref={region} className="season-pair-history" role="region" tabIndex={-1} aria-label={`Sample dates for ${name}`}>
     {history === undefined ? <p className="comparison-note" role="status">Loading pair dates…</p>
       : history === 'failed' ? <p className="comparison-note" role="status">The pair dates couldn’t load.{' '}
         <button type="button" className="atlas-action" onClick={() => {
           setHistory(undefined);
           setAttempt(current => current + 1);
         }}>Try again</button>
-      </p> : history.days.length ? <PairDayStrip history={history} pair={pair} />
+      </p> : history.days.length ? <PairDayStrip history={history} pair={pair} initialDate={initialDate}
+        shareUrl={date => seasonPairRankingUrl({ season, bird, dates, showMatrix,
+          history: { left: pair.left, right: pair.right, withinKm, date } })} />
         : <p className="comparison-note" role="status">The date range is outside this archive.</p>}
   </div>;
 }

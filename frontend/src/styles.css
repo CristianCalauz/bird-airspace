@@ -283,7 +283,7 @@ svg { flex-shrink: 0; }
 .season-day-sampled { background: #bbd6c6; }
 .season-day-close { background: #256856; }
 .season-day-dates { grid-column: 2; display: flex; justify-content: space-between; }
-.season-close-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; border: 1px solid var(--line); border-radius: .44rem; background: var(--panel); }
+.season-close-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; scroll-margin-top: 1rem; border: 1px solid var(--line); border-radius: .44rem; background: var(--panel); }
 .season-close-list > li > a { align-items: baseline; border: 0; }
 .season-close-row > button { align-self: center; margin-inline: .18rem .55rem; }
 .season-close-count { font-size: .82rem; font-variant-numeric: tabular-nums; }
@@ -291,6 +291,7 @@ svg { flex-shrink: 0; }
 .season-close-bar span { display: block; height: 100%; background: #38836a; }
 .season-pair-history { grid-column: 1 / -1; min-width: 0; padding: .55rem .62rem .65rem; border-top: 1px solid var(--line); }
 .season-history-controls, .season-history-legend { display: flex; flex-wrap: wrap; align-items: end; gap: .38rem .85rem; }
+.season-history-actions { display: flex; flex-wrap: wrap; gap: .4rem; }
 .season-history-controls p { margin: 0; }
 .season-history-legend { margin: .55rem 0 .35rem; padding: 0; color: var(--muted); font-size: .8rem; list-style: none; }
 .season-history-legend li { display: flex; align-items: center; gap: .3rem; }
