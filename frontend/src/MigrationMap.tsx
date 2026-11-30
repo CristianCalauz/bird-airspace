@@ -1,0 +1,172 @@
+import type { FeatureCollection, LineString, Point } from 'geojson';
+import { LocateFixed } from 'lucide-react';
+import { Map, Marker, NavigationControl, ScaleControl, type GeoJSONSource, type StyleSpecification } from 'maplibre-gl';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import type { Archive, Position } from './archive';
+
+const EMPTY: FeatureCollection = { type: 'FeatureCollection', features: [] };
+const LABELS: [string, number, number, boolean?][] = [
+  ['FRANCE', 2.1, 46.45], ['GERMANY', 10.65, 50.6], ['SPAIN', -3.7, 40.2],
+  ['PORTUGAL', -8.4, 39.4], ['ITALY', 12.6, 43.8], ['MOROCCO', -6.1, 32.9],
+  ['ALGERIA', 3.2, 33.3], ['Atlantic Ocean', -14, 41.5, true], ['Mediterranean Sea', 5.8, 37.7, true],
+];
+
+const GRID: FeatureCollection<LineString> = {
+  type: 'FeatureCollection',
+  features: [
+    ...[-20, -15, -10, -5, 0, 5, 10, 15, 20].map(longitude => [[longitude, 20], [longitude, 65]]),
+    ...[25, 30, 35, 40, 45, 50, 55, 60].map(latitude => [[-30, latitude], [30, latitude]]),
+  ].map(coordinates => ({ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates } })),
+};
+
+const STYLE: StyleSpecification = {
+  version: 8,
+  sources: {
+    geography: { type: 'geojson', data: '/corridor.geojson', attribution: 'Made with <a href="https://www.naturalearthdata.com/">Natural Earth</a>' },
+    grid: { type: 'geojson', data: GRID },
+  },
+  layers: [
+    { id: 'ocean', type: 'background', paint: { 'background-color': '#182d35' } },
+    { id: 'land', type: 'fill', source: 'geography', paint: { 'fill-color': '#293f3e', 'fill-antialias': true } },
+    { id: 'grid', type: 'line', source: 'grid', paint: { 'line-color': '#9ebbb0', 'line-width': 1, 'line-opacity': 0.12, 'line-dasharray': [2, 5] } },
+    { id: 'boundaries', type: 'line', source: 'geography', paint: { 'line-color': '#65867c', 'line-width': 0.75, 'line-opacity': 0.64 } },
+  ],
+};
+
+function routes(archive: Archive): FeatureCollection<LineString> {
+  return {
+    type: 'FeatureCollection',
+    features: archive.tracks.flatMap(track => track.segments.filter(segment => segment.length > 1).map(segment => ({
+      type: 'Feature',
+      properties: { birdId: track.id, colour: track.colour },
+      geometry: { type: 'LineString', coordinates: segment.map(point => [point.longitude, point.latitude]) },
+    }))),
+  };
+}
+
+function fixes(archive: Archive, positions: Record<string, Position>, selected: string): FeatureCollection<Point> {
+  const features: FeatureCollection<Point>['features'] = [];
+  for (const track of archive.tracks) {
+    const position = positions[track.id];
+    if (!position || position.phase === 'waiting') continue;
+    features.push({
+      type: 'Feature',
+      properties: {
+        birdId: track.id, colour: track.colour, selected: track.id === selected,
+        outline: position.phase !== 'recorded', stale: position.phase === 'gap' || position.phase === 'ended',
+      },
+      geometry: { type: 'Point', coordinates: position.coordinates },
+    });
+  }
+  return { type: 'FeatureCollection', features };
+}
+
+function fitRoutes(map: Map, archive: Archive) {
+  const { west, south, east, north } = archive.bounds;
+  map.fitBounds([[west, south], [east, north]], { padding: 46, duration: 0, maxZoom: 6 });
+}
+
+type Props = { archive: Archive; positions: Record<string, Position>; selected: string; onSelect: (id: string) => void; fallback: ReactNode };
+
+export function MigrationMap({ archive, positions, selected, onSelect, fallback }: Props) {
+  const container = useRef<HTMLDivElement>(null);
+  const mapRef = useRef<Map | null>(null);
+  const [ready, setReady] = useState(false);
+  const [unavailable, setUnavailable] = useState(false);
+
+  useEffect(() => {
+    setReady(false);
+    setUnavailable(false);
+    let map: Map;
+    try {
+      map = new Map({
+        container: container.current!, style: STYLE, center: [-1, 40], zoom: 3.5,
+        minZoom: 2.7, maxZoom: 8, maxBounds: [[-31, 19], [34, 64]],
+        renderWorldCopies: false, dragRotate: false, pitchWithRotate: false,
+        attributionControl: { compact: true },
+      });
+    } catch {
+      setUnavailable(true);
+      return;
+    }
+    mapRef.current = map;
+    map.addControl(new NavigationControl({ showCompass: false }), 'top-right');
+    map.addControl(new ScaleControl({ unit: 'metric' }), 'bottom-left');
+    map.on('webglcontextlost', () => setUnavailable(true));
+    map.on('webglcontextrestored', () => setUnavailable(false));
+    map.on('load', () => {
+      map.addSource('routes', { type: 'geojson', data: routes(archive) });
+      map.addLayer({
+        id: 'route-lines', type: 'line', source: 'routes',
+        layout: { 'line-join': 'round', 'line-cap': 'round' },
+        paint: { 'line-color': ['get', 'colour'], 'line-width': 1.5, 'line-opacity': 0.64 },
+      });
+      map.addLayer({
+        id: 'selected-route', type: 'line', source: 'routes',
+        filter: ['==', ['get', 'birdId'], ''],
+        layout: { 'line-join': 'round', 'line-cap': 'round' },
+        paint: { 'line-color': ['get', 'colour'], 'line-width': 2.45, 'line-opacity': 0.96 },
+      });
+      map.addSource('fixes', { type: 'geojson', data: EMPTY });
+      map.addLayer({
+        id: 'fix-markers', type: 'circle', source: 'fixes',
+        layout: { 'circle-sort-key': ['case', ['get', 'selected'], 1, 0] },
+        paint: {
+          'circle-radius': ['case', ['get', 'selected'], 7, 5],
+          'circle-color': ['case', ['get', 'outline'], '#1b3037', ['get', 'colour']],
+          'circle-stroke-color': ['get', 'colour'], 'circle-stroke-width': 2,
+          'circle-opacity': ['case', ['get', 'stale'], 0.6, 1],
+          'circle-stroke-opacity': ['case', ['get', 'stale'], 0.55, 1],
+        },
+      });
+      map.on('click', 'fix-markers', event => {
+        const id = event.features?.[0]?.properties?.birdId;
+        if (typeof id === 'string') onSelect(id);
+      });
+      map.on('mouseenter', 'fix-markers', () => { map.getCanvas().style.cursor = 'pointer'; });
+      map.on('mouseleave', 'fix-markers', () => { map.getCanvas().style.cursor = ''; });
+      for (const [label, longitude, latitude, water] of LABELS) {
+        const element = document.createElement('span');
+        element.className = water ? 'map-label map-label-water' : 'map-label';
+        element.textContent = label;
+        element.setAttribute('aria-hidden', 'true');
+        const marker = new Marker({ element }).setLngLat([longitude, latitude]).addTo(map);
+        marker.getElement().removeAttribute('tabindex');
+      }
+      fitRoutes(map, archive);
+      setReady(true);
+    });
+    return () => {
+      mapRef.current = null;
+      map.remove();
+    };
+  }, [archive, onSelect]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (ready && map?.getLayer('selected-route')) {
+      map.setFilter('selected-route', ['==', ['get', 'birdId'], selected]);
+    }
+  }, [ready, selected]);
+
+  useEffect(() => {
+    const source = mapRef.current?.getSource<GeoJSONSource>('fixes');
+    if (ready && source) source.setData(fixes(archive, positions, selected));
+  }, [archive, positions, ready, selected]);
+
+  return (
+    <div className="map-frame">
+      <div className="map-canvas" ref={container} role="region" aria-label="Map of white stork migration routes" aria-hidden={unavailable || undefined} />
+      {unavailable && fallback}
+      {!unavailable && <>
+        <div className="map-legend" aria-label="Map legend">
+          <span><i className="map-dot observed" /> GPS fix</span>
+          <span><i className="map-dot estimated" /> Estimated</span>
+          <span><i className="map-dot stale" /> Last known</span>
+        </div>
+        <button className="map-fit icon-button" type="button" title="Fit all routes" aria-label="Fit all routes" disabled={!ready}
+          onClick={() => { if (mapRef.current) fitRoutes(mapRef.current, archive); }}><LocateFixed size={17} /></button>
+      </>}
+    </div>
+  );
+}

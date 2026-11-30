@@ -1,0 +1,72 @@
+# Bird Airspace
+
+Bird Airspace replays historical bird migrations in the browser. It follows eight white storks in two groups from autumn 2018. Play or scrub the timeline, select a bird to see its route and last GPS fix, or compare two journeys by calendar date or days since each bird's first fix. Featured journeys and possible stopovers open the matching observation on the map. **Share journey** copies a link to the current bird and replay time.
+
+The project pairs **React, TypeScript, and MapLibre GL JS** with **Java 25 and Spring Boot**. Java imports the two groups concurrently, indexes the fixes, calculates the journey analyses, and runs an independent replay clock per browser tab. A virtual thread handles each event stream by default. The browser renders the map, shows archived positions while connecting and previewing seeks, and respects the system’s reduced-motion setting. The bird inspector opens as a drawer on phones, and the track summary provides position details when WebGL is unavailable.
+
+## Run locally
+
+With JDK 25, Maven 3.9 or later, and Node 24 on your path, run these commands from the repository root.
+
+```sh
+npm --prefix frontend ci
+npm --prefix frontend run build
+mvn -f backend/pom.xml clean package
+java -jar backend/target/bird-airspace-1.0.0.jar
+```
+
+Open [localhost:8080](http://localhost:8080). The jar serves both the frontend and the Java API. The GPS archive, basemap, and photo are bundled, so playback does not need an internet connection.
+
+For frontend development, run `mvn -f backend/pom.xml spring-boot:run` and `npm --prefix frontend run dev` in separate terminals. Vite proxies `/api` to the Java server.
+
+## Run in a container
+
+Build the image archive with Maven and Jib after building the frontend. This produces a Linux amd64 image and does not require Docker during the build.
+
+```sh
+mvn -f backend/pom.xml clean package jib:buildTar
+```
+
+Load and run the resulting image on a Docker host.
+
+```sh
+docker load --input backend/target/jib-image.tar
+docker run --rm -p 8080:8080 bird-airspace:1.0.0
+```
+
+To build directly on a Docker host, use the included Dockerfile.
+
+```sh
+docker build -t bird-airspace .
+docker run --rm -p 8080:8080 bird-airspace
+```
+
+The deployment needs a container host that routes HTTP traffic to the application port and passes through server-sent events. Spring Boot uses `PORT` when the host provides it and defaults to 8080. Run one replica for this release because replay sessions live in the server process.
+
+For deployment configuration and a smoke check of the published address, see the [deployment guide](docs/DEPLOYMENT.md).
+
+## Journey links
+
+A link uses `cohort`, `bird`, and a UTC timestamp in `at`. The browser restores the selected record and starts paused. For example, [Linus B at the Strait of Gibraltar](http://localhost:8080/?cohort=first&bird=linus-b&at=2018-09-12T14%3A00%3A32.000Z) opens the exact archived fix when the local server is running. Links stay meaningful across server restarts because they use archive identifiers and dates.
+
+## Replay API
+
+| Endpoint | Response |
+| --- | --- |
+| `GET /api/cohorts` | Both track groups and their birds. |
+| `GET /api/season?cohort=…` | Season bounds, UTC timestamp range, gap threshold, and the bird catalogue. |
+| `GET /api/birds/{birdId}/track?cohort=…&from=…&to=…` | Ordered GPS fixes in the inclusive interval. Both bounds are optional UTC epoch milliseconds. |
+| `GET /api/birds/{birdId}/journey?cohort=…` | Cumulative distance, observation gaps, and possible stopovers. |
+| `POST /api/replays` | Create a paused replay for an optional `cohort` and UTC epoch-millisecond `time`. Returns the session ID and its initial snapshot. |
+| `POST /api/replays/{id}/commands` | Apply `play`, `pause`, `seek` with `time`, or `speed` with a multiplier from `0.5` through `4`. Returns the resulting snapshot. |
+| `GET /api/replays/{id}/events` | Stream `frame` events with the clock, revision, sequence, speed, and positions for the selected group. |
+| `DELETE /api/replays/{id}` | End the session and close its stream. |
+
+The `cohort` parameter defaults to `first` for the original four birds. Use `more` for Angela, Europa, Redrunner, and Wendelina.
+
+## Project notes
+
+- [Roadmap](docs/ROADMAP.md) covers the first releases, frontend, Java architecture, and expansions.
+- [Development log](docs/DEVELOPMENT_LOG.md) records decisions, what shipped, and what experiments showed.
+- [Data and credits](data/README.md) explains the source, downsampling, and how to regenerate the archive.
+- [Replay benchmark](docs/REPLAY_BENCHMARK.md) explains how to compare the two replay executors.

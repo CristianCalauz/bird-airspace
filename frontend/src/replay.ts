@@ -1,0 +1,145 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import type { Position } from './archive';
+
+export type ReplayCommand = { action: 'play' | 'pause' } | { action: 'seek'; time: number } | { action: 'speed'; speed: number };
+type Frame = {
+  id: string;
+  sequence: number;
+  revision: number;
+  time: number;
+  playing: boolean;
+  speed: number;
+  positions: Record<string, Position>;
+};
+type Status = 'connecting' | 'connected' | 'reconnecting' | 'offline';
+const UTC_DAY_MS = 86_400_000;
+
+async function postFrame(path: string, payload: unknown, signal?: AbortSignal): Promise<Frame> {
+  const response = await fetch(path, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload), signal,
+  });
+  if (!response.ok) throw new Error(`Replay request returned HTTP ${response.status}`);
+  return response.json() as Promise<Frame>;
+}
+
+function closeSession(id: string) {
+  void fetch(`/api/replays/${id}`, { method: 'DELETE', keepalive: true }).catch(() => {});
+}
+
+export function useReplay(cohort: string, start: number, end: number, initialTime: number) {
+  const [frame, setFrame] = useState<Frame>();
+  const [pending, setPending] = useState<ReplayCommand[]>([]);
+  const [status, setStatus] = useState<Status>('connecting');
+  const [attempt, setAttempt] = useState(0);
+  const [reducedMotion, setReducedMotion] = useState(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const retryTime = useRef(initialTime);
+  const send = useRef<(command: ReplayCommand) => void>(() => {});
+
+  useEffect(() => {
+    const lifetime = new AbortController();
+    const queue: ReplayCommand[] = [];
+    let sending: ReplayCommand | undefined;
+    let id: string | undefined;
+    let source: EventSource | undefined;
+    let latest: Frame | undefined;
+    let failed = false;
+    const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    function updateMotion() {
+      setReducedMotion(motion.matches);
+      if (latest) setFrame(latest);
+    }
+    motion.addEventListener('change', updateMotion);
+    setStatus('connecting');
+    setFrame(undefined);
+    setPending([]);
+
+    function receive(next: Frame, commandResponse = false) {
+      if (lifetime.signal.aborted || next.id !== id || (latest && next.sequence <= latest.sequence)) return;
+      const previous = latest;
+      latest = next;
+      if (!motion.matches || commandResponse || !previous || !next.playing || next.revision !== previous.revision
+          || Math.floor(next.time / UTC_DAY_MS) !== Math.floor(previous.time / UTC_DAY_MS)) {
+        setFrame(next);
+      }
+    }
+
+    function fail() {
+      failed = true;
+      source?.close();
+      queue.length = 0;
+      if (!lifetime.signal.aborted) {
+        setPending([]);
+        setStatus('offline');
+      }
+    }
+
+    function publishQueue() {
+      if (!lifetime.signal.aborted) setPending(sending ? [sending, ...queue] : [...queue]);
+    }
+
+    async function drain() {
+      if (sending || !id || failed || lifetime.signal.aborted) return;
+      while (queue.length > 0 && !failed && !lifetime.signal.aborted) {
+        sending = queue.shift()!;
+        publishQueue();
+        try {
+          receive(await postFrame(`/api/replays/${id}/commands`, sending, lifetime.signal), true);
+        } catch {
+          fail();
+        } finally {
+          sending = undefined;
+          publishQueue();
+        }
+      }
+    }
+
+    send.current = command => {
+      if (failed || lifetime.signal.aborted) return;
+      if (command.action === 'seek' && queue.at(-1)?.action === 'seek') queue[queue.length - 1] = command;
+      else queue.push(command);
+      publishQueue();
+      void drain();
+    };
+
+    void postFrame('/api/replays', { cohort, time: retryTime.current }).then(initial => {
+      if (lifetime.signal.aborted) {
+        closeSession(initial.id);
+        return;
+      }
+      id = initial.id;
+      receive(initial);
+      source = new EventSource(`/api/replays/${id}/events`);
+      source.addEventListener('frame', event => receive(JSON.parse(event.data) as Frame));
+      source.onopen = () => { if (!lifetime.signal.aborted && !failed) setStatus('connected'); };
+      source.onerror = () => {
+        if (source?.readyState === EventSource.CLOSED) fail();
+        else if (!lifetime.signal.aborted) setStatus('reconnecting');
+      };
+      void drain();
+    }).catch(fail);
+
+    return () => {
+      lifetime.abort();
+      motion.removeEventListener('change', updateMotion);
+      source?.close();
+      if (id) closeSession(id);
+    };
+  }, [attempt, cohort]);
+
+  const command = useCallback((next: ReplayCommand) => send.current(next), []);
+  let time = frame?.time ?? initialTime;
+  let playing = frame?.playing ?? false;
+  let speed = frame?.speed ?? 1;
+  for (const next of pending) {
+    switch (next.action) {
+      case 'seek': time = next.time; playing = false; break;
+      case 'play': if (time >= end) time = start; playing = true; break;
+      case 'pause': playing = false; break;
+      case 'speed': speed = next.speed; break;
+    }
+  }
+  return { frame, time, playing, speed, status, command, reducedMotion, retry: () => {
+    retryTime.current = frame?.time ?? initialTime;
+    setAttempt(value => value + 1);
+  } };
+}

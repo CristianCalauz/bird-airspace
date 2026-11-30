@@ -1,0 +1,7 @@
+services:
+  - type: web
+    name: bird-airspace
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/season

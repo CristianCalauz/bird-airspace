@@ -1,0 +1,100 @@
+export type Observation = { time: number; longitude: number; latitude: number };
+
+export type Bird = {
+  id: string;
+  name: string;
+  start: number;
+  end: number;
+  observations: number;
+};
+
+type Season = {
+  start: number;
+  end: number;
+  maxGapMillis: number;
+  observations: number;
+  bounds: { west: number; south: number; east: number; north: number };
+  birds: Bird[];
+};
+
+export type BirdTrack = Bird & { colour: string; points: Observation[]; segments: Observation[][] };
+export type Archive = Season & { tracks: BirdTrack[] };
+export type Cohort = { id: string; label: string; birds: Bird[] };
+export type Stopover = { from: number; to: number; longitude: number; latitude: number; observations: number };
+export type Journey = {
+  totalKm: number;
+  points: { time: number; km: number; gapBefore: boolean }[];
+  stopovers: Stopover[];
+  stopoverRadiusKm: number;
+  stopoverMinHours: number;
+};
+export type ReplayTarget = { cohort: string; birdId: string; time: number };
+export type Position =
+  | { phase: 'waiting' }
+  | { phase: 'recorded' | 'estimated' | 'gap' | 'ended'; coordinates: [number, number]; lastFix: Observation };
+
+const COLOURS = ['#f2cd76', '#9ad3f0', '#86e7b2', '#eba7b6'];
+
+async function readJson<T>(url: string, signal: AbortSignal): Promise<T> {
+  const response = await fetch(url, { signal });
+  if (!response.ok) throw new Error(`Archive request returned HTTP ${response.status}`);
+  return response.json() as Promise<T>;
+}
+
+export function loadCohorts(signal: AbortSignal): Promise<Cohort[]> {
+  return readJson<Cohort[]>('/api/cohorts', signal);
+}
+
+export function loadJourney(cohort: string, birdId: string, signal: AbortSignal): Promise<Journey> {
+  const query = new URLSearchParams({ cohort });
+  return readJson<Journey>(`/api/birds/${encodeURIComponent(birdId)}/journey?${query}`, signal);
+}
+
+export async function loadArchive(cohort: string, signal: AbortSignal): Promise<Archive> {
+  const season = await readJson<Season>(`/api/season?${new URLSearchParams({ cohort })}`, signal);
+  const window = new URLSearchParams({ cohort, from: String(season.start), to: String(season.end) });
+  const tracks = await Promise.all(season.birds.map(async (bird, index) => {
+    const points = await readJson<Observation[]>(`/api/birds/${encodeURIComponent(bird.id)}/track?${window}`, signal);
+    const segments: Observation[][] = [];
+    for (const point of points) {
+      const current = segments.at(-1);
+      if (!current || point.time - current[current.length - 1].time > season.maxGapMillis) {
+        segments.push([point]);
+      } else {
+        current.push(point);
+      }
+    }
+    return { ...bird, colour: COLOURS[index % COLOURS.length], points, segments };
+  }));
+  return { ...season, tracks };
+}
+
+export function positionAt(track: BirdTrack, time: number, maxGapMillis: number): Position {
+  const points = track.points;
+  let lower = 0;
+  let upper = points.length;
+  while (lower < upper) {
+    const middle = Math.floor((lower + upper) / 2);
+    if (points[middle].time <= time) lower = middle + 1;
+    else upper = middle;
+  }
+
+  const lastFix = points[lower - 1];
+  if (!lastFix) return { phase: 'waiting' };
+  const coordinates: [number, number] = [lastFix.longitude, lastFix.latitude];
+  if (lastFix.time === time) return { phase: 'recorded', coordinates, lastFix };
+  const nextFix = points[lower];
+  if (!nextFix) return { phase: 'ended', coordinates, lastFix };
+  const interval = nextFix.time - lastFix.time;
+  if (interval > maxGapMillis) return { phase: 'gap', coordinates, lastFix };
+
+  const fraction = (time - lastFix.time) / interval;
+  return {
+    phase: 'estimated',
+    coordinates: [
+      lastFix.longitude + (nextFix.longitude - lastFix.longitude) * fraction,
+      lastFix.latitude + (nextFix.latitude - lastFix.latitude) * fraction,
+    ],
+    lastFix,
+  };
+}

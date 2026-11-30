@@ -1,0 +1,58 @@
+# Bird Airspace roadmap
+
+First publish one migration season that anyone can replay. Then make the atlas useful for comparing birds and make the Java concurrency measurable. Release numbers describe scope and order. Dates will follow once we know the size and shape of the first dataset.
+
+## v0.1 — First migration replay
+
+The initial app uses the 2018 migration archive described in the [data notes](../data/README.md). Public hosting is pending.
+
+- Curate three to five GPS-tagged white storks with overlapping coverage from one autumn season. Select a single start and end date and record the bird IDs, filters, and attribution so we can regenerate the demo.
+- Build a repeatable Java importer that validates coordinates, preserves timestamps in UTC, orders records per bird, and reports invalid rows and duplicates. Bundle the curated output with Spring Boot and expose a bird catalogue and time-windowed track reads.
+- Build the map, route trails, play and pause buttons, speed control, and keyboard-accessible timeline. Selecting a bird shows the track, observation time, and data source. Plot estimated movement only between sufficiently close observations based on a documented threshold. Show a gap and the last recorded time when observations are too far apart.
+- **Release check.** A visitor can open a public URL, start the sample migration, jump backwards and forwards, and see where a track has missing data. The same source subset produces the same track windows on repeated imports.
+
+The initial source is the 2013–2019 **LifeTrack White Stork SW Germany** archive. The `moveVis` authors document the CC0 data used for their sample. The first release bundles the curated 2018 cohort and displays its citation and sampling rules. [Movebank study citation](https://doi.org/10.5441/001/1.ck04mn78) · [Published subset and licence](https://movevis.org/reference/whitestork_data.html)
+
+## v0.2 — Migration explorer
+
+The local release adds a second group from the 2018 study. The image archive is built. Public hosting is pending.
+
+- Index tracks by group, bird, and time. Java loads one archive per virtual thread during startup. The browser requests at most four track windows per group and two profiles per comparison, cancelling obsolete requests when the selection changes.
+- Add filters for bird and group, a distance-over-time profile, and comparison on a shared calendar or by days since each bird's first displayed observation. Season selection will follow another season's data.
+- Highlight possible stopovers using a documented distance and duration rule. Show the observation count and let visitors jump to the first recorded fix. [Analysis and data notes](../data/README.md#compare-journeys)
+- **Release check.** A visitor can compare two journeys, switch time alignment, and explain a stopover from the observations that support it.
+
+## v0.3 — Concurrent replay
+
+The local release uses independent Java replay clocks and streams positions from the server. Public hosting is pending.
+
+- HTTP commands update the selected session. Java calculates timestamped positions and emits them over server-sent events. The browser previews a seek while waiting for the server acknowledgement and applies snapshots in sequence order.
+- Each replay writer runs on its own virtual thread by default. A writer holds one snapshot at a time and samples the current state before its next write. A reconnect starts with a fresh snapshot. Closed or expired sessions clean up their work. [JDK virtual threads guide](https://docs.oracle.com/en/java/javase/25/core/virtual-threads.html) · [Browser server-sent events guide](https://developer.mozilla.org/en-US/docs/Web/API/Server-sent_events/Using_server-sent_events)
+- **Release check.** Two browsers can independently seek and pause. A stalled writer resumes with the latest position, and the published workload measures both executors under playback, seeks, and slow readers. [Replay benchmark](REPLAY_BENCHMARK.md)
+
+## v1.0 — Public migration atlas
+
+The release candidate is built and verified locally. Publishing a public URL and running the smoke check against it are the remaining release steps.
+
+- Three featured journeys link directly to archived fixes or a documented gap. Shareable URLs restore the selected track group, bird, and paused replay time.
+- The bird inspector opens as a drawer on phones. The atlas shows a text summary without WebGL and advances in daily steps during reduced-motion playback.
+- **Release check.** Open and copy a shared journey on desktop or mobile, verify the position status, and follow the source citation. Run the [deployment smoke check](DEPLOYMENT.md#verify-the-deployment) against the published URL. Reviewers can reproduce the [Java benchmark](REPLAY_BENCHMARK.md) from the repository.
+
+## Frontend and deployment
+
+Use **React, TypeScript, Vite, and MapLibre GL JS**. React handles the timeline, filters, and bird inspector. MapLibre handles the basemap, trails, and moving markers with GeoJSON layers. Update the map layers directly between frames so the React interface only renders when its visible state changes. [Vite guide](https://vite.dev/guide/) · [MapLibre route animation example](https://maplibre.org/maplibre-gl-js/docs/examples/animate-a-point-along-a-route/)
+
+Open on a full-width map framed around the selected migration corridor. Put the timeline below it and the bird inspector alongside it on wide screens. Keep study and basemap attribution visible. Vite builds the frontend as static assets that Spring Boot serves alongside the Java API. The first deployment can run as one container with the curated data bundled. Choose a hosting service with streaming support when v0.3 needs it. [Spring Boot static content documentation](https://docs.spring.io/spring-boot/reference/web/servlet.html#web.servlet.spring-mvc.static-content)
+
+## Planned expansions
+
+| Expansion | What it adds |
+| --- | --- |
+| Better graphics | A custom basemap, a globe view for long migrations, shaded terrain, clearer separation of overlapping trails, and density layers for larger cohorts. Add altitude views where the dataset supplies a usable altitude measurement. [MapLibre graphics capabilities](https://maplibre.org/projects/gl-js/) |
+| More birds | Broaden white stork coverage across European breeding regions first. Then add another species, such as common cranes or ospreys, once a reusable GPS dataset is available. Keep filters and citations specific to each study. |
+| Environmental context | Overlay historical winds from the replay date and show how their resolution compares with the GPS tracks. Let users compare routes across seasons and inspect the conditions around a stopover. |
+| Larger archives | Add repeatable batch imports and evaluate a spatial database or vector tiles when track density or query measurements justify them. Use profiling to decide which path to optimise. |
+
+## Keeping the plan current
+
+Update this roadmap when a milestone's scope or acceptance checks change. Add a dated entry to the [development log](DEVELOPMENT_LOG.md) after a shipped milestone, a decision that changes the design, or an experiment with a result worth keeping. Link relevant commits, pull requests, screenshots, or benchmark outputs in the log as they become available.

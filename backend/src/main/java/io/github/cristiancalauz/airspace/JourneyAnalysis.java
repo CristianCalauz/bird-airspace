@@ -1,0 +1,64 @@
+package io.github.cristiancalauz.airspace;
+
+import io.github.cristiancalauz.airspace.MigrationArchive.Observation;
+import java.time.Duration;
+import java.util.ArrayList;
+import java.util.List;
+
+final class JourneyAnalysis {
+    static final double STOPOVER_RADIUS_KM = 10;
+    static final int STOPOVER_MIN_HOURS = 24;
+    private static final double EARTH_RADIUS_KM = 6371.0088;
+
+    private JourneyAnalysis() {}
+
+    static Profile profile(List<Observation> observations, long gapLimitMillis) {
+        var distances = new ArrayList<Distance>(observations.size());
+        var stopovers = new ArrayList<Stopover>();
+        var previous = observations.getFirst();
+        distances.add(new Distance(previous.time(), 0, false));
+        int candidateStart = 0;
+        double cumulativeKm = 0;
+
+        for (int index = 1; index < observations.size(); index++) {
+            var current = observations.get(index);
+            boolean gap = current.time() - previous.time() > gapLimitMillis;
+            if (!gap) {
+                cumulativeKm += distanceKm(previous, current);
+            }
+            distances.add(new Distance(current.time(), cumulativeKm, gap));
+
+            if (gap || distanceKm(observations.get(candidateStart), current) > STOPOVER_RADIUS_KM) {
+                addStopover(observations, stopovers, candidateStart, index - 1);
+                candidateStart = index;
+            }
+            previous = current;
+        }
+        addStopover(observations, stopovers, candidateStart, observations.size() - 1);
+        return new Profile(cumulativeKm, List.copyOf(distances), List.copyOf(stopovers),
+                STOPOVER_RADIUS_KM, STOPOVER_MIN_HOURS);
+    }
+
+    private static void addStopover(List<Observation> observations, List<Stopover> stopovers, int from, int to) {
+        var first = observations.get(from);
+        var last = observations.get(to);
+        if (last.time() - first.time() >= Duration.ofHours(STOPOVER_MIN_HOURS).toMillis()) {
+            stopovers.add(new Stopover(first.time(), last.time(), first.longitude(), first.latitude(), to - from + 1));
+        }
+    }
+
+    private static double distanceKm(Observation first, Observation second) {
+        double latitude1 = Math.toRadians(first.latitude());
+        double latitude2 = Math.toRadians(second.latitude());
+        double halfLatitude = Math.sin((latitude2 - latitude1) / 2);
+        double halfLongitude = Math.sin(Math.toRadians(second.longitude() - first.longitude()) / 2);
+        double haversine = halfLatitude * halfLatitude
+                + Math.cos(latitude1) * Math.cos(latitude2) * halfLongitude * halfLongitude;
+        return 2 * EARTH_RADIUS_KM * Math.asin(Math.sqrt(Math.min(1, haversine)));
+    }
+
+    public record Distance(long time, double km, boolean gapBefore) {}
+    public record Stopover(long from, long to, double longitude, double latitude, int observations) {}
+    public record Profile(double totalKm, List<Distance> points, List<Stopover> stopovers,
+            double stopoverRadiusKm, int stopoverMinHours) {}
+}

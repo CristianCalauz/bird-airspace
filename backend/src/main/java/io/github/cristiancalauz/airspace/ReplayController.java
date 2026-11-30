@@ -1,0 +1,112 @@
+package io.github.cristiancalauz.airspace;
+
+import jakarta.servlet.http.HttpServletResponse;
+import java.io.IOException;
+import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
+import java.util.UUID;
+
+import org.springframework.http.MediaType;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.server.ResponseStatusException;
+import org.springframework.web.servlet.mvc.method.annotation.StreamingResponseBody;
+import tools.jackson.databind.ObjectMapper;
+
+@RestController
+@RequestMapping("/api/replays")
+class ReplayController {
+    private final ReplaySessions sessions;
+    private final MigrationLibrary library;
+    private final ObjectMapper json;
+
+    ReplayController(ReplaySessions sessions, MigrationLibrary library, ObjectMapper json) {
+        this.sessions = sessions;
+        this.library = library;
+        this.json = json;
+    }
+
+    @PostMapping
+    @ResponseStatus(HttpStatus.CREATED)
+    ReplaySession.Frame create(@RequestBody Create request) {
+        String cohort = request.cohort() == null ? MigrationLibrary.DEFAULT_COHORT : request.cohort();
+        var archive = library.archive(cohort).orElseThrow(() -> notFound("Unknown cohort"));
+        var session = sessions.create(archive, request.time()).orElseThrow(() ->
+                new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Replay capacity is full"));
+        return session.frame(session.initialState());
+    }
+
+    @PostMapping("/{id}/commands")
+    ReplaySession.Frame command(@PathVariable UUID id, @RequestBody ReplaySession.Command command) {
+        validate(command);
+        var session = replay(id);
+        var state = session.apply(command);
+        if (state == null) throw notFound("Unknown replay");
+        return session.frame(state);
+    }
+
+    @GetMapping(value = "/{id}/events", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
+    ResponseEntity<StreamingResponseBody> events(@PathVariable UUID id, HttpServletResponse response) {
+        var session = replay(id);
+        return ResponseEntity.ok().contentType(MediaType.TEXT_EVENT_STREAM)
+                .header("Cache-Control", "no-cache, no-transform")
+                .header("X-Accel-Buffering", "no")
+                .body(output -> stream(session, output, response));
+    }
+
+    @DeleteMapping("/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void delete(@PathVariable UUID id) {
+        sessions.delete(id);
+    }
+
+    private void stream(ReplaySession session, OutputStream output, HttpServletResponse response) {
+        Thread writer = Thread.currentThread();
+        if (!session.attach(writer)) return;
+        try {
+            long revision = -1;
+            ReplaySession.State state;
+            while ((state = session.next(writer, revision)) != null) {
+                var frame = session.frame(state);
+                String event = "id: " + frame.sequence() + "\nevent: frame\ndata: " + json.writeValueAsString(frame) + "\n\n";
+                output.write(event.getBytes(StandardCharsets.UTF_8));
+                response.flushBuffer();
+                revision = state.revision();
+            }
+        } catch (InterruptedException interrupted) {
+            writer.interrupt();
+        } catch (IOException disconnected) {
+            // A closed transport cannot receive another snapshot. Detach the writer below.
+        } finally {
+            session.detach(writer);
+        }
+    }
+
+    private ReplaySession replay(UUID id) {
+        return sessions.find(id).orElseThrow(() -> notFound("Unknown replay"));
+    }
+
+    private static ResponseStatusException notFound(String message) {
+        return new ResponseStatusException(HttpStatus.NOT_FOUND, message);
+    }
+
+    private static void validate(ReplaySession.Command command) {
+        boolean valid = switch (command.action()) {
+            case "play", "pause" -> true;
+            case "seek" -> command.time() != null;
+            case "speed" -> command.speed() != null && command.speed() >= 0.5 && command.speed() <= 4;
+            case null, default -> false;
+        };
+        if (!valid) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid replay command");
+    }
+
+    public record Create(String cohort, Long time) {}
+}

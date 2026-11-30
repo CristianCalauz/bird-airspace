@@ -1,0 +1,93 @@
+import assert from 'node:assert/strict';
+import { setTimeout as delay } from 'node:timers/promises';
+
+const base = new URL(process.argv[2] ?? 'http://127.0.0.1:8080');
+const request = (path, options) => fetch(new URL(path, base), { signal: AbortSignal.timeout(20_000), ...options });
+
+async function send(path, body, expectedStatus) {
+  const response = await request(path, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+  });
+  assert.equal(response.status, expectedStatus, path);
+  return response.json();
+}
+
+function streamFrames(stream) {
+  const reader = stream.pipeThrough(new TextDecoderStream()).getReader();
+  let buffer = '';
+  return async test => {
+    while (true) {
+      const boundary = buffer.indexOf('\n\n');
+      if (boundary >= 0) {
+        const event = buffer.slice(0, boundary);
+        buffer = buffer.slice(boundary + 2);
+        const data = event.split('\n').filter(line => line.startsWith('data:')).map(line => line.slice(5).trimStart());
+        if (data.length > 0) {
+          const frame = JSON.parse(data.join('\n'));
+          if (test(frame)) return frame;
+        }
+      } else {
+        const { done, value } = await reader.read();
+        assert.equal(done, false, 'replay stream closed before a matching frame');
+        buffer = (buffer + value).replaceAll('\r\n', '\n');
+      }
+    }
+  };
+}
+
+async function waitForAtlas() {
+  const deadline = performance.now() + 90_000;
+  let lastStatus = 'no response';
+  while (performance.now() < deadline) {
+    const remaining = Math.max(1, Math.floor(deadline - performance.now()));
+    try {
+      const page = await request('/', { signal: AbortSignal.timeout(Math.min(20_000, remaining)) });
+      if (page.status === 200) {
+        if (/<title>Bird Airspace/.test(await page.text())) return;
+        lastStatus = 'HTTP 200 with a different page';
+      } else {
+        await page.body?.cancel();
+        lastStatus = `HTTP ${page.status}`;
+        assert.ok([502, 503, 504].includes(page.status), `atlas home returned ${lastStatus}`);
+      }
+    } catch (error) {
+      if (error.name !== 'TimeoutError' && !['ECONNREFUSED', 'UND_ERR_CONNECT_TIMEOUT'].includes(error.cause?.code)) throw error;
+      lastStatus = 'service did not respond';
+    }
+    await delay(Math.min(2_000, Math.max(0, deadline - performance.now())));
+  }
+  throw new Error(`Atlas home did not become ready within 90 seconds (${lastStatus})`);
+}
+
+await waitForAtlas();
+const catalogue = await request('/api/season');
+assert.equal(catalogue.status, 200, 'season catalogue');
+const season = await catalogue.json();
+const bird = season.birds[0];
+assert.ok(bird && bird.start <= bird.end, 'catalogue has a tracked bird');
+
+const created = await send('/api/replays', { time: bird.start }, 201);
+const path = `/api/replays/${created.id}`;
+const lifetime = new AbortController();
+try {
+  const stream = await request(`${path}/events`, {
+    headers: { Accept: 'text/event-stream' },
+    signal: AbortSignal.any([lifetime.signal, AbortSignal.timeout(10_000)]),
+  });
+  assert.equal(stream.status, 200, 'replay stream');
+  assert.match(stream.headers.get('content-type') ?? '', /text\/event-stream/);
+  const next = streamFrames(stream.body);
+  const start = await next(frame => frame.id === created.id);
+  assert.equal(start.time, bird.start, 'first frame matches the link date');
+  assert.equal(start.playing, false, 'replay starts paused');
+  assert.equal(start.positions[bird.id].phase, 'recorded', 'starting fix is observed');
+  const seek = await send(`${path}/commands`, { action: 'seek', time: bird.end }, 200);
+  const sought = await next(frame => frame.id === created.id && frame.revision >= seek.revision);
+  assert.equal(sought.time, bird.end, 'stream reflects a seek');
+  assert.ok(sought.sequence > start.sequence, 'frames are ordered');
+} finally {
+  lifetime.abort();
+  await request(path, { method: 'DELETE' });
+}
+
+console.log(`Bird Airspace smoke check passed at ${base.origin}`);

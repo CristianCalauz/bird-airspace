@@ -1,0 +1,144 @@
+package io.github.cristiancalauz.airspace;
+
+import java.time.Duration;
+import java.util.Map;
+import java.util.UUID;
+import java.util.function.LongSupplier;
+
+final class ReplaySession {
+    private static final long FRAME_MILLIS = 65;
+    private static final long HEARTBEAT_MILLIS = 5_000;
+    private static final double REPLAY_MILLIS_PER_SECOND = Duration.ofDays(1).toMillis();
+
+    private final UUID id = UUID.randomUUID();
+    private final MigrationArchive archive;
+    private final LongSupplier nanoTime;
+    private final long start;
+    private final long end;
+    private long anchorTime;
+    private long anchorNanos;
+    private long lastActive;
+    private long revision;
+    private long sequence;
+    private double speed = 1;
+    private boolean playing;
+    private boolean closed;
+    private Thread writer;
+
+    ReplaySession(MigrationArchive archive, Long initialTime, LongSupplier nanoTime) {
+        this.archive = archive;
+        this.nanoTime = nanoTime;
+        start = archive.catalogue().start();
+        end = archive.catalogue().end();
+        anchorTime = initialTime == null ? Math.round(start + (end - start) * 0.53) : clamp(initialTime);
+        anchorNanos = nanoTime.getAsLong();
+        lastActive = anchorNanos;
+    }
+
+    UUID id() {
+        return id;
+    }
+
+    synchronized State initialState() {
+        return snapshot(nanoTime.getAsLong());
+    }
+
+    synchronized State apply(Command command) {
+        if (closed) return null;
+        long now = nanoTime.getAsLong();
+        anchorTime = currentTime(now);
+        anchorNanos = now;
+        if (anchorTime == end) playing = false;
+        switch (command.action()) {
+            case "play" -> {
+                if (anchorTime == end) anchorTime = start;
+                playing = anchorTime < end;
+            }
+            case "pause" -> playing = false;
+            case "seek" -> {
+                anchorTime = clamp(command.time());
+                playing = false;
+            }
+            case "speed" -> speed = command.speed();
+            default -> throw new IllegalArgumentException("Unknown replay command");
+        }
+        lastActive = now;
+        revision++;
+        notifyAll();
+        return snapshot(now);
+    }
+
+    synchronized boolean attach(Thread thread) {
+        if (closed) return false;
+        if (writer != null) writer.interrupt();
+        writer = thread;
+        lastActive = nanoTime.getAsLong();
+        notifyAll();
+        return true;
+    }
+
+    synchronized void detach(Thread thread) {
+        if (writer == thread) {
+            writer = null;
+            lastActive = nanoTime.getAsLong();
+        }
+    }
+
+    synchronized State next(Thread thread, long previousRevision) throws InterruptedException {
+        if (closed || writer != thread) return null;
+        if (revision == previousRevision) {
+            long delay = playing ? FRAME_MILLIS : HEARTBEAT_MILLIS;
+            long deadline = nanoTime.getAsLong() + Duration.ofMillis(delay).toNanos();
+            while (!closed && writer == thread && revision == previousRevision) {
+                long remaining = deadline - nanoTime.getAsLong();
+                if (remaining <= 0) break;
+                wait(Math.ceilDiv(remaining, 1_000_000));
+            }
+        }
+        return closed || writer != thread ? null : snapshot(nanoTime.getAsLong());
+    }
+
+    synchronized boolean expire(long idleNanos) {
+        if (writer == null && nanoTime.getAsLong() - lastActive >= idleNanos) {
+            close();
+        }
+        return closed;
+    }
+
+    synchronized void close() {
+        closed = true;
+        if (writer != null) writer.interrupt();
+        notifyAll();
+    }
+
+    Frame frame(State state) {
+        var positions = archive.positionsAt(state.time());
+        return new Frame(id, state.sequence(), state.revision(), state.time(), state.playing(), state.speed(),
+                System.currentTimeMillis(), positions);
+    }
+
+    private State snapshot(long now) {
+        long time = currentTime(now);
+        if (playing && time == end) {
+            anchorTime = end;
+            anchorNanos = now;
+            playing = false;
+        }
+        return new State(++sequence, revision, time, playing, speed);
+    }
+
+    private long currentTime(long now) {
+        if (!playing) return anchorTime;
+        double elapsedSeconds = Math.max(0, now - anchorNanos) / 1_000_000_000.0;
+        return Math.min(end, anchorTime + Math.round(elapsedSeconds * speed * REPLAY_MILLIS_PER_SECOND));
+    }
+
+    private long clamp(long time) {
+        return Math.max(start, Math.min(end, time));
+    }
+
+    record State(long sequence, long revision, long time, boolean playing, double speed) {}
+    public record Command(String action, Long time, Double speed) {}
+    public record Frame(UUID id, long sequence, long revision, long time, boolean playing, double speed,
+            long emittedAt, Map<String, MigrationArchive.Position> positions) {}
+}

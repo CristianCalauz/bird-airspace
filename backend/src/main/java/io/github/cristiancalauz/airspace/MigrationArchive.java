@@ -1,0 +1,113 @@
+package io.github.cristiancalauz.airspace;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.NavigableMap;
+import java.util.Optional;
+import java.util.TreeMap;
+
+final class MigrationArchive {
+    private static final long MAX_GAP_MILLIS = 6 * 60 * 60 * 1000L;
+
+    private final Map<String, Track> tracks;
+    private final Catalogue catalogue;
+
+    MigrationArchive(Map<String, Track> importedTracks) {
+        var indexedTracks = new LinkedHashMap<String, Track>();
+        var birds = new ArrayList<Bird>();
+        long start = Long.MAX_VALUE;
+        long end = Long.MIN_VALUE;
+        int count = 0;
+        double west = 180, south = 90, east = -180, north = -90;
+
+        for (var entry : importedTracks.entrySet()) {
+            var observations = new TreeMap<>(entry.getValue().observations());
+            var track = new Track(entry.getValue().name(), Collections.unmodifiableNavigableMap(observations));
+            indexedTracks.put(entry.getKey(), track);
+            long first = observations.firstKey();
+            long last = observations.lastKey();
+            birds.add(new Bird(entry.getKey(), track.name(), first, last, observations.size()));
+            start = Math.min(start, first);
+            end = Math.max(end, last);
+            count += observations.size();
+            for (var point : observations.values()) {
+                west = Math.min(west, point.longitude());
+                south = Math.min(south, point.latitude());
+                east = Math.max(east, point.longitude());
+                north = Math.max(north, point.latitude());
+            }
+        }
+
+        tracks = Map.copyOf(indexedTracks);
+        catalogue = new Catalogue(start, end, MAX_GAP_MILLIS, count,
+                new Bounds(west, south, east, north), List.copyOf(birds));
+    }
+
+    Catalogue catalogue() {
+        return catalogue;
+    }
+
+    Optional<List<Observation>> observations(String birdId, long from, long to) {
+        var track = tracks.get(birdId);
+        if (track == null) {
+            return Optional.empty();
+        }
+        return Optional.of(List.copyOf(track.observations().subMap(from, true, to, true).values()));
+    }
+
+    Optional<JourneyAnalysis.Profile> journey(String birdId) {
+        var track = tracks.get(birdId);
+        return Optional.ofNullable(track)
+                .map(present -> JourneyAnalysis.profile(List.copyOf(present.observations().values()), MAX_GAP_MILLIS));
+    }
+
+    Map<String, Position> positionsAt(long time) {
+        var result = new LinkedHashMap<String, Position>();
+        for (var bird : catalogue.birds()) {
+            result.put(bird.id(), positionAt(tracks.get(bird.id()).observations(), time));
+        }
+        return result;
+    }
+
+    private static Position positionAt(NavigableMap<Long, Observation> points, long time) {
+        var entry = points.floorEntry(time);
+        if (entry == null) {
+            return new Position("waiting", null, null);
+        }
+        var a = entry.getValue();
+        if (a.time() == time) {
+            return Position.atFix("recorded", a);
+        }
+        var next = points.higherEntry(time);
+        if (next == null) {
+            return Position.atFix("ended", a);
+        }
+        var b = next.getValue();
+        long interval = b.time() - a.time();
+        if (interval > MAX_GAP_MILLIS) {
+            return Position.atFix("gap", a);
+        }
+        double fraction = (double) (time - a.time()) / interval;
+        return new Position("estimated", List.of(
+                a.longitude() + (b.longitude() - a.longitude()) * fraction,
+                a.latitude() + (b.latitude() - a.latitude()) * fraction), a);
+    }
+
+    record Track(String name, NavigableMap<Long, Observation> observations) {}
+
+    public record Observation(long time, double longitude, double latitude) {}
+    public record Position(String phase, List<Double> coordinates, Observation lastFix) {
+        private static Position atFix(String phase, Observation observation) {
+            return new Position(phase, List.of(observation.longitude(), observation.latitude()), observation);
+        }
+    }
+
+    public record Bird(String id, String name, long start, long end, int observations) {}
+
+    public record Bounds(double west, double south, double east, double north) {}
+
+    public record Catalogue(long start, long end, long maxGapMillis, int observations, Bounds bounds, List<Bird> birds) {}
+}

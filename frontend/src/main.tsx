@@ -1,0 +1,229 @@
+import { Bird, CalendarDays, Database, Pause, Play, RotateCcw } from 'lucide-react';
+import { StrictMode, useEffect, useRef, useState, type CSSProperties } from 'react';
+import { createRoot } from 'react-dom/client';
+import { loadArchive, loadCohorts, positionAt, type Archive, type Cohort, type Position } from './archive';
+import { DesktopBirdInspector, MapSummary, MobileBirdInspector } from './BirdInspector';
+import { JourneyComparison } from './JourneyComparison';
+import { FeaturedJourneys, journeyUrl, readJourneyLink, ShareJourney, type JourneySelection } from './JourneyLinks';
+import { MigrationMap } from './MigrationMap';
+import { useReplay } from './replay';
+import 'maplibre-gl/dist/maplibre-gl.css';
+import './styles.css';
+
+const DAY_MS = 86_400_000;
+const dateLabel = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+const fullDate = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+type OpenJourney = JourneySelection & { focus?: boolean };
+
+function defaultBird(archive: Archive, requested?: string) {
+  return (archive.tracks.find(track => track.id === requested) ?? archive.tracks.find(track => track.id === 'linus-b')
+    ?? archive.tracks[0]).id;
+}
+
+function replayTime(archive: Archive, requested?: number) {
+  return Math.max(archive.start, Math.min(archive.end, requested ?? Math.round(archive.start + (archive.end - archive.start) * 0.53)));
+}
+
+function Replay({ archive, cohort, target }: { archive: Archive; cohort: string; target: OpenJourney | null }) {
+  const { start, end, tracks } = archive;
+  const [selected, setSelected] = useState(() => defaultBird(archive, target?.birdId));
+  const initialTime = useRef(replayTime(archive, target?.time));
+  const { frame, time, playing, speed, status, command, reducedMotion, retry } = useReplay(cohort, start, end, initialTime.current);
+  const timeline = useRef<HTMLInputElement>(null);
+  const appliedTarget = useRef(target);
+  const focusedTarget = useRef<OpenJourney | null>(null);
+  const controlsDisabled = !frame || status === 'offline';
+
+  useEffect(() => {
+    if (appliedTarget.current === target) return;
+    appliedTarget.current = target;
+    setSelected(defaultBird(archive, target?.birdId));
+    command({ action: 'seek', time: replayTime(archive, target?.time) });
+  }, [archive, command, target]);
+
+  useEffect(() => {
+    if (!target?.focus || controlsDisabled || focusedTarget.current === target) return;
+    focusedTarget.current = target;
+    timeline.current?.focus({ preventScroll: true });
+  }, [controlsDisabled, target]);
+
+  const selectedTrack = tracks.find(track => track.id === selected) ?? tracks[0];
+  const positions: Record<string, Position> = frame?.time === time ? frame.positions :
+    Object.fromEntries(tracks.map(track => [track.id, positionAt(track, time, archive.maxGapMillis)]));
+  const position: Position = positions[selectedTrack.id] ?? { phase: 'waiting' };
+  const ticks = Array.from({ length: 5 }, (_, index) => start + (end - start) * index / 4);
+  const progress = (time - start) / Math.max(end - start, 1) * 100;
+  const inspector = { tracks, selected: selectedTrack, position, onSelect: setSelected };
+
+  return (
+    <div className="atlas-layout">
+      <section className="replay-panel" aria-label="Migration replay">
+        <MigrationMap archive={archive} positions={positions} selected={selected} onSelect={setSelected}
+          fallback={<MapSummary bird={selectedTrack} position={position} />} />
+        <div className="timeline">
+          <div className="timeline-top">
+            <div className="transport">
+              <button className="play-button" type="button" disabled={controlsDisabled} onClick={() => command({ action: playing ? 'pause' : 'play' })}>
+                {playing ? <Pause size={17} fill="currentColor" /> : <Play size={17} fill="currentColor" />}
+                {playing ? 'Pause' : 'Play'}
+              </button>
+              <button className="restart-button icon-button" type="button" aria-label="Restart replay" title="Restart replay"
+                disabled={controlsDisabled} onClick={() => command({ action: 'seek', time: start })}><RotateCcw size={17} /></button>
+            </div>
+            <div className="timeline-date">
+              <label htmlFor="replay-time">Replay date</label>
+              <time dateTime={new Date(time).toISOString()}>{fullDate.format(time)}</time>
+            </div>
+            <label className="speed-control">
+              <span>Speed</span>
+              <select value={speed} disabled={controlsDisabled} onChange={event => command({ action: 'speed', speed: Number(event.target.value) })}>
+                <option value={0.5}>½ day/s</option><option value={1}>1 day/s</option><option value={2}>2 days/s</option><option value={4}>4 days/s</option>
+              </select>
+            </label>
+          </div>
+          <input id="replay-time" ref={timeline} className="replay-range" type="range" min={start} max={end} step="any" value={time} disabled={controlsDisabled}
+            aria-valuetext={`${fullDate.format(time)}, ${new Date(time).toISOString().slice(11, 16)} UTC`}
+            style={{ '--progress': `${progress}%` } as CSSProperties}
+            onKeyDown={event => {
+              if (!['ArrowLeft', 'ArrowRight', 'ArrowDown', 'ArrowUp', 'PageDown', 'PageUp'].includes(event.key)) return;
+              event.preventDefault();
+              const backward = ['ArrowLeft', 'ArrowDown', 'PageDown'].includes(event.key);
+              const increment = event.key.startsWith('Page') ? DAY_MS * 7 : DAY_MS;
+              command({ action: 'seek', time: Math.max(start, Math.min(end, time + (backward ? -increment : increment))) });
+            }}
+            onChange={event => command({ action: 'seek', time: Math.round(Number(event.target.value)) })} />
+          <div className="timeline-ticks" aria-hidden="true">{ticks.map(tick => <span key={tick}>{dateLabel.format(tick)}</span>)}</div>
+          {status !== 'connected' && <div className="replay-status" role="status">
+            {status === 'offline' ? <>Replay connection lost. <button type="button" onClick={retry}>Reconnect</button></> :
+              status === 'reconnecting' ? 'Reconnecting to the replay…' : 'Connecting to the replay…'}
+          </div>}
+          {reducedMotion && <p className="replay-status">Playback advances in daily steps.</p>}
+          <div className="replay-actions">
+            <MobileBirdInspector {...inspector} />
+            <ShareJourney selection={{ cohort, birdId: selectedTrack.id, time }} disabled={!frame} />
+          </div>
+        </div>
+      </section>
+      <DesktopBirdInspector {...inspector} />
+    </div>
+  );
+}
+
+function App() {
+  const [cohorts, setCohorts] = useState<Cohort[]>([]);
+  const [target, setTarget] = useState<OpenJourney | null>(() => readJourneyLink(window.location.search));
+  const [cohort, setCohort] = useState(() => target?.cohort ?? 'first');
+  const [loaded, setLoaded] = useState<{ cohort: string; archive: Archive }>();
+  const [failedCohort, setFailedCohort] = useState<string>();
+  const [catalogueFailed, setCatalogueFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const archive = loaded?.cohort === cohort ? loaded.archive : undefined;
+  const cohortKnown = cohort === 'first' || cohorts.some(group => group.id === cohort);
+
+  useEffect(() => {
+    if (!cohortKnown) return;
+    const controller = new AbortController();
+    loadArchive(cohort, controller.signal).then(data => {
+      if (!controller.signal.aborted) setLoaded({ cohort, archive: data });
+    }, () => {
+      if (!controller.signal.aborted) setFailedCohort(cohort);
+      controller.abort();
+    });
+    return () => controller.abort();
+  }, [attempt, cohort, cohortKnown]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    loadCohorts(controller.signal).then(data => {
+      if (controller.signal.aborted) return;
+      setCohorts(data);
+      setCohort(current => data.some(group => group.id === current) ? current : data[0]?.id ?? 'first');
+      setTarget(current => current && data.some(group => group.id === current.cohort) ? current : null);
+    }, () => {
+      if (!controller.signal.aborted) setCatalogueFailed(true);
+    });
+    return () => controller.abort();
+  }, [attempt]);
+
+  useEffect(() => {
+    function restoreJourney() {
+      const selection = readJourneyLink(window.location.search);
+      const known = !selection || cohorts.length === 0 || cohorts.some(group => group.id === selection.cohort);
+      setTarget(known ? selection : null);
+      setCohort(known ? selection?.cohort ?? 'first' : cohorts[0].id);
+      setFailedCohort(undefined);
+    }
+    window.addEventListener('popstate', restoreJourney);
+    return () => window.removeEventListener('popstate', restoreJourney);
+  }, [cohorts]);
+
+  function retry() {
+    setFailedCohort(undefined);
+    setCatalogueFailed(false);
+    setAttempt(value => value + 1);
+  }
+
+  function openJourney(selection: JourneySelection) {
+    if (selection.cohort === failedCohort && selection.cohort === cohort) retry();
+    setFailedCohort(undefined);
+    setCohort(selection.cohort);
+    setTarget({ ...selection, focus: true });
+    const url = journeyUrl(selection);
+    if (url.href !== window.location.href) window.history.pushState(null, '', url);
+    document.getElementById('migration-replay')?.scrollIntoView({ block: 'start' });
+  }
+
+  function changeGroup(id: string) {
+    setTarget(null);
+    setFailedCohort(undefined);
+    setCohort(id);
+    if (window.location.search) window.history.replaceState(null, '', journeyUrl({ cohort: id }));
+  }
+
+  return (
+    <>
+      <a className="skip-link" href="#migration-replay">Skip to migration replay</a>
+      <header className="site-header">
+        <div className="shell masthead">
+          <a className="brand" href="/" aria-label="Bird Airspace home"><span className="brand-icon"><Bird size={22} /></span> Bird Airspace</a>
+          <nav className="header-links" aria-label="Atlas">
+            {cohorts.length > 0 && <a className="credit-link" href="#comparison-title">Compare journeys</a>}
+            <a className="credit-link" href="#data-credits"><Database size={16} /> Data & credits</a>
+          </nav>
+        </div>
+      </header>
+      <main className="shell">
+        <section className="intro" aria-labelledby="page-title">
+          <div><h1 id="page-title">The autumn migration</h1><p>Follow GPS-tagged white storks from southern Germany towards North Africa.</p></div>
+          <div className="archive-controls">
+            {archive && <div className="season"><CalendarDays size={19} /><span>{dateLabel.format(archive.start)} – {dateLabel.format(archive.end)} {new Date(archive.end).getUTCFullYear()}</span></div>}
+            {cohorts.length > 0 && <div className="cohort-control"><label htmlFor="replay-cohort">Tracks</label>
+              <select id="replay-cohort" value={cohort} onChange={event => changeGroup(event.target.value)}>
+                {cohorts.map(group => <option value={group.id} key={group.id}>{group.label}</option>)}
+              </select>
+            </div>}
+          </div>
+        </section>
+        <div id="migration-replay" tabIndex={-1}>
+          {archive ? <Replay key={cohort} archive={archive} cohort={cohort}
+            target={target?.cohort === cohort ? target : null} /> : failedCohort === cohort || (!cohortKnown && catalogueFailed) ? (
+            <section className="load-state" role="status"><h2>The archive couldn’t load</h2>
+              <button className="play-button" type="button" onClick={retry}>Try again</button>
+            </section>
+          ) : <p className="load-state" role="status">Loading the migration archive…</p>}
+        </div>
+        {cohorts.length > 0 && <FeaturedJourneys onOpen={openJourney} />}
+        {cohorts.length > 0 ? <JourneyComparison cohorts={cohorts} onReplay={openJourney} /> : catalogueFailed && archive && (
+          <div className="comparison-status" role="status">The track library couldn’t load. <button type="button" onClick={retry}>Try again</button></div>
+        )}
+        <footer id="data-credits" className="credits">
+          <div><h2>Data & credits</h2><p>LifeTrack White Stork SW Germany, by Fiedler and colleagues. The displayed sample keeps the first fix in each 30-minute interval with data, plus each bird’s final fix. Gaps longer than six hours are left open.</p>
+            <a href="https://doi.org/10.5441/001/1.ck04mn78">Movebank study</a> <span aria-hidden="true">·</span> <a href="https://movevis.org/reference/whitestork_data.html">Published sample and licence</a></div>
+          <div><p>Map from <a href="https://www.naturalearthdata.com/">Natural Earth</a>. White stork photograph by <a href="https://commons.wikimedia.org/wiki/File:White_stork_(Ciconia_ciconia)_in_flight_with_transmitter.jpg">Charles J. Sharp</a>, resized and displayed cropped under <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>.</p></div>
+        </footer>
+      </main>
+    </>
+  );
+}
+
+createRoot(document.getElementById('root')!).render(<StrictMode><App /></StrictMode>);

@@ -1,0 +1,5 @@
+.git
+.tooling
+backend/target
+frontend/dist
+frontend/node_modules
