@@ -262,6 +262,11 @@ The local build now includes all 15 white storks and 28,249 retained fixes from 
 - Add a delivery time per bird using the first decoded event frame that carries the command’s revision or a later one. Keep early frames while waiting for the HTTP response.
 - **Release check.** Verify early and late delivery, a skipped revision, a timed-out stream, and the readout on a phone.
 
+## v1.40 — Measure shared commands under load
+
+- Offer 32 Linus B and Crane 15015 pairs and measure the shared HTTP commands and the frames delivered to both streams.
+- **Release check.** Run the same workload twice with virtual threads and with pools of 32 and 64 platform writers. Record how many commands reached both streams, one stream, or zero streams before the trial ended.
+
 ## Frontend and deployment
 
 Use **React, TypeScript, Vite, and MapLibre GL JS**. React handles the timeline, filters, and bird inspector. MapLibre handles the basemap, trails, and moving markers with GeoJSON layers. Update the map layers directly between frames so the React interface only renders when its visible state changes. [Vite guide](https://vite.dev/guide/) · [MapLibre route animation example](https://maplibre.org/maplibre-gl-js/docs/examples/animate-a-point-along-a-route/)

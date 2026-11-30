@@ -2,6 +2,13 @@
 
 Add the newest dated entry at the top. Record the change or question, what we tried, what the evidence showed, and the next step. Link the relevant commit, demo, screenshot, or benchmark so a future reader can trace the outcome.
 
+## 2026-11-30 — Measure shared commands under load
+
+- **Workload.** Added `--workload=paired` to run Linus B and Crane 15015 comparisons. Each burst pauses and restarts several pairs using the Java endpoint. The client matches the acknowledged revision against the two live event streams and records their deliveries separately. [Method and reproduction](REPLAY_BENCHMARK.md#paired-command-workload)
+- **Results.** Each 64-stream trial acknowledged 288 shared commands with a 0 ms maximum gap between the Java clocks. Virtual threads and 64 platform writers delivered all 288 updates to both streams. The 32-writer pool delivered to both for 136 and 144 commands in its two trials. [Raw trial data](../bench/results/paired-replay-2026-11-30.json)
+- **Verification.** The original, mixed, and all-species workloads passed short regression runs. The first virtual JVM also ran those checks, so it was used as a pilot and replaced by a fresh trial with the same paired warm-up as the other five. The reported trials had zero command, stream, and cleanup errors. Paired runs without timed commands and with slow readers passed, as did the packaged smoke check.
+- **Hosting.** Render still returned `no-server` at the expected hostname. [Deployment guide](DEPLOYMENT.md#deploy-on-render)
+
 ## 2026-11-30 — Measure shared command delivery by stream
 
 - **Browser.** Paired diagnostics show when each stream first delivers a frame containing the shared command’s revision or a later revision. Each measurement starts at the shared action and follows one session ID. Early frames are kept until the HTTP response identifies the target revision. [Measurement definitions](REPLAY_BENCHMARK.md#browser-diagnostics)

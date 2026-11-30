@@ -85,6 +85,26 @@ All 256 command pairs completed in each trial, with 32 pairs per profile. There 
 
 These loopback results use the metric definitions above, including first-frame percentiles calculated over served viewers. The runs used the full v1.25 archive on Windows with 16 logical processors, Temurin JDK 25.0.5.1+2, and Node 24.22.3. The raw data includes CPU time, slow-reader delays, and counts for each of the eight profiles. [All-species trial data](../bench/results/all-species-replay-2026-11-30.json)
 
+## Paired command workload
+
+The paired workload opens 32 Linus B and Crane 15015 comparisons, with 64 event streams in total. Every 750 ms a rotating group of eight pairs sends a shared pause followed by a shared play at one of four elapsed times common to both journeys. The trial runs for 14 seconds with all readers consuming normally. Each JVM starts fresh and receives the same eight-stream, three-second warm-up before measurement.
+
+For each command acknowledged during the trial, the client records HTTP round trip and the elapsed clock gap in the two Java snapshots. It checks each stream for the first parsed frame whose revision is at least the acknowledged revision. The count closes at the trial boundary. **Both-stream delivery p95** measures from issuing the command to parsing the later of the two matching frames, among commands with two deliveries.
+
+The `pairedCommands` counters describe individual HTTP commands. The `commandPairs` counter tracks complete pause-and-play sequences for the paired workload.
+
+Each row covers two local trials with 288 acknowledged commands per trial. The clock gap in Java’s paired snapshots was 0 ms throughout all six trials.
+
+| Stream writer | Streams with a frame | Delivered to both | Delivered to one | Delivered to neither | HTTP p95 | Both-stream delivery p95 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Virtual threads | 64/64 | 288/288 | 0 | 0 | 7.7–8.5 ms | 7.8–8.0 ms |
+| 32 platform threads | 32/64 | 136–144/288 | 0–18 | 134–144 | 8.9–9.1 ms | 10.2–12.4 ms |
+| 64 platform threads | 64/64 | 288/288 | 0 | 0 | 9.8–10.0 ms | 10.4–10.7 ms |
+
+The 32-thread pool served 32 streams in both trials. In the first run some pairs had only one active stream, and in the second the active streams belonged to complete pairs. Both-stream latency in that row covers the commands with two deliveries. All six trials completed 144 pause-and-play sequences each and reported zero command, stream, and cleanup errors.
+
+The trials ran on loopback on Windows with 16 logical processors, Temurin JDK 25.0.5.1+2, and Node 24.22.3. [Raw trial data](../bench/results/paired-replay-2026-11-30.json)
+
 ## Reproduce the workload
 
 Build the application using the [README](../README.md#run-locally). Start one writer mode at a time and keep the load generator and server on the same host so timestamp subtraction uses one system clock.
@@ -119,6 +139,13 @@ For the all-species trials, use the same JVM options and alternate through the c
 ```sh
 node bench/replay-load.mjs --workload=all-species --viewers=12 --seconds=4 --slow-every=0 --seek-every-ms=0
 node bench/replay-load.mjs --workload=all-species --viewers=64 --seconds=30 --slow-every=5
+```
+
+For the paired trials, restart the JVM for each run with the same three writer configurations. The viewer count is the number of streams, with two streams per comparison.
+
+```sh
+node bench/replay-load.mjs --workload=paired --viewers=8 --seconds=3 --slow-every=0 --seek-every-ms=500
+node bench/replay-load.mjs --workload=paired --viewers=64 --seconds=14 --slow-every=0 --seek-every-ms=750
 ```
 
 ## Record the JVM

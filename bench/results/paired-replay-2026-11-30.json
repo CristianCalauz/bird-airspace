@@ -1,0 +1,478 @@
+{
+  "date": "2026-11-30",
+  "atlasRevision": "30a639b4a832f268fb3817cc595e99e1c683aace",
+  "os": "Microsoft Windows NT 10.0.26300.0",
+  "logicalProcessors": 16,
+  "jdk": "25.0.5.1+2",
+  "node": "v24.22.3",
+  "warmup": {
+    "viewers": 8,
+    "seconds": 3,
+    "seekEveryMs": 500,
+    "slowEvery": 0
+  },
+  "trials": [
+    {
+      "trial": 1,
+      "writer": "platform",
+      "platformThreads": 32,
+      "result": {
+        "workload": "paired",
+        "viewers": 64,
+        "seconds": 14,
+        "slowEvery": 0,
+        "readDelayMs": 350,
+        "seekEveryMs": 750,
+        "all": {
+          "viewers": 64,
+          "withFrames": 32,
+          "withPlayingFramesFinalQuarter": 32,
+          "frames": 6952,
+          "p95FirstFrameMs": 55.9,
+          "p95UpdateDelayMs": 1
+        },
+        "normalReaders": {
+          "viewers": 64,
+          "withFrames": 32,
+          "withPlayingFramesFinalQuarter": 32,
+          "frames": 6952,
+          "p95FirstFrameMs": 55.9,
+          "p95UpdateDelayMs": 1
+        },
+        "slowReaders": {
+          "viewers": 0,
+          "withFrames": 0,
+          "withPlayingFramesFinalQuarter": 0,
+          "frames": 0,
+          "p95FirstFrameMs": null,
+          "p95UpdateDelayMs": null
+        },
+        "byProfile": {
+          "first/linus-b": {
+            "viewers": 32,
+            "withFrames": 16,
+            "withPlayingFramesFinalQuarter": 16,
+            "frames": 3474,
+            "p95FirstFrameMs": 58.2,
+            "p95UpdateDelayMs": 1,
+            "commandPairs": 144
+          },
+          "crane-2016/crane-15015": {
+            "viewers": 32,
+            "withFrames": 16,
+            "withPlayingFramesFinalQuarter": 16,
+            "frames": 3478,
+            "p95FirstFrameMs": 55.9,
+            "p95UpdateDelayMs": 1,
+            "commandPairs": 144
+          }
+        },
+        "writers": [
+          "platform"
+        ],
+        "commandPairs": 144,
+        "p95CommandPairMs": 18.7,
+        "commandErrors": 0,
+        "cleanupErrors": 0,
+        "streamErrors": 0,
+        "reconnects": 0,
+        "pairedCommands": {
+          "pairs": 32,
+          "acknowledged": 288,
+          "bothStreams": 136,
+          "oneStream": 18,
+          "noStreams": 134,
+          "acknowledgedAfterWindow": 0,
+          "p95RequestMs": 8.9,
+          "p95BothDeliveredMs": 10.2,
+          "maxElapsedClockGapMs": 0
+        }
+      }
+    },
+    {
+      "trial": 2,
+      "writer": "platform",
+      "platformThreads": 64,
+      "result": {
+        "workload": "paired",
+        "viewers": 64,
+        "seconds": 14,
+        "slowEvery": 0,
+        "readDelayMs": 350,
+        "seekEveryMs": 750,
+        "all": {
+          "viewers": 64,
+          "withFrames": 64,
+          "withPlayingFramesFinalQuarter": 64,
+          "frames": 13904,
+          "p95FirstFrameMs": 35.3,
+          "p95UpdateDelayMs": 1
+        },
+        "normalReaders": {
+          "viewers": 64,
+          "withFrames": 64,
+          "withPlayingFramesFinalQuarter": 64,
+          "frames": 13904,
+          "p95FirstFrameMs": 35.3,
+          "p95UpdateDelayMs": 1
+        },
+        "slowReaders": {
+          "viewers": 0,
+          "withFrames": 0,
+          "withPlayingFramesFinalQuarter": 0,
+          "frames": 0,
+          "p95FirstFrameMs": null,
+          "p95UpdateDelayMs": null
+        },
+        "byProfile": {
+          "first/linus-b": {
+            "viewers": 32,
+            "withFrames": 32,
+            "withPlayingFramesFinalQuarter": 32,
+            "frames": 6957,
+            "p95FirstFrameMs": 35.4,
+            "p95UpdateDelayMs": 1,
+            "commandPairs": 144
+          },
+          "crane-2016/crane-15015": {
+            "viewers": 32,
+            "withFrames": 32,
+            "withPlayingFramesFinalQuarter": 32,
+            "frames": 6947,
+            "p95FirstFrameMs": 35.3,
+            "p95UpdateDelayMs": 1,
+            "commandPairs": 144
+          }
+        },
+        "writers": [
+          "platform"
+        ],
+        "commandPairs": 144,
+        "p95CommandPairMs": 18.6,
+        "commandErrors": 0,
+        "cleanupErrors": 0,
+        "streamErrors": 0,
+        "reconnects": 0,
+        "pairedCommands": {
+          "pairs": 32,
+          "acknowledged": 288,
+          "bothStreams": 288,
+          "oneStream": 0,
+          "noStreams": 0,
+          "acknowledgedAfterWindow": 0,
+          "p95RequestMs": 9.8,
+          "p95BothDeliveredMs": 10.4,
+          "maxElapsedClockGapMs": 0
+        }
+      }
+    },
+    {
+      "trial": 3,
+      "writer": "platform",
+      "platformThreads": 64,
+      "result": {
+        "workload": "paired",
+        "viewers": 64,
+        "seconds": 14,
+        "slowEvery": 0,
+        "readDelayMs": 350,
+        "seekEveryMs": 750,
+        "all": {
+          "viewers": 64,
+          "withFrames": 64,
+          "withPlayingFramesFinalQuarter": 64,
+          "frames": 13838,
+          "p95FirstFrameMs": 58.1,
+          "p95UpdateDelayMs": 1
+        },
+        "normalReaders": {
+          "viewers": 64,
+          "withFrames": 64,
+          "withPlayingFramesFinalQuarter": 64,
+          "frames": 13838,
+          "p95FirstFrameMs": 58.1,
+          "p95UpdateDelayMs": 1
+        },
+        "slowReaders": {
+          "viewers": 0,
+          "withFrames": 0,
+          "withPlayingFramesFinalQuarter": 0,
+          "frames": 0,
+          "p95FirstFrameMs": null,
+          "p95UpdateDelayMs": null
+        },
+        "byProfile": {
+          "first/linus-b": {
+            "viewers": 32,
+            "withFrames": 32,
+            "withPlayingFramesFinalQuarter": 32,
+            "frames": 6922,
+            "p95FirstFrameMs": 58.1,
+            "p95UpdateDelayMs": 1,
+            "commandPairs": 144
+          },
+          "crane-2016/crane-15015": {
+            "viewers": 32,
+            "withFrames": 32,
+            "withPlayingFramesFinalQuarter": 32,
+            "frames": 6916,
+            "p95FirstFrameMs": 58.2,
+            "p95UpdateDelayMs": 1,
+            "commandPairs": 144
+          }
+        },
+        "writers": [
+          "platform"
+        ],
+        "commandPairs": 144,
+        "p95CommandPairMs": 19.3,
+        "commandErrors": 0,
+        "cleanupErrors": 0,
+        "streamErrors": 0,
+        "reconnects": 0,
+        "pairedCommands": {
+          "pairs": 32,
+          "acknowledged": 288,
+          "bothStreams": 288,
+          "oneStream": 0,
+          "noStreams": 0,
+          "acknowledgedAfterWindow": 0,
+          "p95RequestMs": 10,
+          "p95BothDeliveredMs": 10.7,
+          "maxElapsedClockGapMs": 0
+        }
+      }
+    },
+    {
+      "trial": 4,
+      "writer": "platform",
+      "platformThreads": 32,
+      "result": {
+        "workload": "paired",
+        "viewers": 64,
+        "seconds": 14,
+        "slowEvery": 0,
+        "readDelayMs": 350,
+        "seekEveryMs": 750,
+        "all": {
+          "viewers": 64,
+          "withFrames": 32,
+          "withPlayingFramesFinalQuarter": 32,
+          "frames": 6960,
+          "p95FirstFrameMs": 56.8,
+          "p95UpdateDelayMs": 1
+        },
+        "normalReaders": {
+          "viewers": 64,
+          "withFrames": 32,
+          "withPlayingFramesFinalQuarter": 32,
+          "frames": 6960,
+          "p95FirstFrameMs": 56.8,
+          "p95UpdateDelayMs": 1
+        },
+        "slowReaders": {
+          "viewers": 0,
+          "withFrames": 0,
+          "withPlayingFramesFinalQuarter": 0,
+          "frames": 0,
+          "p95FirstFrameMs": null,
+          "p95UpdateDelayMs": null
+        },
+        "byProfile": {
+          "first/linus-b": {
+            "viewers": 32,
+            "withFrames": 16,
+            "withPlayingFramesFinalQuarter": 16,
+            "frames": 3480,
+            "p95FirstFrameMs": 59.1,
+            "p95UpdateDelayMs": 1,
+            "commandPairs": 144
+          },
+          "crane-2016/crane-15015": {
+            "viewers": 32,
+            "withFrames": 16,
+            "withPlayingFramesFinalQuarter": 16,
+            "frames": 3480,
+            "p95FirstFrameMs": 56.8,
+            "p95UpdateDelayMs": 1,
+            "commandPairs": 144
+          }
+        },
+        "writers": [
+          "platform"
+        ],
+        "commandPairs": 144,
+        "p95CommandPairMs": 15.3,
+        "commandErrors": 0,
+        "cleanupErrors": 0,
+        "streamErrors": 0,
+        "reconnects": 0,
+        "pairedCommands": {
+          "pairs": 32,
+          "acknowledged": 288,
+          "bothStreams": 144,
+          "oneStream": 0,
+          "noStreams": 144,
+          "acknowledgedAfterWindow": 0,
+          "p95RequestMs": 9.1,
+          "p95BothDeliveredMs": 12.4,
+          "maxElapsedClockGapMs": 0
+        }
+      }
+    },
+    {
+      "trial": 5,
+      "writer": "virtual",
+      "platformThreads": 0,
+      "result": {
+        "workload": "paired",
+        "viewers": 64,
+        "seconds": 14,
+        "slowEvery": 0,
+        "readDelayMs": 350,
+        "seekEveryMs": 750,
+        "all": {
+          "viewers": 64,
+          "withFrames": 64,
+          "withPlayingFramesFinalQuarter": 64,
+          "frames": 13889,
+          "p95FirstFrameMs": 32.4,
+          "p95UpdateDelayMs": 2
+        },
+        "normalReaders": {
+          "viewers": 64,
+          "withFrames": 64,
+          "withPlayingFramesFinalQuarter": 64,
+          "frames": 13889,
+          "p95FirstFrameMs": 32.4,
+          "p95UpdateDelayMs": 2
+        },
+        "slowReaders": {
+          "viewers": 0,
+          "withFrames": 0,
+          "withPlayingFramesFinalQuarter": 0,
+          "frames": 0,
+          "p95FirstFrameMs": null,
+          "p95UpdateDelayMs": null
+        },
+        "byProfile": {
+          "first/linus-b": {
+            "viewers": 32,
+            "withFrames": 32,
+            "withPlayingFramesFinalQuarter": 32,
+            "frames": 6944,
+            "p95FirstFrameMs": 32.6,
+            "p95UpdateDelayMs": 2,
+            "commandPairs": 144
+          },
+          "crane-2016/crane-15015": {
+            "viewers": 32,
+            "withFrames": 32,
+            "withPlayingFramesFinalQuarter": 32,
+            "frames": 6945,
+            "p95FirstFrameMs": 32.4,
+            "p95UpdateDelayMs": 2,
+            "commandPairs": 144
+          }
+        },
+        "writers": [
+          "virtual"
+        ],
+        "commandPairs": 144,
+        "p95CommandPairMs": 12.2,
+        "commandErrors": 0,
+        "cleanupErrors": 0,
+        "streamErrors": 0,
+        "reconnects": 0,
+        "pairedCommands": {
+          "pairs": 32,
+          "acknowledged": 288,
+          "bothStreams": 288,
+          "oneStream": 0,
+          "noStreams": 0,
+          "acknowledgedAfterWindow": 0,
+          "p95RequestMs": 7.7,
+          "p95BothDeliveredMs": 7.8,
+          "maxElapsedClockGapMs": 0
+        }
+      }
+    },
+    {
+      "trial": 6,
+      "writer": "virtual",
+      "platformThreads": 0,
+      "result": {
+        "workload": "paired",
+        "viewers": 64,
+        "seconds": 14,
+        "slowEvery": 0,
+        "readDelayMs": 350,
+        "seekEveryMs": 750,
+        "all": {
+          "viewers": 64,
+          "withFrames": 64,
+          "withPlayingFramesFinalQuarter": 64,
+          "frames": 13952,
+          "p95FirstFrameMs": 33.9,
+          "p95UpdateDelayMs": 1
+        },
+        "normalReaders": {
+          "viewers": 64,
+          "withFrames": 64,
+          "withPlayingFramesFinalQuarter": 64,
+          "frames": 13952,
+          "p95FirstFrameMs": 33.9,
+          "p95UpdateDelayMs": 1
+        },
+        "slowReaders": {
+          "viewers": 0,
+          "withFrames": 0,
+          "withPlayingFramesFinalQuarter": 0,
+          "frames": 0,
+          "p95FirstFrameMs": null,
+          "p95UpdateDelayMs": null
+        },
+        "byProfile": {
+          "first/linus-b": {
+            "viewers": 32,
+            "withFrames": 32,
+            "withPlayingFramesFinalQuarter": 32,
+            "frames": 6975,
+            "p95FirstFrameMs": 34.5,
+            "p95UpdateDelayMs": 1,
+            "commandPairs": 144
+          },
+          "crane-2016/crane-15015": {
+            "viewers": 32,
+            "withFrames": 32,
+            "withPlayingFramesFinalQuarter": 32,
+            "frames": 6977,
+            "p95FirstFrameMs": 33.6,
+            "p95UpdateDelayMs": 1,
+            "commandPairs": 144
+          }
+        },
+        "writers": [
+          "virtual"
+        ],
+        "commandPairs": 144,
+        "p95CommandPairMs": 13.1,
+        "commandErrors": 0,
+        "cleanupErrors": 0,
+        "streamErrors": 0,
+        "reconnects": 0,
+        "pairedCommands": {
+          "pairs": 32,
+          "acknowledged": 288,
+          "bothStreams": 288,
+          "oneStream": 0,
+          "noStreams": 0,
+          "acknowledgedAfterWindow": 0,
+          "p95RequestMs": 8.5,
+          "p95BothDeliveredMs": 8,
+          "maxElapsedClockGapMs": 0
+        }
+      }
+    }
+  ]
+}
