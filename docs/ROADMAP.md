@@ -120,6 +120,12 @@ The local build now includes all 15 white storks and 28,249 retained fixes from 
 - Check the bird identifiers against the archive catalogue before fetching profiles. Restore a valid comparison when navigating back from an individual journey.
 - **Release check.** Copy and reopen a comparison across seasons, verify browser history and keyboard access, and open it on a 320-pixel screen.
 
+## v1.14 — Route progress on the map
+
+- Draw a solid line up to the selected bird’s replay position. Show later parts of the archived route as a dashed line and give the other birds’ routes less emphasis.
+- Keep the same six-hour gap rule as the replay. Follow the Java position stream on the main map, globe, and both comparison maps. Keep completed route parts on the map so only the short section leading to the current position needs new coordinates.
+- **Release check.** Match the line tip to a Java estimate between fixes, verify that a GPS gap stays open, seek backward, switch birds and projections, and read the legend at 320 pixels.
+
 ## Frontend and deployment
 
 Use **React, TypeScript, Vite, and MapLibre GL JS**. React handles the timeline, filters, and bird inspector. MapLibre handles the basemap, trails, and moving markers with GeoJSON layers. Update the map layers directly between frames so the React interface only renders when its visible state changes. [Vite guide](https://vite.dev/guide/) · [MapLibre route animation example](https://maplibre.org/maplibre-gl-js/docs/examples/animate-a-point-along-a-route/)
@@ -130,7 +136,7 @@ Open on a full-width map framed around the selected migration corridor. Put the 
 
 | Expansion | What it adds |
 | --- | --- |
-| Better graphics | Add shaded terrain and improve the visual separation of overlapping individual trails. Add altitude views where the dataset supplies a usable altitude measurement. [MapLibre graphics capabilities](https://maplibre.org/projects/gl-js/) |
+| Better graphics | Add shaded terrain. Add altitude views where the dataset supplies a usable altitude measurement. [MapLibre graphics capabilities](https://maplibre.org/projects/gl-js/) |
 | More birds | Add white stork tracks from another season or breeding region once a reusable GPS dataset is available. Then add another species, such as common cranes or ospreys. Keep filters and citations specific to each study. |
 | Environmental context | Explore additional model variables around the archived routes, with sampling rules tied to each variable's resolution. |
 | Larger archives | Add repeatable batch imports and evaluate a spatial database or vector tiles when track density or query measurements justify them. Use profiling to decide which path to optimise. |

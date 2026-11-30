@@ -193,8 +193,10 @@ export function JourneyComparison({ cohorts, replayReady, onReplay }: {
   const left = choices.find(choice => choice.key === leftKey)!;
   const right = choices.find(choice => choice.key === rightKey)!;
   const alignment = selectedAlignment ?? (left.cohort.season.id === right.cohort.season.id ? 'calendar' : 'elapsed');
+  const profiles = loaded?.key === pairKey ? loaded.profiles : undefined;
   const windResult = windLoad?.key === pairKey ? windLoad.result : undefined;
   const wind = metric === 'wind' && Array.isArray(windResult) ? windResult : undefined;
+  const comparisonReady = failedKey === pairKey || (profiles !== undefined && (metric === 'distance' || windResult !== undefined));
 
   useEffect(() => {
     function restoreComparison() {
@@ -210,7 +212,7 @@ export function JourneyComparison({ cohorts, replayReady, onReplay }: {
   }, [cohorts]);
 
   useEffect(() => {
-    if (!pendingAnchor || !replayReady) return;
+    if (!pendingAnchor || !replayReady || !comparisonReady) return;
     const frame = requestAnimationFrame(() => {
       if (window.location.hash === '#comparison-title') {
         heading.current?.scrollIntoView({ block: 'start' });
@@ -219,7 +221,7 @@ export function JourneyComparison({ cohorts, replayReady, onReplay }: {
       setPendingAnchor(false);
     });
     return () => cancelAnimationFrame(frame);
-  }, [pendingAnchor, replayReady]);
+  }, [pendingAnchor, replayReady, comparisonReady]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -254,7 +256,6 @@ export function JourneyComparison({ cohorts, replayReady, onReplay }: {
     return () => controller.abort();
   }, [leftKey, metric, pairKey, rightKey, windResult]);
 
-  const profiles = loaded?.key === pairKey ? loaded.profiles : undefined;
   const options = (excludedKey: string) => cohorts.map(cohort => <optgroup key={cohort.id} label={`${cohort.season.label} · ${cohort.label}`}>
     {cohort.birds.map(bird => {
       const key = `${cohort.id}/${bird.id}`;

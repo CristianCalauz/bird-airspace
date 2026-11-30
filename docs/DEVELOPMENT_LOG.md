@@ -2,6 +2,14 @@
 
 Add the newest dated entry at the top. Record the change or question, what we tried, what the evidence showed, and the next step. Link the relevant commit, demo, screenshot, or benchmark so a future reader can trace the outcome.
 
+## 2026-11-30 — Route progress on the map
+
+- **Map.** The selected route is solid up to the replay position and dashed for the rest of the archive. Other tracks remain visible at lower contrast. The same style follows each Java clock on the main map, globe, and side-by-side replays.
+- **Rendering.** MapLibre keeps the completed sections in its static route source. A position update replaces up to 129 coordinates in the active section. Sections share their endpoints within a continuous path and keep the existing breaks between GPS segments.
+- **Comparison links.** Shared links wait for the chart and summary layout before scrolling to the comparison heading. Delayed wind responses exposed an early scroll that stopped short of the heading.
+- **Verification.** Chrome matched the line tip to Java’s estimated position at Gibraltar, confirmed the halt at Redrunner’s GPS gap, and checked rewind, bird selection, both projections, both comparison maps, and a 320-pixel legend. All 18 Java tests and the packaged smoke check passed.
+- **Next step.** Evaluate a local shaded-relief basemap for both flyways. [Graphics roadmap](ROADMAP.md#planned-expansions)
+
 ## 2026-11-30 — Shareable comparisons
 
 - **Comparison.** **Share comparison** copies the current bird pair, chart, and time alignment. The link opens and focuses **Compare journeys** after the main replay layout loads. Both birds must exist in the archive catalogue before the browser requests their profiles.

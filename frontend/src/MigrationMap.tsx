@@ -1,8 +1,9 @@
 import type { FeatureCollection, LineString, Point, Polygon } from 'geojson';
 import { Globe2, Layers, LocateFixed, Map as MapIcon, Wind } from 'lucide-react';
-import { Map, Marker, NavigationControl, ScaleControl, type GeoJSONSource, type LineLayerSpecification, type StyleSpecification } from 'maplibre-gl';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { loadWind, type Archive, type Position, type TrackCoverage, type WindField } from './archive';
+import { Map, Marker, NavigationControl, ScaleControl, type FilterSpecification, type GeoJSONSource, type LineLayerSpecification, type StyleSpecification } from 'maplibre-gl';
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { loadWind, type Archive, type Observation, type Position, type TrackCoverage, type WindField } from './archive';
+import { chunkRoute, routeProgress } from './routeProgress';
 import { WIND_BANDS, windArrows } from './wind';
 
 const EMPTY: FeatureCollection = { type: 'FeatureCollection', features: [] };
@@ -10,6 +11,9 @@ const CORRIDOR_BOUNDS: [[number, number], [number, number]] = [[-31, 19], [34, 6
 const BASEMAPS = { mercator: '/corridor.geojson', globe: '/world.geojson' };
 const FLAT_MIN_ZOOM = 2.7;
 const WIND_DETAIL_ZOOM = 3;
+const ROUTE_LAYOUT = { 'line-cap': 'round', 'line-join': 'round' } satisfies LineLayerSpecification['layout'];
+const PROGRESS_PAINT = { 'line-color': ['get', 'colour'], 'line-width': 3.5 } satisfies LineLayerSpecification['paint'];
+const NO_TRACK: FilterSpecification = ['==', ['get', 'birdId'], ''];
 const WIND_LAYER = {
   type: 'line',
   source: 'wind',
@@ -76,13 +80,15 @@ const STYLE: StyleSpecification = {
   ],
 };
 
-function routes(archive: Archive): FeatureCollection<LineString> {
+type MapRoute = { id: string; colour: string; chunks: Observation[][] };
+
+function routes(tracks: MapRoute[]): FeatureCollection<LineString> {
   return {
     type: 'FeatureCollection',
-    features: archive.tracks.flatMap(track => track.segments.filter(segment => segment.length > 1).map(segment => ({
+    features: tracks.flatMap(track => track.chunks.map(chunk => ({
       type: 'Feature',
-      properties: { birdId: track.id, colour: track.colour },
-      geometry: { type: 'LineString', coordinates: segment.map(point => [point.longitude, point.latitude]) },
+      properties: { birdId: track.id, colour: track.colour, end: chunk[chunk.length - 1].time },
+      geometry: { type: 'LineString', coordinates: chunk.map(point => [point.longitude, point.latitude]) },
     }))),
   };
 }
@@ -155,6 +161,14 @@ export function MigrationMap({ archive, positions, selected, onSelect, projectio
   const [ready, setReady] = useState(false);
   const [unavailable, setUnavailable] = useState(false);
   const [windResult, setWindResult] = useState<{ day: string; field?: WindField }>();
+  const tracks = useMemo(() => archive.tracks.map(({ id, colour, segments }) => ({ id, colour, chunks: chunkRoute(segments) })), [archive]);
+  const selectedTrack = tracks.find(track => track.id === selected);
+  const selectedPosition = positions[selected];
+  const lastFixTime = selectedPosition?.phase === 'waiting' ? undefined : selectedPosition?.lastFix.time;
+  const [tipLongitude, tipLatitude] = selectedPosition?.phase === 'estimated' ? selectedPosition.coordinates : [];
+  const { finishedThrough, active } = useMemo(() => routeProgress(selectedTrack?.chunks ?? [], lastFixTime,
+    tipLongitude === undefined || tipLatitude === undefined ? undefined : [tipLongitude, tipLatitude]),
+  [selectedTrack, lastFixTime, tipLongitude, tipLatitude]);
   const regional = archive.bounds.west >= CORRIDOR_BOUNDS[0][0] && archive.bounds.south >= CORRIDOR_BOUNDS[0][1]
     && archive.bounds.east <= CORRIDOR_BOUNDS[1][0] && archive.bounds.north <= CORRIDOR_BOUNDS[1][1];
 
@@ -199,17 +213,26 @@ export function MigrationMap({ archive, positions, selected, onSelect, projectio
         ...WIND_LAYER, id: 'wind-arrows', minzoom: WIND_DETAIL_ZOOM,
         filter: ['==', ['get', 'overview'], false],
       });
-      map.addSource('routes', { type: 'geojson', data: routes(archive) });
+      map.addSource('routes', { type: 'geojson', data: routes(tracks) });
+      map.addSource('active-route', { type: 'geojson', data: EMPTY });
       map.addLayer({
         id: 'route-lines', type: 'line', source: 'routes',
-        layout: { 'line-join': 'round', 'line-cap': 'round' },
-        paint: { 'line-color': ['get', 'colour'], 'line-width': 1.5, 'line-opacity': 0.64 },
+        layout: ROUTE_LAYOUT,
+        paint: { 'line-color': ['get', 'colour'], 'line-width': 1.55, 'line-opacity': 0.48 },
       });
       map.addLayer({
-        id: 'selected-route', type: 'line', source: 'routes',
-        filter: ['==', ['get', 'birdId'], ''],
-        layout: { 'line-join': 'round', 'line-cap': 'round' },
-        paint: { 'line-color': ['get', 'colour'], 'line-width': 2.45, 'line-opacity': 0.96 },
+        id: 'selected-route-casing', type: 'line', source: 'routes', filter: NO_TRACK, layout: ROUTE_LAYOUT,
+        paint: { 'line-color': '#14242a', 'line-width': 6, 'line-opacity': 0.85 },
+      });
+      map.addLayer({
+        id: 'selected-route', type: 'line', source: 'routes', filter: NO_TRACK, layout: ROUTE_LAYOUT,
+        paint: { 'line-color': ['get', 'colour'], 'line-width': 1.8, 'line-dasharray': [1.3, 2.2], 'line-opacity': 0.8 },
+      });
+      map.addLayer({
+        id: 'finished-route', type: 'line', source: 'routes', filter: NO_TRACK, layout: ROUTE_LAYOUT, paint: PROGRESS_PAINT,
+      });
+      map.addLayer({
+        id: 'active-route', type: 'line', source: 'active-route', layout: ROUTE_LAYOUT, paint: PROGRESS_PAINT,
       });
       map.addSource('fixes', { type: 'geojson', data: EMPTY });
       map.addLayer({
@@ -246,7 +269,7 @@ export function MigrationMap({ archive, positions, selected, onSelect, projectio
       mapRef.current = null;
       map.remove();
     };
-  }, [archive, onSelect, regional]);
+  }, [archive, onSelect, regional, tracks]);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -276,10 +299,28 @@ export function MigrationMap({ archive, positions, selected, onSelect, projectio
 
   useEffect(() => {
     const map = mapRef.current;
-    if (ready && map?.getLayer('selected-route')) {
-      map.setFilter('selected-route', ['==', ['get', 'birdId'], selected]);
-    }
+    if (!ready || !map?.getLayer('selected-route')) return;
+    const match: FilterSpecification = ['==', ['get', 'birdId'], selected];
+    map.setFilter('route-lines', ['!=', ['get', 'birdId'], selected]);
+    map.setFilter('selected-route-casing', match);
+    map.setFilter('selected-route', match);
   }, [ready, selected]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!ready || !map?.getLayer('finished-route')) return;
+    map.setFilter('finished-route', finishedThrough === undefined ? NO_TRACK :
+      ['all', ['==', ['get', 'birdId'], selected], ['<=', ['get', 'end'], finishedThrough]]);
+  }, [ready, selected, finishedThrough]);
+
+  const trailColour = selectedTrack?.colour;
+  useEffect(() => {
+    const source = mapRef.current?.getSource<GeoJSONSource>('active-route');
+    if (!ready || !source) return;
+    source.setData(active.length < 2 ? EMPTY : {
+      type: 'Feature', properties: { colour: trailColour }, geometry: { type: 'LineString', coordinates: active },
+    });
+  }, [ready, active, trailColour]);
 
   useEffect(() => {
     const source = mapRef.current?.getSource<GeoJSONSource>('fixes');
@@ -319,10 +360,16 @@ export function MigrationMap({ archive, positions, selected, onSelect, projectio
       {unavailable && fallback}
       {!unavailable && <>
         <div className="map-overlays">
-          <div className="map-legend" aria-label="Map legend">
-            <span><i className="map-dot observed" /> GPS fix</span>
-            <span><i className="map-dot estimated" /> Estimated</span>
-            <span><i className="map-dot stale" /> Last known</span>
+          <div className="map-legend" role="group" aria-label="Map legend" style={{ '--trail-colour': trailColour } as CSSProperties}>
+            <div className="map-legend-row">
+              <span><i className="map-dot observed" /> GPS fix</span>
+              <span><i className="map-dot estimated" /> Estimated</span>
+              <span><i className="map-dot stale" /> Last known</span>
+            </div>
+            <div className="map-legend-row">
+              <span><i className="map-trail" /> To replay time</span>
+              <span><i className="map-trail later" /> Later in archive</span>
+            </div>
           </div>
           {(coverage || wind?.available) && <div className="map-overlay-buttons" role="group" aria-label="Map layers">
             {coverage && <button className="map-overlay-toggle" type="button" aria-pressed={coverage.enabled} disabled={!ready}
