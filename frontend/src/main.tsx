@@ -1,7 +1,7 @@
 import { Bird, CalendarDays, Database, Pause, Play, RotateCcw } from 'lucide-react';
 import { StrictMode, useEffect, useRef, useState, type CSSProperties } from 'react';
 import { createRoot } from 'react-dom/client';
-import { loadArchive, loadCohorts, loadTrackCoverage, positionAt, type Archive, type Cohort, type Position, type TrackCoverage } from './archive';
+import { loadArchive, loadCohorts, loadTrackCoverage, positionAt, type Archive, type Cohort, type MigrationSeason, type Position, type TrackCoverage } from './archive';
 import { DesktopBirdInspector, MapSummary, MobileBirdInspector } from './BirdInspector';
 import { JourneyComparison } from './JourneyComparison';
 import { FeaturedJourneys, journeyUrl, readJourneyLink, ShareJourney, type JourneySelection } from './JourneyLinks';
@@ -16,6 +16,10 @@ const dateLabel = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'sho
 const fullDate = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
 type OpenJourney = JourneySelection & { focus?: boolean };
 type MapLayer = 'coverage' | 'wind';
+const DEFAULT_SEASON: MigrationSeason = {
+  id: 'autumn-2018', label: 'Autumn 2018', heading: 'The autumn migration',
+  description: 'Follow GPS-tagged white storks from southern Germany towards North Africa.', hasWind: true,
+};
 
 function defaultBird(archive: Archive, requested?: string) {
   return (archive.tracks.find(track => track.id === requested) ?? archive.tracks.find(track => track.id === 'linus-b')
@@ -128,28 +132,31 @@ function App() {
   const [cohort, setCohort] = useState(() => target?.cohort ?? 'first');
   const [projection, setProjection] = useState<MapProjection>('mercator');
   const [mapLayer, setMapLayer] = useState<MapLayer>();
-  const [coverage, setCoverage] = useState<TrackCoverage | 'failed'>();
+  const [loadedCoverage, setLoadedCoverage] = useState<{ season: string; grid: TrackCoverage | 'failed' }>();
   const [loaded, setLoaded] = useState<{ cohort: string; archive: Archive }>();
   const [failedCohort, setFailedCohort] = useState<string>();
   const [catalogueFailed, setCatalogueFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const archive = loaded?.cohort === cohort ? loaded.archive : undefined;
   const cohortKnown = cohort === 'first' || cohorts.some(group => group.id === cohort);
+  const season = cohorts.find(group => group.id === cohort)?.season ?? DEFAULT_SEASON;
+  const seasons = [...new Map(cohorts.map(group => [group.season.id, group.season])).values()];
+  const coverage = loadedCoverage?.season === season.id ? loadedCoverage.grid : undefined;
   const coverageEnabled = mapLayer === 'coverage';
 
   useEffect(() => {
     if (!coverageEnabled || coverage !== undefined) return;
     const controller = new AbortController();
-    loadTrackCoverage(controller.signal).then(data => {
-      if (!controller.signal.aborted) setCoverage(data);
+    loadTrackCoverage(season.id, controller.signal).then(data => {
+      if (!controller.signal.aborted) setLoadedCoverage({ season: season.id, grid: data });
     }, () => {
-      if (!controller.signal.aborted) setCoverage('failed');
+      if (!controller.signal.aborted) setLoadedCoverage({ season: season.id, grid: 'failed' });
     });
     return () => controller.abort();
-  }, [coverage, coverageEnabled]);
+  }, [coverage, coverageEnabled, season.id]);
 
   function toggleLayer(layer: MapLayer) {
-    if (coverage === 'failed') setCoverage(undefined);
+    if (coverage === 'failed') setLoadedCoverage(undefined);
     setMapLayer(current => current === layer ? undefined : layer);
   }
 
@@ -227,12 +234,15 @@ function App() {
       </header>
       <main className="shell">
         <section className="intro" aria-labelledby="page-title">
-          <div><h1 id="page-title">The autumn migration</h1><p>Follow GPS-tagged white storks from southern Germany towards North Africa.</p></div>
+          <div><h1 id="page-title">{season.heading}</h1><p>{season.description}</p></div>
           <div className="archive-controls">
             {archive && <div className="season"><CalendarDays size={19} /><span>{dateLabel.format(archive.start)} – {dateLabel.format(archive.end)} {new Date(archive.end).getUTCFullYear()}</span></div>}
             {cohorts.length > 0 && <div className="cohort-control"><label htmlFor="replay-cohort">Tracks</label>
               <select id="replay-cohort" value={cohort} onChange={event => changeGroup(event.target.value)}>
-                {cohorts.map(group => <option value={group.id} key={group.id}>{group.label}</option>)}
+                {seasons.map(period => <optgroup key={period.id} label={period.label}>
+                  {cohorts.filter(group => group.season.id === period.id)
+                    .map(group => <option value={group.id} key={group.id}>{group.label}</option>)}
+                </optgroup>)}
               </select>
             </div>}
           </div>
@@ -241,7 +251,7 @@ function App() {
           {archive ? <Replay key={cohort} archive={archive} cohort={cohort}
             projection={projection} onProjectionChange={setProjection}
             coverage={{ enabled: coverageEnabled, data: coverage, onToggle: () => toggleLayer('coverage') }}
-            wind={{ enabled: mapLayer === 'wind', onToggle: () => toggleLayer('wind') }}
+            wind={{ available: season.hasWind, enabled: season.hasWind && mapLayer === 'wind', onToggle: () => toggleLayer('wind') }}
             target={target?.cohort === cohort ? target : null} /> : failedCohort === cohort || (!cohortKnown && catalogueFailed) ? (
             <section className="load-state" role="status"><h2>The archive couldn’t load</h2>
               <button className="play-button" type="button" onClick={retry}>Try again</button>
@@ -253,8 +263,9 @@ function App() {
           <div className="comparison-status" role="status">The track library couldn’t load. <button type="button" onClick={retry}>Try again</button></div>
         )}
         <footer id="data-credits" className="credits">
-          <div><h2>Data & credits</h2><p>LifeTrack White Stork SW Germany, by Fiedler and colleagues. The displayed sample keeps the first fix in each 30-minute interval with data, plus each bird’s final fix. Gaps longer than six hours are left open.</p>
-            <a href="https://doi.org/10.5441/001/1.ck04mn78">Movebank study</a> <span aria-hidden="true">·</span> <a href="https://movevis.org/reference/whitestork_data.html">Published sample and licence</a></div>
+          <div><h2>Data & credits</h2><p>The atlas keeps the first fix in each 30-minute interval with data, plus each bird’s final fix. Gaps longer than six hours are left open.</p>
+            <p>Autumn 2018 tracks from LifeTrack White Stork SW Germany, by Fiedler and colleagues. <a href="https://doi.org/10.5441/001/1.ck04mn78">Movebank study</a> <span aria-hidden="true">·</span> <a href="https://movevis.org/reference/whitestork_data.html">Published sample and licence</a></p>
+            <p>Spring 2016 tracks from the eastern flyway study by Rotics and colleagues. <a href="https://doi.org/10.5441/001/1.v8d24552">Eastern flyway GPS archive</a></p></div>
           <div><p>Map from <a href="https://www.naturalearthdata.com/">Natural Earth</a>. White stork photograph by <a href="https://commons.wikimedia.org/wiki/File:White_stork_(Ciconia_ciconia)_in_flight_with_transmitter.jpg">Charles J. Sharp</a>, resized and displayed cropped under <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>.</p>
             <p>Daily winds from NCEP/NCAR Reanalysis 1, provided by the <a href="https://www.psl.noaa.gov/data/gridded/data.ncep.reanalysis.html">NOAA Physical Sciences Laboratory</a>.</p></div>
         </footer>

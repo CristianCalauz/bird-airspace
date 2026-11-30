@@ -2,6 +2,13 @@
 
 Add the newest dated entry at the top. Record the change or question, what we tried, what the evidence showed, and the next step. Link the relevant commit, demo, screenshot, or benchmark so a future reader can trace the outcome.
 
+## 2026-11-30 — Spring migration on the eastern flyway
+
+- **Archive.** Added 8,492 retained GPS fixes for Gili, HH596, and Mina from the CC0 eastern flyway study. The export reproduced byte for byte from the published GPS file. The atlas now contains 36,741 fixes from 18 storks. [Study, selection, and reproduction](../data/README.md#spring-2016)
+- **Java.** The spring group loads as a fifth parallel import. The catalogue supplies season metadata and each season has its own overlap grid. The default grid continues to use the four autumn groups.
+- **Browser.** Added season headings in the track selector and a worldwide map for the longer corridor. Cross-season comparisons default to days since each bird's first fix and show the year when aligned by calendar date. The 2018 season supplies the historical wind layer.
+- **Verification.** Thirteen Java tests and the packaged smoke check passed. Chrome verified both projections, season-specific overlap, Gili's exact first fix, journey comparisons across years, and the 320-pixel layout.
+
 ## 2026-11-30 — Java replay diagnostics
 
 - **Streaming.** The running writer now identifies its thread type on each SSE frame. The browser measures first-frame time on its own clock and counts frames and reconnects for the current replay.

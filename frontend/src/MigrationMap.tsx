@@ -1,12 +1,12 @@
 import type { FeatureCollection, LineString, Point, Polygon } from 'geojson';
 import { Globe2, Layers, LocateFixed, Map as MapIcon, Wind } from 'lucide-react';
-import { Map, Marker, NavigationControl, ScaleControl, type GeoJSONSource, type LngLatBoundsLike, type StyleSpecification } from 'maplibre-gl';
+import { Map, Marker, NavigationControl, ScaleControl, type GeoJSONSource, type StyleSpecification } from 'maplibre-gl';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { loadWind, type Archive, type Position, type TrackCoverage, type WindField } from './archive';
 import { WIND_BANDS, windArrows } from './wind';
 
 const EMPTY: FeatureCollection = { type: 'FeatureCollection', features: [] };
-const CORRIDOR_BOUNDS: LngLatBoundsLike = [[-31, 19], [34, 64]];
+const CORRIDOR_BOUNDS: [[number, number], [number, number]] = [[-31, 19], [34, 64]];
 const BASEMAPS = { mercator: '/corridor.geojson', globe: '/world.geojson' };
 const FLAT_MIN_ZOOM = 2.7;
 const COVERAGE_BANDS = [
@@ -15,10 +15,16 @@ const COVERAGE_BANDS = [
   { minimum: 6, label: '6–9', colour: '#b896cf' },
   { minimum: 10, label: '10+', colour: '#efcfff' },
 ];
-const LABELS: [string, number, number, boolean?][] = [
+type MapLabel = [string, number, number, boolean?];
+const WESTERN_LABELS: MapLabel[] = [
   ['FRANCE', 2.1, 46.45], ['GERMANY', 10.65, 50.6], ['SPAIN', -3.7, 40.2],
   ['PORTUGAL', -8.4, 39.4], ['ITALY', 12.6, 43.8], ['MOROCCO', -6.1, 32.9],
   ['ALGERIA', 3.2, 33.3], ['Atlantic Ocean', -14, 41.5, true], ['Mediterranean Sea', 5.8, 37.7, true],
+];
+const EASTERN_LABELS: MapLabel[] = [
+  ['GERMANY', 10.65, 50.6], ['TÜRKİYE', 34, 39.1], ['EGYPT', 29.6, 26.5],
+  ['SUDAN', 29.2, 16.5], ['ETHIOPIA', 39, 8.5], ['KENYA', 37.9, 0.5],
+  ['TANZANIA', 35, -6], ['SOUTH AFRICA', 24.2, -29.4], ['Indian Ocean', 48, -13, true],
 ];
 
 function graticule(lines: number[][][]): FeatureCollection<LineString> {
@@ -37,14 +43,19 @@ const WORLD_GRID = graticule([
   ...[-60, -30, 0, 30, 60].map(latitude => Array.from({ length: 3 }, (_, index) => [index * 180 - 180, latitude])),
 ]);
 
+function basemapSources(regional: boolean): StyleSpecification['sources'] {
+  return {
+    geography: { type: 'geojson', data: regional ? BASEMAPS.mercator : BASEMAPS.globe,
+      attribution: 'Made with <a href="https://www.naturalearthdata.com/">Natural Earth</a>' },
+    grid: { type: 'geojson', data: regional ? CORRIDOR_GRID : WORLD_GRID },
+  };
+}
+
 const STYLE: StyleSpecification = {
   version: 8,
   projection: { type: 'mercator' },
   sky: { 'sky-color': '#101d25', 'horizon-color': '#101d25', 'atmosphere-blend': 0.3 },
-  sources: {
-    geography: { type: 'geojson', data: BASEMAPS.mercator, attribution: 'Made with <a href="https://www.naturalearthdata.com/">Natural Earth</a>' },
-    grid: { type: 'geojson', data: CORRIDOR_GRID },
-  },
+  sources: basemapSources(true),
   layers: [
     { id: 'ocean', type: 'background', paint: { 'background-color': '#182d35' } },
     { id: 'land', type: 'fill', source: 'geography', paint: { 'fill-color': '#293f3e', 'fill-antialias': true } },
@@ -110,7 +121,7 @@ export type CoverageOverlay = {
   data: TrackCoverage | 'failed' | undefined;
   onToggle: () => void;
 };
-export type WindOverlay = { enabled: boolean; day: string; onToggle: () => void };
+export type WindOverlay = { available: boolean; enabled: boolean; day: string; onToggle: () => void };
 
 type Props = {
   archive: Archive;
@@ -130,15 +141,19 @@ export function MigrationMap({ archive, positions, selected, onSelect, projectio
   const [ready, setReady] = useState(false);
   const [unavailable, setUnavailable] = useState(false);
   const [windResult, setWindResult] = useState<{ day: string; field?: WindField }>();
+  const regional = archive.bounds.west >= CORRIDOR_BOUNDS[0][0] && archive.bounds.south >= CORRIDOR_BOUNDS[0][1]
+    && archive.bounds.east <= CORRIDOR_BOUNDS[1][0] && archive.bounds.north <= CORRIDOR_BOUNDS[1][1];
 
   useEffect(() => {
     setReady(false);
     setUnavailable(false);
+    const { west, south, east, north } = archive.bounds;
     let map: Map;
     try {
       map = new Map({
-        container: container.current!, style: STYLE, center: [-1, 40], zoom: 3.5,
-        minZoom: FLAT_MIN_ZOOM, maxZoom: 8, maxBounds: CORRIDOR_BOUNDS,
+        container: container.current!, style: { ...STYLE, sources: basemapSources(regional) },
+        center: [(west + east) / 2, (south + north) / 2], zoom: regional ? 3.5 : 1.5,
+        minZoom: regional ? FLAT_MIN_ZOOM : 0, maxZoom: 8, maxBounds: regional ? CORRIDOR_BOUNDS : undefined,
         renderWorldCopies: false, dragRotate: false, pitchWithRotate: false,
         attributionControl: { compact: true },
       });
@@ -202,7 +217,7 @@ export function MigrationMap({ archive, positions, selected, onSelect, projectio
       });
       map.on('mouseenter', 'fix-markers', () => { map.getCanvas().style.cursor = 'pointer'; });
       map.on('mouseleave', 'fix-markers', () => { map.getCanvas().style.cursor = ''; });
-      for (const [label, longitude, latitude, water] of LABELS) {
+      for (const [label, longitude, latitude, water] of regional ? WESTERN_LABELS : EASTERN_LABELS) {
         const element = document.createElement('span');
         element.className = water ? 'map-label map-label-water' : 'map-label';
         element.textContent = label;
@@ -217,14 +232,16 @@ export function MigrationMap({ archive, positions, selected, onSelect, projectio
       mapRef.current = null;
       map.remove();
     };
-  }, [archive, onSelect]);
+  }, [archive, onSelect, regional]);
 
   useEffect(() => {
     const map = mapRef.current;
     if (!ready || !map || map.getProjection()?.type === projection) return;
 
-    map.getSource<GeoJSONSource>('geography')?.setData(BASEMAPS[projection]);
-    map.getSource<GeoJSONSource>('grid')?.setData(projection === 'globe' ? WORLD_GRID : CORRIDOR_GRID);
+    if (regional) {
+      map.getSource<GeoJSONSource>('geography')?.setData(BASEMAPS[projection]);
+      map.getSource<GeoJSONSource>('grid')?.setData(projection === 'globe' ? WORLD_GRID : CORRIDOR_GRID);
+    }
     map.setProjection({ type: projection });
     if (projection === 'globe') {
       map.setMaxBounds(null);
@@ -237,11 +254,11 @@ export function MigrationMap({ archive, positions, selected, onSelect, projectio
       const zoom = Math.log2(diameter * Math.PI * Math.cos(latitude * Math.PI / 180) / 512);
       map.jumpTo({ center: [(west + east) / 2, latitude], zoom: Math.max(0, zoom) });
     } else {
-      map.setMinZoom(FLAT_MIN_ZOOM);
-      map.setMaxBounds(CORRIDOR_BOUNDS);
+      map.setMinZoom(regional ? FLAT_MIN_ZOOM : 0);
+      map.setMaxBounds(regional ? CORRIDOR_BOUNDS : null);
       fitRoutes(map, archive);
     }
-  }, [archive, projection, ready]);
+  }, [archive, projection, ready, regional]);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -296,16 +313,16 @@ export function MigrationMap({ archive, positions, selected, onSelect, projectio
           <div className="map-overlay-buttons" role="group" aria-label="Map layers">
             <button className="map-overlay-toggle" type="button" aria-pressed={coverage.enabled} disabled={!ready}
               onClick={coverage.onToggle}><Layers size={15} aria-hidden="true" /> Track overlap</button>
-            <button className="map-overlay-toggle" type="button" aria-pressed={wind.enabled} disabled={!ready}
+            {wind.available && <button className="map-overlay-toggle" type="button" aria-pressed={wind.enabled} disabled={!ready}
               onClick={() => {
                 if (dailyWind && !dailyWind.field) setWindResult(undefined);
                 wind.onToggle();
-              }}><Wind size={15} aria-hidden="true" /> Wind</button>
+              }}><Wind size={15} aria-hidden="true" /> Wind</button>}
           </div>
           {coverage.enabled && <div className="map-overlay-key" role="status">
             {grid ? <>
               <strong>Birds per {grid.cellDegrees}° cell</strong>
-              <span>Full archive · {grid.birdCount} birds</span>
+              <span>Season archive · {grid.birdCount} birds</span>
               <div className="coverage-bands">
                 {COVERAGE_BANDS.map(band => <span key={band.minimum}>
                   <i aria-hidden="true" style={{ background: band.colour }} />{band.label}

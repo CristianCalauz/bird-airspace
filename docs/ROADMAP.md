@@ -78,6 +78,12 @@ The local build now includes all 15 white storks and 28,249 retained fixes from 
 - Put the virtual-thread and fixed-platform-pool load results next to the live measurements in the atlas. [Benchmark method and measurements](REPLAY_BENCHMARK.md)
 - **Release check.** Open the panel against each writer mode, interrupt and reconnect an event stream, and rerun the 64-viewer workload.
 
+## v1.7 — Spring migration on the eastern flyway
+
+- Add three GPS tracks from the CC0 eastern flyway archive. Java indexes the fifth input file alongside the four autumn groups and builds overlap grids by season. [Study, selection, and reproduction](../data/README.md#spring-2016)
+- Group the track selector by season and use the worldwide map for the new corridor. Cross-season comparisons start at each bird's first day and allow calendar alignment with years shown.
+- **Release check.** Restore Gili's first fix from a link, fit the full route in both projections, and compare spring 2016 with autumn 2018 at desktop and phone widths.
+
 ## Frontend and deployment
 
 Use **React, TypeScript, Vite, and MapLibre GL JS**. React handles the timeline, filters, and bird inspector. MapLibre handles the basemap, trails, and moving markers with GeoJSON layers. Update the map layers directly between frames so the React interface only renders when its visible state changes. [Vite guide](https://vite.dev/guide/) · [MapLibre route animation example](https://maplibre.org/maplibre-gl-js/docs/examples/animate-a-point-along-a-route/)

@@ -1,6 +1,6 @@
 # Bird Airspace
 
-Bird Airspace replays historical bird migrations in the browser. It follows 15 white storks in four groups from autumn 2018. Play or scrub the timeline, select a bird to see its route and last GPS fix, or compare two journeys by calendar date or days since each bird's first fix. Switch between **Map** and **Globe** to see the same replay at corridor or world scale. Turn on **Track overlap** to see where birds recorded fixes or **Wind** to see regional winds for the replay date. Open a possible stopover to see the daily wind at its first fix and jump to that observation. **Share journey** copies a link to the current bird and replay time.
+Bird Airspace replays historical bird migrations in the browser. It follows 18 white storks across the autumn 2018 western flyway and the spring 2016 eastern flyway. Choose a group under **Tracks**, scrub the timeline, and compare journeys across seasons by calendar date or days since each bird's first fix. Switch between **Map** and **Globe** to see the same replay at corridor or world scale. **Track overlap** shows where birds in the selected season recorded fixes. The 2018 archive includes regional **Wind** and possible stopover wind samples. **Share journey** copies a link to the current bird and replay time.
 
 The project pairs **React, TypeScript, and MapLibre GL JS** with **Java 25 and Spring Boot**. Java imports each group on its own virtual thread, indexes the fixes, calculates the journey analyses, and runs an independent replay clock per browser tab. A virtual thread handles each event stream by default. The browser renders the map, shows archived positions while connecting and previewing seeks, and respects the system’s reduced-motion setting. The bird inspector opens as a drawer on phones, and the track summary provides position details when WebGL is unavailable.
 
@@ -49,14 +49,14 @@ For deployment configuration and a smoke check of the published address, see the
 
 ## Journey links
 
-A link uses `cohort`, `bird`, and a UTC timestamp in `at`. The browser restores the selected record and starts paused. For example, [Linus B at the Strait of Gibraltar](http://localhost:8080/?cohort=first&bird=linus-b&at=2018-09-12T14%3A00%3A32.000Z) opens the exact archived fix when the local server is running. Links stay meaningful across server restarts because they use archive identifiers and dates.
+A link uses `cohort`, `bird`, and a UTC timestamp in `at`. The browser restores the selected record and starts paused. Try [Linus B at the Strait of Gibraltar](http://localhost:8080/?cohort=first&bird=linus-b&at=2018-09-12T14%3A00%3A32.000Z) or [Gili’s first spring fix](http://localhost:8080/?cohort=eastern-2016&bird=gili&at=2016-02-06T06%3A20%3A56.000Z) when the local server is running. Links stay meaningful across server restarts because they use archive identifiers and dates.
 
 ## Replay API
 
 | Endpoint | Response |
 | --- | --- |
-| `GET /api/cohorts` | Track groups and their birds. |
-| `GET /api/track-coverage` | Half-degree cell origins and distinct birds with a retained fix in each cell across the archive. |
+| `GET /api/cohorts` | Track groups, season metadata, and birds. |
+| `GET /api/track-coverage?season=spring-2016` | Half-degree cell origins and distinct birds with a retained fix in each cell for the selected season. Defaults to `autumn-2018`. |
 | `GET /api/wind?day=2018-09-12` | Regional daily mean wind at 850 hPa on a 2.5° grid. Components are eastward and northward in metres per second. |
 | `GET /api/season?cohort=…` | Season bounds, UTC timestamp range, gap threshold, and the bird catalogue. |
 | `GET /api/birds/{birdId}/track?cohort=…&from=…&to=…` | Ordered GPS fixes in the inclusive interval. Both bounds are optional UTC epoch milliseconds. |
@@ -66,7 +66,7 @@ A link uses `cohort`, `bird`, and a UTC timestamp in `at`. The browser restores 
 | `GET /api/replays/{id}/events` | Stream `frame` events with the clock, revision, sequence, speed, positions, and the live stream writer type. |
 | `DELETE /api/replays/{id}` | End the session and close its stream. |
 
-The `cohort` parameter defaults to `first` for the original four birds. Other groups are `more`, `northern-spain`, and `iberia`. [Group membership and source](data/README.md#white-storks)
+The `cohort` parameter defaults to `first` for the original four birds. Other groups are `more`, `northern-spain`, `iberia`, and `eastern-2016`. [Group membership and sources](data/README.md#white-storks)
 
 ## Project notes
 

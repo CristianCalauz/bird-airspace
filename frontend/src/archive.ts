@@ -19,7 +19,8 @@ type Season = {
 
 export type BirdTrack = Bird & { colour: string; points: Observation[]; segments: Observation[][] };
 export type Archive = Season & { tracks: BirdTrack[] };
-export type Cohort = { id: string; label: string; birds: Bird[] };
+export type MigrationSeason = { id: string; label: string; heading: string; description: string; hasWind: boolean };
+export type Cohort = { id: string; label: string; season: MigrationSeason; birds: Bird[] };
 export type TrackCoverage = {
   cellDegrees: number;
   birdCount: number;
@@ -70,8 +71,8 @@ export function loadCohorts(signal: AbortSignal): Promise<Cohort[]> {
   return readJson<Cohort[]>('/api/cohorts', signal);
 }
 
-export function loadTrackCoverage(signal: AbortSignal): Promise<TrackCoverage> {
-  return readJson<TrackCoverage>('/api/track-coverage', signal);
+export function loadTrackCoverage(season: string, signal: AbortSignal): Promise<TrackCoverage> {
+  return readJson<TrackCoverage>(`/api/track-coverage?${new URLSearchParams({ season })}`, signal);
 }
 
 export function loadWind(day: string, signal: AbortSignal): Promise<WindField> {

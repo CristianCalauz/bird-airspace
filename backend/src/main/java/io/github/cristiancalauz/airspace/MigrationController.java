@@ -29,8 +29,9 @@ class MigrationController {
     }
 
     @GetMapping("/track-coverage")
-    TrackCoverage.Grid trackCoverage() {
-        return library.coverage();
+    TrackCoverage.Grid trackCoverage(@RequestParam(defaultValue = MigrationLibrary.DEFAULT_SEASON) String season) {
+        return library.coverage(season)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Unknown season"));
     }
 
     @GetMapping("/wind")

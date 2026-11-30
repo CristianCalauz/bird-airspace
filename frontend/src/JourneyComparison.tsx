@@ -5,6 +5,7 @@ import { loadJourney, type Bird, type Cohort, type Journey, type ReplayTarget } 
 const DAY_MS = 86_400_000;
 const COLOURS = ['#27735e', '#a65a43'] as const;
 const ticks = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+const yearTicks = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 const numbers = new Intl.NumberFormat('en-GB', { maximumFractionDigits: 0 });
 const windSpeed = new Intl.NumberFormat('en-GB', { maximumFractionDigits: 1 });
 const compass = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
@@ -22,6 +23,7 @@ function DistanceChart({ profiles, alignment }: { profiles: ProfilePair; alignme
     const origin = alignment === 'calendar' ? [0, 0] : profiles.map(profile => profile.points[0].time);
     const start = Math.min(...profiles.map((profile, index) => profile.points[0].time - origin[index]));
     const end = Math.max(...profiles.map((profile, index) => profile.points.at(-1)!.time - origin[index]));
+    const spansYears = alignment === 'calendar' && new Date(start).getUTCFullYear() !== new Date(end).getUTCFullYear();
     const maximum = Math.max(500, Math.ceil(Math.max(...profiles.map(profile => profile.totalKm)) / 500) * 500);
 
     function draw() {
@@ -33,7 +35,7 @@ function DistanceChart({ profiles, alignment }: { profiles: ProfilePair; alignme
       canvas!.height = Math.round(height * scale);
       context!.setTransform(scale, 0, 0, scale, 0, 0);
       const left = 68;
-      const right = width - 24;
+      const right = width - (spansYears ? 45 : 24);
       const top = 18;
       const bottom = height - 34;
       const x = (time: number) => left + (time - start) / Math.max(end - start, 1) * (right - left);
@@ -57,7 +59,7 @@ function DistanceChart({ profiles, alignment }: { profiles: ProfilePair; alignme
       const divisions = width < 470 ? 2 : 4;
       for (let index = 0; index <= divisions; index++) {
         const time = start + (end - start) * index / divisions;
-        const label = alignment === 'calendar' ? ticks.format(time) : `Day ${Math.round(time / DAY_MS)}`;
+        const label = alignment === 'calendar' ? (spansYears ? yearTicks : ticks).format(time) : `Day ${Math.round(time / DAY_MS)}`;
         context!.textAlign = index === 0 ? 'left' : index === divisions ? 'right' : 'center';
         context!.fillText(label, x(time), bottom + 23);
       }
@@ -101,7 +103,10 @@ function JourneySummary({ choice, profile, index, onReplay }: {
   return (
     <article className="journey-summary" style={{ '--series-colour': COLOURS[index] } as CSSProperties}>
       <div className="journey-totals">
-        <h3><i aria-hidden="true" />{choice.bird.name}</h3>
+        <div className="journey-name">
+          <h3><i aria-hidden="true" />{choice.bird.name}</h3>
+          <span className="journey-season">{choice.cohort.season.label}</span>
+        </div>
         <span>{numbers.format(profile.totalKm)} km across fixes</span>
       </div>
       <details>
@@ -133,13 +138,14 @@ export function JourneyComparison({ cohorts, onReplay }: { cohorts: Cohort[]; on
   const choices = cohorts.flatMap(cohort => cohort.birds.map(bird => ({ cohort, bird, key: `${cohort.id}/${bird.id}` })));
   const [leftKey, setLeft] = useState(() => choices.find(choice => choice.bird.id === 'linus-b')?.key ?? choices[0].key);
   const [rightKey, setRight] = useState(() => choices.find(choice => choice.bird.id === 'redrunner')?.key ?? choices[1].key);
-  const [alignment, setAlignment] = useState<Alignment>('calendar');
+  const [selectedAlignment, setAlignment] = useState<Alignment>();
   const [loaded, setLoaded] = useState<{ key: string; profiles: ProfilePair }>();
   const [failedKey, setFailedKey] = useState<string>();
   const [attempt, setAttempt] = useState(0);
   const pairKey = `${leftKey}:${rightKey}`;
   const left = choices.find(choice => choice.key === leftKey)!;
   const right = choices.find(choice => choice.key === rightKey)!;
+  const alignment = selectedAlignment ?? (left.cohort.season.id === right.cohort.season.id ? 'calendar' : 'elapsed');
 
   useEffect(() => {
     const controller = new AbortController();
@@ -158,7 +164,7 @@ export function JourneyComparison({ cohorts, onReplay }: { cohorts: Cohort[]; on
   }, [leftKey, rightKey, pairKey, attempt]);
 
   const profiles = loaded?.key === pairKey ? loaded.profiles : undefined;
-  const options = (excludedKey: string) => cohorts.map(cohort => <optgroup key={cohort.id} label={cohort.label}>
+  const options = (excludedKey: string) => cohorts.map(cohort => <optgroup key={cohort.id} label={`${cohort.season.label} · ${cohort.label}`}>
     {cohort.birds.map(bird => {
       const key = `${cohort.id}/${bird.id}`;
       return <option key={key} value={key} disabled={key === excludedKey}>{bird.name}</option>;

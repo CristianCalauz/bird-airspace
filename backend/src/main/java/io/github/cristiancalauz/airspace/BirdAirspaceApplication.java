@@ -18,6 +18,12 @@ import org.springframework.core.io.ClassPathResource;
 @SpringBootApplication
 public class BirdAirspaceApplication {
     private static final Logger log = LoggerFactory.getLogger(BirdAirspaceApplication.class);
+    private static final MigrationLibrary.Season AUTUMN_2018 = new MigrationLibrary.Season(
+            MigrationLibrary.DEFAULT_SEASON, "Autumn 2018", "The autumn migration",
+            "Follow GPS-tagged white storks from southern Germany towards North Africa.", true);
+    private static final MigrationLibrary.Season SPRING_2016 = new MigrationLibrary.Season(
+            "spring-2016", "Spring 2016", "The spring migration",
+            "Follow GPS-tagged white storks from Africa to Germany along the eastern flyway.", false);
 
     public static void main(String[] args) {
         SpringApplication.run(BirdAirspaceApplication.class, args);
@@ -26,10 +32,11 @@ public class BirdAirspaceApplication {
     @Bean
     MigrationLibrary migrationLibrary() throws ExecutionException, InterruptedException {
         var sources = List.of(
-                new Source(MigrationLibrary.DEFAULT_COHORT, "Original four", "data/storks-2018.csv"),
-                new Source("more", "Four more storks", "data/storks-2018-more.csv"),
-                new Source("northern-spain", "Northern Spain", "data/storks-2018-northern-spain.csv"),
-                new Source("iberia", "Iberia and beyond", "data/storks-2018-iberia.csv"));
+                new Source(MigrationLibrary.DEFAULT_COHORT, "Original four", AUTUMN_2018, "data/storks-2018.csv"),
+                new Source("more", "Four more storks", AUTUMN_2018, "data/storks-2018-more.csv"),
+                new Source("northern-spain", "Northern Spain", AUTUMN_2018, "data/storks-2018-northern-spain.csv"),
+                new Source("iberia", "Iberia and beyond", AUTUMN_2018, "data/storks-2018-iberia.csv"),
+                new Source("eastern-2016", "Eastern flyway", SPRING_2016, "data/storks-2016-east.csv"));
         try (var executor = Executors.newVirtualThreadPerTaskExecutor()) {
             var imports = sources.stream().map(source -> executor.submit(() -> read(source))).toList();
             var datasets = new ArrayList<MigrationLibrary.Dataset>(imports.size());
@@ -55,9 +62,9 @@ public class BirdAirspaceApplication {
             log.info("{}: imported {} GPS observations across {} birds ({} invalid rows, {} duplicate timestamps)",
                     source.label(), result.archive().catalogue().observations(), result.archive().catalogue().birds().size(),
                     result.invalidRows(), result.duplicateRows());
-            return new MigrationLibrary.Dataset(source.id(), source.label(), result.archive());
+            return new MigrationLibrary.Dataset(source.id(), source.label(), source.season(), result.archive());
         }
     }
 
-    private record Source(String id, String label, String resource) {}
+    private record Source(String id, String label, MigrationLibrary.Season season, String resource) {}
 }

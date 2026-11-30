@@ -19,11 +19,16 @@ const FEATURED = [
     description: 'See how the atlas shows more than 34 hours between retained GPS fixes.',
     bird: 'Redrunner', cohort: 'more', birdId: 'redrunner', time: Date.parse('2018-09-07T11:15:12.500Z'),
   },
+  {
+    title: 'From southern Africa',
+    description: 'Open Gili’s first GPS fix in the spring 2016 archive.',
+    bird: 'Gili', cohort: 'eastern-2016', birdId: 'gili', time: Date.parse('2016-02-06T06:20:56.000Z'),
+  },
 ];
 
 const ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const UTC_DATE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?Z$/;
-const momentDate = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+const momentDate = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 
 export function readJourneyLink(search: string): JourneySelection | null {
   const query = new URLSearchParams(search);
@@ -61,7 +66,7 @@ export function FeaturedJourneys({ onOpen }: { onOpen: (selection: JourneySelect
               event.preventDefault();
               onOpen(journey);
             }}>
-              <span className="featured-meta">{journey.bird} <span aria-hidden="true">·</span> {momentDate.format(journey.time)} 2018</span>
+              <span className="featured-meta">{journey.bird} <span aria-hidden="true">·</span> {momentDate.format(journey.time)}</span>
               <h3>{journey.title}</h3>
               <p>{journey.description}</p>
             </a>

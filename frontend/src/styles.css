@@ -170,7 +170,7 @@ svg { flex-shrink: 0; }
 
 .featured-journeys { margin-top: 1.6rem; }
 .featured-journeys > h2 { margin: 0 0 .7rem; font: 400 clamp(1.8rem, 3.2vw, 2.55rem)/1 Georgia, serif; letter-spacing: -.055em; }
-.featured-journeys ul { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .85rem; margin: 0; padding: 0; list-style: none; }
+.featured-journeys ul { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .85rem; margin: 0; padding: 0; list-style: none; }
 .featured-journeys a { display: block; height: 100%; padding: .85rem .95rem; border: 1px solid var(--line); border-radius: .7rem; background: var(--panel); text-decoration: none; }
 .featured-journeys a:hover { border-color: #97baaa; background: #f8fbf4; }
 .featured-journeys h3 { margin: .31rem 0 .35rem; color: var(--accent); font: 400 clamp(1.2rem, 2.1vw, 1.55rem)/1.1 Georgia, serif; letter-spacing: -.025em; }
@@ -190,7 +190,9 @@ svg { flex-shrink: 0; }
 .journey-summaries { display: grid; grid-template-columns: 1fr 1fr; align-items: start; gap: .85rem; }
 .journey-summary { min-width: 0; padding: .7rem .82rem; border: 1px solid var(--line); border-radius: .6rem; background: #f7f9f3; }
 .journey-totals { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: .3rem .6rem; }
+.journey-name { display: flex; flex-wrap: wrap; align-items: baseline; gap: .15rem .5rem; }
 .journey-totals h3 { display: flex; align-items: center; gap: .46rem; margin: 0; font-size: 1rem; }
+.journey-season { color: var(--muted); font-size: .79rem; font-weight: 500; }
 .journey-totals > span { color: var(--series-colour); font-size: .9rem; font-variant-numeric: tabular-nums; font-weight: 700; }
 .journey-summary details { margin-top: .46rem; color: var(--muted); font-size: .86rem; }
 .journey-summary summary { padding-block: .2rem; cursor: pointer; }
@@ -214,6 +216,7 @@ svg { flex-shrink: 0; }
 @media (max-width: 950px) {
   .shell { width: calc(100% - 2.5rem); }
   .atlas-layout { gap: .8rem; grid-template-columns: minmax(0, 1fr) minmax(230px, 255px); }
+  .featured-journeys ul { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 @media (max-width: 720px) {

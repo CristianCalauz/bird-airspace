@@ -1,0 +1,32 @@
+package io.github.cristiancalauz.airspace;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.io.IOException;
+import java.io.StringReader;
+import java.util.List;
+
+import org.junit.jupiter.api.Test;
+
+class MigrationLibraryTest {
+    @Test
+    void sumsCoverageAcrossGroupsWithinTheSameSeason() throws IOException {
+        var autumn = new MigrationLibrary.Season("autumn-2018", "Autumn 2018", "Autumn", "Western flyway", true);
+        var spring = new MigrationLibrary.Season("spring-2016", "Spring 2016", "Spring", "Eastern flyway", false);
+        var library = new MigrationLibrary(List.of(
+                new MigrationLibrary.Dataset("first", "First", autumn, archive("bird-a", 1.1)),
+                new MigrationLibrary.Dataset("more", "More", autumn, archive("bird-b", 1.2)),
+                new MigrationLibrary.Dataset("east", "East", spring, archive("bird-a", 30.2))));
+
+        assertEquals(List.of(new TrackCoverage.Cell(1, 40, 2)), library.coverage(autumn.id()).orElseThrow().cells());
+        assertEquals(List.of(new TrackCoverage.Cell(30, 40, 1)), library.coverage(spring.id()).orElseThrow().cells());
+        assertTrue(library.coverage("unknown").isEmpty());
+        assertEquals(spring, library.cohorts().getLast().season());
+    }
+
+    private static MigrationArchive archive(String id, double longitude) throws IOException {
+        return TrackImporter.read(new StringReader("bird_id,name,timestamp,longitude,latitude\n"
+                + id + ",Bird,2018-09-12T14:00:00Z," + longitude + ",40.1\n")).archive();
+    }
+}
