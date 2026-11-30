@@ -8,7 +8,7 @@ The default executor gives each active stream a virtual thread. The comparison e
 
 Open **Java replay diagnostics** under the timeline. The writer type comes from `Thread.currentThread().isVirtual()` inside the task that sends the SSE frames. The first-frame timer measures from opening the browser's EventSource to decoding its first replay frame using the browser's monotonic clock. The frame counter includes paused heartbeats, and the reconnect counter advances when the same EventSource opens again. Changing track groups creates a new replay session with its own measurements.
 
-The chart shows how many of 64 loopback clients received a playing frame in the final quarter of the local 30-second trials. A separate browser timing belongs to the current session. [Mixed replay results](#mixed-replay-results)
+The chart shows how many loopback clients received a playing frame in the final quarter of the local 30-second trials. The archive selector shows each pair of whole-cohort and single-bird profiles. A separate browser timing belongs to the current session. [All-species replay results](#all-species-replay-results)
 
 ## Local results
 
@@ -56,6 +56,29 @@ The runs used Windows with 16 logical processors, Temurin JDK 25.0.5.1+2, and No
 
 The final-quarter count measures clients that parsed at least one playing frame in the last 7.5 seconds. First-frame latency starts when the client requests the event stream. Update delay subtracts the server’s emission timestamp from the time the client parses the frame, using the local wall clock at millisecond resolution. Frame percentiles include served clients, and the command-pair percentile includes successful seek-and-play pairs from all offered clients. The peak working set was sampled every 300 ms. Working set and CPU time refer to the whole JVM during the measured client run.
 
+## All-species replay results
+
+The all-species workload adds the common crane archive and an individual replay for Crane 15015. Together with the six original mixed profiles, it offers eight viewers to each of eight profiles. The client verifies the session ID and set of bird IDs on the first frame it parses for each viewer.
+
+Every 1,800 ms, two viewers from each profile seek and resume playback. Each viewer rotates through positions at one-sixth, two-sixths, three-sixths, and four-sixths of its own replay window over the four rounds in which it participates. Twelve viewers pause reading for 350 ms after each delivered chunk. Each JVM runs the same 12-viewer warm-up before measurement. The trials used the same writer order and sampling interval as the earlier mixed runs.
+
+| Stream writer | Viewers receiving playback in the final quarter | Frames parsed | First-frame p95 | Normal-reader update p95 | Command-pair p95 | Peak JVM working set |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Virtual threads | 64/64 | 24,684–24,851 | 21.7–29.3 ms | 1 ms | 14.7–51.4 ms | 291.6–292.0 MiB |
+| 32 platform threads | 32/64 | 12,248–12,277 | 32.7–46.1 ms | 0–1 ms | 14.6–21.3 ms | 289.1–290.2 MiB |
+| 64 platform threads | 64/64 | 24,816–24,826 | 27.8–32.6 ms | 0–1 ms | 15.0–15.7 ms | 298.0–306.0 MiB |
+
+All 256 command pairs completed in each trial, with 32 pairs per profile. There were no stream, command, or cleanup errors and zero reconnects. The 32-writer pool kept 32 streams queued while their controls continued to respond. Its exact served viewers varied within some archives, with the same totals per archive across both runs.
+
+| Archive | Virtual threads | 32 platform threads | 64 platform threads |
+| --- | ---: | ---: | ---: |
+| Western storks | 16/16 | 9/16 | 16/16 |
+| Eastern storks | 16/16 | 8/16 | 16/16 |
+| Ospreys | 16/16 | 8/16 | 16/16 |
+| Cranes | 16/16 | 7/16 | 16/16 |
+
+These loopback results use the metric definitions above, including first-frame percentiles calculated over served viewers. The runs used the full v1.25 archive on Windows with 16 logical processors, Temurin JDK 25.0.5.1+2, and Node 24.22.3. The raw data includes CPU time, slow-reader delays, and counts for each of the eight profiles. [All-species trial data](../bench/results/all-species-replay-2026-11-30.json)
+
 ## Reproduce the workload
 
 Build the application using the [README](../README.md#run-locally). Start one writer mode at a time and keep the load generator and server on the same host so timestamp subtraction uses one system clock.
@@ -84,6 +107,13 @@ node bench/replay-load.mjs --workload=mixed --viewers=64 --seconds=30 --slow-eve
 ```
 
 The JSON also includes the stream writer type, counts by replay profile, the number and p95 duration of complete command pairs, and cleanup errors.
+
+For the all-species trials, use the same JVM options and alternate through the configurations in both orders. Restart the JVM before each warm-up.
+
+```sh
+node bench/replay-load.mjs --workload=all-species --viewers=12 --seconds=4 --slow-every=0 --seek-every-ms=0
+node bench/replay-load.mjs --workload=all-species --viewers=64 --seconds=30 --slow-every=5
+```
 
 ## Record the JVM
 

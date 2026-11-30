@@ -19,7 +19,9 @@ const slowEvery = integer('slow-every', 0, 480);
 const readDelay = integer('read-delay-ms', 0, 5000);
 const seekEvery = integer('seek-every-ms', 0, 60_000);
 const workload = values.workload;
-if (!['original', 'mixed'].includes(workload)) throw new Error('--workload must be original or mixed');
+if (!['original', 'mixed', 'all-species'].includes(workload)) {
+  throw new Error('--workload must be original, mixed, or all-species');
+}
 const streamGet = base.protocol === 'https:' ? httpsGet : httpGet;
 const profiles = await loadProfiles();
 
@@ -47,19 +49,20 @@ async function catalogue(cohort) {
 
 async function loadProfiles() {
   if (workload === 'original') {
-    const { start, end } = await catalogue('first');
-    return [{ key: 'first', selection: { cohort: 'first' }, start, end }];
+    const { start, end, birds } = await catalogue('first');
+    return [{ key: 'first', selection: { cohort: 'first' }, start, end, birdIds: birds.map(bird => bird.id) }];
   }
   const targets = [
     ['first', 'linus-b'], ['eastern-2016', 'gili'], ['osprey-2011', 'osprey-52029'],
   ];
+  if (workload === 'all-species') targets.push(['crane-2016', 'crane-15015']);
   const groups = await Promise.all(targets.map(async ([cohort, birdId]) => {
     const archive = await catalogue(cohort);
     const bird = archive.birds.find(entry => entry.id === birdId);
     if (!bird) throw new Error(`Missing bird ${birdId} in ${cohort}`);
     return [
-      { key: cohort, selection: { cohort }, start: archive.start, end: archive.end },
-      { key: `${cohort}/${birdId}`, selection: { cohort, birdId }, start: bird.start, end: bird.end },
+      { key: cohort, selection: { cohort }, start: archive.start, end: archive.end, birdIds: archive.birds.map(entry => entry.id) },
+      { key: `${cohort}/${birdId}`, selection: { cohort, birdId }, start: bird.start, end: bird.end, birdIds: [birdId] },
     ];
   }));
   return groups.flat();
@@ -98,6 +101,11 @@ function openStream(viewer) {
           const frame = JSON.parse(data.slice(6));
           if (!Number.isFinite(frame.emittedAt)) throw new Error('Missing frame timestamp');
           const readAt = performance.now();
+          if (viewer.firstFrame === undefined && (frame.id !== viewer.id
+              || Object.keys(frame.positions).length !== viewer.profile.birdIds.length
+              || viewer.profile.birdIds.some(id => !Object.hasOwn(frame.positions, id)))) {
+            throw new Error(`Unexpected replay scope for ${viewer.profile.key}`);
+          }
           viewer.firstFrame ??= readAt - viewer.requestedAt;
           if (frame.playing) viewer.lastPlayingFrameAt = readAt;
           if (frame.writer) viewer.writers.add(frame.writer);
@@ -133,8 +141,10 @@ try {
   const created = await Promise.allSettled(Array.from({ length: viewers }, async (_, index) => {
     const profile = profiles[index % profiles.length];
     const { id } = await post('/api/replays', { ...profile.selection, time: profile.start });
-    const viewer = { id, index, profile, slow: slowEvery > 0 && (index + 1) % slowEvery === 0,
-      delays: [], writers: new Set(), errors: 0, reconnects: 0, seeking: false };
+    // Stagger repeat viewers of each profile across the four command waves.
+    const phase = workload === 'all-species' ? index % profiles.length + Math.floor(index / profiles.length) : index;
+    const viewer = { id, index, profile, seekWave: phase % 4, slow: slowEvery > 0 && (index + 1) % slowEvery === 0,
+      delays: [], writers: new Set(), errors: 0, reconnects: 0, commandPairs: 0, seeking: false };
     sessions.push(viewer);
     await post(`/api/replays/${id}/commands`, { action: 'play' });
   }));
@@ -151,16 +161,21 @@ try {
     let round = 0;
     seekTimer = setInterval(() => {
       const cycle = round++;
+      const wave = cycle % 4;
+      const destination = workload === 'all-species' ? (wave + Math.floor(cycle / 4)) % 4 : wave;
       for (const viewer of sessions) {
-        if (viewer.seeking || viewer.index % 4 !== cycle % 4) continue;
+        if (viewer.seeking || viewer.seekWave !== wave) continue;
         viewer.seeking = true;
         const { start, end } = viewer.profile;
-        const time = start + Math.round((end - start) * (cycle % 4 + 1) / 6);
+        const time = start + Math.round((end - start) * (destination + 1) / 6);
         const path = `/api/replays/${viewer.id}/commands`;
         const commandStartedAt = performance.now();
         viewer.command = post(path, { action: 'seek', time })
           .then(() => post(path, { action: 'play' }))
-          .then(() => commandSamples.push(performance.now() - commandStartedAt))
+          .then(() => {
+            commandSamples.push(performance.now() - commandStartedAt);
+            viewer.commandPairs++;
+          })
           .catch(() => { commandErrors++; })
           .finally(() => { viewer.seeking = false; });
       }
@@ -194,7 +209,10 @@ const totals = group => ({
 
 console.log(JSON.stringify({ workload, viewers, seconds, slowEvery, readDelayMs: readDelay, seekEveryMs: seekEvery,
   all: totals(sessions), normalReaders: totals(fast), slowReaders: totals(slow),
-  byProfile: Object.fromEntries(profiles.map(profile => [profile.key, totals(sessions.filter(viewer => viewer.profile === profile))])),
+  byProfile: Object.fromEntries(profiles.map(profile => {
+    const group = sessions.filter(viewer => viewer.profile === profile);
+    return [profile.key, { ...totals(group), commandPairs: group.reduce((sum, viewer) => sum + viewer.commandPairs, 0) }];
+  })),
   writers: [...new Set(sessions.flatMap(viewer => [...viewer.writers]))].sort(),
   commandPairs: commandSamples.length, p95CommandPairMs: percentile(commandSamples), commandErrors, cleanupErrors,
   streamErrors: sessions.reduce((count, viewer) => count + viewer.errors, 0),

@@ -190,6 +190,12 @@ The local build now includes all 15 white storks and 28,249 retained fixes from 
 - Bundle the 2011 NOAA daily fields from northern Germany to West Africa so all three species can use the same wind layer and comparison methods.
 - **Release check.** Regenerate the archive, confirm the nearest model point for every osprey fix, match the daily and along-track samples, and verify the wind map and cross-species comparison in Chrome at desktop and phone widths.
 
+## v1.26 — Replay benchmark across all three species
+
+- Add whole-cohort and individual crane replays to a sustained workload with storks and ospreys. Balance seeks across all eight profiles and verify the bird IDs in the streamed frames.
+- Repeat the virtual-thread and 32- and 64-writer platform-thread trials. Publish per-trial counters and show playback coverage by archive in the browser diagnostics.
+- **Release check.** Verify the writer reported by Java, compare the per-profile coverage and completed command counts, and check the diagnostics on desktop and at 320 pixels.
+
 ## Frontend and deployment
 
 Use **React, TypeScript, Vite, and MapLibre GL JS**. React handles the timeline, filters, and bird inspector. MapLibre handles the basemap, trails, and moving markers with GeoJSON layers. Update the map layers directly between frames so the React interface only renders when its visible state changes. [Vite guide](https://vite.dev/guide/) · [MapLibre route animation example](https://maplibre.org/maplibre-gl-js/docs/examples/animate-a-point-along-a-route/)

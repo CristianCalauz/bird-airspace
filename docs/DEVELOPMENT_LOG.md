@@ -2,6 +2,14 @@
 
 Add the newest dated entry at the top. Record the change or question, what we tried, what the evidence showed, and the next step. Link the relevant commit, demo, screenshot, or benchmark so a future reader can trace the outcome.
 
+## 2026-11-30 — Replay benchmark across all three species
+
+- **Workload.** Added a whole-cohort crane replay and a Crane 15015 replay. Each timed trial offered eight viewers to each of eight profiles. Seeks were balanced across profiles and rotated through four positions per viewer. The load client checked the bird IDs in each viewer’s first frame. [Workload and reproduction](REPLAY_BENCHMARK.md#all-species-replay-results)
+- **Results.** Virtual writers and 64 platform writers served all 64 viewers in both trials. The 32-writer pool served 32, including seven of 16 crane viewers. Every trial completed 256 command pairs, 32 per profile. Normal-reader update p95 was 0–1 ms at the timer’s resolution. [Raw trial data](../bench/results/all-species-replay-2026-11-30.json)
+- **Browser.** Added an archive selector to **Java replay diagnostics**. It shows the two trials’ playback coverage for western storks, eastern storks, ospreys, or cranes. The live metrics continue to show the writer for the open replay.
+- **Verification.** Chrome matched every archive’s displayed counts to the trial data and identified the live writer in both modes at desktop and 320-pixel widths. All 21 Java tests and the packaged smoke check passed. Short runs verified the original, mixed, and all-species load commands.
+- **Next step.** Verify server-sent events through the public host once the atlas is deployed. [Deployment smoke check](DEPLOYMENT.md#verify-the-deployment)
+
 ## 2026-11-30 — Daily winds along the osprey migration
 
 - **Archive.** Bundled 38,088 NOAA vectors at 850 hPa across 92 days. The grid covers the nearest model point for all 6,331 osprey fixes, from Germany to West Africa. The first request returned HTTP 429. A later export and an independent regeneration produced matching hashes. [Grid bounds and regeneration](../data/README.md#historical-wind)

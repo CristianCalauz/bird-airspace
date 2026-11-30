@@ -1,0 +1,742 @@
+{
+  "recordedOn": "2026-11-30",
+  "serverRevision": "4f7fefca2b77bf63a0a47dcb9e8c7eec97ef97c6",
+  "loadScriptSha256Lf": "c73c61186d95dfd4756ac962b4037ed1d85e9f53348f6d68d2db2a86ab912baa",
+  "environment": {
+    "os": "Windows 10.0.26300",
+    "architecture": "x64",
+    "logicalProcessors": 16,
+    "java": "Temurin 25.0.5.1+2",
+    "node": "v24.22.3"
+  },
+  "warmup": {
+    "workload": "all-species",
+    "viewers": 12,
+    "seconds": 4,
+    "slowEvery": 0,
+    "seekEveryMs": 0
+  },
+  "workingSetSampleIntervalMs": 300,
+  "trials": [
+    {
+      "configuration": "virtual",
+      "peakWorkingSetMiB": 292,
+      "serverCpuSeconds": 5.95,
+      "result": {
+        "workload": "all-species",
+        "viewers": 64,
+        "seconds": 30,
+        "slowEvery": 5,
+        "readDelayMs": 350,
+        "seekEveryMs": 1800,
+        "all": {
+          "viewers": 64,
+          "withFrames": 64,
+          "withPlayingFramesFinalQuarter": 64,
+          "frames": 24684,
+          "p95FirstFrameMs": 21.7,
+          "p95UpdateDelayMs": 4
+        },
+        "normalReaders": {
+          "viewers": 52,
+          "withFrames": 52,
+          "withPlayingFramesFinalQuarter": 52,
+          "frames": 23664,
+          "p95FirstFrameMs": 21.8,
+          "p95UpdateDelayMs": 1
+        },
+        "slowReaders": {
+          "viewers": 12,
+          "withFrames": 12,
+          "withPlayingFramesFinalQuarter": 12,
+          "frames": 1020,
+          "p95FirstFrameMs": 20.7,
+          "p95UpdateDelayMs": 23221
+        },
+        "byProfile": {
+          "first": {
+            "viewers": 8,
+            "withFrames": 8,
+            "withPlayingFramesFinalQuarter": 8,
+            "frames": 3270,
+            "p95FirstFrameMs": 21.7,
+            "p95UpdateDelayMs": 2,
+            "commandPairs": 32
+          },
+          "first/linus-b": {
+            "viewers": 8,
+            "withFrames": 8,
+            "withPlayingFramesFinalQuarter": 8,
+            "frames": 2900,
+            "p95FirstFrameMs": 22.5,
+            "p95UpdateDelayMs": 3476,
+            "commandPairs": 32
+          },
+          "eastern-2016": {
+            "viewers": 8,
+            "withFrames": 8,
+            "withPlayingFramesFinalQuarter": 8,
+            "frames": 3270,
+            "p95FirstFrameMs": 21.8,
+            "p95UpdateDelayMs": 2,
+            "commandPairs": 32
+          },
+          "eastern-2016/gili": {
+            "viewers": 8,
+            "withFrames": 8,
+            "withPlayingFramesFinalQuarter": 8,
+            "frames": 2900,
+            "p95FirstFrameMs": 20.7,
+            "p95UpdateDelayMs": 3476,
+            "commandPairs": 32
+          },
+          "osprey-2011": {
+            "viewers": 8,
+            "withFrames": 8,
+            "withPlayingFramesFinalQuarter": 8,
+            "frames": 2902,
+            "p95FirstFrameMs": 20.5,
+            "p95UpdateDelayMs": 3479,
+            "commandPairs": 32
+          },
+          "osprey-2011/osprey-52029": {
+            "viewers": 8,
+            "withFrames": 8,
+            "withPlayingFramesFinalQuarter": 8,
+            "frames": 3270,
+            "p95FirstFrameMs": 20.3,
+            "p95UpdateDelayMs": 2,
+            "commandPairs": 32
+          },
+          "crane-2016": {
+            "viewers": 8,
+            "withFrames": 8,
+            "withPlayingFramesFinalQuarter": 8,
+            "frames": 2901,
+            "p95FirstFrameMs": 22.1,
+            "p95UpdateDelayMs": 3476,
+            "commandPairs": 32
+          },
+          "crane-2016/crane-15015": {
+            "viewers": 8,
+            "withFrames": 8,
+            "withPlayingFramesFinalQuarter": 8,
+            "frames": 3271,
+            "p95FirstFrameMs": 20.2,
+            "p95UpdateDelayMs": 2,
+            "commandPairs": 32
+          }
+        },
+        "writers": [
+          "virtual"
+        ],
+        "commandPairs": 256,
+        "p95CommandPairMs": 51.4,
+        "commandErrors": 0,
+        "cleanupErrors": 0,
+        "streamErrors": 0,
+        "reconnects": 0
+      }
+    },
+    {
+      "configuration": "platform-32",
+      "peakWorkingSetMiB": 290.2,
+      "serverCpuSeconds": 3.62,
+      "result": {
+        "workload": "all-species",
+        "viewers": 64,
+        "seconds": 30,
+        "slowEvery": 5,
+        "readDelayMs": 350,
+        "seekEveryMs": 1800,
+        "all": {
+          "viewers": 64,
+          "withFrames": 32,
+          "withPlayingFramesFinalQuarter": 32,
+          "frames": 12248,
+          "p95FirstFrameMs": 46.1,
+          "p95UpdateDelayMs": 2
+        },
+        "normalReaders": {
+          "viewers": 52,
+          "withFrames": 26,
+          "withPlayingFramesFinalQuarter": 26,
+          "frames": 11738,
+          "p95FirstFrameMs": 46.1,
+          "p95UpdateDelayMs": 1
+        },
+        "slowReaders": {
+          "viewers": 12,
+          "withFrames": 6,
+          "withPlayingFramesFinalQuarter": 6,
+          "frames": 510,
+          "p95FirstFrameMs": 45.3,
+          "p95UpdateDelayMs": 22741
+        },
+        "byProfile": {
+          "first": {
+            "viewers": 8,
+            "withFrames": 4,
+            "withPlayingFramesFinalQuarter": 4,
+            "frames": 1440,
+            "p95FirstFrameMs": 47.5,
+            "p95UpdateDelayMs": 3486,
+            "commandPairs": 32
+          },
+          "first/linus-b": {
+            "viewers": 8,
+            "withFrames": 5,
+            "withPlayingFramesFinalQuarter": 5,
+            "frames": 1892,
+            "p95FirstFrameMs": 45.3,
+            "p95UpdateDelayMs": 3,
+            "commandPairs": 32
+          },
+          "eastern-2016": {
+            "viewers": 8,
+            "withFrames": 4,
+            "withPlayingFramesFinalQuarter": 4,
+            "frames": 1805,
+            "p95FirstFrameMs": 46.1,
+            "p95UpdateDelayMs": 1,
+            "commandPairs": 32
+          },
+          "eastern-2016/gili": {
+            "viewers": 8,
+            "withFrames": 4,
+            "withPlayingFramesFinalQuarter": 4,
+            "frames": 1439,
+            "p95FirstFrameMs": 45.7,
+            "p95UpdateDelayMs": 3782,
+            "commandPairs": 32
+          },
+          "osprey-2011": {
+            "viewers": 8,
+            "withFrames": 4,
+            "withPlayingFramesFinalQuarter": 4,
+            "frames": 1438,
+            "p95FirstFrameMs": 44.7,
+            "p95UpdateDelayMs": 3780,
+            "commandPairs": 32
+          },
+          "osprey-2011/osprey-52029": {
+            "viewers": 8,
+            "withFrames": 4,
+            "withPlayingFramesFinalQuarter": 4,
+            "frames": 1439,
+            "p95FirstFrameMs": 44.1,
+            "p95UpdateDelayMs": 3773,
+            "commandPairs": 32
+          },
+          "crane-2016": {
+            "viewers": 8,
+            "withFrames": 4,
+            "withPlayingFramesFinalQuarter": 4,
+            "frames": 1441,
+            "p95FirstFrameMs": 44.9,
+            "p95UpdateDelayMs": 3486,
+            "commandPairs": 32
+          },
+          "crane-2016/crane-15015": {
+            "viewers": 8,
+            "withFrames": 3,
+            "withPlayingFramesFinalQuarter": 3,
+            "frames": 1354,
+            "p95FirstFrameMs": 41.7,
+            "p95UpdateDelayMs": 1,
+            "commandPairs": 32
+          }
+        },
+        "writers": [
+          "platform"
+        ],
+        "commandPairs": 256,
+        "p95CommandPairMs": 14.6,
+        "commandErrors": 0,
+        "cleanupErrors": 0,
+        "streamErrors": 0,
+        "reconnects": 0
+      }
+    },
+    {
+      "configuration": "platform-64",
+      "peakWorkingSetMiB": 306,
+      "serverCpuSeconds": 6.95,
+      "result": {
+        "workload": "all-species",
+        "viewers": 64,
+        "seconds": 30,
+        "slowEvery": 5,
+        "readDelayMs": 350,
+        "seekEveryMs": 1800,
+        "all": {
+          "viewers": 64,
+          "withFrames": 64,
+          "withPlayingFramesFinalQuarter": 64,
+          "frames": 24816,
+          "p95FirstFrameMs": 27.8,
+          "p95UpdateDelayMs": 2
+        },
+        "normalReaders": {
+          "viewers": 52,
+          "withFrames": 52,
+          "withPlayingFramesFinalQuarter": 52,
+          "frames": 23796,
+          "p95FirstFrameMs": 27.9,
+          "p95UpdateDelayMs": 0
+        },
+        "slowReaders": {
+          "viewers": 12,
+          "withFrames": 12,
+          "withPlayingFramesFinalQuarter": 12,
+          "frames": 1020,
+          "p95FirstFrameMs": 27.4,
+          "p95UpdateDelayMs": 23055
+        },
+        "byProfile": {
+          "first": {
+            "viewers": 8,
+            "withFrames": 8,
+            "withPlayingFramesFinalQuarter": 8,
+            "frames": 3289,
+            "p95FirstFrameMs": 27.7,
+            "p95UpdateDelayMs": 1,
+            "commandPairs": 32
+          },
+          "first/linus-b": {
+            "viewers": 8,
+            "withFrames": 8,
+            "withPlayingFramesFinalQuarter": 8,
+            "frames": 2913,
+            "p95FirstFrameMs": 28.9,
+            "p95UpdateDelayMs": 3486,
+            "commandPairs": 32
+          },
+          "eastern-2016": {
+            "viewers": 8,
+            "withFrames": 8,
+            "withPlayingFramesFinalQuarter": 8,
+            "frames": 3289,
+            "p95FirstFrameMs": 27.4,
+            "p95UpdateDelayMs": 1,
+            "commandPairs": 32
+          },
+          "eastern-2016/gili": {
+            "viewers": 8,
+            "withFrames": 8,
+            "withPlayingFramesFinalQuarter": 8,
+            "frames": 2915,
+            "p95FirstFrameMs": 27.4,
+            "p95UpdateDelayMs": 3486,
+            "commandPairs": 32
+          },
+          "osprey-2011": {
+            "viewers": 8,
+            "withFrames": 8,
+            "withPlayingFramesFinalQuarter": 8,
+            "frames": 2917,
+            "p95FirstFrameMs": 28,
+            "p95UpdateDelayMs": 3486,
+            "commandPairs": 32
+          },
+          "osprey-2011/osprey-52029": {
+            "viewers": 8,
+            "withFrames": 8,
+            "withPlayingFramesFinalQuarter": 8,
+            "frames": 3287,
+            "p95FirstFrameMs": 27.8,
+            "p95UpdateDelayMs": 0,
+            "commandPairs": 32
+          },
+          "crane-2016": {
+            "viewers": 8,
+            "withFrames": 8,
+            "withPlayingFramesFinalQuarter": 8,
+            "frames": 2916,
+            "p95FirstFrameMs": 27.6,
+            "p95UpdateDelayMs": 3488,
+            "commandPairs": 32
+          },
+          "crane-2016/crane-15015": {
+            "viewers": 8,
+            "withFrames": 8,
+            "withPlayingFramesFinalQuarter": 8,
+            "frames": 3290,
+            "p95FirstFrameMs": 27.3,
+            "p95UpdateDelayMs": 1,
+            "commandPairs": 32
+          }
+        },
+        "writers": [
+          "platform"
+        ],
+        "commandPairs": 256,
+        "p95CommandPairMs": 15.7,
+        "commandErrors": 0,
+        "cleanupErrors": 0,
+        "streamErrors": 0,
+        "reconnects": 0
+      }
+    },
+    {
+      "configuration": "platform-64",
+      "peakWorkingSetMiB": 298,
+      "serverCpuSeconds": 5.2,
+      "result": {
+        "workload": "all-species",
+        "viewers": 64,
+        "seconds": 30,
+        "slowEvery": 5,
+        "readDelayMs": 350,
+        "seekEveryMs": 1800,
+        "all": {
+          "viewers": 64,
+          "withFrames": 64,
+          "withPlayingFramesFinalQuarter": 64,
+          "frames": 24826,
+          "p95FirstFrameMs": 32.6,
+          "p95UpdateDelayMs": 3
+        },
+        "normalReaders": {
+          "viewers": 52,
+          "withFrames": 52,
+          "withPlayingFramesFinalQuarter": 52,
+          "frames": 23806,
+          "p95FirstFrameMs": 33,
+          "p95UpdateDelayMs": 1
+        },
+        "slowReaders": {
+          "viewers": 12,
+          "withFrames": 12,
+          "withPlayingFramesFinalQuarter": 12,
+          "frames": 1020,
+          "p95FirstFrameMs": 32.4,
+          "p95UpdateDelayMs": 23135
+        },
+        "byProfile": {
+          "first": {
+            "viewers": 8,
+            "withFrames": 8,
+            "withPlayingFramesFinalQuarter": 8,
+            "frames": 3290,
+            "p95FirstFrameMs": 35.5,
+            "p95UpdateDelayMs": 1,
+            "commandPairs": 32
+          },
+          "first/linus-b": {
+            "viewers": 8,
+            "withFrames": 8,
+            "withPlayingFramesFinalQuarter": 8,
+            "frames": 2916,
+            "p95FirstFrameMs": 33,
+            "p95UpdateDelayMs": 3474,
+            "commandPairs": 32
+          },
+          "eastern-2016": {
+            "viewers": 8,
+            "withFrames": 8,
+            "withPlayingFramesFinalQuarter": 8,
+            "frames": 3290,
+            "p95FirstFrameMs": 31.1,
+            "p95UpdateDelayMs": 1,
+            "commandPairs": 32
+          },
+          "eastern-2016/gili": {
+            "viewers": 8,
+            "withFrames": 8,
+            "withPlayingFramesFinalQuarter": 8,
+            "frames": 2917,
+            "p95FirstFrameMs": 33.6,
+            "p95UpdateDelayMs": 3475,
+            "commandPairs": 32
+          },
+          "osprey-2011": {
+            "viewers": 8,
+            "withFrames": 8,
+            "withPlayingFramesFinalQuarter": 8,
+            "frames": 2917,
+            "p95FirstFrameMs": 31.4,
+            "p95UpdateDelayMs": 3474,
+            "commandPairs": 32
+          },
+          "osprey-2011/osprey-52029": {
+            "viewers": 8,
+            "withFrames": 8,
+            "withPlayingFramesFinalQuarter": 8,
+            "frames": 3291,
+            "p95FirstFrameMs": 31.8,
+            "p95UpdateDelayMs": 1,
+            "commandPairs": 32
+          },
+          "crane-2016": {
+            "viewers": 8,
+            "withFrames": 8,
+            "withPlayingFramesFinalQuarter": 8,
+            "frames": 2917,
+            "p95FirstFrameMs": 31.5,
+            "p95UpdateDelayMs": 3475,
+            "commandPairs": 32
+          },
+          "crane-2016/crane-15015": {
+            "viewers": 8,
+            "withFrames": 8,
+            "withPlayingFramesFinalQuarter": 8,
+            "frames": 3288,
+            "p95FirstFrameMs": 32.6,
+            "p95UpdateDelayMs": 1,
+            "commandPairs": 32
+          }
+        },
+        "writers": [
+          "platform"
+        ],
+        "commandPairs": 256,
+        "p95CommandPairMs": 15,
+        "commandErrors": 0,
+        "cleanupErrors": 0,
+        "streamErrors": 0,
+        "reconnects": 0
+      }
+    },
+    {
+      "configuration": "platform-32",
+      "peakWorkingSetMiB": 289.1,
+      "serverCpuSeconds": 5.2,
+      "result": {
+        "workload": "all-species",
+        "viewers": 64,
+        "seconds": 30,
+        "slowEvery": 5,
+        "readDelayMs": 350,
+        "seekEveryMs": 1800,
+        "all": {
+          "viewers": 64,
+          "withFrames": 32,
+          "withPlayingFramesFinalQuarter": 32,
+          "frames": 12277,
+          "p95FirstFrameMs": 32.7,
+          "p95UpdateDelayMs": 4
+        },
+        "normalReaders": {
+          "viewers": 52,
+          "withFrames": 26,
+          "withPlayingFramesFinalQuarter": 26,
+          "frames": 11767,
+          "p95FirstFrameMs": 32.5,
+          "p95UpdateDelayMs": 0
+        },
+        "slowReaders": {
+          "viewers": 12,
+          "withFrames": 6,
+          "withPlayingFramesFinalQuarter": 6,
+          "frames": 510,
+          "p95FirstFrameMs": 32.7,
+          "p95UpdateDelayMs": 23189
+        },
+        "byProfile": {
+          "first": {
+            "viewers": 8,
+            "withFrames": 5,
+            "withPlayingFramesFinalQuarter": 5,
+            "frames": 1886,
+            "p95FirstFrameMs": 34.4,
+            "p95UpdateDelayMs": 5,
+            "commandPairs": 32
+          },
+          "first/linus-b": {
+            "viewers": 8,
+            "withFrames": 4,
+            "withPlayingFramesFinalQuarter": 4,
+            "frames": 1443,
+            "p95FirstFrameMs": 32,
+            "p95UpdateDelayMs": 3471,
+            "commandPairs": 32
+          },
+          "eastern-2016": {
+            "viewers": 8,
+            "withFrames": 4,
+            "withPlayingFramesFinalQuarter": 4,
+            "frames": 1809,
+            "p95FirstFrameMs": 31.7,
+            "p95UpdateDelayMs": 0,
+            "commandPairs": 32
+          },
+          "eastern-2016/gili": {
+            "viewers": 8,
+            "withFrames": 4,
+            "withPlayingFramesFinalQuarter": 4,
+            "frames": 1449,
+            "p95FirstFrameMs": 32.5,
+            "p95UpdateDelayMs": 3472,
+            "commandPairs": 32
+          },
+          "osprey-2011": {
+            "viewers": 8,
+            "withFrames": 4,
+            "withPlayingFramesFinalQuarter": 4,
+            "frames": 1443,
+            "p95FirstFrameMs": 32.7,
+            "p95UpdateDelayMs": 3472,
+            "commandPairs": 32
+          },
+          "osprey-2011/osprey-52029": {
+            "viewers": 8,
+            "withFrames": 4,
+            "withPlayingFramesFinalQuarter": 4,
+            "frames": 1449,
+            "p95FirstFrameMs": 32.3,
+            "p95UpdateDelayMs": 3472,
+            "commandPairs": 32
+          },
+          "crane-2016": {
+            "viewers": 8,
+            "withFrames": 3,
+            "withPlayingFramesFinalQuarter": 3,
+            "frames": 987,
+            "p95FirstFrameMs": 31.2,
+            "p95UpdateDelayMs": 10109,
+            "commandPairs": 32
+          },
+          "crane-2016/crane-15015": {
+            "viewers": 8,
+            "withFrames": 4,
+            "withPlayingFramesFinalQuarter": 4,
+            "frames": 1811,
+            "p95FirstFrameMs": 32.4,
+            "p95UpdateDelayMs": 0,
+            "commandPairs": 32
+          }
+        },
+        "writers": [
+          "platform"
+        ],
+        "commandPairs": 256,
+        "p95CommandPairMs": 21.3,
+        "commandErrors": 0,
+        "cleanupErrors": 0,
+        "streamErrors": 0,
+        "reconnects": 0
+      }
+    },
+    {
+      "configuration": "virtual",
+      "peakWorkingSetMiB": 291.6,
+      "serverCpuSeconds": 5.14,
+      "result": {
+        "workload": "all-species",
+        "viewers": 64,
+        "seconds": 30,
+        "slowEvery": 5,
+        "readDelayMs": 350,
+        "seekEveryMs": 1800,
+        "all": {
+          "viewers": 64,
+          "withFrames": 64,
+          "withPlayingFramesFinalQuarter": 64,
+          "frames": 24851,
+          "p95FirstFrameMs": 29.3,
+          "p95UpdateDelayMs": 3
+        },
+        "normalReaders": {
+          "viewers": 52,
+          "withFrames": 52,
+          "withPlayingFramesFinalQuarter": 52,
+          "frames": 23831,
+          "p95FirstFrameMs": 29.3,
+          "p95UpdateDelayMs": 1
+        },
+        "slowReaders": {
+          "viewers": 12,
+          "withFrames": 12,
+          "withPlayingFramesFinalQuarter": 12,
+          "frames": 1020,
+          "p95FirstFrameMs": 29,
+          "p95UpdateDelayMs": 23198
+        },
+        "byProfile": {
+          "first": {
+            "viewers": 8,
+            "withFrames": 8,
+            "withPlayingFramesFinalQuarter": 8,
+            "frames": 3294,
+            "p95FirstFrameMs": 30.7,
+            "p95UpdateDelayMs": 1,
+            "commandPairs": 32
+          },
+          "first/linus-b": {
+            "viewers": 8,
+            "withFrames": 8,
+            "withPlayingFramesFinalQuarter": 8,
+            "frames": 2920,
+            "p95FirstFrameMs": 29.5,
+            "p95UpdateDelayMs": 3186,
+            "commandPairs": 32
+          },
+          "eastern-2016": {
+            "viewers": 8,
+            "withFrames": 8,
+            "withPlayingFramesFinalQuarter": 8,
+            "frames": 3291,
+            "p95FirstFrameMs": 29.3,
+            "p95UpdateDelayMs": 1,
+            "commandPairs": 32
+          },
+          "eastern-2016/gili": {
+            "viewers": 8,
+            "withFrames": 8,
+            "withPlayingFramesFinalQuarter": 8,
+            "frames": 2919,
+            "p95FirstFrameMs": 29.2,
+            "p95UpdateDelayMs": 3474,
+            "commandPairs": 32
+          },
+          "osprey-2011": {
+            "viewers": 8,
+            "withFrames": 8,
+            "withPlayingFramesFinalQuarter": 8,
+            "frames": 2918,
+            "p95FirstFrameMs": 29,
+            "p95UpdateDelayMs": 3476,
+            "commandPairs": 32
+          },
+          "osprey-2011/osprey-52029": {
+            "viewers": 8,
+            "withFrames": 8,
+            "withPlayingFramesFinalQuarter": 8,
+            "frames": 3292,
+            "p95FirstFrameMs": 29,
+            "p95UpdateDelayMs": 1,
+            "commandPairs": 32
+          },
+          "crane-2016": {
+            "viewers": 8,
+            "withFrames": 8,
+            "withPlayingFramesFinalQuarter": 8,
+            "frames": 2921,
+            "p95FirstFrameMs": 29.3,
+            "p95UpdateDelayMs": 3186,
+            "commandPairs": 32
+          },
+          "crane-2016/crane-15015": {
+            "viewers": 8,
+            "withFrames": 8,
+            "withPlayingFramesFinalQuarter": 8,
+            "frames": 3296,
+            "p95FirstFrameMs": 28.3,
+            "p95UpdateDelayMs": 1,
+            "commandPairs": 32
+          }
+        },
+        "writers": [
+          "virtual"
+        ],
+        "commandPairs": 256,
+        "p95CommandPairMs": 14.7,
+        "commandErrors": 0,
+        "cleanupErrors": 0,
+        "streamErrors": 0,
+        "reconnects": 0
+      }
+    }
+  ]
+}
