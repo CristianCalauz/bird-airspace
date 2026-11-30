@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, type CSSProperties } from 'react';
 import type { DailySeparation, SeparationSampling } from './archive';
 import { withinDayLabel } from './comparisonLinks';
 import { UTC_DAY_MS } from './replay';
+import { SeparationCoverage } from './SeparationCoverage';
 
 const numbers = new Intl.NumberFormat('en-GB', { maximumFractionDigits: 0 });
 const tickNumbers = new Intl.NumberFormat('en-GB', { maximumFractionDigits: 1 });
@@ -14,16 +15,17 @@ const phases: Record<DailySeparation['leftPhase'], string> = {
 const PLOT_LEFT = 65;
 const PLOT_RIGHT = 22;
 
-export function SeparationChart({ points, day, onDayChange, onReplay, leftName, rightName, leftStart, sampling }: {
-  points: DailySeparation[]; day: number; onDayChange: (day: number) => void; onReplay: (sample: DailySeparation) => void;
-  leftName: string; rightName: string; leftStart: number; sampling: SeparationSampling;
+export function SeparationChart({ points, day, onDayChange, onReplay, left, right, sampling }: {
+  points: DailySeparation[]; day: number; onDayChange: (day: number) => void;
+  onReplay: (sample: Pick<DailySeparation, 'day' | 'leftTime'>) => void;
+  left: { key: string; name: string; start: number }; right: { key: string; name: string }; sampling: SeparationSampling;
 }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const slider = useId();
   const lastDay = points.length - 1;
   const available = points.filter(point => point.km !== null).length;
   const sample = points[Math.min(day, lastDay)];
-  const offset = sample.leftTime - leftStart - sample.day * UTC_DAY_MS;
+  const offset = sample.leftTime - left.start - sample.day * UTC_DAY_MS;
   const dayLabel = offset ? `Day ${sample.day} + ${withinDayLabel(offset)}` : `Day ${sample.day}`;
   const firstAvailable = sampling === 'first-available';
   const distance = sample.km === null ? 'Distance unavailable' : `${numbers.format(sample.km)} km`;
@@ -102,8 +104,8 @@ export function SeparationChart({ points, day, onDayChange, onReplay, leftName, 
   }, [lastDay, points, sample]);
 
   const clocks = [
-    { name: leftName, time: sample.leftTime, phase: sample.leftPhase },
-    { name: rightName, time: sample.rightTime, phase: sample.rightPhase },
+    { name: left.name, time: sample.leftTime, phase: sample.leftPhase },
+    { name: right.name, time: sample.rightTime, phase: sample.rightPhase },
   ];
   return <section className="separation-chart" aria-label="Replay separation">
     <canvas ref={ref} className="journey-chart" role="img"
@@ -139,5 +141,7 @@ export function SeparationChart({ points, day, onDayChange, onReplay, leftName, 
       {firstAvailable
         ? 'Each sample uses the earliest shared elapsed time within the day. Days without a sample show the day start.'
         : 'Each checkpoint uses the same number of days since each bird’s first GPS fix. Their dates can differ.'}</p>
+    <SeparationCoverage day={sample.day} left={left} right={right}
+      onReplay={offset => onReplay({ day: sample.day, leftTime: left.start + sample.day * UTC_DAY_MS + offset })} />
   </section>;
 }

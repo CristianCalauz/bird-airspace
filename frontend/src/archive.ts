@@ -72,6 +72,8 @@ export type DailySeparation = {
   km: number | null;
 };
 export type SeparationSampling = 'day-start' | 'first-available';
+export type PositionWindow = { from: number; through: number };
+export type DayCoverage = Record<'left' | 'right' | 'shared', PositionWindow[]>;
 
 export function altitudeReferenceLabel(reference?: AltitudeReference): string {
   return reference === 'mean-sea-level' ? 'Metres above mean sea level' : 'Metres with an unspecified vertical reference';
@@ -156,6 +158,11 @@ export function loadJourneySeparation(left: string, right: string, sample: Separ
   const query = new URLSearchParams({ left, right });
   if (sample === 'first-available') query.set('sample', sample);
   return readJson<DailySeparation[]>(`/api/journey-separation?${query}`, signal);
+}
+
+export function loadJourneyCoverage(left: string, right: string, day: number, signal: AbortSignal): Promise<DayCoverage> {
+  const query = new URLSearchParams({ left, right, day: String(day) });
+  return readJson<DayCoverage>(`/api/journey-coverage?${query}`, signal);
 }
 
 export async function loadArchive(cohort: string, signal: AbortSignal, birdId?: string): Promise<Archive> {

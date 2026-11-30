@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.data.Offset.offset;
 
 import io.github.cristiancalauz.airspace.MigrationArchive.Observation;
+import io.github.cristiancalauz.airspace.MigrationArchive.PositionWindow;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
@@ -121,6 +122,28 @@ class JourneyAnalysisTest {
         assertThat(samples.get(2).leftTime()).isEqualTo(Duration.ofHours(48).toMillis());
         assertThat(samples.get(2).km()).isNull();
         assertThat(samples.get(3).km()).isNull();
+    }
+
+    @Test
+    void clipsAndIntersectsCoverageWhileKeepingIsolatedFixes() {
+        var first = archive(fix(0, 0), fix(21, 1), fix(27, 2), fix(36, 3), fix(44, 4), fix(49, 5));
+        var second = archive(fix(10, 0), fix(32, 1), fix(35, 2), fix(46, 3), fix(47, 4), fix(53, 5), fix(58, 6));
+        var left = first.catalogue().birds().getFirst();
+        var right = second.catalogue().birds().getFirst();
+        long hour = Duration.ofHours(1).toMillis();
+        long dayEnd = 24 * hour - 1;
+        var isolated = new PositionWindow(12 * hour, 12 * hour);
+        var evening = new PositionWindow(20 * hour, dayEnd);
+
+        var result = JourneyAnalysis.dayCoverage(first, left, second, right, 1);
+        assertThat(result.left()).containsExactly(new PositionWindow(0, 3 * hour), isolated, evening);
+        assertThat(result.right()).containsExactly(new PositionWindow(0, hour), new PositionWindow(12 * hour, dayEnd));
+        assertThat(result.shared()).containsExactly(new PositionWindow(0, hour), isolated, evening);
+
+        var finalDay = JourneyAnalysis.dayCoverage(first, left, second, right, 2);
+        assertThat(finalDay.left()).containsExactly(new PositionWindow(0, hour));
+        assertThat(finalDay.right()).containsExactly(new PositionWindow(0, 0));
+        assertThat(finalDay.shared()).containsExactly(new PositionWindow(0, 0));
     }
 
     private static MigrationArchive archive(Observation... fixes) {

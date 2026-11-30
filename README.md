@@ -24,6 +24,8 @@ Choose **Replay separation** in **Compare journeys** to see how that distance ch
 
 Under **Daily sample**, choose **First shared position** to find the earliest time within each elapsed day when both tracks have a position. Java uses the replay’s six-hour interpolation rule. Opening a sample or sharing the paused comparison keeps its exact time within the day. [Linus B and Crane 15015 with first shared positions](http://localhost:8080/?left=first%2Flinus-b&right=crane-2016%2Fcrane-15015&chart=separation&align=elapsed&sample=first-available#comparison-title)
 
+Open **GPS coverage on day** beneath the chart to see the two tracks’ usable windows and their overlap on a 24-hour timeline. A window joins consecutive fixes up to six hours apart. An isolated fix appears as a short mark. Pick a shared window and open its start on the map.
+
 Open **GPS altitude** under a crane or osprey replay to see tag readings in metres and a cursor that follows the replay clock. **Go to peak** pauses the replay at the highest retained reading. [Altitude sources and gaps](data/README.md#gps-altitude)
 
 ## Run locally
@@ -101,6 +103,7 @@ Choose **Along-track** in the **Chart** menu to see when regional wind points wi
 | `GET /api/birds/{birdId}/journey?cohort=…` | Cumulative distance, observation gaps, and possible stopovers with the nearest daily wind sample when available. |
 | `GET /api/birds/{birdId}/daily-movement?cohort=…` | Recorded kilometres by UTC day, first contributing fix, sampled duration in milliseconds, segment count, and gaps in day coverage. |
 | `GET /api/journey-separation?left=first/linus-b&right=crane-2016/crane-15015` | One sample per common elapsed day, including both UTC epoch-millisecond timestamps, position phases, and distance in kilometres. `sample=first-available` uses the first shared position time within each day. Days without a usable sample return the day-start timestamps and a `null` distance. |
+| `GET /api/journey-coverage?left=first/linus-b&right=crane-2016/crane-15015&day=1` | Inclusive usable windows for the left track, right track, and their intersection. Both endpoints of each window are milliseconds from the start of the requested elapsed day. An isolated fix has equal endpoints. |
 | `GET /api/birds/{birdId}/stopovers/{from}/wind?cohort=…` | Daily wind speeds and directions at one grid point from the stopover's first UTC day through its last. `from` is the first fix's UTC epoch millisecond timestamp. |
 | `GET /api/birds/{birdId}/wind-profile?cohort=…` | Daily regional wind speed at the grid point nearest each UTC day's first GPS fix, with breaks across missing samples. |
 | `GET /api/birds/{birdId}/along-track-wind?cohort=…` | Signed wind component in m/s for each sampled UTC day, with the segment’s first (`time`) and last (`to`) GPS timestamps, selection rules, and gap flags. |

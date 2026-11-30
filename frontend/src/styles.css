@@ -270,6 +270,45 @@ svg { flex-shrink: 0; }
 .separation-times dt { font-weight: 650; }
 .separation-times dd { display: flex; flex-wrap: wrap; margin: .15rem 0 0; gap: .1rem .5rem; color: var(--muted); }
 .separation-times dd span { font-weight: 600; }
+.separation-coverage {
+  --coverage-label: clamp(6rem, 22vw, 9rem);
+  margin: .65rem 0 0;
+  border: 1px solid var(--line);
+  border-radius: .55rem;
+  background: var(--panel);
+}
+.separation-coverage summary { padding: .55rem .7rem; color: var(--accent); cursor: pointer; font-size: .88rem; font-weight: 700; }
+.separation-coverage-body { display: grid; gap: .37rem; padding: 0 .7rem .7rem; }
+.separation-coverage-axis {
+  display: grid;
+  grid-template-columns: 1fr repeat(3, 2fr) 1fr;
+  margin-left: calc(var(--coverage-label) + .4rem);
+  font-size: .76rem;
+  color: var(--muted);
+}
+.separation-coverage-axis span { white-space: nowrap; }
+.separation-coverage-axis span:not(:first-child):not(:last-child) { text-align: center; }
+.separation-coverage-axis span:last-child { text-align: right; }
+.separation-coverage-lane { display: grid; grid-template-columns: var(--coverage-label) minmax(0, 1fr); align-items: center; gap: .4rem; font-size: .82rem; }
+.separation-coverage-lane > span { overflow-wrap: anywhere; }
+.separation-coverage-track {
+  position: relative;
+  height: .72rem;
+  overflow: hidden;
+  border-radius: .2rem;
+  background: repeating-linear-gradient(90deg, #e8eee5 0, #e8eee5 calc(25% - 1px), #cdd9cf calc(25% - 1px), #cdd9cf 25%);
+}
+.separation-coverage-track i { position: absolute; inset-block: 0; min-width: 2px; border-radius: .12rem; }
+.coverage-track-left i { background: #52937a; }
+.coverage-track-right i { background: #b4794f; }
+.coverage-track-shared i { background: #5b787b; }
+.coverage-track-shared i[data-selected] { background: #173e45; }
+.separation-coverage-actions { display: flex; align-items: end; flex-wrap: wrap; gap: .4rem .7rem; margin-top: .2rem; }
+.separation-coverage-actions .compare-field { min-width: 0; max-width: 100%; }
+.separation-coverage-actions select { max-width: 100%; }
+.separation-coverage-actions .atlas-action { white-space: normal; }
+.coverage-status { margin: .2rem .7rem .65rem; color: var(--muted); font-size: .84rem; }
+.separation-coverage-body .coverage-status { margin: .2rem 0 0; }
 .paired-replays { margin-top: 1rem; border-top: 1px solid var(--line); padding-top: .65rem; }
 .paired-replays > summary { cursor: pointer; color: var(--accent); font-weight: 700; scroll-margin-top: 1.2rem; }
 .paired-replays > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }

@@ -2,6 +2,13 @@
 
 Add the newest dated entry at the top. Record the change or question, what we tried, what the evidence showed, and the next step. Link the relevant commit, demo, screenshot, or benchmark so a future reader can trace the outcome.
 
+## 2026-11-30 — See when the two tracks have GPS coverage
+
+- **Java.** The coverage endpoint clips each bird’s usable windows to the selected elapsed day and intersects the two lists. It uses the same six-hour rule as replay interpolation and includes isolated fixes. The endpoint returns inclusive offsets in milliseconds. [Replay API](../README.md#replay-api)
+- **Browser.** Expanding **GPS coverage on day** loads the three timeline rows. Selecting a shared window opens its exact start on the map and share links preserve that offset. Linus B and Crane 15015 have two shared windows on elapsed day 20, including one that starts at 23:59:42 within the day.
+- **Verification.** Independently checked all 142 days across the stork–crane and stork–osprey pairs. Chrome matched the bar geometry to the Java windows and exercised lazy loading, retry, session reuse, share links, and touch at 320 pixels. All 29 Java tests passed.
+- **Hosting.** Render still reports `no-server` at the demo address. [Deployment guide](DEPLOYMENT.md#deploy-on-render)
+
 ## 2026-11-30 — Find shared GPS coverage within an elapsed day
 
 - **Java.** **First shared position** advances to the next available observation or interpolated position on each track and finds the earliest time both hold a position at the same elapsed offset. Days without an overlap show a gap. **Start of day** samples the first instant of each day. [Replay API](../README.md#replay-api)

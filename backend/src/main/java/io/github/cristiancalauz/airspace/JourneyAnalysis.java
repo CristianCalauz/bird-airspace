@@ -3,6 +3,7 @@ package io.github.cristiancalauz.airspace;
 import io.github.cristiancalauz.airspace.MigrationArchive.Bird;
 import io.github.cristiancalauz.airspace.MigrationArchive.Observation;
 import io.github.cristiancalauz.airspace.MigrationArchive.Position;
+import io.github.cristiancalauz.airspace.MigrationArchive.PositionWindow;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
@@ -90,7 +91,7 @@ final class JourneyAnalysis {
     static List<DailySeparation> separation(MigrationArchive leftArchive, Bird left, MigrationArchive rightArchive,
             Bird right, boolean firstAvailable) {
         var points = new ArrayList<DailySeparation>();
-        long duration = Math.min(left.end() - left.start(), right.end() - right.start());
+        long duration = sharedDuration(left, right);
         long lastDay = duration / DAY_MILLIS;
         for (long day = 0; day <= lastDay; day++) {
             long dayStart = day * DAY_MILLIS;
@@ -107,6 +108,40 @@ final class JourneyAnalysis {
             points.add(new DailySeparation(day, leftTime, rightTime, first.phase(), second.phase(), km));
         }
         return List.copyOf(points);
+    }
+
+    static long lastSharedDay(Bird left, Bird right) {
+        return sharedDuration(left, right) / DAY_MILLIS;
+    }
+
+    private static long sharedDuration(Bird left, Bird right) {
+        return Math.min(left.end() - left.start(), right.end() - right.start());
+    }
+
+    static DayCoverage dayCoverage(MigrationArchive leftArchive, Bird left, MigrationArchive rightArchive, Bird right, long day) {
+        long elapsed = day * DAY_MILLIS;
+        var first = elapsedWindows(leftArchive, left, elapsed);
+        var second = elapsedWindows(rightArchive, right, elapsed);
+        var shared = new ArrayList<PositionWindow>();
+        int a = 0;
+        int b = 0;
+        while (a < first.size() && b < second.size()) {
+            var leftWindow = first.get(a);
+            var rightWindow = second.get(b);
+            long from = Math.max(leftWindow.from(), rightWindow.from());
+            long through = Math.min(leftWindow.through(), rightWindow.through());
+            if (from <= through) shared.add(new PositionWindow(from, through));
+            if (leftWindow.through() == through) a++;
+            if (rightWindow.through() == through) b++;
+        }
+        return new DayCoverage(first, second, List.copyOf(shared));
+    }
+
+    private static List<PositionWindow> elapsedWindows(MigrationArchive archive, Bird bird, long elapsed) {
+        long start = bird.start() + elapsed;
+        return archive.positionWindows(bird.id(), start, start + DAY_MILLIS - 1).stream()
+                .map(window -> new PositionWindow(window.from() - start, window.through() - start))
+                .toList();
     }
 
     private static long sharedPositionTime(MigrationArchive leftArchive, Bird left, MigrationArchive rightArchive,
@@ -166,6 +201,7 @@ final class JourneyAnalysis {
     public record DailyMovement(long time, double km, long observedMillis, int segments, boolean gapBefore) {}
     public record MovementProfile(long maxGapMillis, List<DailyMovement> points) {}
     public record DailySeparation(long day, long leftTime, long rightTime, String leftPhase, String rightPhase, Double km) {}
+    public record DayCoverage(List<PositionWindow> left, List<PositionWindow> right, List<PositionWindow> shared) {}
     public record Stopover(long from, long to, double longitude, double latitude, int observations) {}
     public record Profile(double totalKm, List<Distance> points, List<Stopover> stopovers,
             double stopoverRadiusKm, int stopoverMinHours) {}

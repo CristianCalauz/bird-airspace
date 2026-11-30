@@ -100,6 +100,36 @@ final class MigrationArchive {
         return previous != null && canInterpolate(previous, next) ? time : next;
     }
 
+    List<PositionWindow> positionWindows(String birdId, long from, long through) {
+        var points = tracks.get(birdId).observations();
+        // The fixes outside the window can bracket an interpolated position inside it.
+        var before = points.lowerKey(from);
+        var after = points.higherKey(through);
+        var times = points.subMap(before == null ? from : before, true, after == null ? through : after, true)
+                .navigableKeySet().iterator();
+        if (!times.hasNext()) return List.of();
+
+        var windows = new ArrayList<PositionWindow>();
+        long first = times.next();
+        long last = first;
+        while (times.hasNext()) {
+            long time = times.next();
+            if (!canInterpolate(last, time)) {
+                addWindow(windows, first, last, from, through);
+                first = time;
+            }
+            last = time;
+        }
+        addWindow(windows, first, last, from, through);
+        return List.copyOf(windows);
+    }
+
+    private static void addWindow(List<PositionWindow> windows, long first, long last, long from, long through) {
+        long start = Math.max(first, from);
+        long end = Math.min(last, through);
+        if (start <= end) windows.add(new PositionWindow(start, end));
+    }
+
     private static Position positionAt(NavigableMap<Long, Observation> points, long time) {
         var entry = points.floorEntry(time);
         if (entry == null) {
@@ -129,6 +159,8 @@ final class MigrationArchive {
     }
 
     record Track(String name, NavigableMap<Long, Observation> observations) {}
+
+    public record PositionWindow(long from, long through) {}
 
     public record Observation(long time, double longitude, double latitude,
             @JsonInclude(JsonInclude.Include.NON_NULL) Double altitudeM) {

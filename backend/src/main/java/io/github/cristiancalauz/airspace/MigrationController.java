@@ -124,6 +124,17 @@ class MigrationController {
         return JourneyAnalysis.separation(first.archive(), first.bird(), second.archive(), second.bird(), firstAvailable);
     }
 
+    @GetMapping("/journey-coverage")
+    JourneyAnalysis.DayCoverage dayCoverage(@RequestParam String left, @RequestParam String right,
+            @RequestParam long day) {
+        var first = comparisonTrack(left);
+        var second = comparisonTrack(right);
+        if (day < 0 || day > JourneyAnalysis.lastSharedDay(first.bird(), second.bird())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Day is outside the common replay span");
+        }
+        return JourneyAnalysis.dayCoverage(first.archive(), first.bird(), second.archive(), second.bird(), day);
+    }
+
     private ComparisonTrack comparisonTrack(String key) {
         var segments = key.split("/", -1);
         if (segments.length != 2 || segments[0].isBlank() || segments[1].isBlank()) {

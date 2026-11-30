@@ -416,7 +416,7 @@ export function JourneyComparison({ cohorts, replayReady, onReplay }: {
     <button type="button" onClick={() => setSupplementLoad(current => ({ ...current, [metric]: undefined }))}>Try again</button>
   </> : supplement ? status?.empty : status?.loading}</div>;
 
-  function replaySample({ day, leftTime }: DailySeparation) {
+  function replaySample({ day, leftTime }: Pick<DailySeparation, 'day' | 'leftTime'>) {
     const elapsedMillis = leftTime - left.bird.start;
     setSelection(current => ({
       ...current, day, offsetMillis: elapsedMillis - day * DAY_MS, startAt: { elapsedMillis },
@@ -475,7 +475,8 @@ export function JourneyComparison({ cohorts, replayReady, onReplay }: {
       {view === 'chart' && <div className="comparison-actions">{shareLink}</div>}
       {separationSelected ? (separation
         ? <SeparationChart points={separation.points} day={selectedDay} onDayChange={selectDay} onReplay={replaySample}
-            leftName={left.bird.name} rightName={right.bird.name} leftStart={left.bird.start} sampling={sampling} />
+            left={{ key: left.key, name: left.bird.name, start: left.bird.start }}
+            right={{ key: right.key, name: right.bird.name }} sampling={sampling} />
         : supplementStatus) : profiles ? <>
         {metric === 'distance' || journeySupplement?.profiles.some(profile => profile.points.length > 0)
           ? <JourneyChart profiles={profiles} alignment={alignment} supplement={journeySupplement} /> : supplementStatus}

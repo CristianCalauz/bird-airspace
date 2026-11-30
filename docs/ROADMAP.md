@@ -302,6 +302,11 @@ The local build now includes all 15 white storks and 28,249 retained fixes from 
 - Offer a separation sampling mode that finds the earliest common time within an elapsed day. Use the same recorded fixes and short-gap interpolation as the replay.
 - **Release check.** Match the selected times to an independent intersection of both tracks’ coverage. Verify exact sample jumps, paired seeks, links with a time offset, and the original start-of-day mode.
 
+## v1.48 — Show the GPS windows behind the daily sample
+
+- Plot both tracks’ usable times and their overlap for the selected elapsed day. Include isolated fixes and show where the replay’s six-hour rule leaves a gap.
+- **Release check.** Compare all windows against the archive, verify the panel loads on demand, then open a window’s start on the shared map and restore it from a link.
+
 ## Frontend and deployment
 
 Use **React, TypeScript, Vite, and MapLibre GL JS**. React handles the timeline, filters, and bird inspector. MapLibre handles the basemap, trails, and moving markers with GeoJSON layers. Update the map layers directly between frames so the React interface only renders when its visible state changes. [Vite guide](https://vite.dev/guide/) · [MapLibre route animation example](https://maplibre.org/maplibre-gl-js/docs/examples/animate-a-point-along-a-route/)
