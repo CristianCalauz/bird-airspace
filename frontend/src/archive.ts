@@ -89,7 +89,6 @@ export type Journey = {
   stopoverRadiusKm: number;
   stopoverMinHours: number;
 };
-export type ReplayTarget = { cohort: string; birdId: string; time: number };
 export type Position =
   | { phase: 'waiting' }
   | { phase: 'recorded' | 'estimated' | 'gap' | 'ended'; coordinates: [number, number]; lastFix: Observation };

@@ -1,9 +1,10 @@
 import type { FeatureCollection, LineString, Point, Polygon } from 'geojson';
-import { Globe2, Layers, LocateFixed, Map as MapIcon, Wind } from 'lucide-react';
-import { Map, Marker, NavigationControl, ScaleControl, type FilterSpecification, type GeoJSONSource, type LineLayerSpecification, type StyleSpecification } from 'maplibre-gl';
+import { Globe2, Layers, LocateFixed, Map as MapIcon, Route, Wind } from 'lucide-react';
+import { LngLatBounds, Map, Marker, NavigationControl, ScaleControl, type FilterSpecification, type GeoJSONSource, type LineLayerSpecification, type StyleSpecification } from 'maplibre-gl';
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { loadWind, type Archive, type MapRegion, type Observation, type Position, type TrackCoverage, type WindField } from './archive';
-import { chunkRoute, routeProgress } from './routeProgress';
+import { UTC_DAY_MS } from './replay';
+import { chunkRoute, routeInWindow, routeProgress } from './routeProgress';
 import { WIND_BANDS, windArrows } from './wind';
 
 const EMPTY: FeatureCollection = { type: 'FeatureCollection', features: [] };
@@ -11,6 +12,7 @@ const CORRIDOR_BOUNDS: [[number, number], [number, number]] = [[-31, 19], [34, 6
 const BASEMAPS = { mercator: '/corridor.geojson', globe: '/world.geojson' };
 const FLAT_MIN_ZOOM = 2.7;
 const WIND_DETAIL_ZOOM = 3;
+const MOVEMENT_COLOUR = '#deb0ff';
 const ROUTE_LAYOUT = { 'line-cap': 'round', 'line-join': 'round' } satisfies LineLayerSpecification['layout'];
 const PROGRESS_PAINT = { 'line-color': ['get', 'colour'], 'line-width': 3.5 } satisfies LineLayerSpecification['paint'];
 const NO_TRACK: FilterSpecification = ['==', ['get', 'birdId'], ''];
@@ -59,18 +61,18 @@ const MAP_LABELS: Record<MapRegion, MapLabel[]> = {
   'baltic-flyway': BALTIC_LABELS,
 };
 
-function graticule(lines: number[][][]): FeatureCollection<LineString> {
+function lineFeatures(lines: number[][][]): FeatureCollection<LineString> {
   return {
     type: 'FeatureCollection',
     features: lines.map(coordinates => ({ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates } })),
   };
 }
 
-const CORRIDOR_GRID = graticule([
+const CORRIDOR_GRID = lineFeatures([
   ...[-20, -15, -10, -5, 0, 5, 10, 15, 20].map(longitude => [[longitude, 20], [longitude, 65]]),
   ...[25, 30, 35, 40, 45, 50, 55, 60].map(latitude => [[-30, latitude], [30, latitude]]),
 ]);
-const WORLD_GRID = graticule([
+const WORLD_GRID = lineFeatures([
   ...Array.from({ length: 12 }, (_, index) => [[index * 30 - 180, -85], [index * 30 - 180, 85]]),
   ...[-60, -30, 0, 30, 60].map(latitude => Array.from({ length: 3 }, (_, index) => [index * 180 - 180, latitude])),
 ]);
@@ -156,6 +158,7 @@ export type CoverageOverlay = {
   onToggle: () => void;
 };
 export type WindOverlay = { available: boolean; enabled: boolean; day: string; onToggle: () => void };
+export type MovementOverlay = { enabled: boolean; day: number; onToggle: () => void };
 
 type Props = {
   archive: Archive;
@@ -166,19 +169,34 @@ type Props = {
   onProjectionChange: (projection: MapProjection) => void;
   coverage?: CoverageOverlay;
   wind?: WindOverlay;
+  movement?: MovementOverlay;
   label: string;
   region: MapRegion;
   fallback: ReactNode;
 };
 
 export function MigrationMap({ archive, positions, selected, onSelect, projection, onProjectionChange,
-  coverage, wind, label, region, fallback }: Props) {
+  coverage, wind, movement, label, region, fallback }: Props) {
   const container = useRef<HTMLDivElement>(null);
+  const overlayControls = useRef<HTMLDivElement>(null);
   const mapRef = useRef<Map | null>(null);
   const [ready, setReady] = useState(false);
   const [unavailable, setUnavailable] = useState(false);
   const [windResult, setWindResult] = useState<{ day: string; field?: WindField }>();
   const tracks = useMemo(() => archive.tracks.map(({ id, colour, segments }) => ({ id, colour, chunks: chunkRoute(segments) })), [archive]);
+  const hasMovement = movement !== undefined;
+  const movementDay = movement?.enabled ? movement.day : undefined;
+  const movementRoute = useMemo(() => {
+    if (movementDay === undefined) return undefined;
+    const track = archive.tracks.find(bird => bird.id === selected);
+    const segments = routeInWindow(track?.segments ?? [], movementDay, movementDay + UTC_DAY_MS);
+    const lines = segments.map(segment => segment.map<[number, number]>(point => [point.longitude, point.latitude]));
+    const bounds = new LngLatBounds();
+    for (const line of lines) {
+      for (const point of line) bounds.extend(point);
+    }
+    return { bounds, data: lineFeatures(lines), count: lines.reduce((count, line) => count + line.length - 1, 0) };
+  }, [archive, movementDay, selected]);
   const selectedTrack = tracks.find(track => track.id === selected);
   const selectedPosition = positions[selected];
   const lastFixTime = selectedPosition?.phase === 'waiting' ? undefined : selectedPosition?.lastFix.time;
@@ -257,6 +275,17 @@ export function MigrationMap({ archive, positions, selected, onSelect, projectio
       map.addLayer({
         id: 'active-route', type: 'line', source: 'active-route', layout: ROUTE_LAYOUT, paint: PROGRESS_PAINT,
       });
+      if (hasMovement) {
+        map.addSource('daily-movement', { type: 'geojson', data: EMPTY });
+        map.addLayer({
+          id: 'daily-movement-casing', type: 'line', source: 'daily-movement', layout: ROUTE_LAYOUT,
+          paint: { 'line-color': '#14242a', 'line-width': 8 },
+        });
+        map.addLayer({
+          id: 'daily-movement', type: 'line', source: 'daily-movement', layout: ROUTE_LAYOUT,
+          paint: { 'line-color': MOVEMENT_COLOUR, 'line-width': 4.5 },
+        });
+      }
       map.addSource('fixes', { type: 'geojson', data: EMPTY });
       map.addLayer({
         id: 'fix-markers', type: 'circle', source: 'fixes',
@@ -292,7 +321,7 @@ export function MigrationMap({ archive, positions, selected, onSelect, projectio
       mapRef.current = null;
       map.remove();
     };
-  }, [archive, onSelect, region, regional, tracks]);
+  }, [archive, hasMovement, onSelect, region, regional, tracks]);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -375,6 +404,21 @@ export function MigrationMap({ archive, positions, selected, onSelect, projectio
     if (ready && source) source.setData(windField ? windArrows(windField) : EMPTY);
   }, [ready, windField]);
 
+  useEffect(() => {
+    const source = mapRef.current?.getSource<GeoJSONSource>('daily-movement');
+    if (ready && source) source.setData(movementRoute?.data ?? EMPTY);
+  }, [movementRoute, ready]);
+
+  function fitMovementRoute() {
+    const map = mapRef.current;
+    if (!map || !movementRoute?.count) return;
+    const { clientWidth, clientHeight } = map.getContainer();
+    const top = clientWidth < 560
+      ? Math.min((overlayControls.current?.offsetHeight ?? 0) + 24, clientHeight - 110)
+      : 112;
+    map.fitBounds(movementRoute.bounds, { padding: { top, bottom: 52, left: 46, right: 46 }, duration: 0, maxZoom: 7 });
+  }
+
   return (
     <div className="map-frame" data-projection={projection}>
       <div className="map-canvas" ref={container} role="region"
@@ -382,7 +426,7 @@ export function MigrationMap({ archive, positions, selected, onSelect, projectio
         aria-hidden={unavailable || undefined} />
       {unavailable && fallback}
       {!unavailable && <>
-        <div className="map-overlays">
+        <div className="map-overlays" ref={overlayControls}>
           <div className="map-legend" role="group" aria-label="Map legend" style={{ '--trail-colour': trailColour } as CSSProperties}>
             <div className="map-legend-row">
               <span><i className="map-dot observed" /> GPS fix</span>
@@ -394,7 +438,7 @@ export function MigrationMap({ archive, positions, selected, onSelect, projectio
               <span><i className="map-trail later" /> Later in archive</span>
             </div>
           </div>
-          {(coverage || wind?.available) && <div className="map-overlay-buttons" role="group" aria-label="Map layers">
+          {(coverage || wind?.available || movement) && <div className="map-overlay-buttons" role="group" aria-label="Map layers">
             {coverage && <button className="map-overlay-toggle" type="button" aria-pressed={coverage.enabled} disabled={!ready}
               onClick={coverage.onToggle}><Layers size={15} aria-hidden="true" /> Track overlap</button>}
             {wind?.available && <button className="map-overlay-toggle" type="button" aria-pressed={wind.enabled} disabled={!ready}
@@ -402,6 +446,8 @@ export function MigrationMap({ archive, positions, selected, onSelect, projectio
                 if (dailyWind && !dailyWind.field) setWindResult(undefined);
                 wind.onToggle();
               }}><Wind size={15} aria-hidden="true" /> Wind</button>}
+            {movement && <button className="map-overlay-toggle" type="button" aria-pressed={movement.enabled} disabled={!ready}
+              onClick={movement.onToggle}><Route size={15} aria-hidden="true" /> Daily movement</button>}
           </div>}
           {coverage?.enabled && <div className="map-overlay-key" role="status">
             {grid ? <>
@@ -425,6 +471,17 @@ export function MigrationMap({ archive, positions, selected, onSelect, projectio
                 </span>)} <span>m/s</span>
               </div>
             </> : dailyWind ? <span role="status">Wind data couldn’t load.</span> : <span>Loading winds…</span>}
+          </div>}
+          {movementRoute && <div className="map-overlay-key" role="group" aria-label="Daily movement legend">
+            {movementRoute.count > 0 ? <>
+              <span className="map-movement-key" style={{ '--trail-colour': MOVEMENT_COLOUR } as CSSProperties}>
+                <i className="map-trail" aria-hidden="true" />
+                {movementRoute.count} recorded {movementRoute.count === 1 ? 'segment' : 'segments'}
+              </span>
+              <button className="map-overlay-toggle" type="button" disabled={!ready} onClick={fitMovementRoute}>
+                <LocateFixed size={15} aria-hidden="true" /> Fit highlighted route
+              </button>
+            </> : <span>No recorded movement segments on this date.</span>}
           </div>}
         </div>
         <button className="map-fit icon-button" type="button" title="Fit all routes" aria-label="Fit all routes" disabled={!ready}

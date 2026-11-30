@@ -2,6 +2,12 @@
 
 Add the newest dated entry at the top. Record the change or question, what we tried, what the evidence showed, and the next step. Link the relevant commit, demo, screenshot, or benchmark so a future reader can trace the outcome.
 
+## 2026-11-30 — Daily movement on the replay map
+
+- **Browser.** **Show day on map** pauses at the first contributing fix and highlights the segments used in the daily movement chart. The layer follows the selected bird and UTC date. **Fit highlighted route** leaves space below the layer controls on narrow screens, and **Share journey** preserves the layer. [Crane replay example](../README.md#journey-links)
+- **Verification.** Matched the first contributing fix, segment count, and covered duration for all 1,683 Java samples plus seven days without segments. Chrome verified the fitted endpoints, switch to globe, scrubbing on the same Java session, shared links, and touch at 320 pixels. All 23 Java tests, the existing map regressions, and the packaged paired smoke check passed. [Sampling method](../data/README.md#daily-movement)
+- **Hosting.** Render still returns `no-server` at the expected hostname. [Deployment guide](DEPLOYMENT.md#deploy-on-render)
+
 ## 2026-11-30 — Daily movement across the migration archives
 
 - **Java.** Added a daily movement profile that sums great-circle distances for adjacent fixes on the same UTC date and within the archive’s six-hour threshold. Each result carries its first contributing fix, segment count, and the hours covered by those segments. [Sampling method](../data/README.md#daily-movement)

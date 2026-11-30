@@ -1,7 +1,8 @@
 import { MapPin } from 'lucide-react';
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
-import { altitudeReferenceLabel, loadAlongTrackWind, loadAltitudeProfile, loadDailyMovement, loadJourney, loadWindProfile, type AlongTrackWindProfile, type Cohort, type DailyMovementProfile, type Journey, type ReplayTarget, type RouteAltitudeProfile, type RouteWindProfile } from './archive';
+import { altitudeReferenceLabel, loadAlongTrackWind, loadAltitudeProfile, loadDailyMovement, loadJourney, loadWindProfile, type AlongTrackWindProfile, type Cohort, type DailyMovementProfile, type Journey, type RouteAltitudeProfile, type RouteWindProfile } from './archive';
 import { comparisonUrl, readComparisonLink, type Alignment, type ComparisonSelection, type Metric } from './comparisonLinks';
+import type { ReplayTarget } from './JourneyLinks';
 import { ShareLink } from './ShareLink';
 import { SideBySideReplays, type JourneyChoice } from './SideBySideReplays';
 import { StopoverWeather } from './StopoverWeather';
@@ -236,9 +237,9 @@ function JourneySummary({ choice, profile, movement, wind, alongTrack, altitude,
           {movement.points.map(point => <li key={point.time}>
             <time dateTime={new Date(point.time).toISOString().slice(0, 10)}>{ticks.format(point.time)}</time>
             <span>{measuredNumbers.format(point.km)} km · {measuredNumbers.format(point.observedMillis / 3_600_000)} h sampled</span>
-            <button className="atlas-action" type="button" aria-label={`Show first contributing fix on ${ticks.format(point.time)}`}
-              onClick={() => onReplay({ cohort: choice.cohort.id, birdId: choice.bird.id, time: point.time })}>
-              <MapPin size={14} aria-hidden="true" /> Show fix on map
+            <button className="atlas-action" type="button" aria-label={`Show movement on ${ticks.format(point.time)}`}
+              onClick={() => onReplay({ cohort: choice.cohort.id, birdId: choice.bird.id, time: point.time, layer: 'movement' })}>
+              <MapPin size={14} aria-hidden="true" /> Show day on map
             </button>
           </li>)}
         </ol>

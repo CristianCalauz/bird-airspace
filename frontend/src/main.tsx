@@ -7,16 +7,16 @@ import { DesktopBirdInspector, MapSummary, MobileBirdInspector } from './BirdIns
 import { comparisonUrl, readComparisonLink } from './comparisonLinks';
 import { JourneyComparison } from './JourneyComparison';
 import { FeaturedJourneys, journeyUrl, readJourneyLink, ShareJourney, type JourneySelection } from './JourneyLinks';
-import { MigrationMap, type CoverageOverlay, type MapProjection, type WindOverlay } from './MigrationMap';
+import { MigrationMap, type CoverageOverlay, type MapProjection, type MovementOverlay, type WindOverlay } from './MigrationMap';
 import { ReplayDiagnostics } from './ReplayDiagnostics';
-import { keyboardSeek, useReplay } from './replay';
+import { keyboardSeek, UTC_DAY_MS, useReplay } from './replay';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import './styles.css';
 
 const dateLabel = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
 const fullDate = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
 type OpenJourney = JourneySelection & { focus?: boolean };
-type MapLayer = 'coverage' | 'wind';
+type MapLayer = 'coverage' | 'wind' | 'movement';
 const DEFAULT_SEASON: MigrationSeason = {
   id: 'autumn-2018', label: 'Autumn 2018', heading: 'The autumn migration',
   description: 'Follow GPS-tagged white storks from southern Germany towards North Africa.', hasWind: true,
@@ -32,7 +32,7 @@ function replayTime(archive: Archive, requested?: number) {
   return Math.max(archive.start, Math.min(archive.end, requested ?? Math.round(archive.start + (archive.end - archive.start) * 0.53)));
 }
 
-function Replay({ archive, cohort, season, target, projection, onProjectionChange, coverage, wind }: {
+function Replay({ archive, cohort, season, target, projection, onProjectionChange, coverage, wind, movement }: {
   archive: Archive;
   cohort: string;
   season: MigrationSeason;
@@ -41,6 +41,7 @@ function Replay({ archive, cohort, season, target, projection, onProjectionChang
   onProjectionChange: (projection: MapProjection) => void;
   coverage: CoverageOverlay;
   wind: Omit<WindOverlay, 'day'>;
+  movement: Omit<MovementOverlay, 'day'>;
 }) {
   const { start, end, tracks } = archive;
   const { species } = season;
@@ -79,6 +80,7 @@ function Replay({ archive, cohort, season, target, projection, onProjectionChang
         <MigrationMap archive={archive} positions={positions} selected={selected} onSelect={setSelected}
           projection={projection} onProjectionChange={onProjectionChange} coverage={coverage}
           wind={{ ...wind, day: new Date(time).toISOString().slice(0, 10) }}
+          movement={{ ...movement, day: Math.floor(time / UTC_DAY_MS) * UTC_DAY_MS }}
           region={season.region}
           label={`${projection === 'globe' ? 'Globe' : 'Map'} of ${species.name.toLowerCase()} migration routes`}
           fallback={<MapSummary bird={selectedTrack} position={position} />} />
@@ -121,7 +123,7 @@ function Replay({ archive, cohort, season, target, projection, onProjectionChang
           {reducedMotion && <p className="replay-status">Playback advances in daily steps.</p>}
           <div className="replay-actions">
             <MobileBirdInspector {...inspector} />
-            <ShareJourney selection={{ cohort, birdId: selectedTrack.id, time }} disabled={!frame} />
+            <ShareJourney selection={{ cohort, birdId: selectedTrack.id, time, layer: movement.enabled ? 'movement' : undefined }} disabled={!frame} />
           </div>
           <AltitudeProfile track={selectedTrack} time={time} position={position} start={start} end={end}
             maxGapMillis={archive.maxGapMillis} reference={season.altitudeReference}
@@ -139,7 +141,7 @@ function App() {
   const [target, setTarget] = useState<OpenJourney | null>(() => readJourneyLink(window.location.search));
   const [cohort, setCohort] = useState(() => target?.cohort ?? 'first');
   const [projection, setProjection] = useState<MapProjection>('mercator');
-  const [mapLayer, setMapLayer] = useState<MapLayer>();
+  const [mapLayer, setMapLayer] = useState<MapLayer | undefined>(() => target?.layer);
   const [loadedCoverage, setLoadedCoverage] = useState<{ season: string; grid: TrackCoverage | 'failed' }>();
   const [loaded, setLoaded] = useState<{ cohort: string; archive: Archive }>();
   const [failedCohort, setFailedCohort] = useState<string>();
@@ -203,6 +205,7 @@ function App() {
       const known = !selection || cohorts.length === 0 || cohorts.some(group => group.id === selection.cohort);
       setTarget(known ? selection : null);
       setCohort(known ? selection?.cohort ?? 'first' : cohorts[0].id);
+      setMapLayer(current => (known ? selection?.layer : undefined) ?? (current === 'movement' ? undefined : current));
       setFailedCohort(undefined);
     }
     window.addEventListener('popstate', restoreJourney);
@@ -220,6 +223,7 @@ function App() {
     setFailedCohort(undefined);
     setCohort(selection.cohort);
     setTarget({ ...selection, focus: true });
+    setMapLayer(current => selection.layer ?? (current === 'movement' ? undefined : current));
     const url = journeyUrl(selection);
     if (url.href !== window.location.href) window.history.pushState(null, '', url);
     document.getElementById('migration-replay')?.scrollIntoView({ block: 'start' });
@@ -229,7 +233,9 @@ function App() {
     setTarget(null);
     setFailedCohort(undefined);
     setCohort(id);
-    if (readJourneyLink(window.location.search)) window.history.replaceState(null, '', journeyUrl({ cohort: id }));
+    if (readJourneyLink(window.location.search)) {
+      window.history.replaceState(null, '', journeyUrl({ cohort: id, layer: mapLayer === 'movement' ? 'movement' : undefined }));
+    }
   }
 
   return (
@@ -272,6 +278,7 @@ function App() {
             projection={projection} onProjectionChange={setProjection}
             coverage={{ enabled: coverageEnabled, data: coverage, onToggle: () => toggleLayer('coverage') }}
             wind={{ available: season.hasWind, enabled: season.hasWind && mapLayer === 'wind', onToggle: () => toggleLayer('wind') }}
+            movement={{ enabled: mapLayer === 'movement', onToggle: () => toggleLayer('movement') }}
             target={target?.cohort === cohort ? target : null} /> : failedCohort === cohort || (!cohortKnown && catalogueFailed) ? (
             <section className="load-state" role="status"><h2>The archive couldn’t load</h2>
               <button className="play-button" type="button" onClick={retry}>Try again</button>

@@ -65,7 +65,9 @@ Open [Crane 15015’s first retained fix in Spain](http://localhost:8080/?cohort
 
 Use **Share comparison** to copy a link to the two selected birds, chart, and time alignment. The link opens directly at **Compare journeys**. With the local server running, try [Linus B and Gili’s daily wind speeds aligned by days since first fix](http://localhost:8080/?left=first%2Flinus-b&right=eastern-2016%2Fgili&chart=wind&align=elapsed#comparison-title).
 
-Choose **Daily movement** to compare how far each bird moved between recorded GPS fixes on each UTC day. Open a bird’s samples to see the hours covered and jump to the first contributing fix. [Linus B and Crane 15015 by days since first fix](http://localhost:8080/?left=first%2Flinus-b&right=crane-2016%2Fcrane-15015&chart=movement&align=elapsed#comparison-title)
+Choose **Daily movement** to compare how far each bird moved between recorded GPS fixes on each UTC day. Open a bird’s samples to see the hours covered. **Show day on map** pauses at the first contributing fix and highlights the route segments included in that day’s total. **Fit highlighted route** brings those segments into view. The highlight follows the replay date and **Share journey** preserves it. [Linus B and Crane 15015 by days since first fix](http://localhost:8080/?left=first%2Flinus-b&right=crane-2016%2Fcrane-15015&chart=movement&align=elapsed#comparison-title)
+
+With the local server running, open [Crane 15015’s route on 28 November 2016](http://localhost:8080/?cohort=crane-2016&bird=crane-15015&at=2016-11-28T00%3A36%3A23.000Z&layer=movement).
 
 In **Compare journeys**, the **GPS altitude** chart overlays two birds’ readings and **Show peak on map** opens the highest fix. Try [Osprey 52029 and Osprey 70107 by days since first fix](http://localhost:8080/?left=osprey-2011%2Fosprey-52029&right=osprey-2011%2Fosprey-70107&chart=altitude&align=elapsed#comparison-title).
 

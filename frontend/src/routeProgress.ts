@@ -13,6 +13,14 @@ export function chunkRoute(segments: Observation[][]): Observation[][] {
   });
 }
 
+export function routeInWindow(segments: Observation[][], start: number, end: number): Observation[][] {
+  return segments.flatMap(segment => {
+    if (segment[segment.length - 1].time < start || segment[0].time >= end) return [];
+    const points = segment.filter(point => point.time >= start && point.time < end);
+    return points.length >= 2 ? [points] : [];
+  });
+}
+
 export function routeProgress(chunks: Observation[][], lastFixTime: number | undefined, estimatedTip?: Coordinate): {
   finishedThrough?: number;
   active: Coordinate[];

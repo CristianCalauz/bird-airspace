@@ -96,6 +96,8 @@ Java sums great-circle distances between adjacent fixes that are at most six hou
 
 The chart places each point at its first contributing fix. For elapsed alignment, day zero is the first GPS fix of that bird’s journey. Open the sample list to see the recorded distance and hours covered, or jump to that point in the replay.
 
+**Show day on map** highlights just the qualifying segments for the selected bird and UTC date. The map clips the loaded track at UTC midnight and keeps the existing breaks at long GPS gaps. Moving the replay into a new day updates the highlight. A shared journey can restore this layer with `layer=movement`.
+
 ### Wind along track
 
 Java selects the first pair of consecutive fixes each UTC day that are at least 10 km apart and at most six hours apart. Both fixes must fall on the same UTC date. The 10 km threshold is an atlas choice to filter short changes in position. Java uses the initial great-circle bearing of the pair and looks up the daily 850 hPa wind at the grid point nearest the first fix. [Great-circle course formula](https://ntrs.nasa.gov/api/citations/20050186557/downloads/20050186557.pdf) · [NOAA wind source](#historical-wind)

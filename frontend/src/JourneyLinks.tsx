@@ -1,6 +1,7 @@
 import { ShareLink } from './ShareLink';
 
-export type JourneySelection = { cohort: string; birdId?: string; time?: number };
+export type JourneySelection = { cohort: string; birdId?: string; time?: number; layer?: 'movement' };
+export type ReplayTarget = JourneySelection & { birdId: string; time: number };
 
 const FEATURED = [
   {
@@ -50,6 +51,7 @@ export function readJourneyLink(search: string): JourneySelection | null {
     cohort: cohort && ID.test(cohort) ? cohort : 'first',
     birdId: bird && ID.test(bird) ? bird : undefined,
     time: Number.isFinite(time) && new Date(time).toISOString().slice(0, 19) === at?.slice(0, 19) ? time : undefined,
+    layer: query.get('layer') === 'movement' ? 'movement' : undefined,
   };
 }
 
@@ -60,6 +62,7 @@ export function journeyUrl(selection: JourneySelection): URL {
   url.searchParams.set('cohort', selection.cohort);
   if (selection.birdId) url.searchParams.set('bird', selection.birdId);
   if (selection.time !== undefined) url.searchParams.set('at', new Date(selection.time).toISOString());
+  if (selection.layer) url.searchParams.set('layer', selection.layer);
   return url;
 }
 
@@ -88,6 +91,8 @@ export function FeaturedJourneys({ onOpen }: { onOpen: (selection: JourneySelect
 
 export function ShareJourney({ selection, disabled }: { selection: JourneySelection; disabled: boolean }) {
   return <ShareLink title="Share journey" label="Journey link"
-    description="Anyone with this link can open the same bird and replay date."
+    description={selection.layer === 'movement'
+      ? 'Anyone with this link can open the same bird and replay date with daily movement highlighted.'
+      : 'Anyone with this link can open the same bird and replay date.'}
     getUrl={() => journeyUrl(selection)} disabled={disabled} />;
 }
