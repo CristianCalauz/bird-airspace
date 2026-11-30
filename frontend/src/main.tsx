@@ -265,7 +265,7 @@ function App() {
           <div><h2>Data & credits</h2><p>The atlas keeps the first fix in each 30-minute interval with data, plus each bird’s final fix. Gaps longer than six hours are left open.</p>
             <p>Autumn 2018 tracks from LifeTrack White Stork SW Germany, by Fiedler and colleagues. <a href="https://doi.org/10.5441/001/1.ck04mn78">Movebank study</a> <span aria-hidden="true">·</span> <a href="https://movevis.org/reference/whitestork_data.html">Published sample and licence</a></p>
             <p>Spring 2016 tracks from the eastern flyway study by Rotics and colleagues. <a href="https://doi.org/10.5441/001/1.v8d24552">Eastern flyway GPS archive</a></p></div>
-          <div><p>Map from <a href="https://www.naturalearthdata.com/">Natural Earth</a>. White stork photograph by <a href="https://commons.wikimedia.org/wiki/File:White_stork_(Ciconia_ciconia)_in_flight_with_transmitter.jpg">Charles J. Sharp</a>, resized and displayed cropped under <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>.</p>
+          <div><p>Map boundaries and shaded relief from <a href="https://www.naturalearthdata.com/">Natural Earth</a>. White stork photograph by <a href="https://commons.wikimedia.org/wiki/File:White_stork_(Ciconia_ciconia)_in_flight_with_transmitter.jpg">Charles J. Sharp</a>, resized and displayed cropped under <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>.</p>
             <p>Daily winds from NCEP/NCAR Reanalysis 1, provided by the <a href="https://www.psl.noaa.gov/data/gridded/data.ncep.reanalysis.html">NOAA Physical Sciences Laboratory</a>.</p></div>
         </footer>
       </main>

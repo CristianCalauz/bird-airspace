@@ -195,6 +195,12 @@ export function MigrationMap({ archive, positions, selected, onSelect, projectio
     map.on('webglcontextlost', () => setUnavailable(true));
     map.on('webglcontextrestored', () => setUnavailable(false));
     map.on('load', () => {
+      map.addSource('shaded-relief', {
+        type: 'raster', tiles: ['/relief/{z}/{x}/{y}.webp'], tileSize: 512, maxzoom: 2,
+      });
+      map.addLayer({
+        id: 'shaded-relief', type: 'raster', source: 'shaded-relief', paint: { 'raster-fade-duration': 0 },
+      }, 'grid');
       map.addSource('track-coverage', { type: 'geojson', data: EMPTY });
       map.addLayer({
         id: 'track-coverage', type: 'fill', source: 'track-coverage',

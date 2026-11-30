@@ -2,6 +2,13 @@
 
 Add the newest dated entry at the top. Record the change or question, what we tried, what the evidence showed, and the next step. Link the relevant commit, demo, screenshot, or benchmark so a future reader can trace the outcome.
 
+## 2026-11-30 — Shaded relief for both flyways
+
+- **Map.** Added Natural Earth relief behind the borders, route highlights, and analytic layers. The subdued shading carries through to the globe and the side-by-side maps. The original vector map appears while the raster loads.
+- **Data.** Reprojected the source raster to Web Mercator and bundled 21 WebP tiles totaling 915 KiB. The Java package serves the imagery from the same origin as the replay. An independent regeneration matched every tile’s SHA-256 hash. [Source and conversion](../data/README.md#map-and-photograph)
+- **Verification.** Chrome confirmed visible shading on the western and eastern routes and the globe, verified the 320-pixel layout, and sought the replay with every relief request blocked. The smoke check and all 18 Java tests passed.
+- **Next step.** Check the reuse terms and GPS coverage of candidate crane or osprey studies. [Planned expansions](ROADMAP.md#planned-expansions)
+
 ## 2026-11-30 — Route progress on the map
 
 - **Map.** The selected route is solid up to the replay position and dashed for the rest of the archive. Other tracks remain visible at lower contrast. The same style follows each Java clock on the main map, globe, and side-by-side replays.
