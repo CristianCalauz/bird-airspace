@@ -10,17 +10,19 @@ Route HTTPS traffic to the service’s `PORT`, which defaults to `8080`. Forward
 
 ## Deploy on Render
 
-The [Render Blueprint](../render.yaml) defines one free Docker web service named `bird-airspace`. It builds the repository Dockerfile and checks `/api/season` so a successful check confirms the GPS archive loaded. In a connected Render account, import the Blueprint from `CristianCalauz/bird-airspace` and apply the service. Render provides the public HTTPS URL after deployment. [Render Blueprints](https://render.com/docs/infrastructure-as-code) · [Render health checks](https://render.com/docs/health-checks)
+The [Render Blueprint](../render.yaml) defines one free Docker web service named `bird-airspace`. It builds the repository Dockerfile and checks `/api/season`. Use a Render workspace with GitHub access to `CristianCalauz/bird-airspace`, import the Blueprint, and apply it. Copy the HTTPS URL from the service dashboard. Render sets `PORT` to `10000` by default. [Render Blueprints](https://render.com/docs/infrastructure-as-code) · [Web service port](https://render.com/docs/web-services#port-binding) · [Render health checks](https://render.com/docs/health-checks)
 
 Free services can spin down while idle. The smoke script waits up to 90 seconds for the atlas to replace the startup page, then checks the live stream on its usual deadline. [Render free service behavior](https://render.com/docs/free)
 
 ## Verify the deployment
 
-Run the smoke check once the service responds. It checks the home page, catalogue, and bundled overview and detail relief tiles. Then it opens a paused event stream, seeks to a known fix, verifies frame order, and removes the test session.
+Run the smoke check with the exact service URL. It checks the home page, catalogue, and bundled overview and detail relief tiles. It opens a paused event stream, seeks to a known fix, and reconnects on the same session. The next frame must preserve the sought time and paused state, and the stream must deliver a later heartbeat before the check removes the session.
 
 ```sh
 node scripts/smoke.mjs http://127.0.0.1:8080
 node scripts/smoke.mjs https://your-atlas.example.com
 ```
+
+If the check reports that Render has no service assigned to the hostname, open the service dashboard and use the URL shown there. The smoke check detects this case from Render’s `no-server` routing header.
 
 Open the published atlas on a desktop and a phone. In **Featured journeys**, open **Across the Strait of Gibraltar** and confirm that Linus B is selected at `2018-09-12T14:00:32.000Z`. Copy the journey link, open it in a new tab, and check that it restores the same paused position. Confirm the source citation under **Data & credits**. Reviewers can reproduce the concurrency comparison with the [benchmark commands](REPLAY_BENCHMARK.md#reproduce-the-workload).

@@ -196,6 +196,12 @@ The local build now includes all 15 white storks and 28,249 retained fixes from 
 - Repeat the virtual-thread and 32- and 64-writer platform-thread trials. Publish per-trial counters and show playback coverage by archive in the browser diagnostics.
 - **Release check.** Verify the writer reported by Java, compare the per-profile coverage and completed command counts, and check the diagnostics on desktop and at 320 pixels.
 
+## v1.27 — Deployment stream verification
+
+- Verify the Linux image contents and the packaged Java service on Render’s expected port.
+- Extend the deployment smoke check to reconnect to the same replay and wait for a paused heartbeat. Verify the seek and heartbeat through a forwarding proxy.
+- **Hosting check.** Apply the Blueprint in a Render workspace with access to the repository and run the smoke check against the assigned HTTPS URL.
+
 ## Frontend and deployment
 
 Use **React, TypeScript, Vite, and MapLibre GL JS**. React handles the timeline, filters, and bird inspector. MapLibre handles the basemap, trails, and moving markers with GeoJSON layers. Update the map layers directly between frames so the React interface only renders when its visible state changes. [Vite guide](https://vite.dev/guide/) · [MapLibre route animation example](https://maplibre.org/maplibre-gl-js/docs/examples/animate-a-point-along-a-route/)

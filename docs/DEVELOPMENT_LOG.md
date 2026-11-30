@@ -2,6 +2,13 @@
 
 Add the newest dated entry at the top. Record the change or question, what we tried, what the evidence showed, and the next step. Link the relevant commit, demo, screenshot, or benchmark so a future reader can trace the outcome.
 
+## 2026-11-30 — Deployment stream verification
+
+- **Package.** All three Dockerfile base image tags resolved for Linux amd64. Jib built a Linux amd64 image with the non-root application user. All 11 CSVs and 93 browser files in the image matched the build inputs. [Container commands](../README.md#run-in-a-container)
+- **Replay check.** The smoke script now verifies a seek, a fresh frame after reconnecting to the same replay, the next paused heartbeat, and cleanup. It passed with the image’s application files on local Java at `PORT=10000` behind a streaming proxy, and with platform writers in the executable jar. Chrome verified the virtual writer through the proxy at desktop and phone widths. All 21 Java tests passed.
+- **Hosting.** Render returned HTTP 404 with `x-render-routing: no-server` for the expected hostname. The smoke script now reports that response explicitly, and a local test verified that it stops before creating a replay. [Deployment guide](DEPLOYMENT.md#verify-the-deployment)
+- **Next step.** Apply the Blueprint in the connected Render workspace and run the smoke check on the assigned HTTPS URL. [Render setup](DEPLOYMENT.md#deploy-on-render)
+
 ## 2026-11-30 — Replay benchmark across all three species
 
 - **Workload.** Added a whole-cohort crane replay and a Crane 15015 replay. Each timed trial offered eight viewers to each of eight profiles. Seeks were balanced across profiles and rotated through four positions per viewer. The load client checked the bird IDs in each viewer’s first frame. [Workload and reproduction](REPLAY_BENCHMARK.md#all-species-replay-results)

@@ -35,6 +35,21 @@ function streamFrames(stream) {
   };
 }
 
+async function withReplayStream(path, consume) {
+  const lifetime = new AbortController();
+  try {
+    const stream = await request(`${path}/events`, {
+      headers: { Accept: 'text/event-stream' },
+      signal: AbortSignal.any([lifetime.signal, AbortSignal.timeout(10_000)]),
+    });
+    assert.equal(stream.status, 200, 'replay stream');
+    assert.match(stream.headers.get('content-type') ?? '', /^text\/event-stream\b/);
+    return await consume(streamFrames(stream.body));
+  } finally {
+    lifetime.abort();
+  }
+}
+
 async function waitForAtlas() {
   const deadline = performance.now() + 90_000;
   let lastStatus = 'no response';
@@ -48,6 +63,9 @@ async function waitForAtlas() {
       } else {
         await page.body?.cancel();
         lastStatus = `HTTP ${page.status}`;
+        if (page.status === 404 && page.headers.get('x-render-routing') === 'no-server') {
+          throw new Error(`Render has no service assigned to ${base.origin} (${lastStatus})`);
+        }
         assert.ok([502, 503, 504].includes(page.status), `atlas home returned ${lastStatus}`);
       }
     } catch (error) {
@@ -74,26 +92,35 @@ for (const tile of ['0/0/0', '3/3/3']) {
 
 const created = await send('/api/replays', { time: bird.start }, 201);
 const path = `/api/replays/${created.id}`;
-const lifetime = new AbortController();
 try {
-  const stream = await request(`${path}/events`, {
-    headers: { Accept: 'text/event-stream' },
-    signal: AbortSignal.any([lifetime.signal, AbortSignal.timeout(10_000)]),
+  const sought = await withReplayStream(path, async next => {
+    const start = await next(frame => frame.id === created.id);
+    assert.equal(start.time, bird.start, 'first frame matches the link date');
+    assert.equal(start.playing, false, 'replay starts paused');
+    assert.equal(start.positions[bird.id].phase, 'recorded', 'starting fix is observed');
+    assert.ok(['virtual', 'platform'].includes(start.writer), 'stream frame identifies its Java writer');
+    const seek = await send(`${path}/commands`, { action: 'seek', time: bird.end }, 200);
+    const frame = await next(update => update.id === created.id && update.revision >= seek.revision);
+    assert.equal(frame.time, bird.end, 'stream reflects a seek');
+    assert.ok(frame.sequence > start.sequence, 'frames are ordered');
+    return frame;
   });
-  assert.equal(stream.status, 200, 'replay stream');
-  assert.match(stream.headers.get('content-type') ?? '', /text\/event-stream/);
-  const next = streamFrames(stream.body);
-  const start = await next(frame => frame.id === created.id);
-  assert.equal(start.time, bird.start, 'first frame matches the link date');
-  assert.equal(start.playing, false, 'replay starts paused');
-  assert.equal(start.positions[bird.id].phase, 'recorded', 'starting fix is observed');
-  const seek = await send(`${path}/commands`, { action: 'seek', time: bird.end }, 200);
-  const sought = await next(frame => frame.id === created.id && frame.revision >= seek.revision);
-  assert.equal(sought.time, bird.end, 'stream reflects a seek');
-  assert.ok(sought.sequence > start.sequence, 'frames are ordered');
+
+  await withReplayStream(path, async next => {
+    const resumed = await next(frame => frame.id === created.id);
+    assert.equal(resumed.writer, sought.writer, 'reconnection uses the configured Java writer');
+    assert.equal(resumed.time, sought.time, 'reconnection preserves the sought time');
+    assert.equal(resumed.revision, sought.revision, 'reconnection resumes the current revision');
+    assert.equal(resumed.playing, false, 'reconnection preserves the paused state');
+    assert.ok(resumed.sequence > sought.sequence, 'reconnection receives a fresh frame');
+    const heartbeat = await next(frame => frame.id === created.id && frame.sequence > resumed.sequence);
+    assert.equal(heartbeat.time, resumed.time, 'paused heartbeat preserves the time');
+    assert.equal(heartbeat.revision, resumed.revision, 'paused heartbeat preserves the revision');
+    assert.equal(heartbeat.playing, false, 'heartbeat comes from a paused replay');
+  });
 } finally {
-  lifetime.abort();
-  await request(path, { method: 'DELETE' });
+  const removed = await request(path, { method: 'DELETE' });
+  assert.equal(removed.status, 204, 'replay session cleanup');
 }
 
 console.log(`Bird Airspace smoke check passed at ${base.origin}`);
