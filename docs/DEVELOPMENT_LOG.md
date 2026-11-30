@@ -2,6 +2,12 @@
 
 Add the newest dated entry at the top. Record the change or question, what we tried, what the evidence showed, and the next step. Link the relevant commit, demo, screenshot, or benchmark so a future reader can trace the outcome.
 
+## 2026-11-30 — Follow the selected bird with the replay camera
+
+- **Camera.** **Follow bird** uses the position shown by the main replay. It keeps the current zoom as it moves and holds through a GPS gap. Dragging, keyboard panning, or fitting the routes returns camera control to the visitor. [MapLibre camera API](https://maplibre.org/maplibre-gl-js/docs/API/classes/Map/#jumpto)
+- **Links.** **Share journey** includes the follow setting so a viewer can open the same bird and archived moment with the camera following it. [Local Gibraltar example](../README.md#bird-airspace)
+- **Verification.** Chrome compared the camera center with the fixes from Linus B’s live Java replay through zoom and projection changes. Redrunner’s 7 September gap held the camera in place and the next usable sample resumed tracking. The packaged link and toggle passed at 320 pixels with reduced motion. All 37 Java tests and both replay writer smoke checks passed.
+
 ## 2026-11-30 — Share a pair’s exact timeline date
 
 - **Browser.** **Share pair timeline** keeps the pair, threshold, bird and UTC date filters, list or matrix view, and selected day. The link expands and focuses the timeline. A pair below the first six rows becomes visible when its link opens. [Local gap example](../README.md#bird-airspace)

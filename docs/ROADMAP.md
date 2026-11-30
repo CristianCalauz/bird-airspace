@@ -412,6 +412,11 @@ The local build now includes all 15 white storks and 28,249 retained fixes from 
 - Save the pair, threshold, applied UTC filters, and selected date in a link. Restore the selected date and focus the expanded timeline when the archive is ready.
 - **Release check.** Copy a GPS gap and a sampled date, open them in a new tab, and return from the replay. Check a pair outside the first six results, invalid link fields, and clipboard fallback at 320 pixels.
 
+## v1.70 — Follow the selected bird with the replay camera
+
+- Move the main map and globe with the selected bird’s GPS or estimated position. Hold the camera through gaps, keep the current zoom, and allow dragging, keyboard panning, or fitting the routes to give the viewer control. Save the follow setting in journey links. [MapLibre camera API](https://maplibre.org/maplibre-gl-js/docs/API/classes/Map/#jumpto)
+- **Release check.** Compare the camera to live Java frames and known samples. Check zoom, projection changes, gap recovery, shared links, and touch at 320 pixels.
+
 ## Frontend and deployment
 
 Use **React, TypeScript, Vite, and MapLibre GL JS**. React handles the timeline, filters, and bird inspector. MapLibre handles the basemap, trails, and moving markers with GeoJSON layers. Update the map layers directly between frames so the React interface only renders when its visible state changes. [Vite guide](https://vite.dev/guide/) · [MapLibre route animation example](https://maplibre.org/maplibre-gl-js/docs/examples/animate-a-point-along-a-route/)

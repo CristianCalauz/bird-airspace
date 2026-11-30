@@ -1,6 +1,6 @@
 import { ShareLink } from './ShareLink';
 
-export type JourneySelection = { cohort: string; birdId?: string; time?: number; layer?: 'movement' };
+export type JourneySelection = { cohort: string; birdId?: string; time?: number; layer?: 'movement'; follow?: boolean };
 export type ReplayTarget = JourneySelection & { birdId: string; time: number };
 
 export const GIBRALTAR_JOURNEY = {
@@ -54,6 +54,7 @@ export function readJourneyLink(search: string): JourneySelection | null {
     birdId: bird && ID.test(bird) ? bird : undefined,
     time: Number.isFinite(time) && new Date(time).toISOString().slice(0, 19) === at?.slice(0, 19) ? time : undefined,
     layer: query.get('layer') === 'movement' ? 'movement' : undefined,
+    follow: query.get('follow') === '1' || undefined,
   };
 }
 
@@ -65,6 +66,7 @@ export function journeyUrl(selection: JourneySelection): URL {
   if (selection.birdId) url.searchParams.set('bird', selection.birdId);
   if (selection.time !== undefined) url.searchParams.set('at', new Date(selection.time).toISOString());
   if (selection.layer) url.searchParams.set('layer', selection.layer);
+  if (selection.follow) url.searchParams.set('follow', '1');
   return url;
 }
 
@@ -92,9 +94,9 @@ export function FeaturedJourneys({ onOpen }: { onOpen: (selection: JourneySelect
 }
 
 export function ShareJourney({ selection, disabled }: { selection: JourneySelection; disabled: boolean }) {
+  const options = [selection.layer === 'movement' && 'daily movement highlighted', selection.follow && 'the camera following the bird']
+    .filter(Boolean);
   return <ShareLink title="Share journey" label="Journey link"
-    description={selection.layer === 'movement'
-      ? 'Anyone with this link can open the same bird and replay date with daily movement highlighted.'
-      : 'Anyone with this link can open the same bird and replay date.'}
+    description={`Open the same bird and replay date${options.length ? ` with ${options.join(' and ')}` : ''}.`}
     getUrl={() => journeyUrl(selection)} disabled={disabled} />;
 }

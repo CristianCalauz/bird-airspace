@@ -1,6 +1,6 @@
 import type { FeatureCollection, LineString, Point, Polygon } from 'geojson';
-import { Globe2, Layers, LocateFixed, Map as MapIcon, Route, Wind } from 'lucide-react';
-import { LngLatBounds, Map, Marker, NavigationControl, ScaleControl, type ExpressionSpecification, type FilterSpecification, type GeoJSONSource, type LineLayerSpecification, type StyleSpecification } from 'maplibre-gl';
+import { Globe2, Layers, LocateFixed, Map as MapIcon, Navigation, Route, Wind } from 'lucide-react';
+import { LngLatBounds, Map, Marker, NavigationControl, ScaleControl, type ExpressionSpecification, type FilterSpecification, type GeoJSONSource, type LineLayerSpecification, type MapLibreEvent, type StyleSpecification } from 'maplibre-gl';
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { loadWind, type Archive, type MapRegion, type Observation, type Position, type TrackCoverage, type WindField } from './archive';
 import { UTC_DAY_MS } from './replay';
@@ -169,6 +169,7 @@ export type MovementOverlay = { enabled: boolean; onToggle?: () => void } &
 
 type ReplayConnector = readonly [[number, number], [number, number]];
 export type PositionView = { preferred: boolean; onChange: (preferred: boolean) => void };
+type FollowView = { enabled: boolean; onChange: (enabled: boolean) => void };
 
 function fitPositions(map: Map, positions: ReplayConnector, overlays: HTMLDivElement | null) {
   const [[x1, y1], [x2, y2]] = positions;
@@ -194,13 +195,14 @@ type Props = {
   movement?: MovementOverlay;
   connector?: ReplayConnector;
   positionView?: PositionView;
+  followView?: FollowView;
   label: string;
   region: MapRegion | readonly MapRegion[];
   fallback: ReactNode;
 };
 
 export function MigrationMap({ archive, positions, selected, onSelect, projection, onProjectionChange,
-  coverage, wind, movement, connector, positionView, label, region, fallback }: Props) {
+  coverage, wind, movement, connector, positionView, followView, label, region, fallback }: Props) {
   const container = useRef<HTMLDivElement>(null);
   const overlayControls = useRef<HTMLDivElement>(null);
   const mapRef = useRef<Map | null>(null);
@@ -212,6 +214,11 @@ export function MigrationMap({ archive, positions, selected, onSelect, projectio
   const [unavailable, setUnavailable] = useState(false);
   const [windResult, setWindResult] = useState<{ day: string; field?: WindField }>();
   const shared = selected === undefined;
+  const followedPosition = selected === undefined ? undefined : positions[selected];
+  const [longitude, latitude] = followedPosition?.phase === 'recorded' || followedPosition?.phase === 'estimated'
+    ? followedPosition.coordinates : [];
+  const following = followView?.enabled ?? false;
+  const changeFollow = followView?.onChange;
   const tracks = useMemo(() => archive.tracks.map(({ id, colour, segments }) => ({ id, colour, chunks: chunkRoute(segments) })), [archive]);
   const hasMovement = movement !== undefined;
   const movementDay = movement?.enabled ? movement.day : undefined;
@@ -438,6 +445,36 @@ export function MigrationMap({ archive, positions, selected, onSelect, projectio
   }, [archive, positions, readyMap, selected]);
 
   useEffect(() => {
+    if (!following || !changeFollow || !readyMap || readyMap !== mapRef.current || unavailable) return;
+    let stopped = false;
+    function releaseCamera() {
+      stopped = true;
+      changeFollow?.(false);
+    }
+    function releaseForKeyboardPan(event: MapLibreEvent<unknown>) {
+      if (event.originalEvent instanceof KeyboardEvent && event.originalEvent.key.startsWith('Arrow')) releaseCamera();
+    }
+    function centerOnBird() {
+      if (stopped || !readyMap || longitude === undefined || latitude === undefined || readyMap.isMoving()) return;
+      const center = readyMap.getCenter();
+      if (Math.abs(center.lng - longitude) < 1e-7 && Math.abs(center.lat - latitude) < 1e-7) return;
+      readyMap.jumpTo({ center: [longitude, latitude] });
+    }
+    function centerAfterGesture(event: MapLibreEvent<unknown>) {
+      if (event.originalEvent) centerOnBird();
+    }
+    readyMap.on('dragstart', releaseCamera);
+    readyMap.on('movestart', releaseForKeyboardPan);
+    readyMap.on('moveend', centerAfterGesture);
+    centerOnBird();
+    return () => {
+      readyMap.off('dragstart', releaseCamera);
+      readyMap.off('movestart', releaseForKeyboardPan);
+      readyMap.off('moveend', centerAfterGesture);
+    };
+  }, [changeFollow, following, latitude, longitude, projection, readyMap, unavailable]);
+
+  useEffect(() => {
     if (readyMap !== mapRef.current) return;
     readyMap?.getSource<GeoJSONSource>('replay-connector')?.setData(connector ? lineFeatures([[...connector]]) : EMPTY);
   }, [connector, readyMap]);
@@ -481,6 +518,7 @@ export function MigrationMap({ archive, positions, selected, onSelect, projectio
       : 112;
     map.fitBounds(movementRoute.bounds, { padding: { top, bottom: 52, left: 46, right: 46 }, duration: 0, maxZoom: 7 });
     positionView?.onChange(false);
+    changeFollow?.(false);
   }
 
   return (
@@ -516,6 +554,8 @@ export function MigrationMap({ archive, positions, selected, onSelect, projectio
                 positionView.onChange(true);
               }}><LocateFixed size={15} aria-hidden="true" /> Fit both positions</button>
           </div>}
+          {followView && <button className="map-overlay-toggle" type="button" aria-pressed={following} disabled={!ready}
+            onClick={() => changeFollow?.(!following)}><Navigation size={15} aria-hidden="true" /> Follow bird</button>}
           {(coverage || wind?.available || movement?.onToggle) && <div className="map-overlay-buttons" role="group" aria-label="Map layers">
             {coverage && <button className="map-overlay-toggle" type="button" aria-pressed={coverage.enabled} disabled={!ready}
               onClick={coverage.onToggle}><Layers size={15} aria-hidden="true" /> Track overlap</button>}
@@ -567,6 +607,7 @@ export function MigrationMap({ archive, positions, selected, onSelect, projectio
             if (!mapRef.current) return;
             fitRoutes(mapRef.current, archive, shared ? overlayControls.current : undefined);
             positionView?.onChange(false);
+            changeFollow?.(false);
           }}><LocateFixed size={17} /></button>
         <div className="map-projection" role="group" aria-label="Map projection">
           <button type="button" aria-pressed={projection === 'mercator'} disabled={!ready}

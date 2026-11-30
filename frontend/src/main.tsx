@@ -47,6 +47,7 @@ function Replay({ archive, cohort, season, target, projection, onProjectionChang
   const { start, end, tracks } = archive;
   const { species } = season;
   const [selected, setSelected] = useState(() => defaultBird(archive, target?.birdId));
+  const [following, setFollowing] = useState(Boolean(target?.follow));
   const initialTime = useRef(replayTime(archive, target?.time));
   const { frame, time, playing, speed, status, command, reducedMotion, readMetrics, retry } = useReplay(cohort, start, end, initialTime.current);
   const timeline = useRef<HTMLInputElement>(null);
@@ -58,6 +59,7 @@ function Replay({ archive, cohort, season, target, projection, onProjectionChang
     if (appliedTarget.current === target) return;
     appliedTarget.current = target;
     setSelected(defaultBird(archive, target?.birdId));
+    setFollowing(Boolean(target?.follow));
     command({ action: 'seek', time: replayTime(archive, target?.time) });
   }, [archive, command, target]);
 
@@ -80,6 +82,7 @@ function Replay({ archive, cohort, season, target, projection, onProjectionChang
       <section className="replay-panel" aria-label="Migration replay">
         <MigrationMap archive={archive} positions={positions} selected={selected} onSelect={setSelected}
           projection={projection} onProjectionChange={onProjectionChange} coverage={coverage}
+          followView={{ enabled: following, onChange: setFollowing }}
           wind={{ ...wind, day: new Date(time).toISOString().slice(0, 10) }}
           movement={{ ...movement, day: Math.floor(time / UTC_DAY_MS) * UTC_DAY_MS }}
           region={season.region}
@@ -124,7 +127,8 @@ function Replay({ archive, cohort, season, target, projection, onProjectionChang
           {reducedMotion && <p className="replay-status">Playback advances in daily steps.</p>}
           <div className="replay-actions">
             <MobileBirdInspector {...inspector} />
-            <ShareJourney selection={{ cohort, birdId: selectedTrack.id, time, layer: movement.enabled ? 'movement' : undefined }} disabled={!frame} />
+            <ShareJourney selection={{ cohort, birdId: selectedTrack.id, time, layer: movement.enabled ? 'movement' : undefined,
+              follow: following }} disabled={!frame} />
           </div>
           <AltitudeProfile track={selectedTrack} time={time} position={position} start={start} end={end}
             maxGapMillis={archive.maxGapMillis} reference={season.altitudeReference}
