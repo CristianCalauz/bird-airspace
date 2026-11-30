@@ -2,6 +2,12 @@
 
 Add the newest dated entry at the top. Record the change or question, what we tried, what the evidence showed, and the next step. Link the relevant commit, demo, screenshot, or benchmark so a future reader can trace the outcome.
 
+## 2026-11-30 — Measure how long Java takes to start a stream
+
+- **Java.** Each stream measures elapsed time from the controller accepting the request to the writer task starting. The measurement stays fixed on that connection’s frames and captures time spent waiting for an executor slot. [Diagnostic method](REPLAY_BENCHMARK.md#browser-diagnostics)
+- **Local proxy.** The crane’s replacement writer started after 0.4 ms with virtual threads and 9,996.3 ms with both slots occupied in a two-thread platform pool. The same paired check verified that the stork kept its connection and both replays responded to a later seek. [Smoke check](DEPLOYMENT.md#verify-the-deployment)
+- **Browser.** Chrome injected a 1.7-second frame delay. The browser recovery time reflected the delay and the Java readout retained the value from the stream. The desktop and 320-pixel checks, frontend build, and all 30 Java tests passed.
+
 ## 2026-11-30 — Show which Java writer connection changed
 
 - **Java.** Each event writer captures an attachment number when it takes ownership of a replay. The number increases independently of snapshot sequence and command revision. A late detach from the old writer leaves the replacement in place.

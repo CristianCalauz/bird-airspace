@@ -127,6 +127,7 @@ async function withReplaySession(selection, check) {
   const path = `/api/replays/${id}`;
   try {
     assert.equal(created.writerConnection, undefined, 'the creation response is independent of stream attachment');
+    assert.equal(created.writerWaitMs, undefined, 'the creation response has no writer wait');
     await check(path, id);
   } finally {
     const removed = await request(path, { method: 'DELETE' });
@@ -140,6 +141,7 @@ function assertStartingFix(frame, birdId, time, expected) {
   const position = frame.positions[birdId];
   assert.equal(position?.phase, 'recorded', `${birdId} starts at an observed fix`);
   assert.ok(['virtual', 'platform'].includes(frame.writer), `${birdId} stream identifies its Java writer`);
+  assert.ok(Number.isFinite(frame.writerWaitMs) && frame.writerWaitMs >= 0, `${birdId} stream reports Java writer wait`);
   if (values.writer !== undefined) assert.equal(frame.writer, values.writer, `${birdId} configured Java writer`);
   if (expected) {
     assert.deepEqual(Object.keys(frame.positions), [birdId], `${birdId} stream is bird-scoped`);
@@ -184,6 +186,7 @@ async function checkSingleReplay(expected) {
       assert.equal(heartbeat.revision, resumed.revision, 'paused heartbeat preserves the revision');
       assert.equal(heartbeat.playing, false, 'heartbeat comes from a paused replay');
       assert.equal(heartbeat.writerConnection, resumed.writerConnection, 'the replacement connection sends the heartbeat');
+      assert.equal(heartbeat.writerWaitMs, resumed.writerWaitMs, 'the writer wait belongs to the connection');
     });
   });
 }
@@ -248,6 +251,9 @@ async function checkPairedReplays() {
           assertStartingFix(rightReset, craneFirstFix.birdId, craneFirstFix.time, craneFirstFix);
           assert.equal(leftReset.writerConnection, left.writerConnection, 'the paired command reaches the original stork connection');
           assert.equal(rightReset.writerConnection, resumed.writerConnection, 'the paired command reaches the replacement crane connection');
+          assert.equal(leftReset.writerWaitMs, left.writerWaitMs, 'the stork keeps its initial writer wait');
+          assert.equal(rightReset.writerWaitMs, resumed.writerWaitMs, 'the crane keeps its replacement writer wait');
+          console.log(`Crane Java writer wait: ${heartbeat.writerWaitMs.toFixed(1)} ms initially, ${resumed.writerWaitMs.toFixed(1)} ms after reconnect`);
         }, streamTimeout);
       }, streamTimeout);
     });

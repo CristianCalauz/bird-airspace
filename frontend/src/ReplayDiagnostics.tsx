@@ -109,6 +109,8 @@ export function ReplayStreamMetrics({ readMetrics, connected, active = true, pla
           disabled={!connected || reconnect.disabled} onClick={reconnect.open}>Reconnect stream</button>
         {metrics?.writerConnection !== undefined &&
           <span>Writer connection {numbers.format(metrics.writerConnection)}</span>}
+        {metrics?.writerWaitMs !== undefined &&
+          <span>Java writer wait {numbers.format(metrics.writerWaitMs)} ms</span>}
         {connected && metrics?.recoveryFrameMs !== undefined &&
           <span role="status">Fresh frame in {numbers.format(metrics.recoveryFrameMs)} ms</span>}
       </div>}

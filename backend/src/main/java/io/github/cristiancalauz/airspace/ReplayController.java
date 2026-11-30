@@ -76,10 +76,11 @@ class ReplayController {
     @GetMapping(value = "/{id}/events", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
     ResponseEntity<StreamingResponseBody> events(@PathVariable UUID id, HttpServletResponse response) {
         var session = replay(id);
+        long acceptedAt = System.nanoTime();
         return ResponseEntity.ok().contentType(MediaType.TEXT_EVENT_STREAM)
                 .header("Cache-Control", "no-cache, no-transform")
                 .header("X-Accel-Buffering", "no")
-                .body(output -> stream(session, output, response));
+                .body(output -> stream(session, output, response, acceptedAt));
     }
 
     @DeleteMapping("/{id}")
@@ -88,7 +89,8 @@ class ReplayController {
         sessions.delete(id);
     }
 
-    private void stream(ReplaySession session, OutputStream output, HttpServletResponse response) {
+    private void stream(ReplaySession session, OutputStream output, HttpServletResponse response, long acceptedAt) {
+        double writerWaitMs = (System.nanoTime() - acceptedAt) / 1_000_000.0;
         Thread writer = Thread.currentThread();
         long writerConnection = session.attach(writer);
         if (writerConnection == 0) return;
@@ -97,7 +99,7 @@ class ReplayController {
             long revision = -1;
             ReplaySession.State state;
             while ((state = session.next(writer, revision)) != null) {
-                var frame = session.frame(state, writerType, writerConnection);
+                var frame = session.frame(state, writerType, writerConnection, writerWaitMs);
                 String event = "id: " + frame.sequence() + "\nevent: frame\ndata: " + json.writeValueAsString(frame) + "\n\n";
                 output.write(event.getBytes(StandardCharsets.UTF_8));
                 response.flushBuffer();

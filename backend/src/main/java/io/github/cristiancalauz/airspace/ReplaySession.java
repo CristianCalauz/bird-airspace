@@ -138,14 +138,14 @@ final class ReplaySession {
     }
 
     Frame frame(State state) {
-        return frame(state, null, null);
+        return frame(state, null, null, null);
     }
 
-    Frame frame(State state, String writer, Long writerConnection) {
+    Frame frame(State state, String writer, Long writerConnection, Double writerWaitMs) {
         var positions = bird == null ? archive.positionsAt(state.time())
                 : Map.of(bird.id(), archive.positionAt(bird.id(), state.time()));
         return new Frame(id, state.sequence(), state.revision(), state.time(), state.playing(), state.speed(),
-                System.currentTimeMillis(), positions, writer, writerConnection);
+                System.currentTimeMillis(), positions, writer, writerConnection, writerWaitMs);
     }
 
     private State snapshot(long now) {
@@ -174,5 +174,6 @@ final class ReplaySession {
     public record Frame(UUID id, long sequence, long revision, long time, boolean playing, double speed,
             long emittedAt, Map<String, MigrationArchive.Position> positions,
             @JsonInclude(JsonInclude.Include.NON_NULL) String writer,
-            @JsonInclude(JsonInclude.Include.NON_NULL) Long writerConnection) {}
+            @JsonInclude(JsonInclude.Include.NON_NULL) Long writerConnection,
+            @JsonInclude(JsonInclude.Include.NON_NULL) Double writerWaitMs) {}
 }

@@ -16,10 +16,12 @@ type Frame = {
   positions: Record<string, Position>;
   writer?: Writer;
   writerConnection?: number;
+  writerWaitMs?: number;
 };
 export type ReplayMetrics = {
   writer?: Writer;
   writerConnection?: number;
+  writerWaitMs?: number;
   firstFrameMs?: number;
   frames: number;
   playingFrames: number;
@@ -193,6 +195,7 @@ export function useReplay(cohort: string, start: number, end: number, initialTim
           ...previous,
           writer: writerFrame.writer ?? previous.writer,
           writerConnection: writerFrame.writerConnection ?? previous.writerConnection,
+          writerWaitMs: writerFrame.writerWaitMs ?? previous.writerWaitMs,
           firstFrameMs: previous.firstFrameMs ?? receivedAt - openedAt,
           frames: previous.frames + 1,
           playingFrames: previous.playingFrames + (snapshot.playing ? 1 : 0),

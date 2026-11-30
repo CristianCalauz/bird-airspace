@@ -327,6 +327,11 @@ The local build now includes all 15 white storks and 28,249 retained fixes from 
 - Number writer attachments within each Java replay session and show that number in the paired diagnostics. Keep the previous number visible until the replacement supplies a fresh frame.
 - **Release check.** In both writer modes, reconnect the crane on its paused replay while the stork advances on its original connection. Verify that a paired seek reaches both streams afterward and that a new replay starts at connection 1.
 
+## v1.53 — Measure how long Java takes to start a stream
+
+- Attach Java’s elapsed time from accepting an event request to starting its writer task. Show it alongside the browser’s first-frame recovery time in the paired diagnostics.
+- **Release check.** Compare spare and occupied writer slots, verify the measurement stays fixed across frames on one connection, and delay a browser frame to check that only the browser timing reflects that delay.
+
 ## Frontend and deployment
 
 Use **React, TypeScript, Vite, and MapLibre GL JS**. React handles the timeline, filters, and bird inspector. MapLibre handles the basemap, trails, and moving markers with GeoJSON layers. Update the map layers directly between frames so the React interface only renders when its visible state changes. [Vite guide](https://vite.dev/guide/) · [MapLibre route animation example](https://maplibre.org/maplibre-gl-js/docs/examples/animate-a-point-along-a-route/)
