@@ -2,6 +2,12 @@
 
 Add the newest dated entry at the top. Record the change or question, what we tried, what the evidence showed, and the next step. Link the relevant commit, demo, screenshot, or benchmark so a future reader can trace the outcome.
 
+## 2026-11-30 — Wind at stopovers
+
+- **Analysis.** Java matches each possible stopover's first GPS fix to the daily wind vector at its nearest grid coordinate. The journey response includes the sampled point, speed, and direction with the existing distance and stopover results. [Sampling method](../data/README.md#compare-journeys)
+- **Comparison.** The expanded stopover list shows wind speed, compass direction, pressure level, and grid spacing. **Show on map** still opens the first recorded fix. With Wind enabled, the map shows the same UTC day's field.
+- **Verification.** An independent lookup checked all 36 stopover samples against the bundled grid. A Java test covered the UTC midnight boundary, a calm sample, and dates and locations outside the available data. Twelve Java tests passed. Chrome verified the comparison and map jump at desktop and 320-pixel widths.
+
 ## 2026-11-30 — Historical wind
 
 - **Data.** Exported 62 days of NOAA NCEP/NCAR Reanalysis 1 daily winds at 850 hPa on a 2.5° grid. The subset covers the archived migration corridor and reproduced byte for byte. [Source, scale, and reproduction](../data/README.md#historical-wind)

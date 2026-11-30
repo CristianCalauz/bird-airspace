@@ -1,6 +1,6 @@
 # Bird Airspace
 
-Bird Airspace replays historical bird migrations in the browser. It follows 15 white storks in four groups from autumn 2018. Play or scrub the timeline, select a bird to see its route and last GPS fix, or compare two journeys by calendar date or days since each bird's first fix. Switch between **Map** and **Globe** to see the same replay at corridor or world scale. Turn on **Track overlap** to see where birds recorded fixes or **Wind** to see regional winds for the replay date. Featured journeys and possible stopovers open the matching observation. **Share journey** copies a link to the current bird and replay time.
+Bird Airspace replays historical bird migrations in the browser. It follows 15 white storks in four groups from autumn 2018. Play or scrub the timeline, select a bird to see its route and last GPS fix, or compare two journeys by calendar date or days since each bird's first fix. Switch between **Map** and **Globe** to see the same replay at corridor or world scale. Turn on **Track overlap** to see where birds recorded fixes or **Wind** to see regional winds for the replay date. Open a possible stopover to see the daily wind at its first fix and jump to that observation. **Share journey** copies a link to the current bird and replay time.
 
 The project pairs **React, TypeScript, and MapLibre GL JS** with **Java 25 and Spring Boot**. Java imports each group on its own virtual thread, indexes the fixes, calculates the journey analyses, and runs an independent replay clock per browser tab. A virtual thread handles each event stream by default. The browser renders the map, shows archived positions while connecting and previewing seeks, and respects the system’s reduced-motion setting. The bird inspector opens as a drawer on phones, and the track summary provides position details when WebGL is unavailable.
 
@@ -58,7 +58,7 @@ A link uses `cohort`, `bird`, and a UTC timestamp in `at`. The browser restores 
 | `GET /api/wind?day=2018-09-12` | Regional daily mean wind at 850 hPa on a 2.5° grid. Components are eastward and northward in metres per second. |
 | `GET /api/season?cohort=…` | Season bounds, UTC timestamp range, gap threshold, and the bird catalogue. |
 | `GET /api/birds/{birdId}/track?cohort=…&from=…&to=…` | Ordered GPS fixes in the inclusive interval. Both bounds are optional UTC epoch milliseconds. |
-| `GET /api/birds/{birdId}/journey?cohort=…` | Cumulative distance, observation gaps, and possible stopovers. |
+| `GET /api/birds/{birdId}/journey?cohort=…` | Cumulative distance, observation gaps, and possible stopovers with the nearest daily wind sample when available. |
 | `POST /api/replays` | Create a paused replay for an optional `cohort` and UTC epoch-millisecond `time`. Returns the session ID and its initial snapshot. |
 | `POST /api/replays/{id}/commands` | Apply `play`, `pause`, `seek` with `time`, or `speed` with a multiplier from `0.5` through `4`. Returns the resulting snapshot. |
 | `GET /api/replays/{id}/events` | Stream `frame` events with the clock, revision, sequence, speed, and positions for the selected group. |

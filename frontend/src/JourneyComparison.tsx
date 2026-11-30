@@ -6,6 +6,8 @@ const DAY_MS = 86_400_000;
 const COLOURS = ['#27735e', '#a65a43'] as const;
 const ticks = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
 const numbers = new Intl.NumberFormat('en-GB', { maximumFractionDigits: 0 });
+const windSpeed = new Intl.NumberFormat('en-GB', { maximumFractionDigits: 1 });
+const compass = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
 type Alignment = 'calendar' | 'elapsed';
 type Choice = { cohort: Cohort; bird: Bird; key: string };
 type ProfilePair = [Journey, Journey];
@@ -95,6 +97,7 @@ function DistanceChart({ profiles, alignment }: { profiles: ProfilePair; alignme
 function JourneySummary({ choice, profile, index, onReplay }: {
   choice: Choice; profile: Journey; index: number; onReplay: (target: ReplayTarget) => void;
 }) {
+  const sample = profile.stopovers.find(stay => stay.wind)?.wind;
   return (
     <article className="journey-summary" style={{ '--series-colour': COLOURS[index] } as CSSProperties}>
       <div className="journey-totals">
@@ -103,12 +106,17 @@ function JourneySummary({ choice, profile, index, onReplay }: {
       </div>
       <details>
         <summary>{profile.stopovers.length} possible {profile.stopovers.length === 1 ? 'stopover' : 'stopovers'}</summary>
+        {sample && <p className="stopover-wind-note">Daily wind at first fix · {sample.pressureHpa} hPa · {sample.gridDegrees}° grid</p>}
         {profile.stopovers.length > 0 ? <ul className="stopover-list">
           {profile.stopovers.map(stay => (
             <li key={stay.from}>
               <div>
                 <strong>{ticks.format(stay.from)} – {ticks.format(stay.to)}</strong>
                 <span>{numbers.format((stay.to - stay.from) / 3_600_000)} h · {numbers.format(stay.observations)} fixes</span>
+                {stay.wind && <span className="stopover-wind">
+                  {stay.wind.towardDegrees === null ? 'Calm wind · under 0.25 m/s'
+                    : `Wind ${windSpeed.format(stay.wind.speedMs)} m/s toward ${compass[Math.round(stay.wind.towardDegrees / 45) % compass.length]}`}
+                </span>}
               </div>
               <button type="button" onClick={() => onReplay({ cohort: choice.cohort.id, birdId: choice.bird.id, time: stay.from })}>
                 <MapPin size={14} /> Show on map

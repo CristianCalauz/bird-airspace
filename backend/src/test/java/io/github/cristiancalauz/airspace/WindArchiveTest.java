@@ -1,11 +1,13 @@
 package io.github.cristiancalauz.airspace;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
 import java.io.StringReader;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 
@@ -39,5 +41,28 @@ class WindArchiveTest {
         assertThrows(IOException.class, () -> WindArchive.read(new StringReader(HEADER + """
                 2018-09-12,-5.0,35.0,NaN,-4.000
                 """)));
+    }
+
+    @Test
+    void matchesTheFirstFixToItsUtcDayAndNearestGridPoint() throws IOException {
+        var archive = WindArchive.read(new StringReader(HEADER + """
+                2018-09-12,-5.0,35.0,3.000,4.000
+                2018-09-12,-7.5,35.0,6.000,8.000
+                2018-09-13,-5.0,35.0,0.100,0.000
+                """));
+        long lastMillisecond = Instant.parse("2018-09-12T23:59:59.999Z").toEpochMilli();
+
+        var sample = archive.sampleAt(lastMillisecond, -5.9, 35.3).orElseThrow();
+        assertEquals(FIRST_DAY, sample.day());
+        assertEquals(new WindArchive.Vector(-5, 35, 3, 4), sample.vector());
+        assertEquals(5, sample.speedMs());
+        assertEquals(36.8699, sample.towardDegrees(), 0.0001);
+
+        var calm = archive.sampleAt(lastMillisecond + 1, -5.9, 35.3).orElseThrow();
+        assertEquals(FIRST_DAY.plusDays(1), calm.day());
+        assertEquals(0.1, calm.speedMs());
+        assertNull(calm.towardDegrees());
+        assertTrue(archive.sampleAt(lastMillisecond, -9.0, 35.3).isEmpty());
+        assertTrue(archive.sampleAt(lastMillisecond - 86_400_000, -5.9, 35.3).isEmpty());
     }
 }

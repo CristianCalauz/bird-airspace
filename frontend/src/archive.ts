@@ -31,7 +31,21 @@ export type WindField = {
   gridDegrees: number;
   vectors: { longitude: number; latitude: number; eastward: number; northward: number }[];
 };
-export type Stopover = { from: number; to: number; longitude: number; latitude: number; observations: number };
+export type Stopover = {
+  from: number;
+  to: number;
+  longitude: number;
+  latitude: number;
+  observations: number;
+  wind?: {
+    day: string;
+    pressureHpa: number;
+    gridDegrees: number;
+    vector: WindField['vectors'][number];
+    speedMs: number;
+    towardDegrees: number | null;
+  } | null;
+};
 export type Journey = {
   totalKm: number;
   points: { time: number; km: number; gapBefore: boolean }[];

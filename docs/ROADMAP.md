@@ -66,6 +66,12 @@ The local build now includes all 15 white storks and 28,249 retained fixes from 
 - Show wind direction and speed in both projections. Request a new field when replay crosses a UTC date boundary and cancel requests superseded by a seek.
 - **Release check.** Compare all bundled days with the API, seek across two dates with an in-flight request, and check the wind legend at 320 pixels.
 
+## v1.5 — Wind at stopovers
+
+- Index each daily wind field by model grid coordinate in Java. Include the local sample, speed, and direction in the existing journey response for each possible stopover. [Sampling method](../data/README.md#compare-journeys)
+- Show the daily wind at the stopover's first fix in the comparison panel. Jump to that exact observation to see its location and the daily field with Wind enabled.
+- **Release check.** Match stopover samples against the bundled grid, exercise a UTC date boundary, and open the same stopover in the comparison and on the map at phone and desktop widths.
+
 ## Frontend and deployment
 
 Use **React, TypeScript, Vite, and MapLibre GL JS**. React handles the timeline, filters, and bird inspector. MapLibre handles the basemap, trails, and moving markers with GeoJSON layers. Update the map layers directly between frames so the React interface only renders when its visible state changes. [Vite guide](https://vite.dev/guide/) · [MapLibre route animation example](https://maplibre.org/maplibre-gl-js/docs/examples/animate-a-point-along-a-route/)
@@ -78,7 +84,7 @@ Open on a full-width map framed around the selected migration corridor. Put the 
 | --- | --- |
 | Better graphics | Add shaded terrain and improve the visual separation of overlapping individual trails. Add altitude views where the dataset supplies a usable altitude measurement. [MapLibre graphics capabilities](https://maplibre.org/projects/gl-js/) |
 | More birds | Add white stork tracks from another season or breeding region once a reusable GPS dataset is available. Then add another species, such as common cranes or ospreys. Keep filters and citations specific to each study. |
-| Environmental context | Let users inspect model winds around selected stopovers and compare conditions across seasons as new archives are added. |
+| Environmental context | Add comparisons of model winds across seasons as new archives become available. |
 | Larger archives | Add repeatable batch imports and evaluate a spatial database or vector tiles when track density or query measurements justify them. Use profiling to decide which path to optimise. |
 
 ## Keeping the plan current
