@@ -210,6 +210,7 @@ svg { flex-shrink: 0; }
 .journey-name { display: flex; flex-wrap: wrap; align-items: baseline; gap: .15rem .5rem; }
 .journey-totals h3 { display: flex; align-items: center; gap: .46rem; margin: 0; font-size: 1rem; }
 .journey-season { color: var(--muted); font-size: .79rem; font-weight: 500; }
+.journey-peak { margin-top: .5rem; }
 .journey-totals > span { color: var(--series-colour); font-size: .9rem; font-variant-numeric: tabular-nums; font-weight: 700; }
 .journey-summary details { margin-top: .46rem; color: var(--muted); font-size: .86rem; }
 .journey-summary summary { padding-block: .2rem; cursor: pointer; }

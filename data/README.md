@@ -53,6 +53,8 @@ The osprey CSV retains `Altitude(m)` as `altitude_m`. Of the 6,331 fixes, 6,312 
 
 Java returns optional `altitudeM` on the recorded fix, including `lastFix` in a replay frame. On the chart, the cursor follows the Java replay time. Lines connect consecutive readings up to six hours apart and break at any fix with a missing reading. Between recorded positions the readout labels the prior measurement as **Last fix**. The chart jumps to the earliest fix at the highest reported altitude when several readings tie.
 
+In **Compare journeys**, the GPS altitude chart uses the same recorded measurements and gaps. Java returns the measured points and the earliest highest reading for each bird. Elapsed alignment uses the first GPS fix of the track as the origin. A bird without published altitude contributes an empty series.
+
 ## Compare journeys
 
 The distance profile adds great-circle distances between adjacent retained fixes up to six hours apart. Longer intervals appear as breaks in the chart. Calendar alignment uses the recorded UTC timestamps. Elapsed alignment starts at day zero for the first displayed observation of each bird.

@@ -33,6 +33,27 @@ class JourneyAnalysisTest {
         assertThat(result.stopovers()).isEmpty();
     }
 
+    @Test
+    void breaksAltitudeAtMissingReadingsAndLongGaps() {
+        var first = new Observation(0, 0, 0, 0.0);
+        var firstPeak = new Observation(1, 0, 0, 150.0);
+        var missing = new Observation(2, 0, 0);
+        var laterPeak = new Observation(3, 0, 0, 150.0);
+        var atLimit = new Observation(9, 0, 0, 120.0);
+        var afterGap = new Observation(16, 0, 0, -5.0);
+        var result = JourneyAnalysis.altitude(List.of(first, firstPeak, missing, laterPeak, atLimit, afterGap), 6);
+
+        assertThat(result.points()).containsExactly(
+                new JourneyAnalysis.Altitude(0, 0, false),
+                new JourneyAnalysis.Altitude(1, 150, false),
+                new JourneyAnalysis.Altitude(3, 150, true),
+                new JourneyAnalysis.Altitude(9, 120, false),
+                new JourneyAnalysis.Altitude(16, -5, true));
+        assertThat(result.peak()).isEqualTo(result.points().get(1));
+        assertThat(JourneyAnalysis.altitude(List.of(missing), 6))
+                .isEqualTo(new JourneyAnalysis.AltitudeProfile(List.of(), null));
+    }
+
     private static Observation fix(int hour, double longitude) {
         return new Observation(Duration.ofHours(hour).toMillis(), longitude, 0);
     }

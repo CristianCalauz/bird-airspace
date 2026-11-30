@@ -150,6 +150,12 @@ The local build now includes all 15 white storks and 28,249 retained fixes from 
 - Compare virtual writers with platform pools of 32 and 64. Report which viewers receive playback frames near the end of each run, alongside timing and resource measurements.
 - **Release check.** Repeat each configuration after the same warm-up. Verify the actual writer type, command and stream outcomes, cleanup, and the browser diagnostics on desktop and mobile.
 
+## v1.19 — Compare GPS altitude
+
+- Add GPS altitude as a shareable chart. Use calendar dates or days since the first GPS fix and draw the two birds on one altitude scale.
+- Use Java to return measured points, mark gaps and missing readings, and identify each bird’s earliest highest reading. Open those fixes on the replay map from the comparison cards.
+- **Release check.** Verify every measured point and gap, two osprey lines, an osprey paired with a stork, retry after a failed load, shared links, and the 320-pixel layout.
+
 ## Frontend and deployment
 
 Use **React, TypeScript, Vite, and MapLibre GL JS**. React handles the timeline, filters, and bird inspector. MapLibre handles the basemap, trails, and moving markers with GeoJSON layers. Update the map layers directly between frames so the React interface only renders when its visible state changes. [Vite guide](https://vite.dev/guide/) · [MapLibre route animation example](https://maplibre.org/maplibre-gl-js/docs/examples/animate-a-point-along-a-route/)

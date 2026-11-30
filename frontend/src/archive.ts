@@ -48,6 +48,8 @@ export type RouteWindProfile = {
   gridDegrees: number;
   points: { time: number; speedMs: number; gapBefore: boolean }[];
 };
+type AltitudeReading = { time: number; altitudeM: number; gapBefore: boolean };
+export type RouteAltitudeProfile = { points: AltitudeReading[]; peak: AltitudeReading | null };
 export type Stopover = {
   from: number;
   to: number;
@@ -108,6 +110,11 @@ export function loadJourney(cohort: string, birdId: string, signal: AbortSignal)
 export function loadWindProfile(cohort: string, birdId: string, signal: AbortSignal): Promise<RouteWindProfile> {
   const query = new URLSearchParams({ cohort });
   return readJson<RouteWindProfile>(`/api/birds/${encodeURIComponent(birdId)}/wind-profile?${query}`, signal);
+}
+
+export function loadAltitudeProfile(cohort: string, birdId: string, signal: AbortSignal): Promise<RouteAltitudeProfile> {
+  const query = new URLSearchParams({ cohort });
+  return readJson<RouteAltitudeProfile>(`/api/birds/${encodeURIComponent(birdId)}/altitude-profile?${query}`, signal);
 }
 
 export async function loadArchive(cohort: string, signal: AbortSignal, birdId?: string): Promise<Archive> {

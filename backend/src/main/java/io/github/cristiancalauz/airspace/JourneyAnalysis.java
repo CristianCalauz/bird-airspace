@@ -39,6 +39,24 @@ final class JourneyAnalysis {
                 STOPOVER_RADIUS_KM, STOPOVER_MIN_HOURS);
     }
 
+    static AltitudeProfile altitude(Iterable<Observation> observations, long gapLimitMillis) {
+        var points = new ArrayList<Altitude>();
+        Observation previous = null;
+        Altitude peak = null;
+        for (var observation : observations) {
+            if (observation.altitudeM() == null) {
+                previous = null;
+                continue;
+            }
+            boolean gap = !points.isEmpty() && (previous == null || observation.time() - previous.time() > gapLimitMillis);
+            var point = new Altitude(observation.time(), observation.altitudeM(), gap);
+            points.add(point);
+            if (peak == null || point.altitudeM() > peak.altitudeM()) peak = point;
+            previous = observation;
+        }
+        return new AltitudeProfile(List.copyOf(points), peak);
+    }
+
     private static void addStopover(List<Observation> observations, List<Stopover> stopovers, int from, int to) {
         var first = observations.get(from);
         var last = observations.get(to);
@@ -58,6 +76,8 @@ final class JourneyAnalysis {
     }
 
     public record Distance(long time, double km, boolean gapBefore) {}
+    public record Altitude(long time, double altitudeM, boolean gapBefore) {}
+    public record AltitudeProfile(List<Altitude> points, Altitude peak) {}
     public record Stopover(long from, long to, double longitude, double latitude, int observations) {}
     public record Profile(double totalKm, List<Distance> points, List<Stopover> stopovers,
             double stopoverRadiusKm, int stopoverMinHours) {}

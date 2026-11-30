@@ -1,6 +1,6 @@
 # Bird Airspace
 
-Bird Airspace replays historical bird migrations in the browser. It follows 18 white storks across the autumn 2018 western flyway and the spring 2016 eastern flyway, plus four ospreys from northern Germany to West Africa in autumn 2011. Choose a group under **Tracks**, scrub the timeline, and use **Compare journeys** to compare distance or available regional wind speeds by calendar date or days since each bird's first fix. Switch between **Map** and **Globe** to see the same replay at corridor or world scale. **Track overlap** shows where birds in the selected season recorded fixes. In the stork archives, turn on **Wind** to see the regional field for the replay date or open **Wind during stay** to see daily wind changes at a possible stopover. **Share journey** copies a link to the current bird and replay time.
+Bird Airspace replays historical bird migrations in the browser. It follows 18 white storks across the autumn 2018 western flyway and the spring 2016 eastern flyway, plus four ospreys from northern Germany to West Africa in autumn 2011. Choose a group under **Tracks**, scrub the timeline, and use **Compare journeys** to compare distance, available wind speeds, or GPS altitude by calendar date or days since each bird's first fix. Switch between **Map** and **Globe** to see the same replay at corridor or world scale. **Track overlap** shows where birds in the selected season recorded fixes. In the stork archives, turn on **Wind** to see the regional field for the replay date or open **Wind during stay** to see daily wind changes at a possible stopover. **Share journey** copies a link to the current bird and replay time.
 
 The selected bird's route is solid up to the replay position and dashed for later fixes in the archive. The highlight follows the replay on the map, globe, and side-by-side maps. Lines break where more than six hours separate GPS fixes. Bundled Natural Earth shaded relief gives both flyways geographic context. [Basemap sources](data/README.md#map-and-photograph)
 
@@ -61,6 +61,8 @@ Open [Osprey 52029 over Morocco](http://localhost:8080/?cohort=osprey-2011&bird=
 
 Use **Share comparison** to copy a link to the two selected birds, chart, and time alignment. The link opens directly at **Compare journeys**. With the local server running, try [Linus B and Gili’s daily wind speeds aligned by days since first fix](http://localhost:8080/?left=first%2Flinus-b&right=eastern-2016%2Fgili&chart=wind&align=elapsed#comparison-title).
 
+In **Compare journeys**, the **GPS altitude** chart overlays two birds’ readings and **Show peak on map** opens the highest fix. Try [Osprey 52029 and Osprey 70107 by days since first fix](http://localhost:8080/?left=osprey-2011%2Fosprey-52029&right=osprey-2011%2Fosprey-70107&chart=altitude&align=elapsed#comparison-title).
+
 ## Replay API
 
 | Endpoint | Response |
@@ -73,6 +75,7 @@ Use **Share comparison** to copy a link to the two selected birds, chart, and ti
 | `GET /api/birds/{birdId}/journey?cohort=…` | Cumulative distance, observation gaps, and possible stopovers with the nearest daily wind sample when available. |
 | `GET /api/birds/{birdId}/stopovers/{from}/wind?cohort=…` | Daily wind speeds and directions at one grid point from the stopover's first UTC day through its last. `from` is the first fix's UTC epoch millisecond timestamp. |
 | `GET /api/birds/{birdId}/wind-profile?cohort=…` | Daily regional wind speed at the grid point nearest each UTC day's first GPS fix, with breaks across missing samples. |
+| `GET /api/birds/{birdId}/altitude-profile?cohort=…` | Recorded GPS altitude points in metres with gap flags and the earliest highest reading. A bird without readings returns an empty series and `peak: null`. |
 | `POST /api/replays` | Create a paused replay for an optional `cohort`, `birdId`, and UTC epoch-millisecond `time`. Returns the session ID and initial snapshot. A bird replay starts at its first fix by default and publishes only that bird's positions. |
 | `POST /api/replays/{id}/commands` | Apply `play` with an optional start `time`, `pause`, `seek` with `time`, or `speed` with a multiplier from `0.5` through `4`. Times are UTC epoch milliseconds. Returns the resulting snapshot. |
 | `GET /api/replays/{id}/events` | Stream `frame` events with the clock, revision, sequence, speed, positions, and the live stream writer type. Each last fix can include `altitudeM`. |

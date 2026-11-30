@@ -1,6 +1,6 @@
 import { MapPin } from 'lucide-react';
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
-import { loadJourney, loadWindProfile, type Cohort, type Journey, type ReplayTarget, type RouteWindProfile } from './archive';
+import { loadAltitudeProfile, loadJourney, loadWindProfile, type Cohort, type Journey, type ReplayTarget, type RouteAltitudeProfile, type RouteWindProfile } from './archive';
 import { comparisonUrl, readComparisonLink, type Alignment, type ComparisonSelection, type Metric } from './comparisonLinks';
 import { ShareLink } from './ShareLink';
 import { SideBySideReplays, type JourneyChoice } from './SideBySideReplays';
@@ -12,13 +12,36 @@ const COLOURS = ['#27735e', '#a65a43'] as const;
 const ticks = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
 const yearTicks = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 const numbers = new Intl.NumberFormat('en-GB', { maximumFractionDigits: 0 });
-const windNumbers = new Intl.NumberFormat('en-GB', { maximumFractionDigits: 1 });
-type ProfilePair = [Journey, Journey];
-type WindPair = [RouteWindProfile, RouteWindProfile];
+const measuredNumbers = new Intl.NumberFormat('en-GB', { maximumFractionDigits: 1 });
+const AXES = {
+  distance: { units: 'km', step: 500, quantity: 'Cumulative distance in kilometres', gaps: 'GPS gaps' },
+  wind: { units: 'm/s', step: 4, quantity: 'Regional wind speed in metres per second', gaps: 'missing daily samples' },
+  altitude: { units: 'm', step: 400, quantity: 'GPS altitude in metres', gaps: 'missing altitude readings or GPS gaps' },
+};
+type Pair<T> = [T, T];
+type Supplement = { metric: 'wind'; profiles: Pair<RouteWindProfile> }
+  | { metric: 'altitude'; profiles: Pair<RouteAltitudeProfile> };
+type SupplementLoad = { key: string; result: Supplement | 'failed' };
 
-function JourneyChart({ profiles, alignment, wind }: { profiles: ProfilePair; alignment: Alignment; wind?: WindPair }) {
+function loadPair<T>(load: (cohort: string, bird: string, signal: AbortSignal) => Promise<T>,
+  leftKey: string, rightKey: string, signal: AbortSignal): Promise<Pair<T>> {
+  function request(key: string) {
+    const [cohort, bird] = key.split('/');
+    return load(cohort, bird, signal);
+  }
+  return Promise.all([request(leftKey), request(rightKey)]);
+}
+
+function loadSupplement(metric: Supplement['metric'], leftKey: string, rightKey: string, signal: AbortSignal): Promise<Supplement> {
+  return metric === 'wind'
+    ? loadPair(loadWindProfile, leftKey, rightKey, signal).then(profiles => ({ metric, profiles }))
+    : loadPair(loadAltitudeProfile, leftKey, rightKey, signal).then(profiles => ({ metric, profiles }));
+}
+
+function JourneyChart({ profiles, alignment, supplement }: { profiles: Pair<Journey>; alignment: Alignment; supplement?: Supplement }) {
   const ref = useRef<HTMLCanvasElement>(null);
-  const units = wind ? 'm/s' : 'km';
+  const metric = supplement?.metric ?? 'distance';
+  const axis = AXES[metric];
 
   useEffect(() => {
     const canvas = ref.current;
@@ -28,10 +51,20 @@ function JourneyChart({ profiles, alignment, wind }: { profiles: ProfilePair; al
     const start = Math.min(...profiles.map((profile, index) => profile.points[0].time - origin[index]));
     const end = Math.max(...profiles.map((profile, index) => profile.points.at(-1)!.time - origin[index]));
     const spansYears = alignment === 'calendar' && new Date(start).getUTCFullYear() !== new Date(end).getUTCFullYear();
-    const axisStep = wind ? 4 : 500;
-    const peak = wind ? Math.max(0, ...wind.flatMap(profile => profile.points.map(point => point.speedMs)))
-      : Math.max(...profiles.map(profile => profile.totalKm));
-    const maximum = Math.max(axisStep, Math.ceil(peak / axisStep) * axisStep);
+    const series = (supplement?.profiles ?? profiles).map(profile => profile.points.map(point => ({
+      time: point.time, gapBefore: point.gapBefore,
+      value: 'km' in point ? point.km : 'speedMs' in point ? point.speedMs : point.altitudeM,
+    })));
+    let low = 0;
+    let high = 0;
+    for (const points of series) {
+      for (const { value } of points) {
+        low = Math.min(low, value);
+        high = Math.max(high, value);
+      }
+    }
+    const minimum = Math.floor(low / axis.step) * axis.step;
+    const maximum = Math.max(axis.step, Math.ceil(high / axis.step) * axis.step);
 
     function draw() {
       const width = canvas!.clientWidth;
@@ -46,21 +79,21 @@ function JourneyChart({ profiles, alignment, wind }: { profiles: ProfilePair; al
       const top = 18;
       const bottom = height - 34;
       const x = (time: number) => left + (time - start) / Math.max(end - start, 1) * (right - left);
-      const y = (value: number) => bottom - value / maximum * (bottom - top);
+      const y = (value: number) => bottom - (value - minimum) / (maximum - minimum) * (bottom - top);
 
       context!.font = '13px "Segoe UI", system-ui, sans-serif';
       context!.lineWidth = 1;
       context!.fillStyle = '#4d6258';
       context!.textAlign = 'right';
       for (let index = 0; index <= 4; index++) {
-        const value = maximum * index / 4;
+        const value = minimum + (maximum - minimum) * index / 4;
         const level = y(value);
         context!.strokeStyle = '#e0e7dd';
         context!.beginPath();
         context!.moveTo(left, level);
         context!.lineTo(right, level);
         context!.stroke();
-        context!.fillText(`${numbers.format(value)} ${units}`, left - 8, level + 4);
+        context!.fillText(`${numbers.format(value)} ${axis.units}`, left - 8, level + 4);
       }
 
       const divisions = width < 470 ? 2 : 4;
@@ -72,28 +105,30 @@ function JourneyChart({ profiles, alignment, wind }: { profiles: ProfilePair; al
       }
 
       profiles.forEach((profile, index) => {
-        const points = wind?.[index].points ?? profile.points;
+        const points = series[index];
         context!.strokeStyle = COLOURS[index];
         context!.fillStyle = COLOURS[index];
-        context!.lineWidth = 2.3;
+        context!.lineWidth = metric === 'altitude' ? 1.35 : 2.3;
         context!.lineJoin = 'round';
         context!.beginPath();
         points.forEach((point, pointIndex) => {
           const px = x(point.time - origin[index]);
-          const py = y('km' in point ? point.km : point.speedMs);
+          const py = y(point.value);
           if (pointIndex === 0 || point.gapBefore) context!.moveTo(px, py);
           else context!.lineTo(px, py);
         });
         context!.stroke();
 
-        if (wind) {
+        if (supplement) {
           context!.beginPath();
-          for (const point of wind[index].points) {
+          points.forEach((point, pointIndex) => {
+            const isolated = (pointIndex === 0 || point.gapBefore) && (points[pointIndex + 1]?.gapBefore ?? true);
+            if (metric === 'altitude' && !isolated) return;
             const px = x(point.time - origin[index]);
-            const py = y(point.speedMs);
+            const py = y(point.value);
             context!.moveTo(px + 2, py);
             context!.arc(px, py, 2, 0, 2 * Math.PI);
-          }
+          });
           context!.fill();
         } else {
           for (const stopover of profile.stopovers) {
@@ -109,23 +144,28 @@ function JourneyChart({ profiles, alignment, wind }: { profiles: ProfilePair; al
     const observer = new ResizeObserver(draw);
     observer.observe(canvas);
     return () => observer.disconnect();
-  }, [alignment, profiles, units, wind]);
+  }, [alignment, axis, metric, profiles, supplement]);
 
-  const quantity = wind ? 'Regional wind speed in metres per second' : 'Cumulative distance in kilometres';
   const timeline = alignment === 'calendar' ? 'calendar date' : 'days since first fix';
   return <canvas ref={ref} className="journey-chart" role="img"
-    aria-label={`${quantity} for both birds by ${timeline}. Breaks indicate ${wind ? 'missing daily samples' : 'GPS gaps'}.`} />;
+    aria-label={`${axis.quantity} by ${timeline}. Breaks indicate ${axis.gaps}.`} />;
 }
 
-function JourneySummary({ choice, profile, wind, index, onReplay }: {
-  choice: JourneyChoice; profile: Journey; wind?: RouteWindProfile; index: number; onReplay: (target: ReplayTarget) => void;
+function JourneySummary({ choice, profile, wind, altitude, index, onReplay }: {
+  choice: JourneyChoice; profile: Journey; wind?: RouteWindProfile; altitude?: RouteAltitudeProfile;
+  index: number; onReplay: (target: ReplayTarget) => void;
 }) {
   const sample = profile.stopovers.find(stay => stay.wind)?.wind;
   const sampledDays = wind?.points.length ?? 0;
+  const peak = altitude?.peak;
   let total = `${numbers.format(profile.totalKm)} km across fixes`;
   if (wind) {
     const mean = wind.points.reduce((sum, point) => sum + point.speedMs, 0) / Math.max(1, sampledDays);
-    total = sampledDays ? `${windNumbers.format(mean)} m/s mean · ${sampledDays} days` : 'No daily wind samples';
+    total = sampledDays ? `${measuredNumbers.format(mean)} m/s mean · ${sampledDays} days` : 'No daily wind samples';
+  }
+  if (altitude) {
+    total = peak ? `${measuredNumbers.format(peak.altitudeM)} m peak · ${numbers.format(altitude.points.length)} readings`
+      : 'No GPS altitude readings';
   }
   return (
     <article className="journey-summary" style={{ '--series-colour': COLOURS[index] } as CSSProperties}>
@@ -136,12 +176,16 @@ function JourneySummary({ choice, profile, wind, index, onReplay }: {
         </div>
         <span>{total}</span>
       </div>
+      {peak && <button className="atlas-action journey-peak" type="button"
+        onClick={() => onReplay({ cohort: choice.cohort.id, birdId: choice.bird.id, time: peak.time })}>
+        <MapPin size={14} aria-hidden="true" /> Show peak on map
+      </button>}
       {wind && sampledDays > 0 && <details className="route-wind-samples">
         <summary>Daily wind samples</summary>
         <ol className="stopover-weather-scroll" role="list" tabIndex={0} aria-label={`Daily wind samples for ${choice.bird.name}`}>
           {wind.points.map(point => <li key={point.time}>
             <time dateTime={new Date(point.time).toISOString().slice(0, 10)}>{ticks.format(point.time)}</time>
-            <span>{windNumbers.format(point.speedMs)} m/s</span>
+            <span>{measuredNumbers.format(point.speedMs)} m/s</span>
           </li>)}
         </ol>
       </details>}
@@ -185,8 +229,8 @@ export function JourneyComparison({ cohorts, replayReady, onReplay }: {
   const [pendingAnchor, setPendingAnchor] = useState(() => window.location.hash === '#comparison-title'
     && Boolean(readComparisonLink(window.location.search, cohorts)));
   const heading = useRef<HTMLHeadingElement>(null);
-  const [windLoad, setWindLoad] = useState<{ key: string; result: WindPair | 'failed' }>();
-  const [loaded, setLoaded] = useState<{ key: string; profiles: ProfilePair }>();
+  const [supplementLoad, setSupplementLoad] = useState<Partial<Record<Supplement['metric'], SupplementLoad>>>({});
+  const [loaded, setLoaded] = useState<{ key: string; profiles: Pair<Journey> }>();
   const [failedKey, setFailedKey] = useState<string>();
   const [attempt, setAttempt] = useState(0);
   const pairKey = `${leftKey}:${rightKey}`;
@@ -194,9 +238,12 @@ export function JourneyComparison({ cohorts, replayReady, onReplay }: {
   const right = choices.find(choice => choice.key === rightKey)!;
   const alignment = selectedAlignment ?? (left.cohort.season.id === right.cohort.season.id ? 'calendar' : 'elapsed');
   const profiles = loaded?.key === pairKey ? loaded.profiles : undefined;
-  const windResult = windLoad?.key === pairKey ? windLoad.result : undefined;
-  const wind = metric === 'wind' && Array.isArray(windResult) ? windResult : undefined;
-  const comparisonReady = failedKey === pairKey || (profiles !== undefined && (metric === 'distance' || windResult !== undefined));
+  const load = metric === 'distance' ? undefined : supplementLoad[metric];
+  const supplementResult = load?.key === pairKey ? load.result : undefined;
+  const supplement = supplementResult === 'failed' ? undefined : supplementResult;
+  const wind = supplement?.metric === 'wind' ? supplement.profiles : undefined;
+  const altitude = supplement?.metric === 'altitude' ? supplement.profiles : undefined;
+  const comparisonReady = failedKey === pairKey || (profiles !== undefined && (metric === 'distance' || supplementResult !== undefined));
 
   useEffect(() => {
     function restoreComparison() {
@@ -225,12 +272,7 @@ export function JourneyComparison({ cohorts, replayReady, onReplay }: {
 
   useEffect(() => {
     const controller = new AbortController();
-    const [leftCohort, leftBird] = leftKey.split('/');
-    const [rightCohort, rightBird] = rightKey.split('/');
-    Promise.all([
-      loadJourney(leftCohort, leftBird, controller.signal),
-      loadJourney(rightCohort, rightBird, controller.signal),
-    ]).then(profiles => {
+    loadPair(loadJourney, leftKey, rightKey, controller.signal).then(profiles => {
       if (!controller.signal.aborted) setLoaded({ key: pairKey, profiles });
     }, () => {
       if (!controller.signal.aborted) setFailedKey(pairKey);
@@ -240,21 +282,16 @@ export function JourneyComparison({ cohorts, replayReady, onReplay }: {
   }, [leftKey, rightKey, pairKey, attempt]);
 
   useEffect(() => {
-    if (metric !== 'wind' || windResult !== undefined) return;
+    if (metric === 'distance' || supplementResult !== undefined) return;
     const controller = new AbortController();
-    const [leftCohort, leftBird] = leftKey.split('/');
-    const [rightCohort, rightBird] = rightKey.split('/');
-    Promise.all([
-      loadWindProfile(leftCohort, leftBird, controller.signal),
-      loadWindProfile(rightCohort, rightBird, controller.signal),
-    ]).then(result => {
-      if (!controller.signal.aborted) setWindLoad({ key: pairKey, result });
+    loadSupplement(metric, leftKey, rightKey, controller.signal).then(result => {
+      if (!controller.signal.aborted) setSupplementLoad(current => ({ ...current, [metric]: { key: pairKey, result } }));
     }, () => {
-      if (!controller.signal.aborted) setWindLoad({ key: pairKey, result: 'failed' });
+      if (!controller.signal.aborted) setSupplementLoad(current => ({ ...current, [metric]: { key: pairKey, result: 'failed' } }));
       controller.abort();
     });
     return () => controller.abort();
-  }, [leftKey, metric, pairKey, rightKey, windResult]);
+  }, [leftKey, metric, pairKey, rightKey, supplementResult]);
 
   const options = (excludedKey: string) => cohorts.map(cohort => <optgroup key={cohort.id} label={`${cohort.season.species.name} · ${cohort.season.label} · ${cohort.label}`}>
     {cohort.birds.map(bird => {
@@ -266,11 +303,11 @@ export function JourneyComparison({ cohorts, replayReady, onReplay }: {
   return (
     <section className="comparison" aria-labelledby="comparison-title">
       <div className="comparison-header">
-        <div><h2 id="comparison-title" ref={heading} tabIndex={-1}>Compare journeys</h2><p>Compare distance and regional wind along two routes.</p></div>
+        <div><h2 id="comparison-title" ref={heading} tabIndex={-1}>Compare journeys</h2><p>Compare distance, wind speed, and GPS altitude.</p></div>
         <div className="comparison-controls">
           <div className="compare-field"><label htmlFor="journey-metric">Chart</label>
             <select id="journey-metric" value={metric} onChange={event => setSelection({ ...selection, metric: event.target.value as Metric })}>
-              <option value="distance">Distance</option><option value="wind">Wind speed</option>
+              <option value="distance">Distance</option><option value="wind">Wind speed</option><option value="altitude">GPS altitude</option>
             </select>
           </div>
           <div className="compare-field"><label htmlFor="journey-alignment">Align by</label>
@@ -295,17 +332,20 @@ export function JourneyComparison({ cohorts, replayReady, onReplay }: {
           getUrl={() => comparisonUrl({ ...selection, alignment })} />
       </div>
       {profiles ? <>
-        {metric === 'distance' || wind?.some(profile => profile.points.length > 0) ?
-          <JourneyChart profiles={profiles} alignment={alignment} wind={wind} /> :
-          <div className="comparison-status" role="status">{windResult === 'failed' ? <>
-            Wind profiles couldn’t load. <button type="button" onClick={() => setWindLoad(undefined)}>Try again</button>
-          </> : wind ? 'No daily wind samples are available for these birds.' : 'Loading wind profiles…'}</div>}
+        {metric === 'distance' || supplement?.profiles.some(profile => profile.points.length > 0) ?
+          <JourneyChart profiles={profiles} alignment={alignment} supplement={supplement} /> :
+          <div className="comparison-status" role="status">{supplementResult === 'failed' ? <>
+            {metric === 'wind' ? 'Wind profiles couldn’t load.' : 'Altitude profiles couldn’t load.'}{' '}
+            <button type="button" onClick={() => setSupplementLoad(current => ({ ...current, [metric]: undefined }))}>Try again</button>
+          </> : supplement ? (metric === 'wind' ? 'No daily wind samples are available for these birds.' : 'No GPS altitude readings are available for these birds.') :
+            (metric === 'wind' ? 'Loading wind profiles…' : 'Loading altitude profiles…')}</div>}
         <div className="journey-summaries">
-          <JourneySummary choice={left} profile={profiles[0]} wind={wind?.[0]} index={0} onReplay={onReplay} />
-          <JourneySummary choice={right} profile={profiles[1]} wind={wind?.[1]} index={1} onReplay={onReplay} />
+          <JourneySummary choice={left} profile={profiles[0]} wind={wind?.[0]} altitude={altitude?.[0]} index={0} onReplay={onReplay} />
+          <JourneySummary choice={right} profile={profiles[1]} wind={wind?.[1]} altitude={altitude?.[1]} index={1} onReplay={onReplay} />
         </div>
-        {metric === 'distance' ? <p className="comparison-note">Distance adds up between consecutive fixes up to six hours apart. Marks below the chart show possible stopovers with at least {profiles[0].stopoverMinHours} hours of fixes within {profiles[0].stopoverRadiusKm} km of the first fix.</p> :
-          wind && <p className="comparison-note">Each point is a daily model wind at {wind[0].pressureHpa} hPa, sampled from the nearest {wind[0].gridDegrees}° grid point to that day’s first GPS fix. Breaks mark missing samples.</p>}
+        {metric === 'distance' && <p className="comparison-note">Distance adds up between consecutive fixes up to six hours apart. Marks below the chart show possible stopovers with at least {profiles[0].stopoverMinHours} hours of fixes within {profiles[0].stopoverRadiusKm} km of the first fix.</p>}
+        {wind && <p className="comparison-note">Each point is a daily model wind at {wind[0].pressureHpa} hPa, sampled from the nearest {wind[0].gridDegrees}° grid point to that day’s first GPS fix. Breaks mark missing samples.</p>}
+        {altitude && <p className="comparison-note">The chart shows reported GPS altitude in metres. Breaks mark missing readings or GPS gaps.</p>}
       </> : failedKey === pairKey ? <div className="comparison-status" role="status">The journeys couldn’t load.
         <button type="button" onClick={() => { setFailedKey(undefined); setAttempt(value => value + 1); }}>Try again</button>
       </div> : <p className="comparison-status" role="status">Loading journey profiles…</p>}

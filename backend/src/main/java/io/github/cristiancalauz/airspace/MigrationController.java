@@ -87,6 +87,13 @@ class MigrationController {
         return wind.route(track(birdId, cohort, null, null));
     }
 
+    @GetMapping("/birds/{birdId}/altitude-profile")
+    JourneyAnalysis.AltitudeProfile altitudeProfile(@PathVariable String birdId,
+            @RequestParam(defaultValue = MigrationLibrary.DEFAULT_COHORT) String cohort) {
+        return archive(cohort).altitude(birdId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Unknown bird"));
+    }
+
     private JourneyAnalysis.Profile journeyProfile(String cohort, String birdId) {
         return archive(cohort).journey(birdId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Unknown bird"));

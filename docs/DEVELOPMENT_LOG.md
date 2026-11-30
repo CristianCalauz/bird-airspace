@@ -2,6 +2,13 @@
 
 Add the newest dated entry at the top. Record the change or question, what we tried, what the evidence showed, and the next step. Link the relevant commit, demo, screenshot, or benchmark so a future reader can trace the outcome.
 
+## 2026-11-30 — Compare GPS altitude
+
+- **Java.** Added a profile endpoint for recorded GPS altitude. Missing altitudes and intervals over six hours break the series. Tied peaks resolve to the earliest recorded fix.
+- **Browser.** The GPS altitude chart overlays two birds on one scale and supports both time alignments, share links, and peak-to-map navigation. Comparisons with a stork show the available osprey readings. [Example comparison](../README.md#journey-links)
+- **Verification.** Matched 6,312 readings and 242 gap markers to the archived fixes. Chrome checked both traces, the 1,842 m peak seek, a recoverable load error, shared links, empty coverage, and the 320-pixel layout. All 20 Java tests and the packaged smoke check passed.
+- **Next step.** Evaluate an open common-crane archive for a third species. [Planned expansions](ROADMAP.md#planned-expansions)
+
 ## 2026-11-30 — Sustained mixed-replay benchmark
 
 - **Workload.** Added six replay profiles covering whole-cohort and individual stork and osprey streams. Each trial ran 64 readers for 30 seconds with recurring seeks. Ran each writer configuration twice after the same warm-up and verified the writer from the streamed frames.
