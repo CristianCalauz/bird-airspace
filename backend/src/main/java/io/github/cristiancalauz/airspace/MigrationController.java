@@ -87,6 +87,16 @@ class MigrationController {
         return wind.route(track(birdId, cohort, null, null));
     }
 
+    @GetMapping("/birds/{birdId}/along-track-wind")
+    WindArchive.AlongTrackProfile alongTrackWind(@PathVariable String birdId,
+            @RequestParam(defaultValue = MigrationLibrary.DEFAULT_COHORT) String cohort) {
+        var archive = archive(cohort);
+        var catalogue = archive.catalogue();
+        var fixes = archive.observations(birdId, catalogue.start(), catalogue.end())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Unknown bird"));
+        return wind.alongTrack(fixes, catalogue.maxGapMillis());
+    }
+
     @GetMapping("/birds/{birdId}/altitude-profile")
     JourneyAnalysis.AltitudeProfile altitudeProfile(@PathVariable String birdId,
             @RequestParam(defaultValue = MigrationLibrary.DEFAULT_COHORT) String cohort) {

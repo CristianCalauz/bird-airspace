@@ -65,7 +65,7 @@ final class JourneyAnalysis {
         }
     }
 
-    private static double distanceKm(Observation first, Observation second) {
+    static double distanceKm(Observation first, Observation second) {
         double latitude1 = Math.toRadians(first.latitude());
         double latitude2 = Math.toRadians(second.latitude());
         double halfLatitude = Math.sin((latitude2 - latitude1) / 2);
@@ -73,6 +73,16 @@ final class JourneyAnalysis {
         double haversine = halfLatitude * halfLatitude
                 + Math.cos(latitude1) * Math.cos(latitude2) * halfLongitude * halfLongitude;
         return 2 * EARTH_RADIUS_KM * Math.asin(Math.sqrt(Math.min(1, haversine)));
+    }
+
+    static double initialBearingRadians(Observation first, Observation second) {
+        double latitude1 = Math.toRadians(first.latitude());
+        double latitude2 = Math.toRadians(second.latitude());
+        double longitudeChange = Math.toRadians(second.longitude() - first.longitude());
+        double east = Math.sin(longitudeChange) * Math.cos(latitude2);
+        double north = Math.cos(latitude1) * Math.sin(latitude2)
+                - Math.sin(latitude1) * Math.cos(latitude2) * Math.cos(longitudeChange);
+        return Math.atan2(east, north);
     }
 
     public record Distance(long time, double km, boolean gapBefore) {}

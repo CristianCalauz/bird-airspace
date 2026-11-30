@@ -1,6 +1,7 @@
 package io.github.cristiancalauz.airspace;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -16,6 +17,45 @@ import org.junit.jupiter.api.Test;
 class WindArchiveTest {
     private static final String HEADER = "day,longitude,latitude,eastward_ms,northward_ms\n";
     private static final LocalDate FIRST_DAY = LocalDate.of(2018, 9, 12);
+
+    @Test
+    void projectsTheFirstQualifyingSegmentAndKeepsGapsForUnusableDays() throws IOException {
+        var archive = WindArchive.read(new StringReader(HEADER + """
+                2018-09-12,0,0,3,4
+                2018-09-13,0,0,3,-4
+                2018-09-14,0,0,3,4
+                2018-09-15,0,0,3,4
+                2018-09-16,0,0,0,4
+                """));
+        long start = Instant.parse("2018-09-12T00:00:00Z").toEpochMilli();
+        long hour = 3_600_000L;
+        long day = 24 * hour;
+        var samples = archive.alongTrack(List.of(
+                new MigrationArchive.Observation(start, 0, 0),
+                new MigrationArchive.Observation(start + hour, 0.04, 0),
+                new MigrationArchive.Observation(start + 7 * hour, 0.20, 0),
+                new MigrationArchive.Observation(start + day + hour, 0.20, 0),
+                new MigrationArchive.Observation(start + day + 2 * hour, 0.20, 0.20),
+                new MigrationArchive.Observation(start + 2 * day + hour, 0, 0),
+                new MigrationArchive.Observation(start + 2 * day + 8 * hour, 0.20, 0),
+                new MigrationArchive.Observation(start + 2 * day + 23 * hour, 0.20, 0),
+                new MigrationArchive.Observation(start + 3 * day, 4, 0),
+                new MigrationArchive.Observation(start + 3 * day + hour, 4.20, 0),
+                new MigrationArchive.Observation(start + 3 * day + 2 * hour, 0, 0),
+                new MigrationArchive.Observation(start + 3 * day + 3 * hour, 0.20, 0),
+                new MigrationArchive.Observation(start + 4 * day, 0, 0),
+                new MigrationArchive.Observation(start + 4 * day + hour, 0.20, 0)), 6 * hour).points();
+
+        assertEquals(List.of(start + hour, start + day + hour, start + 4 * day),
+                samples.stream().map(WindArchive.AlongTrackPoint::time).toList());
+        assertEquals(start + 7 * hour, samples.getFirst().to());
+        assertEquals(3, samples.get(0).alongTrackMs(), 1e-12);
+        assertEquals(-4, samples.get(1).alongTrackMs(), 1e-12);
+        assertEquals(0, samples.get(2).alongTrackMs(), 1e-12);
+        assertFalse(samples.get(0).gapBefore());
+        assertFalse(samples.get(1).gapBefore());
+        assertTrue(samples.get(2).gapBefore());
+    }
 
     @Test
     void keepsSeparateImmutableFieldsForTheSameGridPointOnDifferentDays() throws IOException {

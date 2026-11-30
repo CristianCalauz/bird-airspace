@@ -179,6 +179,12 @@ The local build now includes all 15 white storks and 28,249 retained fixes from 
 - Enable the **Wind** map layer and **Wind during stay** for cranes. Compare a crane and a stork by days since the first recorded fix.
 - **Release check.** Regenerate the NOAA archive, match route and stopover samples to the exported vectors, and check two dates, cross-species comparisons, and touch controls at 320 pixels.
 
+## v1.24 — Headwinds and tailwinds along recorded tracks
+
+- Use Java to project the daily NOAA wind onto the direction of travel for the first qualifying segment of each UTC day. Keep the original wind speed profile for general weather comparisons.
+- Add a signed, shareable **Along-track** wind chart. Open a sampled segment’s first GPS fix from either bird’s list.
+- **Release check.** Verify the sign for opposing, following, and perpendicular winds, confirm gaps across excluded days, compare the API with an independent calculation, and exercise the chart and replay links on desktop and mobile.
+
 ## Frontend and deployment
 
 Use **React, TypeScript, Vite, and MapLibre GL JS**. React handles the timeline, filters, and bird inspector. MapLibre handles the basemap, trails, and moving markers with GeoJSON layers. Update the map layers directly between frames so the React interface only renders when its visible state changes. [Vite guide](https://vite.dev/guide/) · [MapLibre route animation example](https://maplibre.org/maplibre-gl-js/docs/examples/animate-a-point-along-a-route/)

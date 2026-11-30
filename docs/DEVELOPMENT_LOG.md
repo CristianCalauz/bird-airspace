@@ -2,6 +2,13 @@
 
 Add the newest dated entry at the top. Record the change or question, what we tried, what the evidence showed, and the next step. Link the relevant commit, demo, screenshot, or benchmark so a future reader can trace the outcome.
 
+## 2026-11-30 — Headwinds and tailwinds along recorded tracks
+
+- **Sampling.** Compared minimum displacements of 5, 10, and 20 km. They yielded 722, 453, and 187 daily samples. We chose 10 km to filter short moves while retaining coverage. Both fixes must be on the same UTC day and within six hours. [Wind projection method](../data/README.md#wind-along-track)
+- **Java and browser.** Java calculates the initial great-circle bearing and projects the NOAA vector onto it. The comparison chart plots tailwinds above zero and headwinds below it. Opening a sample jumps to the segment’s first recorded fix. [Example comparison](../README.md#journey-links)
+- **Verification.** An independent calculation using 3D spherical vectors matched all 453 values, their segment endpoints, and 114 chart breaks across the atlas. All 21 Java tests and the packaged smoke check passed. Chrome checked shared links, error recovery, both time alignments, mixed and empty coverage, exact replay navigation, and the 320-pixel layout.
+- **Next step.** Audit the 2011 NOAA wind coverage for the osprey migration to extend the same comparison to all three species. [Historical wind method](../data/README.md#historical-wind)
+
 ## 2026-11-30 — Daily winds along the crane migration
 
 - **Archive.** Bundled 19,019 NOAA wind vectors at 850 hPa across 91 UTC days. The 2.5° grid covers the nearest model point for every retained crane fix. Two downloads produced identical exports. [Grid bounds and regeneration](../data/README.md#historical-wind)

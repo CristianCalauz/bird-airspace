@@ -69,6 +69,8 @@ In a mixed comparison, each card labels the source’s vertical reference. Try [
 
 To compare daily regional wind along two migrations, open the [Linus B and Crane 15015 wind chart](http://localhost:8080/?left=first%2Flinus-b&right=crane-2016%2Fcrane-15015&chart=wind&align=elapsed#comparison-title).
 
+Choose **Along-track** in the **Chart** menu to see when regional wind points with or against the recorded direction of travel. Expand either bird’s samples to open a segment’s first GPS fix on the replay map. [Along-track comparison for Linus B and Crane 15015](http://localhost:8080/?left=first%2Flinus-b&right=crane-2016%2Fcrane-15015&chart=along-track-wind&align=elapsed#comparison-title)
+
 ## Replay API
 
 | Endpoint | Response |
@@ -81,6 +83,7 @@ To compare daily regional wind along two migrations, open the [Linus B and Crane
 | `GET /api/birds/{birdId}/journey?cohort=…` | Cumulative distance, observation gaps, and possible stopovers with the nearest daily wind sample when available. |
 | `GET /api/birds/{birdId}/stopovers/{from}/wind?cohort=…` | Daily wind speeds and directions at one grid point from the stopover's first UTC day through its last. `from` is the first fix's UTC epoch millisecond timestamp. |
 | `GET /api/birds/{birdId}/wind-profile?cohort=…` | Daily regional wind speed at the grid point nearest each UTC day's first GPS fix, with breaks across missing samples. |
+| `GET /api/birds/{birdId}/along-track-wind?cohort=…` | Signed wind component in m/s for each sampled UTC day, with the segment’s first (`time`) and last (`to`) GPS timestamps, selection rules, and gap flags. |
 | `GET /api/birds/{birdId}/altitude-profile?cohort=…` | Recorded GPS altitude points in metres with gap flags and the earliest highest reading. A bird without readings returns an empty series and `peak: null`. |
 | `POST /api/replays` | Create a paused replay for an optional `cohort`, `birdId`, and UTC epoch-millisecond `time`. Returns the session ID and initial snapshot. A bird replay starts at its first fix by default and publishes only that bird's positions. |
 | `POST /api/replays/{id}/commands` | Apply `play` with an optional start `time`, `pause`, `seek` with `time`, or `speed` with a multiplier from `0.5` through `4`. Times are UTC epoch milliseconds. Returns the resulting snapshot. |

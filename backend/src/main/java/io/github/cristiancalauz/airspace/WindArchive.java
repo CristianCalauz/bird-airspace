@@ -19,6 +19,7 @@ final class WindArchive {
     private static final int PRESSURE_HPA = 850;
     private static final double GRID_DEGREES = 2.5;
     private static final double CALM_THRESHOLD_MS = 0.25;
+    private static final double MIN_DIRECTION_DISTANCE_KM = 10;
 
     private final Map<LocalDate, DayGrid> days;
 
@@ -113,6 +114,31 @@ final class WindArchive {
         return new RouteProfile(PRESSURE_HPA, GRID_DEGREES, List.copyOf(points));
     }
 
+    AlongTrackProfile alongTrack(List<MigrationArchive.Observation> fixes, long gapLimitMillis) {
+        var points = new ArrayList<AlongTrackPoint>();
+        LocalDate selectedDay = null;
+        LocalDate lastSampleDay = null;
+        for (int index = 1; index < fixes.size(); index++) {
+            var from = fixes.get(index - 1);
+            var to = fixes.get(index);
+            var day = utcDay(from.time());
+            if (day.equals(selectedDay) || to.time() - from.time() > gapLimitMillis || !day.equals(utcDay(to.time()))
+                    || JourneyAnalysis.distanceKm(from, to) < MIN_DIRECTION_DISTANCE_KM) continue;
+
+            selectedDay = day;
+            var sample = sampleAt(day, nearestPoint(from.longitude(), from.latitude())).orElse(null);
+            if (sample == null) continue;
+
+            double bearing = JourneyAnalysis.initialBearingRadians(from, to);
+            double alongTrackMs = sample.vector().eastward() * Math.sin(bearing)
+                    + sample.vector().northward() * Math.cos(bearing);
+            boolean gapBefore = lastSampleDay != null && !day.equals(lastSampleDay.plusDays(1));
+            points.add(new AlongTrackPoint(from.time(), to.time(), alongTrackMs, gapBefore));
+            lastSampleDay = day;
+        }
+        return new AlongTrackProfile(PRESSURE_HPA, GRID_DEGREES, MIN_DIRECTION_DISTANCE_KM, gapLimitMillis, List.copyOf(points));
+    }
+
     private Optional<Sample> sampleAt(LocalDate day, GridPoint point) {
         var grid = days.get(day);
         if (grid == null) {
@@ -156,4 +182,9 @@ final class WindArchive {
     public record RoutePoint(long time, double speedMs, boolean gapBefore) {}
 
     public record RouteProfile(int pressureHpa, double gridDegrees, List<RoutePoint> points) {}
+
+    public record AlongTrackPoint(long time, long to, double alongTrackMs, boolean gapBefore) {}
+
+    public record AlongTrackProfile(int pressureHpa, double gridDegrees, double minDistanceKm, long maxGapMillis,
+            List<AlongTrackPoint> points) {}
 }

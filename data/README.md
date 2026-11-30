@@ -90,6 +90,12 @@ Each stopover can display a [historical wind](#historical-wind) sample from its 
 
 Choose **Wind speed** in the comparison chart to follow daily model conditions along each journey. Java samples the grid point nearest the first retained fix of each UTC day, so the point can change as the bird moves. The chart breaks across days without a matched sample. Each bird's summary shows the arithmetic mean over its sampled days and lists the individual values.
 
+### Wind along track
+
+Java selects the first pair of consecutive fixes each UTC day that are at least 10 km apart and at most six hours apart. Both fixes must fall on the same UTC date. The 10 km threshold is an atlas choice to filter short changes in position. Java uses the initial great-circle bearing of the pair and looks up the daily 850 hPa wind at the grid point nearest the first fix. [Great-circle course formula](https://ntrs.nasa.gov/api/citations/20050186557/downloads/20050186557.pdf) · [NOAA wind source](#historical-wind)
+
+For an initial bearing `θ` measured clockwise from north, the along-track component is `eastward × sin(θ) + northward × cos(θ)`. Positive values indicate regional tailwinds and negative values indicate regional headwinds. Days without a qualifying segment or a wind vector leave a gap. Sample counts depend on GPS cadence, movement between fixes, and model coverage. Each value represents one recorded segment and a regional daily mean at a fixed pressure level. Both wind charts use the first GPS fix of each track as day zero when aligned by elapsed time.
+
 ## Track overlap
 
 Java groups retained GPS fixes into a grid of 0.5° longitude by 0.5° latitude. Each bird contributes once per cell regardless of how many fixes it has there. The layer covers every track group and the full date range of the selected season. Two birds can contribute to the same cell on different dates. Each cell represents recorded fixes in the sample. Its physical area varies with latitude, and inferred positions between fixes do not contribute.
