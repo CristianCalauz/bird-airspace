@@ -54,6 +54,12 @@ The local build now includes all 15 white storks and 28,249 retained fixes from 
 - Import the four files in parallel with one Java virtual thread per file. Keep each map replay to at most four tracks while allowing comparisons across any two groups.
 - **Release check.** Regenerate all four CSVs, open a new group's journey link at an exact GPS fix, and jump from a cross-group comparison to a possible stopover.
 
+## v1.3 — Track overlap
+
+- Java aggregates recorded positions into half-degree cells once at startup. Each cell counts distinct birds across all groups and dates. [Method](../data/README.md#track-overlap)
+- An optional layer shows the counts below the individual replay trails in both map projections. The browser fetches the layer when first enabled.
+- **Release check.** Compare the API response with the CSVs, enable the layer by keyboard and touch, and switch projections and track groups during use.
+
 ## Frontend and deployment
 
 Use **React, TypeScript, Vite, and MapLibre GL JS**. React handles the timeline, filters, and bird inspector. MapLibre handles the basemap, trails, and moving markers with GeoJSON layers. Update the map layers directly between frames so the React interface only renders when its visible state changes. [Vite guide](https://vite.dev/guide/) · [MapLibre route animation example](https://maplibre.org/maplibre-gl-js/docs/examples/animate-a-point-along-a-route/)
@@ -64,7 +70,7 @@ Open on a full-width map framed around the selected migration corridor. Put the 
 
 | Expansion | What it adds |
 | --- | --- |
-| Better graphics | Add shaded terrain, clearer separation of overlapping trails, and density layers for larger cohorts. Add altitude views where the dataset supplies a usable altitude measurement. [MapLibre graphics capabilities](https://maplibre.org/projects/gl-js/) |
+| Better graphics | Add shaded terrain and improve the visual separation of overlapping individual trails. Add altitude views where the dataset supplies a usable altitude measurement. [MapLibre graphics capabilities](https://maplibre.org/projects/gl-js/) |
 | More birds | Add white stork tracks from another season or breeding region once a reusable GPS dataset is available. Then add another species, such as common cranes or ospreys. Keep filters and citations specific to each study. |
 | Environmental context | Overlay historical winds from the replay date and show how their resolution compares with the GPS tracks. Let users compare routes across seasons and inspect the conditions around a stopover. |
 | Larger archives | Add repeatable batch imports and evaluate a spatial database or vector tiles when track density or query measurements justify them. Use profiling to decide which path to optimise. |

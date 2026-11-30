@@ -1,13 +1,19 @@
-import type { FeatureCollection, LineString, Point } from 'geojson';
-import { Globe2, LocateFixed, Map as MapIcon } from 'lucide-react';
+import type { FeatureCollection, LineString, Point, Polygon } from 'geojson';
+import { Globe2, Layers, LocateFixed, Map as MapIcon } from 'lucide-react';
 import { Map, Marker, NavigationControl, ScaleControl, type GeoJSONSource, type LngLatBoundsLike, type StyleSpecification } from 'maplibre-gl';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import type { Archive, Position } from './archive';
+import type { Archive, Position, TrackCoverage } from './archive';
 
 const EMPTY: FeatureCollection = { type: 'FeatureCollection', features: [] };
 const CORRIDOR_BOUNDS: LngLatBoundsLike = [[-31, 19], [34, 64]];
 const BASEMAPS = { mercator: '/corridor.geojson', globe: '/world.geojson' };
 const FLAT_MIN_ZOOM = 2.7;
+const COVERAGE_BANDS = [
+  { minimum: 1, label: '1–2', colour: '#646184' },
+  { minimum: 3, label: '3–5', colour: '#8b70a8' },
+  { minimum: 6, label: '6–9', colour: '#b896cf' },
+  { minimum: 10, label: '10+', colour: '#efcfff' },
+];
 const LABELS: [string, number, number, boolean?][] = [
   ['FRANCE', 2.1, 46.45], ['GERMANY', 10.65, 50.6], ['SPAIN', -3.7, 40.2],
   ['PORTUGAL', -8.4, 39.4], ['ITALY', 12.6, 43.8], ['MOROCCO', -6.1, 32.9],
@@ -74,12 +80,35 @@ function fixes(archive: Archive, positions: Record<string, Position>, selected: 
   return { type: 'FeatureCollection', features };
 }
 
+function coveragePolygons(grid: TrackCoverage): FeatureCollection<Polygon, { birds: number }> {
+  return {
+    type: 'FeatureCollection',
+    features: grid.cells.map(({ west, south, birds }) => {
+      const east = west + grid.cellDegrees;
+      const north = south + grid.cellDegrees;
+      return {
+        type: 'Feature',
+        properties: { birds },
+        geometry: {
+          type: 'Polygon',
+          coordinates: [[[west, south], [east, south], [east, north], [west, north], [west, south]]],
+        },
+      };
+    }),
+  };
+}
+
 function fitRoutes(map: Map, archive: Archive) {
   const { west, south, east, north } = archive.bounds;
   map.fitBounds([[west, south], [east, north]], { padding: 46, duration: 0, maxZoom: 6 });
 }
 
 export type MapProjection = keyof typeof BASEMAPS;
+export type CoverageOverlay = {
+  enabled: boolean;
+  data: TrackCoverage | 'failed' | undefined;
+  onToggle: () => void;
+};
 
 type Props = {
   archive: Archive;
@@ -88,10 +117,11 @@ type Props = {
   onSelect: (id: string) => void;
   projection: MapProjection;
   onProjectionChange: (projection: MapProjection) => void;
+  coverage: CoverageOverlay;
   fallback: ReactNode;
 };
 
-export function MigrationMap({ archive, positions, selected, onSelect, projection, onProjectionChange, fallback }: Props) {
+export function MigrationMap({ archive, positions, selected, onSelect, projection, onProjectionChange, coverage, fallback }: Props) {
   const container = useRef<HTMLDivElement>(null);
   const mapRef = useRef<Map | null>(null);
   const [ready, setReady] = useState(false);
@@ -118,6 +148,15 @@ export function MigrationMap({ archive, positions, selected, onSelect, projectio
     map.on('webglcontextlost', () => setUnavailable(true));
     map.on('webglcontextrestored', () => setUnavailable(false));
     map.on('load', () => {
+      map.addSource('track-coverage', { type: 'geojson', data: EMPTY });
+      map.addLayer({
+        id: 'track-coverage', type: 'fill', source: 'track-coverage',
+        paint: {
+          'fill-color': ['step', ['get', 'birds'], COVERAGE_BANDS[0].colour,
+            ...COVERAGE_BANDS.slice(1).flatMap(band => [band.minimum, band.colour])],
+          'fill-opacity': 0.78,
+        },
+      });
       map.addSource('routes', { type: 'geojson', data: routes(archive) });
       map.addLayer({
         id: 'route-lines', type: 'line', source: 'routes',
@@ -201,6 +240,12 @@ export function MigrationMap({ archive, positions, selected, onSelect, projectio
     if (ready && source) source.setData(fixes(archive, positions, selected));
   }, [archive, positions, ready, selected]);
 
+  const grid = coverage.enabled && coverage.data !== 'failed' ? coverage.data : undefined;
+  useEffect(() => {
+    const source = mapRef.current?.getSource<GeoJSONSource>('track-coverage');
+    if (ready && source) source.setData(grid ? coveragePolygons(grid) : EMPTY);
+  }, [grid, ready]);
+
   return (
     <div className="map-frame" data-projection={projection}>
       <div className="map-canvas" ref={container} role="region"
@@ -208,10 +253,25 @@ export function MigrationMap({ archive, positions, selected, onSelect, projectio
         aria-hidden={unavailable || undefined} />
       {unavailable && fallback}
       {!unavailable && <>
-        <div className="map-legend" aria-label="Map legend">
-          <span><i className="map-dot observed" /> GPS fix</span>
-          <span><i className="map-dot estimated" /> Estimated</span>
-          <span><i className="map-dot stale" /> Last known</span>
+        <div className="map-overlays">
+          <div className="map-legend" aria-label="Map legend">
+            <span><i className="map-dot observed" /> GPS fix</span>
+            <span><i className="map-dot estimated" /> Estimated</span>
+            <span><i className="map-dot stale" /> Last known</span>
+          </div>
+          <button className="map-overlay-toggle" type="button" aria-pressed={coverage.enabled} disabled={!ready}
+            onClick={coverage.onToggle}><Layers size={15} aria-hidden="true" /> Track overlap</button>
+          {coverage.enabled && <div className="map-coverage-key" role="status">
+            {grid ? <>
+              <strong>Birds per {grid.cellDegrees}° cell</strong>
+              <span>Full archive · {grid.birdCount} birds</span>
+              <div className="coverage-bands">
+                {COVERAGE_BANDS.map(band => <span key={band.minimum}>
+                  <i aria-hidden="true" style={{ background: band.colour }} />{band.label}
+                </span>)}
+              </div>
+            </> : coverage.data === 'failed' ? 'Track overlap couldn’t load.' : 'Loading track overlap…'}
+          </div>}
         </div>
         <button className="map-fit icon-button" type="button" title="Fit all routes" aria-label="Fit all routes" disabled={!ready}
           onClick={() => { if (mapRef.current) fitRoutes(mapRef.current, archive); }}><LocateFixed size={17} /></button>

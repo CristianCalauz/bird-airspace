@@ -20,6 +20,11 @@ type Season = {
 export type BirdTrack = Bird & { colour: string; points: Observation[]; segments: Observation[][] };
 export type Archive = Season & { tracks: BirdTrack[] };
 export type Cohort = { id: string; label: string; birds: Bird[] };
+export type TrackCoverage = {
+  cellDegrees: number;
+  birdCount: number;
+  cells: { west: number; south: number; birds: number }[];
+};
 export type Stopover = { from: number; to: number; longitude: number; latitude: number; observations: number };
 export type Journey = {
   totalKm: number;
@@ -43,6 +48,10 @@ async function readJson<T>(url: string, signal: AbortSignal): Promise<T> {
 
 export function loadCohorts(signal: AbortSignal): Promise<Cohort[]> {
   return readJson<Cohort[]>('/api/cohorts', signal);
+}
+
+export function loadTrackCoverage(signal: AbortSignal): Promise<TrackCoverage> {
+  return readJson<TrackCoverage>('/api/track-coverage', signal);
 }
 
 export function loadJourney(cohort: string, birdId: string, signal: AbortSignal): Promise<Journey> {

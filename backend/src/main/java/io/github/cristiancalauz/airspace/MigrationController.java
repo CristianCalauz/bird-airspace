@@ -24,6 +24,11 @@ class MigrationController {
         return library.cohorts();
     }
 
+    @GetMapping("/track-coverage")
+    TrackCoverage.Grid trackCoverage() {
+        return library.coverage();
+    }
+
     @GetMapping("/season")
     MigrationArchive.Catalogue season(@RequestParam(defaultValue = MigrationLibrary.DEFAULT_COHORT) String cohort) {
         return archive(cohort).catalogue();

@@ -2,6 +2,12 @@
 
 Add the newest dated entry at the top. Record the change or question, what we tried, what the evidence showed, and the next step. Link the relevant commit, demo, screenshot, or benchmark so a future reader can trace the outcome.
 
+## 2026-11-30 — Track overlap
+
+- **Method.** Added an optional overlay for the number of distinct tagged birds with a fix in each half-degree cell. A bird contributes once per cell across the season, so repeated fixes at a stopover do not increase the count. Java builds the immutable grid once after startup imports. [Method and limitations](../data/README.md#track-overlap)
+- **Graphics.** The grid renders under the route lines and GPS markers in Map and Globe. The browser requests it on demand and retains it when changing track groups within the same visit.
+- **Verification.** A separate count from the archive CSVs matched all 161 occupied cells. Chrome verified the painted overlay, keyboard and touch controls, request failure and retry, and an uninterrupted replay session while toggling the layer. Nine Java tests and the packaged-app smoke check passed.
+
 ## 2026-11-30 — Complete the 2018 sample
 
 - **Coverage.** Added Louis, Muffine, Sara, and Sierit to Northern Spain, and Linus A, Wendelin, and Zozu to Iberia and beyond. This group includes Wendelin's route into Morocco. The atlas now shows 15 white storks and 28,249 retained fixes. [Groups, source, and reproduction instructions](../data/README.md)

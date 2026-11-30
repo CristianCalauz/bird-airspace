@@ -11,15 +11,21 @@ final class MigrationLibrary {
 
     private final Map<String, Dataset> datasets;
     private final List<Cohort> cohorts;
+    private final TrackCoverage.Grid coverage;
 
     MigrationLibrary(List<Dataset> datasets) {
         this.datasets = datasets.stream().collect(Collectors.toUnmodifiableMap(Dataset::id, Function.identity()));
         cohorts = datasets.stream().map(dataset -> new Cohort(dataset.id(), dataset.label(),
                 dataset.archive().catalogue().birds())).toList();
+        coverage = TrackCoverage.from(datasets.stream().map(Dataset::archive).toList());
     }
 
     List<Cohort> cohorts() {
         return cohorts;
+    }
+
+    TrackCoverage.Grid coverage() {
+        return coverage;
     }
 
     Optional<MigrationArchive> archive(String id) {

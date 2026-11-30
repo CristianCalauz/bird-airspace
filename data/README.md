@@ -23,6 +23,10 @@ The distance profile adds great-circle distances between adjacent retained fixes
 
 Java flags a possible stopover when an uninterrupted sequence of fixes spans at least 24 hours and each fix falls within 10 km of the sequence's initial position. A gap longer than six hours or a fix outside that radius ends the sequence. Candidates include stationary periods at the start or end of a track. Each result shows the date range and number of fixes and opens its initial fix on the map.
 
+## Track overlap
+
+Java groups retained GPS fixes into a grid of 0.5° longitude by 0.5° latitude. Each bird contributes once per cell regardless of how many fixes it has there. The layer covers every track group and the full date range. Two birds can contribute to the same cell on different dates. Each cell represents recorded fixes in the sample. Its physical area varies with latitude, and inferred positions between fixes do not contribute.
+
 ## Regenerate the archive
 
 Download the [pinned `whitestork_data.rda` file](https://raw.githubusercontent.com/16EAGLE/moveVis/cf88cdcc0a44bd48c7f0bd35bc3f40f6d3f94283/data/whitestork_data.rda). The converter checks its SHA-256 before reading it. With `uv` and Python 3.12 or later, run from the repository root.
