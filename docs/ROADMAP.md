@@ -417,6 +417,11 @@ The local build now includes all 15 white storks and 28,249 retained fixes from 
 - Move the main map and globe with the selected bird’s GPS or estimated position. Hold the camera through gaps, keep the current zoom, and allow dragging, keyboard panning, or fitting the routes to give the viewer control. Save the follow setting in journey links. [MapLibre camera API](https://maplibre.org/maplibre-gl-js/docs/API/classes/Map/#jumpto)
 - **Release check.** Compare the camera to live Java frames and known samples. Check zoom, projection changes, gap recovery, shared links, and touch at 320 pixels.
 
+## v1.71 — Download the dates behind a pair timeline
+
+- Add a CSV download for the displayed pair, UTC range, and distance threshold. Java uses the existing season index for the download and the interactive timeline. Keep each day’s exact sample and estimate flag, with empty readings on gap dates.
+- **Release check.** Compare the exported rows with the JSON histories across all four seasons. Verify a keyboard download, 320-pixel touch, and concurrent export and analysis requests with both Java replay streams open.
+
 ## Frontend and deployment
 
 Use **React, TypeScript, Vite, and MapLibre GL JS**. React handles the timeline, filters, and bird inspector. MapLibre handles the basemap, trails, and moving markers with GeoJSON layers. Update the map layers directly between frames so the React interface only renders when its visible state changes. [Vite guide](https://vite.dev/guide/) · [MapLibre route animation example](https://maplibre.org/maplibre-gl-js/docs/examples/animate-a-point-along-a-route/)

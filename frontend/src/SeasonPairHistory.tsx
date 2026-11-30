@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import { formatSeparation, loadSeasonPairHistory, type SeasonPair, type SeasonPairHistory as History,
+import { formatSeparation, loadSeasonPairHistory, seasonPairHistoryPath, type SeasonPair, type SeasonPairHistory as History,
   type SeasonPairHistoryDay } from './archive';
 import { reopenComparison } from './AtlasTour';
 import { calendarReplayLabel, seasonPairUrl } from './comparisonLinks';
@@ -15,8 +15,8 @@ function historyState(day: SeasonPairHistoryDay) {
   return day.sample ? 'farther' : 'gap';
 }
 
-function PairDayStrip({ history, pair, initialDate, shareUrl }: {
-  history: History; pair: SeasonPair; initialDate?: string; shareUrl: (date: string) => URL;
+function PairDayStrip({ history, pair, initialDate, shareUrl, csvPath }: {
+  history: History; pair: SeasonPair; initialDate?: string; shareUrl: (date: string) => URL; csvPath: string;
 }) {
   const dateId = useId();
   const [date, setDate] = useState(() => initialDate || new Date(pair.time).toISOString().slice(0, 10));
@@ -58,6 +58,7 @@ function PairDayStrip({ history, pair, initialDate, shareUrl }: {
       <ShareLink title="Share pair timeline" label="Pair timeline link"
         description="Open this pair with the same filters, distance threshold, and selected date."
         getUrl={() => shareUrl(selected.date)} />
+      <a className="atlas-action" href={csvPath} download>Download timeline CSV</a>
     </div>
   </>;
 }
@@ -97,6 +98,7 @@ export function SeasonPairHistory({ season, pair, bird, dates, withinKm, name, s
           setAttempt(current => current + 1);
         }}>Try again</button>
       </p> : history.days.length ? <PairDayStrip history={history} pair={pair} initialDate={initialDate}
+        csvPath={seasonPairHistoryPath(season, pair, dates, withinKm, 'csv')}
         shareUrl={date => seasonPairRankingUrl({ season, bird, dates, showMatrix,
           history: { left: pair.left, right: pair.right, withinKm, date } })} />
         : <p className="comparison-note" role="status">The date range is outside this archive.</p>}

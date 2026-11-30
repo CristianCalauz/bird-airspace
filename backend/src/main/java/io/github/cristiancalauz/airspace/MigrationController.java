@@ -1,5 +1,6 @@
 package io.github.cristiancalauz.airspace;
 
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Locale;
@@ -8,7 +9,10 @@ import java.util.concurrent.CompletionStage;
 
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.CacheControl;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -70,16 +74,44 @@ class MigrationController {
     }
 
     @GetMapping("/season-pair-history")
-    CompletionStage<ResponseEntity<SeasonPairs.PairHistory>> pairHistory(
+    CompletionStage<ResponseEntity<?>> pairHistory(
             @RequestParam(defaultValue = MigrationLibrary.DEFAULT_SEASON) String season,
             @RequestParam String left, @RequestParam String right,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate through,
-            @RequestParam(defaultValue = "10") double withinKm) {
+            @RequestParam(defaultValue = "10") double withinKm,
+            @RequestParam(defaultValue = "json") String format) {
         validateDateRange(from, through);
         validateThreshold(withinKm);
         if (left.equals(right)) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Choose two distinct tracks");
-        return pairResponse(library.pairHistory(season, left, right, from, through, withinKm), left, "season-history");
+        if (!format.equals("json") && !format.equals("csv")) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "format must be json or csv");
+        }
+        return pairResponse(library.pairHistory(season, left, right, from, through, withinKm), left, "season-history")
+                .thenApply(response -> format.equals("csv") ? historyDownload(response, season, left, right) : response);
+    }
+
+    private static ResponseEntity<String> historyDownload(ResponseEntity<SeasonPairs.PairHistory> response,
+            String season, String left, String right) {
+        var history = response.getBody();
+        var csv = new StringBuilder("date_utc,threshold_km,status,sample_time_utc,distance_km,includes_estimate\r\n");
+        for (var day : history.days()) {
+            csv.append(day.date()).append(',').append(history.withinKm()).append(',');
+            var sample = day.sample();
+            if (sample == null) {
+                csv.append("gap,,,");
+            } else {
+                csv.append(day.close() ? "close" : "farther").append(',')
+                        .append(Instant.ofEpochMilli(sample.time())).append(',')
+                        .append(sample.km()).append(',').append(sample.estimated());
+            }
+            csv.append("\r\n");
+        }
+        var filename = ("bird-airspace-" + season + "-" + left + "-" + right).replaceAll("[^a-zA-Z0-9-]", "-") + ".csv";
+        return ResponseEntity.ok().headers(response.getHeaders())
+                .contentType(MediaType.valueOf("text/csv;charset=UTF-8"))
+                .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment().filename(filename).build().toString())
+                .body(csv.toString());
     }
 
     private static void validateThreshold(double withinKm) {

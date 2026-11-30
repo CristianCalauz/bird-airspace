@@ -207,14 +207,19 @@ async function checkSeasonRanking() {
   const dateQuery = `season=autumn-2018&from=${date}&through=${date}`;
   const birdQuery = `${dateQuery}&bird=${encodeURIComponent(bird)}`;
   const focusedPath = `/api/season-pairs?${birdQuery}`;
-  const historyPath = `/api/season-pair-history?${dateQuery}&left=${encodeURIComponent(bird)}&right=${encodeURIComponent(partner)}&withinKm=1`;
-  const [response, filtered, focused, counts, recurrence, history] = await Promise.all([
+  const historyQuery = `${dateQuery}&left=${encodeURIComponent(bird)}&right=${encodeURIComponent(partner)}&withinKm=1`;
+  const csvQuery = new URLSearchParams(historyQuery);
+  const gapDate = '2018-09-07';
+  csvQuery.set('from', gapDate);
+  csvQuery.set('format', 'csv');
+  const [response, filtered, focused, counts, recurrence, history, csv] = await Promise.all([
     request('/api/season-pairs?season=autumn-2018'),
     request(`/api/season-pairs?${dateQuery}`),
     request(focusedPath),
     request(`/api/season-pair-days?${birdQuery}`),
     request(`/api/season-pair-recurrence?${birdQuery}&withinKm=10`),
-    request(historyPath),
+    request(`/api/season-pair-history?${historyQuery}`),
+    request(`/api/season-pair-history?${csvQuery}`),
   ]);
   assert.equal(response.status, 200, 'season ranking responds while both streams are open');
   const ranking = await response.json();
@@ -246,8 +251,18 @@ async function checkSeasonRanking() {
     pairs: birdRanking.pairs.filter(pair => pair.km <= 10).map(closest => ({ closest, closeDays: 1, sampledDays: 1 })) });
   assert.equal(history.status, 200, 'pair history responds while both streams are open');
   assert.deepEqual(await history.json(), { withinKm: 1, longestRun: 1, days: [{ date, sample, close: true }] });
+  assert.equal(csv.status, 200, 'pair history downloads while both streams are open');
+  assert.match(csv.headers.get('content-type') ?? '', /^text\/csv\b/i);
+  assert.equal(csv.headers.get('content-disposition'), 'attachment; filename="bird-airspace-autumn-2018-first-linus-b-more-redrunner.csv"');
+  const [header, gap, row, end] = (await csv.text()).split('\r\n');
+  assert.equal(header, 'date_utc,threshold_km,status,sample_time_utc,distance_km,includes_estimate');
+  assert.equal(gap, `${gapDate},1.0,gap,,,`);
+  const [utcDate, threshold, status, time, distance, estimated] = row.split(',');
+  assert.deepEqual([utcDate, Number(threshold), status, Date.parse(time), Number(distance), estimated, end],
+    [date, 1, 'close', sample.time, sample.km, String(sample.estimated), '']);
   const timings = [rankingTiming(response), rankingTiming(filtered), rankingTiming(focused),
-    rankingTiming(counts, 'season-count'), rankingTiming(recurrence, 'season-repeat'), rankingTiming(history, 'season-history')];
+    rankingTiming(counts, 'season-count'), rankingTiming(recurrence, 'season-repeat'), rankingTiming(history, 'season-history'),
+    rankingTiming(csv, 'season-history')];
   assert.ok(timings.filter(timing => timing.access === 'built').length <= 1, 'concurrent requests schedule at most one build');
   const cached = await request(focusedPath);
   assert.equal(cached.status, 200);

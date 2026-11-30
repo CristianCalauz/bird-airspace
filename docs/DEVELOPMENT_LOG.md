@@ -2,6 +2,12 @@
 
 Add the newest dated entry at the top. Record the change or question, what we tried, what the evidence showed, and the next step. Link the relevant commit, demo, screenshot, or benchmark so a future reader can trace the outcome.
 
+## 2026-11-30 — Download the dates behind a pair timeline
+
+- **Browser.** **Download timeline CSV** saves the entire applied UTC date range at the chosen threshold, even when the selected date is a gap. At 320 pixels the pair name and sample count stack above the timeline, leaving room for long bird names. [Local timeline example](../README.md#bird-airspace)
+- **Java.** The CSV uses the existing asynchronous pair history. It preserves the distance and UTC sample time, includes the estimate flag, and writes a dated row with blank sample fields through gaps. The smoke check requests both formats with two replay streams open and verifies that the analyses reuse one index build. [API and format](../README.md#replay-api) · [Smoke check](DEPLOYMENT.md#verify-the-deployment)
+- **Verification.** Compared 7,623 CSV rows with the JSON histories for all 117 pairs across four seasons. Chrome checked keyboard and 320-pixel touch downloads. All 37 Java tests and the packaged smoke checks in both writer modes passed.
+
 ## 2026-11-30 — Follow the selected bird with the replay camera
 
 - **Camera.** **Follow bird** uses the position shown by the main replay. It keeps the current zoom as it moves and holds through a GPS gap. Dragging, keyboard panning, or fitting the routes returns camera control to the visitor. [MapLibre camera API](https://maplibre.org/maplibre-gl-js/docs/API/classes/Map/#jumpto)

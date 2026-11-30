@@ -584,6 +584,7 @@ svg { flex-shrink: 0; }
 
 @media (max-width: 460px) {
   .season-close-row { grid-template-columns: minmax(0, 1fr); }
+  .season-close-list > li > a { grid-template-columns: minmax(0, 1fr); }
   .season-close-row > button { justify-self: start; margin: 0 .62rem .48rem; }
   .masthead { min-height: 3.65rem; }
   .brand { font-size: 1.03rem; gap: .49rem; }

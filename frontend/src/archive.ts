@@ -170,13 +170,19 @@ export function loadSeasonPairRecurrence(season: string, bird: string, dates: { 
   return readJson<SeasonPairRecurrence>(`/api/season-pair-recurrence?${query}`, signal);
 }
 
-export function loadSeasonPairHistory(season: string, pair: SeasonPair, dates: { from: string; through: string },
-  withinKm: number, signal: AbortSignal) {
+export function seasonPairHistoryPath(season: string, pair: SeasonPair, dates: { from: string; through: string },
+  withinKm: number, format: 'json' | 'csv' = 'json') {
   const query = seasonPairQuery(season, '', dates);
   query.set('left', pair.left);
   query.set('right', pair.right);
   query.set('withinKm', String(withinKm));
-  return readJson<SeasonPairHistory>(`/api/season-pair-history?${query}`, signal);
+  if (format === 'csv') query.set('format', format);
+  return `/api/season-pair-history?${query}`;
+}
+
+export function loadSeasonPairHistory(season: string, pair: SeasonPair, dates: { from: string; through: string },
+  withinKm: number, signal: AbortSignal) {
+  return readJson<SeasonPairHistory>(seasonPairHistoryPath(season, pair, dates, withinKm), signal);
 }
 
 function seasonAnalysis(timing: string): SeasonAnalysis | undefined {
