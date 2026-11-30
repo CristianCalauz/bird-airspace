@@ -55,7 +55,11 @@ final class ReplaySession {
         if (anchorTime == end) playing = false;
         switch (command.action()) {
             case "play" -> {
-                if (anchorTime == end) anchorTime = start;
+                if (command.time() != null) {
+                    anchorTime = clamp(command.time());
+                } else if (anchorTime == end) {
+                    anchorTime = start;
+                }
                 playing = anchorTime < end;
             }
             case "pause" -> playing = false;

@@ -108,6 +108,12 @@ The local build now includes all 15 white storks and 28,249 retained fixes from 
 - Java limits each session to the selected bird's time span and streams that bird's positions. Closing the panel releases both sessions. Changing one selection replaces its session and preserves the other clock.
 - **Release check.** Run two sessions concurrently, seek or pause one while the other continues, verify endpoint clamping and cleanup, and open the stacked maps at 320 pixels.
 
+## v1.12 — Shared elapsed-day controls
+
+- Seek or start both maps at the same number of days since each bird's first fix. The shared slider uses the whole days of the shorter journey.
+- Send the requested timestamp with each play command so Java starts each clock at the selected point. The individual controls can then move either replay.
+- **Release check.** Verify both exact timestamps for an autumn and spring pair, pause both, then seek just one. Check keyboard and touch access and change one selected bird during the comparison.
+
 ## Frontend and deployment
 
 Use **React, TypeScript, Vite, and MapLibre GL JS**. React handles the timeline, filters, and bird inspector. MapLibre handles the basemap, trails, and moving markers with GeoJSON layers. Update the map layers directly between frames so the React interface only renders when its visible state changes. [Vite guide](https://vite.dev/guide/) · [MapLibre route animation example](https://maplibre.org/maplibre-gl-js/docs/examples/animate-a-point-along-a-route/)

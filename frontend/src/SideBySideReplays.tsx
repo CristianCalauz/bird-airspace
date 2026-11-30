@@ -1,15 +1,19 @@
 import { Pause, Play, RotateCcw } from 'lucide-react';
-import { useEffect, useState, type CSSProperties } from 'react';
+import { useCallback, useEffect, useId, useState, type CSSProperties } from 'react';
 import { loadArchive, positionAt, type Archive, type Bird, type Cohort } from './archive';
 import { MapSummary } from './BirdInspector';
 import { MigrationMap, type MapProjection } from './MigrationMap';
-import { keyboardSeek, useReplay } from './replay';
+import { keyboardSeek, UTC_DAY_MS, useReplay, type ReplayCommand } from './replay';
 
 export type JourneyChoice = { cohort: Cohort; bird: Bird; key: string };
 
 const date = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+type SendCommand = (command: ReplayCommand) => void;
+type RegisterReplay = (choiceKey: string, command?: SendCommand) => void;
 
-function BirdReplay({ archive, cohort }: { archive: Archive; cohort: string }) {
+function BirdReplay({ archive, cohort, choiceKey, register }: {
+  archive: Archive; cohort: string; choiceKey: string; register: RegisterReplay;
+}) {
   const [bird] = archive.tracks;
   const [projection, setProjection] = useState<MapProjection>('mercator');
   const { start, end } = archive;
@@ -17,6 +21,14 @@ function BirdReplay({ archive, cohort }: { archive: Archive; cohort: string }) {
   const position = (frame?.time === time ? frame.positions[bird.id] : undefined) ?? positionAt(bird, time, archive.maxGapMillis);
   const disabled = !frame || status === 'offline';
   const progress = (time - start) / Math.max(end - start, 1) * 100;
+  const elapsedDay = Math.floor((time - start) / UTC_DAY_MS);
+  const ready = Boolean(frame) && status === 'connected';
+
+  useEffect(() => {
+    if (!ready) return;
+    register(choiceKey, command);
+    return () => register(choiceKey);
+  }, [choiceKey, command, ready, register]);
 
   return (
     <>
@@ -37,7 +49,10 @@ function BirdReplay({ archive, cohort }: { archive: Archive; cohort: string }) {
               aria-label={`Restart ${bird.name}`} title={`Restart ${bird.name}`}
               onClick={() => command({ action: 'seek', time: start })}><RotateCcw size={16} /></button>
           </div>
-          <time dateTime={new Date(time).toISOString()}>{date.format(time)}</time>
+          <div className="paired-replay-date">
+            <time dateTime={new Date(time).toISOString()}>{date.format(time)}</time>
+            <span>Day {elapsedDay}</span>
+          </div>
         </div>
         <input className="replay-range" type="range" min={start} max={end} step="any" value={time}
           aria-label={`${bird.name} replay date`} aria-valuetext={`${date.format(time)}, ${new Date(time).toISOString().slice(11, 16)} UTC`}
@@ -58,7 +73,7 @@ function BirdReplay({ archive, cohort }: { archive: Archive; cohort: string }) {
   );
 }
 
-function ReplayPane({ choice, colour }: { choice: JourneyChoice; colour: string }) {
+function ReplayPane({ choice, colour, register }: { choice: JourneyChoice; colour: string; register: RegisterReplay }) {
   const { cohort, bird } = choice;
   const [loaded, setLoaded] = useState<Archive | 'failed'>();
   const [attempt, setAttempt] = useState(0);
@@ -79,9 +94,59 @@ function ReplayPane({ choice, colour }: { choice: JourneyChoice; colour: string 
       <header><h3>{bird.name}</h3><span>{cohort.season.label}</span></header>
       {loaded === 'failed' ? <p className="comparison-status" role="status">The track couldn’t load.
         <button type="button" onClick={() => { setLoaded(undefined); setAttempt(value => value + 1); }}>Try again</button>
-      </p> : loaded ? <BirdReplay archive={loaded} cohort={cohort.id} />
+      </p> : loaded ? <BirdReplay archive={loaded} cohort={cohort.id} choiceKey={choice.key} register={register} />
         : <p className="comparison-status" role="status">Loading {bird.name}’s track…</p>}
     </article>
+  );
+}
+
+function ReplayPair({ left, right }: { left: JourneyChoice; right: JourneyChoice }) {
+  const sliderId = useId();
+  const [commands, setCommands] = useState(() => new Map<string, SendCommand>());
+  const [selection, setSelection] = useState<{ pairKey: string; day: number }>();
+  const pairKey = `${left.key}:${right.key}`;
+  const maximum = Math.floor(Math.min(left.bird.end - left.bird.start, right.bird.end - right.bird.start) / UTC_DAY_MS);
+  const day = selection?.pairKey === pairKey ? Math.min(selection.day, maximum) : 0;
+  const ready = commands.has(left.key) && commands.has(right.key);
+
+  const register: RegisterReplay = useCallback((choiceKey, command) => {
+    setCommands(current => {
+      const next = new Map(current);
+      if (command) next.set(choiceKey, command);
+      else next.delete(choiceKey);
+      return next;
+    });
+  }, []);
+
+  function sendToBoth(action: 'seek' | 'play' | 'pause') {
+    for (const choice of [left, right]) {
+      commands.get(choice.key)?.(action === 'pause' ? { action } : { action, time: choice.bird.start + day * UTC_DAY_MS });
+    }
+  }
+
+  return (
+    <>
+      <fieldset className="paired-shared-controls" disabled={!ready}>
+        <legend>Both replays</legend>
+        <div className="paired-shared-timeline">
+          <label htmlFor={sliderId}>Days since first fixes</label>
+          <output htmlFor={sliderId}>Day {day}</output>
+          <input id={sliderId} className="replay-range" type="range" min={0} max={maximum} value={day}
+            aria-valuetext={`Day ${day} of ${maximum}`} disabled={maximum === 0}
+            style={{ '--progress': `${100 * day / Math.max(maximum, 1)}%` } as CSSProperties}
+            onChange={event => setSelection({ pairKey, day: Number(event.target.value) })} />
+        </div>
+        <div className="paired-shared-actions">
+          <button type="button" onClick={() => sendToBoth('seek')}>Seek both</button>
+          <button type="button" onClick={() => sendToBoth('play')}>Play both</button>
+          <button type="button" onClick={() => sendToBoth('pause')}>Pause both</button>
+        </div>
+      </fieldset>
+      <div className="paired-replay-grid">
+        <ReplayPane key={left.key} choice={left} colour="#86e7b2" register={register} />
+        <ReplayPane key={right.key} choice={right} colour="#ffc28a" register={register} />
+      </div>
+    </>
   );
 }
 
@@ -93,10 +158,7 @@ export function SideBySideReplays({ left, right }: { left: JourneyChoice; right:
       <summary>Side-by-side replay</summary>
       {open && <>
         <p>Each map has its own Java replay clock and starts paused at the bird’s first GPS fix.</p>
-        <div className="paired-replay-grid">
-          <ReplayPane key={left.key} choice={left} colour="#86e7b2" />
-          <ReplayPane key={right.key} choice={right} colour="#ffc28a" />
-        </div>
+        <ReplayPair left={left} right={right} />
       </>}
     </details>
   );

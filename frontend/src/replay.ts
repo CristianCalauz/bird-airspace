@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Position } from './archive';
 
-export type ReplayCommand = { action: 'play' | 'pause' } | { action: 'seek'; time: number } | { action: 'speed'; speed: number };
+export type ReplayCommand = { action: 'play'; time?: number } | { action: 'pause' }
+  | { action: 'seek'; time: number } | { action: 'speed'; speed: number };
+export const UTC_DAY_MS = 86_400_000;
 type Writer = 'virtual' | 'platform';
 type Frame = {
   id: string;
@@ -20,7 +22,6 @@ export type ReplayMetrics = {
   reconnects: number;
 };
 type Status = 'connecting' | 'connected' | 'reconnecting' | 'offline';
-const UTC_DAY_MS = 86_400_000;
 const EMPTY_METRICS: ReplayMetrics = { frames: 0, reconnects: 0 };
 
 async function postFrame(path: string, payload: unknown, signal?: AbortSignal): Promise<Frame> {
@@ -170,7 +171,10 @@ export function useReplay(cohort: string, start: number, end: number, initialTim
   for (const next of pending) {
     switch (next.action) {
       case 'seek': time = next.time; playing = false; break;
-      case 'play': if (time >= end) time = start; playing = true; break;
+      case 'play':
+        time = next.time ?? (time >= end ? start : time);
+        playing = time < end;
+        break;
       case 'pause': playing = false; break;
       case 'speed': speed = next.speed; break;
     }

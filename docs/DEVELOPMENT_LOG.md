@@ -2,6 +2,12 @@
 
 Add the newest dated entry at the top. Record the change or question, what we tried, what the evidence showed, and the next step. Link the relevant commit, demo, screenshot, or benchmark so a future reader can trace the outcome.
 
+## 2026-11-30 — Shared elapsed-day controls
+
+- **Java.** A play command can carry a UTC start timestamp. The session bounds the timestamp to the track window and starts its clock there. An explicit start at the final fix leaves the replay paused.
+- **Comparison.** The shared slider covers the common whole-day span. **Seek both** and **Play both** submit a timestamp relative to each bird's first fix. **Pause both** pauses the two sessions at their current positions. Each pane displays its own elapsed day and calendar date.
+- **Verification.** Day 3 resolved to 2 August 2018 for Linus B and 9 February 2016 for Gili. Chrome verified both Java responses, individual controls after a shared command, session retention after changing one bird, and the 320-pixel layout. Eighteen Java tests and the packaged smoke check passed.
+
 ## 2026-11-30 — Side-by-side replay
 
 - **Java.** An optional `birdId` scopes a replay session to one track. Java uses the bird's first and last fixes as its clock bounds, and each event carries that bird's position.

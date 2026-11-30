@@ -110,6 +110,26 @@ class ReplaySessionTest {
         assertThat(replay.apply(command("play")).time()).isEqualTo(bird.start());
     }
 
+    @Test
+    void playbackCanStartAtAnExplicitTimeAndHonoursTheEndOfTheRoute() throws IOException {
+        var archive = archive();
+        var bird = archive.bird("stork").orElseThrow();
+        var now = new AtomicLong();
+        var replay = new ReplaySession(archive, bird, null, now::get);
+        long midpoint = bird.start() + DAY;
+
+        var started = replay.apply(new ReplaySession.Command("play", midpoint, null));
+        assertThat(started.time()).isEqualTo(midpoint);
+        assertThat(started.playing()).isTrue();
+        now.set(Duration.ofMillis(500).toNanos());
+        assertThat(replay.initialState().time()).isEqualTo(midpoint + DAY / 2);
+
+        var ended = replay.apply(new ReplaySession.Command("play", Long.MAX_VALUE, null));
+        assertThat(ended.time()).isEqualTo(bird.end());
+        assertThat(ended.playing()).isFalse();
+        assertThat(replay.apply(command("play")).time()).isEqualTo(bird.start());
+    }
+
     private static ReplaySession.Command command(String action) {
         return new ReplaySession.Command(action, null, null);
     }
