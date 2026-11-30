@@ -8,7 +8,7 @@ The default executor gives each active stream a virtual thread. The comparison e
 
 Open **Java replay diagnostics** under the timeline. The writer type comes from `Thread.currentThread().isVirtual()` inside the task that sends the SSE frames. The first-frame timer measures from opening the browser's EventSource to decoding its first replay frame using the browser's monotonic clock. The frame counter includes paused heartbeats, and the reconnect counter advances when the same EventSource opens again. Changing track groups creates a new replay session with its own measurements.
 
-The chart shows the number of clients that received at least one frame in a local eight-second run with 64 offered viewers. A separate browser timing belongs to the current session.
+The chart shows how many of 64 loopback clients received a playing frame in the final quarter of the local 30-second trials. A separate browser timing belongs to the current session. [Mixed replay results](#mixed-replay-results)
 
 ## Local results
 
@@ -29,12 +29,32 @@ Flight Recorder captured 80 `replay-writer-` virtual-thread starts across the tw
 
 ### Diagnostics build repeat
 
-The atlas chart uses the 64-viewer result repeated after adding writer metadata. Each mode ran for eight seconds after the same four-viewer warm-up. The benchmark ran on loopback with one process per mode. Both runs logged zero command and stream errors.
+The eight-second trial was repeated after adding stream writer metadata. Each mode ran after the same four-viewer warm-up. The benchmark ran on loopback with one process per mode. Both runs logged zero command and stream errors.
 
 | Replay writer | Received a frame | First frame p95 among served viewers | Update delay p95, normal readers |
 | --- | ---: | ---: | ---: |
 | Virtual threads | 64/64 | 40.2 ms | 1 ms |
 | 32 platform threads | 32/64 | 39.4 ms | 1 ms |
+
+## Mixed replay results
+
+The 30-second workload offers 64 clients in round-robin order across six profiles. Each of the western stork, eastern stork, and osprey groups has a whole-cohort replay and an individual replay. The individual profiles follow Linus B, Gili, and Osprey 52029. Each seek uses the selected profile’s own archived time bounds. Twelve readers pause for 350 ms after each network chunk, and every 1,800 ms a rotating quarter of the clients sends a seek followed by play.
+
+Each trial starts a fresh JVM and warms it with 12 mixed viewers for four seconds. The measured order was virtual, platform with 32 writers, platform with 64 writers, then the reverse order. The 64-writer run offers the platform pool one writer slot per viewer.
+
+The two trials for each configuration produced the same final-quarter counts. The remaining columns show the range across the two runs.
+
+| Stream writer | Viewers receiving playback in the final quarter | Frames parsed | First-frame p95 | Normal-reader update p95 | Command-pair p95 | Peak JVM working set |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Virtual threads | 64/64 | 24,828–24,838 | 28.2–29.5 ms | 0 ms | 13.2–14.0 ms | 279.7–290.5 MiB |
+| 32 platform threads | 32/64 | 12,429–12,441 | 28.9–31.5 ms | 0–1 ms | 13.2–13.7 ms | 276.4–283.4 MiB |
+| 64 platform threads | 64/64 | 24,853–24,875 | 28.3–45.1 ms | 0 ms | 12.5–14.7 ms | 291.6–299.8 MiB |
+
+The 32-thread pool kept its remaining 32 streams queued. All 256 seek-and-play command pairs completed in every run, including commands for queued sessions. When configured with 64 writers, the platform pool served all 64 clients. Normal-reader update p95 was within one millisecond in all trials. The intentionally paused readers had update p95 of about 23.1–23.3 seconds, which includes time waiting to consume queued bytes.
+
+The runs used Windows with 16 logical processors, Temurin JDK 25.0.5.1+2, and Node 24.22.3. The recorded output contains CPU time, counts by replay profile, and every trial’s error and cleanup counters. [Per-trial results](../bench/results/mixed-replay-2026-11-30.json)
+
+The final-quarter count measures clients that parsed at least one playing frame in the last 7.5 seconds. First-frame latency starts when the client requests the event stream. Update delay subtracts the server’s emission timestamp from the time the client parses the frame, using the local wall clock at millisecond resolution. Frame percentiles include served clients, and the command-pair percentile includes successful seek-and-play pairs from all offered clients. The peak working set was sampled every 300 ms. Working set and CPU time refer to the whole JVM during the measured client run.
 
 ## Reproduce the workload
 
@@ -55,6 +75,15 @@ node bench/replay-load.mjs --viewers=64 --seconds=8
 Restart the server with `--bird.replay.writer=platform --bird.replay.platform-threads=32` and use the same commands. The measured runs seek a rotating quarter of the sessions every 1,800 ms. Every fourth reader pauses consumption for 350 ms after each delivered chunk. This models a slow consumer and includes any bytes queued by the client or transport in the measured delay.
 
 The script reports how many viewers received a frame, the 95th-percentile time from opening a stream to parsing its first frame, and the 95th-percentile delay from server emission to client parsing. First-frame and update percentiles use successful samples. Read them alongside the count of viewers who received a frame. The script also reports command errors, stream errors, and reconnect attempts.
+
+For the mixed trials, run the following workload with each of `--bird.replay.writer=virtual`, `--bird.replay.writer=platform --bird.replay.platform-threads=32`, and `--bird.replay.writer=platform --bird.replay.platform-threads=64`. Use `--debug=false --logging.level.root=INFO` in each run and restart the server before each warm-up.
+
+```sh
+node bench/replay-load.mjs --workload=mixed --viewers=12 --seconds=4 --slow-every=0 --seek-every-ms=0
+node bench/replay-load.mjs --workload=mixed --viewers=64 --seconds=30 --slow-every=5
+```
+
+The JSON also includes the stream writer type, counts by replay profile, the number and p95 duration of complete command pairs, and cleanup errors.
 
 ## Record the JVM
 

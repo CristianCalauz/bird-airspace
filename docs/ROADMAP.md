@@ -144,6 +144,12 @@ The local build now includes all 15 white storks and 28,249 retained fixes from 
 - Show a profile with a replay cursor and a jump to the highest recorded value in the main and side-by-side replays. Break the plot at missing readings and GPS gaps.
 - **Release check.** Match the exported readings, preserve recorded zero, seek to the featured fix and peak, and review the chart at 320 pixels. Run the stork replays through the same test suite.
 
+## v1.18 — Sustained mixed-replay benchmark
+
+- Test whole-cohort and single-bird streams across both stork seasons and the osprey archive under the same recurring seek workload.
+- Compare virtual writers with platform pools of 32 and 64. Report which viewers receive playback frames near the end of each run, alongside timing and resource measurements.
+- **Release check.** Repeat each configuration after the same warm-up. Verify the actual writer type, command and stream outcomes, cleanup, and the browser diagnostics on desktop and mobile.
+
 ## Frontend and deployment
 
 Use **React, TypeScript, Vite, and MapLibre GL JS**. React handles the timeline, filters, and bird inspector. MapLibre handles the basemap, trails, and moving markers with GeoJSON layers. Update the map layers directly between frames so the React interface only renders when its visible state changes. [Vite guide](https://vite.dev/guide/) · [MapLibre route animation example](https://maplibre.org/maplibre-gl-js/docs/examples/animate-a-point-along-a-route/)

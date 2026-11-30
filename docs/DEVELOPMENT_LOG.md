@@ -2,6 +2,14 @@
 
 Add the newest dated entry at the top. Record the change or question, what we tried, what the evidence showed, and the next step. Link the relevant commit, demo, screenshot, or benchmark so a future reader can trace the outcome.
 
+## 2026-11-30 — Sustained mixed-replay benchmark
+
+- **Workload.** Added six replay profiles covering whole-cohort and individual stork and osprey streams. Each trial ran 64 readers for 30 seconds with recurring seeks. Ran each writer configuration twice after the same warm-up and verified the writer from the streamed frames.
+- **Results.** Virtual writers and the 64-thread platform pool both served all 64 viewers in the final quarter. The 32-thread pool served 32. All 256 command pairs completed in every trial. Normal readers saw update p95 of 0–1 ms at the timer’s resolution. [Method and per-trial measurements](REPLAY_BENCHMARK.md#mixed-replay-results)
+- **Portfolio.** Updated the browser diagnostics chart to show all three results alongside the current replay’s live writer type and connection statistics.
+- **Verification.** All 19 Java tests and the packaged smoke check passed. Chrome confirmed the live writer in both modes, a forced reconnect, the three benchmark rows, and the 320-pixel layout. The original benchmark default also passed a short run with seeks.
+- **Next step.** Measure the same workload through the public host after the Java deployment is available. [Deployment smoke check](DEPLOYMENT.md#verify-the-deployment)
+
 ## 2026-11-30 — GPS altitude during replay
 
 - **Archive and Java.** Added 6,312 reported osprey altitudes, including 33 zeros. All 6,331 times and horizontal positions matched the previous export. Java includes altitude on recorded fixes and carries the most recent fix in its replay snapshots. [Data and vertical reference](../data/README.md#gps-altitude)

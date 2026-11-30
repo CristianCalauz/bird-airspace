@@ -6,6 +6,7 @@ const VIEWERS = 64;
 const LOCAL_RESULTS = [
   { label: 'Virtual threads', received: 64 },
   { label: '32 platform threads', received: 32 },
+  { label: '64 platform threads', received: 64 },
 ];
 
 export function ReplayDiagnostics({ readMetrics, connected }: {
@@ -37,8 +38,8 @@ export function ReplayDiagnostics({ readMetrics, connected }: {
         </dl>
         <figure className="replay-load">
           <figcaption>
-            <strong>Viewers who received a frame</strong>
-            <span>{VIEWERS} viewers · 8-second local test</span>
+            <strong>Viewers receiving playback in the final quarter</strong>
+            <span>{VIEWERS} viewers · 30-second local trials</span>
           </figcaption>
           <ul>
             {LOCAL_RESULTS.map(result => <li key={result.label}>
@@ -49,7 +50,7 @@ export function ReplayDiagnostics({ readMetrics, connected }: {
               <strong>{result.received}/{VIEWERS}</strong>
             </li>)}
           </ul>
-          <p>One loopback run per executor on the same machine. Both ran the same blocking writer.</p>
+          <p>Two trials per configuration mixed whole groups and individual birds. <a href="https://github.com/CristianCalauz/bird-airspace/blob/main/docs/REPLAY_BENCHMARK.md#mixed-replay-results">Method and results</a></p>
         </figure>
       </div>
     </details>
