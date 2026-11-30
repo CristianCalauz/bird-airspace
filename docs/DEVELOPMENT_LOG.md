@@ -2,6 +2,12 @@
 
 Add the newest dated entry at the top. Record the change or question, what we tried, what the evidence showed, and the next step. Link the relevant commit, demo, screenshot, or benchmark so a future reader can trace the outcome.
 
+## 2026-11-30 — Chart separation by UTC date
+
+- **Java.** Calendar sampling uses one timestamp for both birds on each overlapping UTC date. The sampler clips the first and last dates to the shared recording span and uses the replay’s interpolation and gap rules. [Replay API](../README.md#replay-api)
+- **Browser.** Select **Calendar date** in **Replay separation** and open a sample on the shared map. The stork example has positions on 61 of 62 dates with first shared position sampling. The 12 September sample is 113 km at 04:30:06 UTC. [Chart example](../README.md#bird-airspace)
+- **Verification.** Compared 186 samples against the archived fixes across midnight and first-position modes and both bird orders. Chrome checked exact initial timestamps and paired seeks, chart and map links, disjoint dates, and touch at 320 pixels. All 32 Java tests passed.
+
 ## 2026-11-30 — Replay two birds at the same UTC time
 
 - **Java.** A shared play can start both sessions at the same timestamp and stop both at the end of their overlap. Java validates the requested window for both tracks before applying the command with one monotonic clock sample. [Replay API](../README.md#replay-api)

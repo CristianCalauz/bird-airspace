@@ -17,6 +17,7 @@ export type ComparisonSelection = {
   day?: number;
   offsetMillis?: number;
   calendarTime?: number;
+  calendarDay?: number;
 };
 
 const replayDate = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
@@ -30,6 +31,10 @@ export function calendarReplayRange(left: Bird, right: Bird) {
 export function calendarReplayLabel(time: number): string {
   const hours = new Date(time).toISOString().slice(11, 23).replace(/\.000$/, '');
   return `${replayDate.format(time)}, ${hours} UTC`;
+}
+
+export function utcDayIndex(time: number, start: number): number {
+  return Math.floor(time / UTC_DAY_MS) - Math.floor(start / UTC_DAY_MS);
 }
 
 function sharedReplayDuration(left: Bird, right: Bird): number {
@@ -74,6 +79,9 @@ export function readComparisonLink(search: string, cohorts: Cohort[]): Compariso
   const range = calendarReplayRange(first, second);
   const calendarTime = view !== 'chart' && range && time >= range.start && time <= range.end
     && new Date(time).toISOString() === replayAt ? time : undefined;
+  const requestedCalendarDay = unsignedInteger(query.get('sampleDay') ?? '');
+  const calendarDay = metric === 'separation' && align === 'calendar' && range
+    && requestedCalendarDay <= utcDayIndex(range.end, range.start) ? requestedCalendarDay : undefined;
   return {
     left,
     right,
@@ -87,6 +95,7 @@ export function readComparisonLink(search: string, cohorts: Cohort[]): Compariso
     day,
     offsetMillis,
     calendarTime,
+    calendarDay,
   };
 }
 
@@ -100,6 +109,9 @@ export function comparisonUrl(selection: ComparisonSelection & { alignment: Alig
   url.searchParams.set('align', selection.alignment);
   if (selection.metric === 'separation' && selection.sample) url.searchParams.set('sample', selection.sample);
   if (selection.metric === 'separation' && selection.coverage) url.searchParams.set('coverage', selection.coverage);
+  if (selection.metric === 'separation' && selection.alignment === 'calendar' && selection.calendarDay !== undefined) {
+    url.searchParams.set('sampleDay', String(selection.calendarDay));
+  }
   if (selection.view !== 'chart') {
     url.searchParams.set('view', selection.view);
     if (selection.layer) url.searchParams.set('layer', selection.layer);

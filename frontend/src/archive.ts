@@ -155,9 +155,10 @@ export function loadDailyMovement(cohort: string, birdId: string, signal: AbortS
   return readJson<DailyMovementProfile>(`/api/birds/${encodeURIComponent(birdId)}/daily-movement?${query}`, signal);
 }
 
-export function loadJourneySeparation(left: string, right: string, sample: SeparationSampling, signal: AbortSignal): Promise<DailySeparation[]> {
+export function loadJourneySeparation(left: string, right: string, sample: SeparationSampling, calendar: boolean, signal: AbortSignal): Promise<DailySeparation[]> {
   const query = new URLSearchParams({ left, right });
   if (sample === 'first-available') query.set('sample', sample);
+  if (calendar) query.set('align', 'calendar');
   return readJson<DailySeparation[]>(`/api/journey-separation?${query}`, signal);
 }
 

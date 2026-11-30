@@ -91,20 +91,27 @@ final class JourneyAnalysis {
     }
 
     static List<DailySeparation> separation(MigrationArchive leftArchive, Bird left, MigrationArchive rightArchive,
-            Bird right, boolean firstAvailable) {
+            Bird right, boolean firstAvailable, SeparationAlignment alignment) {
+        boolean calendar = alignment == SeparationAlignment.CALENDAR;
+        long from = calendar ? Math.max(left.start(), right.start()) : 0;
+        long through = calendar ? Math.min(left.end(), right.end()) : sharedDuration(left, right);
+        if (from > through) return List.of();
+        long leftOrigin = calendar ? 0 : left.start();
+        long rightOrigin = calendar ? 0 : right.start();
+        long firstDay = Math.floorDiv(from, DAY_MILLIS);
+        long lastDay = Math.floorDiv(through, DAY_MILLIS);
         var points = new ArrayList<DailySeparation>();
-        long duration = sharedDuration(left, right);
-        long lastDay = duration / DAY_MILLIS;
-        for (long day = 0; day <= lastDay; day++) {
-            long dayStart = day * DAY_MILLIS;
+        for (long day = firstDay; day <= lastDay; day++) {
+            long midnight = day * DAY_MILLIS;
+            long dayStart = Math.max(from, midnight);
             long offset = firstAvailable ? sharedPositionTime(leftArchive, left, rightArchive, right,
-                    dayStart, Math.min(duration, dayStart + DAY_MILLIS - 1)) : dayStart;
-            long leftTime = left.start() + offset;
-            long rightTime = right.start() + offset;
+                    leftOrigin, rightOrigin, dayStart, Math.min(through, midnight + DAY_MILLIS - 1)) : dayStart;
+            long leftTime = leftOrigin + offset;
+            long rightTime = rightOrigin + offset;
             var first = leftArchive.positionAt(left.id(), leftTime);
             var second = rightArchive.positionAt(right.id(), rightTime);
             Double km = current(first) && current(second) ? distanceKm(first, second) : null;
-            points.add(new DailySeparation(day, leftTime, rightTime, first.phase(), second.phase(), km));
+            points.add(new DailySeparation(day - firstDay, leftTime, rightTime, first.phase(), second.phase(), km));
         }
         return List.copyOf(points);
     }
@@ -170,14 +177,14 @@ final class JourneyAnalysis {
     }
 
     private static long sharedPositionTime(MigrationArchive leftArchive, Bird left, MigrationArchive rightArchive,
-            Bird right, long from, long through) {
+            Bird right, long leftOrigin, long rightOrigin, long from, long through) {
         long candidate = from;
         while (candidate <= through) {
-            var first = leftArchive.nextPositionTime(left.id(), left.start() + candidate);
-            var second = rightArchive.nextPositionTime(right.id(), right.start() + candidate);
+            var first = leftArchive.nextPositionTime(left.id(), leftOrigin + candidate);
+            var second = rightArchive.nextPositionTime(right.id(), rightOrigin + candidate);
             if (first == null || second == null) break;
             // Neither bird can share a position before the later of its two available offsets.
-            long next = Math.max(first - left.start(), second - right.start());
+            long next = Math.max(first - leftOrigin, second - rightOrigin);
             if (next == candidate) return candidate;
             candidate = next;
         }
@@ -230,6 +237,7 @@ final class JourneyAnalysis {
     public record AltitudeProfile(List<Altitude> points, Altitude peak) {}
     public record DailyMovement(long time, double km, long observedMillis, int segments, boolean gapBefore) {}
     public record MovementProfile(long maxGapMillis, List<DailyMovement> points) {}
+    enum SeparationAlignment { ELAPSED, CALENDAR }
     public record DailySeparation(long day, long leftTime, long rightTime, String leftPhase, String rightPhase, Double km) {}
     public record IntradayDistance(long offset, double km, boolean estimated) {}
     public record DayCoverage(List<PositionWindow> left, List<PositionWindow> right, List<PositionWindow> shared,

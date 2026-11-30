@@ -337,6 +337,11 @@ The local build now includes all 15 white storks and 28,249 retained fixes from 
 - Offer a UTC timeline when the two tracks overlap. Apply shared seeks and playback at one timestamp and stop shared playback at the end of the overlap. Save the selected timestamp in comparison links.
 - **Release check.** Compare two storks near Gibraltar at the same instant, verify the Java cutoff and session continuity, and check exact links, pairs with disjoint dates, and 320-pixel touch. [Gibraltar example](../README.md#bird-airspace)
 
+## v1.55 — Chart separation by UTC date
+
+- Sample both tracks at the same instant on each overlapping UTC date. Support midnight and first shared position, expose gaps, and open the selected time on the shared map.
+- **Release check.** Match the samples against the archived fixes, including partial days and disjoint recordings. Verify chart and map links, paired seeks, the elapsed-day chart, and the phone layout.
+
 ## Frontend and deployment
 
 Use **React, TypeScript, Vite, and MapLibre GL JS**. React handles the timeline, filters, and bird inspector. MapLibre handles the basemap, trails, and moving markers with GeoJSON layers. Update the map layers directly between frames so the React interface only renders when its visible state changes. [Vite guide](https://vite.dev/guide/) · [MapLibre route animation example](https://maplibre.org/maplibre-gl-js/docs/examples/animate-a-point-along-a-route/)
