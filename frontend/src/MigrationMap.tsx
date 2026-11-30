@@ -1,6 +1,6 @@
 import type { FeatureCollection, LineString, Point, Polygon } from 'geojson';
 import { Globe2, Layers, LocateFixed, Map as MapIcon, Wind } from 'lucide-react';
-import { Map, Marker, NavigationControl, ScaleControl, type GeoJSONSource, type StyleSpecification } from 'maplibre-gl';
+import { Map, Marker, NavigationControl, ScaleControl, type GeoJSONSource, type LineLayerSpecification, type StyleSpecification } from 'maplibre-gl';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { loadWind, type Archive, type Position, type TrackCoverage, type WindField } from './archive';
 import { WIND_BANDS, windArrows } from './wind';
@@ -9,6 +9,18 @@ const EMPTY: FeatureCollection = { type: 'FeatureCollection', features: [] };
 const CORRIDOR_BOUNDS: [[number, number], [number, number]] = [[-31, 19], [34, 64]];
 const BASEMAPS = { mercator: '/corridor.geojson', globe: '/world.geojson' };
 const FLAT_MIN_ZOOM = 2.7;
+const WIND_DETAIL_ZOOM = 3;
+const WIND_LAYER = {
+  type: 'line',
+  source: 'wind',
+  layout: { 'line-cap': 'round', 'line-join': 'round' },
+  paint: {
+    'line-color': ['step', ['get', 'speed'], WIND_BANDS[0].colour,
+      ...WIND_BANDS.slice(1).flatMap(band => [band.minimum, band.colour])],
+    'line-width': 1.5,
+    'line-opacity': 0.9,
+  },
+} satisfies Pick<LineLayerSpecification, 'type' | 'source' | 'layout' | 'paint'>;
 const COVERAGE_BANDS = [
   { minimum: 1, label: '1–2', colour: '#646184' },
   { minimum: 3, label: '3–5', colour: '#8b70a8' },
@@ -178,14 +190,12 @@ export function MigrationMap({ archive, positions, selected, onSelect, projectio
       });
       map.addSource('wind', { type: 'geojson', data: EMPTY });
       map.addLayer({
-        id: 'wind-arrows', type: 'line', source: 'wind',
-        layout: { 'line-cap': 'round', 'line-join': 'round' },
-        paint: {
-          'line-color': ['step', ['get', 'speed'], WIND_BANDS[0].colour,
-            ...WIND_BANDS.slice(1).flatMap(band => [band.minimum, band.colour])],
-          'line-width': 1.5,
-          'line-opacity': 0.9,
-        },
+        ...WIND_LAYER, id: 'wind-overview', maxzoom: WIND_DETAIL_ZOOM,
+        filter: ['==', ['get', 'overview'], true],
+      });
+      map.addLayer({
+        ...WIND_LAYER, id: 'wind-arrows', minzoom: WIND_DETAIL_ZOOM,
+        filter: ['==', ['get', 'overview'], false],
       });
       map.addSource('routes', { type: 'geojson', data: routes(archive) });
       map.addLayer({

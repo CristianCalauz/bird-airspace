@@ -23,7 +23,7 @@ public class BirdAirspaceApplication {
             "Follow GPS-tagged white storks from southern Germany towards North Africa.", true);
     private static final MigrationLibrary.Season SPRING_2016 = new MigrationLibrary.Season(
             "spring-2016", "Spring 2016", "The spring migration",
-            "Follow GPS-tagged white storks from Africa to Germany along the eastern flyway.", false);
+            "Follow GPS-tagged white storks from Africa to Germany along the eastern flyway.", true);
 
     public static void main(String[] args) {
         SpringApplication.run(BirdAirspaceApplication.class, args);
@@ -49,9 +49,11 @@ public class BirdAirspaceApplication {
 
     @Bean
     WindArchive windArchive() throws IOException {
-        var file = new ClassPathResource("data/wind-2018.csv");
-        try (var reader = new InputStreamReader(file.getInputStream(), StandardCharsets.UTF_8)) {
-            return WindArchive.read(reader);
+        var spring = new ClassPathResource("data/wind-2016.csv");
+        var autumn = new ClassPathResource("data/wind-2018.csv");
+        try (var springReader = new InputStreamReader(spring.getInputStream(), StandardCharsets.UTF_8);
+                var autumnReader = new InputStreamReader(autumn.getInputStream(), StandardCharsets.UTF_8)) {
+            return WindArchive.read(springReader, autumnReader);
         }
     }
 

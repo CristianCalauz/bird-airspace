@@ -37,7 +37,7 @@
                 <targetPath>data</targetPath>
                 <includes>
                     <include>storks-*.csv</include>
-                    <include>wind-2018.csv</include>
+                    <include>wind-*.csv</include>
                 </includes>
             </resource>
             <resource>

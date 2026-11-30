@@ -25,13 +25,27 @@ final class WindArchive {
         this.days = Map.copyOf(days);
     }
 
-    static WindArchive read(Reader source) throws IOException {
+    static WindArchive read(Reader... sources) throws IOException {
+        var byDay = new HashMap<LocalDate, Map<GridPoint, Vector>>();
+        for (var source : sources) {
+            readFields(source, byDay);
+        }
+        if (byDay.isEmpty()) {
+            throw new IOException("The wind archive contains no daily fields");
+        }
+
+        var days = new HashMap<LocalDate, DayGrid>();
+        byDay.forEach((day, vectors) -> days.put(day, new DayGrid(
+                new Field(day, PRESSURE_HPA, GRID_DEGREES, List.copyOf(vectors.values())), Map.copyOf(vectors))));
+        return new WindArchive(days);
+    }
+
+    private static void readFields(Reader source, Map<LocalDate, Map<GridPoint, Vector>> byDay) throws IOException {
         var reader = new BufferedReader(source);
         if (!HEADER.equals(reader.readLine())) {
             throw new IOException("Expected wind CSV header " + HEADER);
         }
 
-        var byDay = new HashMap<LocalDate, Map<GridPoint, Vector>>();
         int rowNumber = 1;
         String line;
         while ((line = reader.readLine()) != null) {
@@ -60,14 +74,6 @@ final class WindArchive {
                 throw new IOException("Invalid wind row " + rowNumber, exception);
             }
         }
-        if (byDay.isEmpty()) {
-            throw new IOException("The wind archive contains no daily fields");
-        }
-
-        var days = new HashMap<LocalDate, DayGrid>();
-        byDay.forEach((day, vectors) -> days.put(day, new DayGrid(
-                new Field(day, PRESSURE_HPA, GRID_DEGREES, List.copyOf(vectors.values())), Map.copyOf(vectors))));
-        return new WindArchive(days);
     }
 
     Optional<Field> field(LocalDate day) {

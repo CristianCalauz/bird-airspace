@@ -39,17 +39,26 @@ Java groups retained GPS fixes into a grid of 0.5° longitude by 0.5° latitude.
 
 ## Historical wind
 
-The **Wind** overlay uses NCEP/NCAR Reanalysis 1 daily means provided by the NOAA Physical Sciences Laboratory in Boulder, Colorado. It shows the model's eastward and northward wind components at the 850 hPa pressure level. The regional grid runs from 27.5°N to 52.5°N and from 15°W to 15°E. Daily fields cover 30 July through 29 September 2018 UTC. [NOAA reanalysis documentation](https://www.psl.noaa.gov/data/gridded/data.ncep.reanalysis.html)
+The **Wind** overlay uses NCEP/NCAR Reanalysis 1 daily means provided by the NOAA Physical Sciences Laboratory in Boulder, Colorado. It shows the model's eastward and northward wind components at the 850 hPa pressure level. Each subset spans the full UTC date range and migration corridor of its season. [NOAA reanalysis documentation](https://www.psl.noaa.gov/data/gridded/data.ncep.reanalysis.html)
 
-The 2.5° grid spacing corresponds to roughly 280 km north to south and 170–250 km east to west. The arrows point in the direction the air is moving and use colour for speed in metres per second. Arrows appear at speeds of at least 0.25 m/s. Each field averages a full UTC day at a pressure level whose altitude varies with atmospheric conditions. It provides regional context alongside the individual GPS fixes.
+| Season | UTC dates | Latitude | Longitude | Vectors |
+| --- | --- | --- | --- | ---: |
+| Autumn 2018 | 30 July–29 September | 27.5°N–52.5°N | 15°W–15°E | 8,866 |
+| Spring 2016 | 21 January–25 April | 32.5°S–55°N | 7.5°E–40°E | 48,384 |
 
-Regenerate the 8,866 bundled vectors with Python 3.12. The script downloads the daily zonal (`uwnd`) and meridional (`vwnd`) subsets from NOAA, checks the dates and grid axes, and writes both components to three decimal places.
+The 2.5° grid spacing corresponds to roughly 280 km north to south and 160–280 km east to west across these latitudes. The arrows point in the direction the air is moving and use colour for speed in metres per second. Arrows appear at speeds of at least 0.25 m/s. The overview draws a 5° subset of the same points. Zoom level 3 and above draws the full available grid. Each field averages a full UTC day at a pressure level whose altitude varies with atmospheric conditions. It provides regional context alongside the individual GPS fixes.
+
+Regenerate the 57,250 bundled vectors with Python 3.12. The script downloads the daily zonal (`uwnd`) and meridional (`vwnd`) subsets from NOAA, checks the dates and grid axes, and writes both components to three decimal places.
 
 ```sh
 python data/prepare_wind.py data/wind-2018.csv
+python data/prepare_wind.py data/wind-2016.csv --season spring-2016
 ```
 
-The SHA-256 of `wind-2018.csv` is `583e66825260e7c146c4cd09216a747048d94e70507cff7158483438a0fa8a0c`.
+| File | SHA-256 |
+| --- | --- |
+| `wind-2018.csv` | `583e66825260e7c146c4cd09216a747048d94e70507cff7158483438a0fa8a0c` |
+| `wind-2016.csv` | `e2067b65cdeff4803cf299a8b457f0ae9d2419e07fa46ffd10455800a838c4ff` |
 
 ## Regenerate the archive
 

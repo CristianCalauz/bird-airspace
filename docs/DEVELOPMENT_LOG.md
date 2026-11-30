@@ -2,6 +2,13 @@
 
 Add the newest dated entry at the top. Record the change or question, what we tried, what the evidence showed, and the next step. Link the relevant commit, demo, screenshot, or benchmark so a future reader can trace the outcome.
 
+## 2026-11-30 — Winds on both flyways
+
+- **Archive.** Added 96 daily NOAA fields for spring 2016. The two bundled archives contain 57,250 vectors at 850 hPa, and both exports reproduced byte for byte. [Coverage and reproduction](../data/README.md#historical-wind)
+- **Java.** The wind index reads both files and serves each field by UTC date. The same index supplies speeds and directions for all 48 possible stopovers across the two seasons.
+- **Browser.** Wind stays selected when a visitor opens a journey in another season. The full-route view draws a 5° subset with larger arrows. Zooming in shows the 2.5° grid.
+- **Verification.** The API matched all 158 daily fields and every stopover sample. Chrome verified the two arrow densities, seasonal transitions, and the 320-pixel layout. Fourteen Java tests and the packaged smoke check passed.
+
 ## 2026-11-30 — Spring migration on the eastern flyway
 
 - **Archive.** Added 8,492 retained GPS fixes for Gili, HH596, and Mina from the CC0 eastern flyway study. The export reproduced byte for byte from the published GPS file. The atlas now contains 36,741 fixes from 18 storks. [Study, selection, and reproduction](../data/README.md#spring-2016)

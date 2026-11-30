@@ -44,6 +44,19 @@ class WindArchiveTest {
     }
 
     @Test
+    void loadsBothSeasonFilesAndDetectsDuplicatesAcrossThem() throws IOException {
+        String spring = HEADER + "2016-02-06,30.0,-30.0,3.250,-4.000\n";
+        String autumn = HEADER + "2018-09-12,-5.0,35.0,-2.750,5.500\n";
+        var archive = WindArchive.read(new StringReader(spring), new StringReader(autumn));
+
+        assertEquals(List.of(new WindArchive.Vector(30, -30, 3.25, -4)),
+                archive.field(LocalDate.of(2016, 2, 6)).orElseThrow().vectors());
+        assertEquals(List.of(new WindArchive.Vector(-5, 35, -2.75, 5.5)),
+                archive.field(FIRST_DAY).orElseThrow().vectors());
+        assertThrows(IOException.class, () -> WindArchive.read(new StringReader(spring), new StringReader(spring)));
+    }
+
+    @Test
     void matchesTheFirstFixToItsUtcDayAndNearestGridPoint() throws IOException {
         var archive = WindArchive.read(new StringReader(HEADER + """
                 2018-09-12,-5.0,35.0,3.000,4.000
