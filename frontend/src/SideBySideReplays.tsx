@@ -14,8 +14,8 @@ const date = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', 
 type SendCommand = (command: ReplayCommand) => void;
 type RegisterReplay = (choiceKey: string, command?: SendCommand) => void;
 
-function BirdReplay({ archive, cohort, choiceKey, register, showDiagnostics }: {
-  archive: Archive; cohort: Cohort; choiceKey: string; register: RegisterReplay; showDiagnostics: boolean;
+function BirdReplay({ archive, cohort, choiceKey, register, showDiagnostics, showMovement }: {
+  archive: Archive; cohort: Cohort; choiceKey: string; register: RegisterReplay; showDiagnostics: boolean; showMovement: boolean;
 }) {
   const [bird] = archive.tracks;
   const [projection, setProjection] = useState<MapProjection>('mercator');
@@ -37,6 +37,7 @@ function BirdReplay({ archive, cohort, choiceKey, register, showDiagnostics }: {
     <>
       <MigrationMap archive={archive} positions={{ [bird.id]: position }} selected={bird.id}
         projection={projection} onProjectionChange={setProjection} region={cohort.season.region}
+        movement={{ enabled: showMovement, day: Math.floor(time / UTC_DAY_MS) * UTC_DAY_MS }}
         label={`${projection === 'globe' ? 'Globe' : 'Map'} of ${bird.name}’s migration route`}
         fallback={<MapSummary bird={bird} position={position} />} />
       <div className="paired-replay-controls">
@@ -80,8 +81,8 @@ function BirdReplay({ archive, cohort, choiceKey, register, showDiagnostics }: {
   );
 }
 
-function ReplayPane({ choice, colour, register, showDiagnostics }: {
-  choice: JourneyChoice; colour: string; register: RegisterReplay; showDiagnostics: boolean;
+function ReplayPane({ choice, colour, register, showDiagnostics, showMovement }: {
+  choice: JourneyChoice; colour: string; register: RegisterReplay; showDiagnostics: boolean; showMovement: boolean;
 }) {
   const { cohort, bird } = choice;
   const [loaded, setLoaded] = useState<Archive | 'failed'>();
@@ -103,15 +104,16 @@ function ReplayPane({ choice, colour, register, showDiagnostics }: {
       <header><h3>{bird.name}</h3><span>{cohort.season.species.name} · {cohort.season.label}</span></header>
       {loaded === 'failed' ? <p className="comparison-status" role="status">The track couldn’t load.
         <button type="button" onClick={() => { setLoaded(undefined); setAttempt(value => value + 1); }}>Try again</button>
-      </p> : loaded ? <BirdReplay archive={loaded} cohort={cohort} choiceKey={choice.key} register={register} showDiagnostics={showDiagnostics} />
+      </p> : loaded ? <BirdReplay archive={loaded} cohort={cohort} choiceKey={choice.key} register={register}
+        showDiagnostics={showDiagnostics} showMovement={showMovement} />
         : <p className="comparison-status" role="status">Loading {bird.name}’s track…</p>}
     </article>
   );
 }
 
-function ReplayPair({ left, right, showDiagnostics, onDiagnosticsChange, shareLink }: {
-  left: JourneyChoice; right: JourneyChoice; showDiagnostics: boolean;
-  onDiagnosticsChange: (show: boolean) => void; shareLink: ReactNode;
+function ReplayPair({ left, right, showDiagnostics, onDiagnosticsChange, showMovement, onMovementChange, shareLink }: {
+  left: JourneyChoice; right: JourneyChoice; showDiagnostics: boolean; showMovement: boolean;
+  onDiagnosticsChange: (show: boolean) => void; onMovementChange: (show: boolean) => void; shareLink: ReactNode;
 }) {
   const sliderId = useId();
   const [commands, setCommands] = useState(() => new Map<string, SendCommand>());
@@ -155,22 +157,29 @@ function ReplayPair({ left, right, showDiagnostics, onDiagnosticsChange, shareLi
         </div>
       </fieldset>
       <div className="paired-replay-toolbar">
-        <label className="paired-diagnostics-toggle">
-          <input type="checkbox" checked={showDiagnostics} onChange={event => onDiagnosticsChange(event.target.checked)} />
-          Show Java stream diagnostics
-        </label>
+        <div className="paired-replay-options">
+          <label className="paired-replay-toggle">
+            <input type="checkbox" checked={showDiagnostics} onChange={event => onDiagnosticsChange(event.target.checked)} />
+            Show Java stream diagnostics
+          </label>
+          <label className="paired-replay-toggle">
+            <input type="checkbox" checked={showMovement} onChange={event => onMovementChange(event.target.checked)} />
+            Highlight daily movement
+          </label>
+        </div>
         {shareLink}
       </div>
       <div className="paired-replay-grid">
-        <ReplayPane key={left.key} choice={left} colour="#86e7b2" register={register} showDiagnostics={showDiagnostics} />
-        <ReplayPane key={right.key} choice={right} colour="#ffc28a" register={register} showDiagnostics={showDiagnostics} />
+        <ReplayPane key={left.key} choice={left} colour="#86e7b2" register={register} showDiagnostics={showDiagnostics} showMovement={showMovement} />
+        <ReplayPane key={right.key} choice={right} colour="#ffc28a" register={register} showDiagnostics={showDiagnostics} showMovement={showMovement} />
       </div>
     </>
   );
 }
 
-export function SideBySideReplays({ left, right, view, onViewChange, summaryRef, shareLink }: {
+export function SideBySideReplays({ left, right, view, onViewChange, showMovement, onMovementChange, summaryRef, shareLink }: {
   left: JourneyChoice; right: JourneyChoice; view: ComparisonView; onViewChange: (view: ComparisonView) => void;
+  showMovement: boolean; onMovementChange: (show: boolean) => void;
   summaryRef: Ref<HTMLElement>; shareLink: ReactNode;
 }) {
   const open = view !== 'chart';
@@ -186,7 +195,8 @@ export function SideBySideReplays({ left, right, view, onViewChange, summaryRef,
           ? 'Play one bird and watch its Java stream’s frame count rise while the other bird stays paused.'
           : 'Each map has its own Java replay clock and starts paused at the bird’s first GPS fix.'}</p>
         <ReplayPair left={left} right={right} showDiagnostics={view === 'streams'}
-          onDiagnosticsChange={show => onViewChange(show ? 'streams' : 'paired')} shareLink={shareLink} />
+          onDiagnosticsChange={show => onViewChange(show ? 'streams' : 'paired')}
+          showMovement={showMovement} onMovementChange={onMovementChange} shareLink={shareLink} />
       </>}
     </details>
   );

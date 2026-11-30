@@ -2,6 +2,13 @@
 
 Add the newest dated entry at the top. Record the change or question, what we tried, what the evidence showed, and the next step. Link the relevant commit, demo, screenshot, or benchmark so a future reader can trace the outcome.
 
+## 2026-11-30 — Daily movement in both replay maps
+
+- **Browser.** **Highlight daily movement** applies to both maps, and each map uses its own UTC replay date. **Seek both** compares the routes at the same elapsed day. Each map can fit its highlighted route or switch projection independently.
+- **Sharing.** Comparison links can open with highlights and Java diagnostics enabled together. Both clocks start paused at their first fixes. [Highlighted comparison](../README.md#bird-airspace)
+- **Verification.** A shared seek to elapsed day 20 highlighted 36 segments for Linus B on 19 August 2018 and 21 for Crane 15015 on 21 September 2016. Chrome matched both maps’ geometry, moved only the stork to the next day, and toggled the layer while the same Java sessions stayed open. Verified virtual and platform writers, copied links, and touch at 320 pixels. The paired smoke check passed in both writer modes, along with all 23 Java tests and the existing map and replay regressions.
+- **Hosting.** Render still reports `no-server` at the expected hostname. [Deployment guide](DEPLOYMENT.md#deploy-on-render)
+
 ## 2026-11-30 — Daily movement on the replay map
 
 - **Browser.** **Show day on map** pauses at the first contributing fix and highlights the segments used in the daily movement chart. The layer follows the selected bird and UTC date. **Fit highlighted route** leaves space below the layer controls on narrow screens, and **Share journey** preserves the layer. [Crane replay example](../README.md#journey-links)

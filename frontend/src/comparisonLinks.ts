@@ -9,6 +9,7 @@ export type ComparisonSelection = {
   metric: Metric;
   alignment?: Alignment;
   view: ComparisonView;
+  layer?: 'movement';
 };
 
 export function readComparisonLink(search: string, cohorts: Cohort[]): ComparisonSelection | undefined {
@@ -21,13 +22,15 @@ export function readComparisonLink(search: string, cohorts: Cohort[]): Compariso
 
   const align = query.get('align');
   const metric = query.get('chart');
-  const view = query.get('view');
+  const requestedView = query.get('view');
+  const view = requestedView === 'paired' || requestedView === 'streams' ? requestedView : 'chart';
   return {
     left,
     right,
     metric: metric === 'movement' || metric === 'wind' || metric === 'along-track-wind' || metric === 'altitude' ? metric : 'distance',
     alignment: align === 'calendar' || align === 'elapsed' ? align : undefined,
-    view: view === 'paired' || view === 'streams' ? view : 'chart',
+    view,
+    layer: view !== 'chart' && query.get('layer') === 'movement' ? 'movement' : undefined,
   };
 }
 
@@ -39,6 +42,9 @@ export function comparisonUrl(selection: ComparisonSelection & { alignment: Alig
   url.searchParams.set('right', selection.right);
   url.searchParams.set('chart', selection.metric);
   url.searchParams.set('align', selection.alignment);
-  if (selection.view !== 'chart') url.searchParams.set('view', selection.view);
+  if (selection.view !== 'chart') {
+    url.searchParams.set('view', selection.view);
+    if (selection.layer) url.searchParams.set('layer', selection.layer);
+  }
   return url;
 }

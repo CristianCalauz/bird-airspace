@@ -158,7 +158,7 @@ export type CoverageOverlay = {
   onToggle: () => void;
 };
 export type WindOverlay = { available: boolean; enabled: boolean; day: string; onToggle: () => void };
-export type MovementOverlay = { enabled: boolean; day: number; onToggle: () => void };
+export type MovementOverlay = { enabled: boolean; day: number; onToggle?: () => void };
 
 type Props = {
   archive: Archive;
@@ -438,7 +438,7 @@ export function MigrationMap({ archive, positions, selected, onSelect, projectio
               <span><i className="map-trail later" /> Later in archive</span>
             </div>
           </div>
-          {(coverage || wind?.available || movement) && <div className="map-overlay-buttons" role="group" aria-label="Map layers">
+          {(coverage || wind?.available || movement?.onToggle) && <div className="map-overlay-buttons" role="group" aria-label="Map layers">
             {coverage && <button className="map-overlay-toggle" type="button" aria-pressed={coverage.enabled} disabled={!ready}
               onClick={coverage.onToggle}><Layers size={15} aria-hidden="true" /> Track overlap</button>}
             {wind?.available && <button className="map-overlay-toggle" type="button" aria-pressed={wind.enabled} disabled={!ready}
@@ -446,7 +446,7 @@ export function MigrationMap({ archive, positions, selected, onSelect, projectio
                 if (dailyWind && !dailyWind.field) setWindResult(undefined);
                 wind.onToggle();
               }}><Wind size={15} aria-hidden="true" /> Wind</button>}
-            {movement && <button className="map-overlay-toggle" type="button" aria-pressed={movement.enabled} disabled={!ready}
+            {movement?.onToggle && <button className="map-overlay-toggle" type="button" aria-pressed={movement.enabled} disabled={!ready}
               onClick={movement.onToggle}><Route size={15} aria-hidden="true" /> Daily movement</button>}
           </div>}
           {coverage?.enabled && <div className="map-overlay-key" role="status">

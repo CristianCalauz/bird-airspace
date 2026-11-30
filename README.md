@@ -12,6 +12,8 @@ Open **Side-by-side replay** in **Compare journeys** to run the selected birds o
 
 Choose **Try the Java replay demo** above the main map to open Linus B and Crane 15015 with their diagnostics visible. Both start paused at their first GPS fixes. Play one bird to see its playback frame count rise while the other stays paused. For other pairs, turn on **Show Java stream diagnostics** to see the writer, first-frame time, playback frames, and reconnects. **Share comparison** saves the paired view and its diagnostics setting. [Open the local two-stream demo](http://localhost:8080/?left=first%2Flinus-b&right=crane-2016%2Fcrane-15015&chart=distance&align=elapsed&view=streams#paired-replay)
 
+Turn on **Highlight daily movement** to show the qualifying GPS segments on both maps. Each highlight follows its own bird’s UTC replay date. Use **Seek both** to compare the same elapsed day, then fit either highlighted route independently. **Share comparison** keeps the highlight setting and opens both birds at their first fixes. [Open the local highlighted pair](http://localhost:8080/?left=first%2Flinus-b&right=crane-2016%2Fcrane-15015&chart=movement&align=elapsed&view=streams&layer=movement#paired-replay)
+
 Open **GPS altitude** under a crane or osprey replay to see tag readings in metres and a cursor that follows the replay clock. **Go to peak** pauses the replay at the highest retained reading. [Altitude sources and gaps](data/README.md#gps-altitude)
 
 ## Run locally

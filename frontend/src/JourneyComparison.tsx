@@ -373,9 +373,10 @@ export function JourneyComparison({ cohorts, replayReady, onReplay }: {
       return <option key={key} value={key} disabled={key === excludedKey}>{bird.name}</option>;
     })}
   </optgroup>);
+  const showMovement = selection.layer === 'movement';
+  const sharedOptions = [view === 'streams' && 'Java stream diagnostics', showMovement && 'daily route highlights'].filter(Boolean);
   const shareDescription = view === 'chart' ? 'Open the same two birds, chart, and time alignment.'
-    : view === 'streams' ? 'Open both paused replays with their Java stream diagnostics.'
-      : 'Open both paused replays for the selected birds.';
+    : `Open both paused replays${sharedOptions.length ? ` with ${sharedOptions.join(' and ')}` : ''}.`;
   const shareLink = <ShareLink title="Share comparison" label="Comparison link" description={shareDescription}
     getUrl={() => comparisonUrl({ ...selection, alignment })} />;
 
@@ -428,6 +429,8 @@ export function JourneyComparison({ cohorts, replayReady, onReplay }: {
         <button type="button" onClick={() => { setFailedKey(undefined); setAttempt(value => value + 1); }}>Try again</button>
       </div> : <p className="comparison-status" role="status">Loading journey profiles…</p>}
       <SideBySideReplays left={left} right={right} view={view} summaryRef={pairedHeading} shareLink={shareLink}
+        showMovement={showMovement}
+        onMovementChange={show => setSelection(current => ({ ...current, layer: show ? 'movement' : undefined }))}
         onViewChange={next => setSelection(current => ({ ...current, view: next }))} />
     </section>
   );
