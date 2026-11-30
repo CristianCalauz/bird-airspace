@@ -12,11 +12,26 @@ export type ComparisonSelection = {
   view: ComparisonView;
   layer?: 'movement';
   layout?: 'shared';
+  sample?: 'first-available';
   day?: number;
+  offsetMillis?: number;
 };
 
+function sharedReplayDuration(left: Bird, right: Bird): number {
+  return Math.min(left.end - left.start, right.end - right.start);
+}
+
 export function lastSharedReplayDay(left: Bird, right: Bird): number {
-  return Math.floor(Math.min(left.end - left.start, right.end - right.start) / UTC_DAY_MS);
+  return Math.floor(sharedReplayDuration(left, right) / UTC_DAY_MS);
+}
+
+export function withinDayLabel(offsetMillis: number): string {
+  return new Date(offsetMillis).toISOString().slice(11, 23).replace(/\.000$/, '');
+}
+
+function unsignedInteger(value: string): number {
+  const parsed = /^\d+$/.test(value) ? Number(value) : NaN;
+  return Number.isSafeInteger(parsed) ? parsed : NaN;
 }
 
 export function readComparisonLink(search: string, cohorts: Cohort[]): ComparisonSelection | undefined {
@@ -33,8 +48,12 @@ export function readComparisonLink(search: string, cohorts: Cohort[]): Compariso
   const metric = query.get('chart');
   const requestedView = query.get('view');
   const view = requestedView === 'paired' || requestedView === 'streams' ? requestedView : 'chart';
-  const requestedDay = query.get('day') ?? '';
-  const day = /^\d+$/.test(requestedDay) ? Number(requestedDay) : NaN;
+  const requestedDay = unsignedInteger(query.get('day') ?? '0');
+  const lastDay = lastSharedReplayDay(first, second);
+  const day = view !== 'chart' && requestedDay > 0 ? Math.min(requestedDay, lastDay) : undefined;
+  const offset = unsignedInteger(query.get('offset') ?? '');
+  const offsetMillis = view !== 'chart' && requestedDay <= lastDay && offset > 0 && offset < UTC_DAY_MS
+    && requestedDay * UTC_DAY_MS + offset <= sharedReplayDuration(first, second) ? offset : undefined;
   return {
     left,
     right,
@@ -43,8 +62,9 @@ export function readComparisonLink(search: string, cohorts: Cohort[]): Compariso
     view,
     layer: view !== 'chart' && query.get('layer') === 'movement' ? 'movement' : undefined,
     layout: view !== 'chart' && query.get('layout') === 'shared' ? 'shared' : undefined,
-    day: view !== 'chart' && Number.isSafeInteger(day) && day > 0
-      ? Math.min(day, lastSharedReplayDay(first, second)) : undefined,
+    sample: metric === 'separation' && query.get('sample') === 'first-available' ? 'first-available' : undefined,
+    day,
+    offsetMillis,
   };
 }
 
@@ -56,11 +76,13 @@ export function comparisonUrl(selection: ComparisonSelection & { alignment: Alig
   url.searchParams.set('right', selection.right);
   url.searchParams.set('chart', selection.metric);
   url.searchParams.set('align', selection.alignment);
+  if (selection.metric === 'separation' && selection.sample) url.searchParams.set('sample', selection.sample);
   if (selection.view !== 'chart') {
     url.searchParams.set('view', selection.view);
     if (selection.layer) url.searchParams.set('layer', selection.layer);
     if (selection.layout) url.searchParams.set('layout', selection.layout);
     if (selection.day) url.searchParams.set('day', String(selection.day));
+    if (selection.offsetMillis) url.searchParams.set('offset', String(selection.offsetMillis));
   }
   return url;
 }

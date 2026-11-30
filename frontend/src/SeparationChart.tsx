@@ -1,10 +1,12 @@
 import { useEffect, useId, useRef, type CSSProperties } from 'react';
-import type { DailySeparation } from './archive';
+import type { DailySeparation, SeparationSampling } from './archive';
+import { withinDayLabel } from './comparisonLinks';
+import { UTC_DAY_MS } from './replay';
 
 const numbers = new Intl.NumberFormat('en-GB', { maximumFractionDigits: 0 });
 const tickNumbers = new Intl.NumberFormat('en-GB', { maximumFractionDigits: 1 });
 const date = new Intl.DateTimeFormat('en-GB', {
-  day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: 'UTC',
+  day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23', timeZone: 'UTC',
 });
 const phases: Record<DailySeparation['leftPhase'], string> = {
   recorded: 'GPS fix', estimated: 'Estimated', gap: 'GPS gap', waiting: 'Before first fix', ended: 'Record ended',
@@ -12,15 +14,18 @@ const phases: Record<DailySeparation['leftPhase'], string> = {
 const PLOT_LEFT = 65;
 const PLOT_RIGHT = 22;
 
-export function SeparationChart({ points, day, onDayChange, onReplay, leftName, rightName }: {
-  points: DailySeparation[]; day: number; onDayChange: (day: number) => void; onReplay: (day: number) => void;
-  leftName: string; rightName: string;
+export function SeparationChart({ points, day, onDayChange, onReplay, leftName, rightName, leftStart, sampling }: {
+  points: DailySeparation[]; day: number; onDayChange: (day: number) => void; onReplay: (sample: DailySeparation) => void;
+  leftName: string; rightName: string; leftStart: number; sampling: SeparationSampling;
 }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const slider = useId();
   const lastDay = points.length - 1;
   const available = points.filter(point => point.km !== null).length;
   const sample = points[Math.min(day, lastDay)];
+  const offset = sample.leftTime - leftStart - sample.day * UTC_DAY_MS;
+  const dayLabel = offset ? `Day ${sample.day} + ${withinDayLabel(offset)}` : `Day ${sample.day}`;
+  const firstAvailable = sampling === 'first-available';
   const distance = sample.km === null ? 'Distance unavailable' : `${numbers.format(sample.km)} km`;
 
   useEffect(() => {
@@ -111,15 +116,17 @@ export function SeparationChart({ points, day, onDayChange, onReplay, leftName, 
     <div className="separation-sample">
       <div className="separation-day">
         <label htmlFor={slider}>Sample day</label>
-        <output htmlFor={slider}>Day {sample.day}</output>
+        <output htmlFor={slider}>{dayLabel}</output>
         <input id={slider} className="replay-range" type="range" min={0} max={lastDay} value={sample.day} disabled={lastDay === 0}
-          aria-valuetext={`Day ${sample.day} of ${lastDay}`}
+          aria-valuetext={`${dayLabel} of ${lastDay}`}
           style={{ '--progress': `${100 * sample.day / Math.max(lastDay, 1)}%` } as CSSProperties}
           onChange={event => onDayChange(Number(event.target.value))} />
       </div>
       <div className="separation-result">
         <strong>{distance}</strong>
-        <button className="atlas-action" type="button" onClick={() => onReplay(sample.day)}>Show day on shared map</button>
+        <button className="atlas-action" type="button" onClick={() => onReplay(sample)}>
+          {firstAvailable ? (sample.km === null ? 'Show day start on shared map' : 'Show sample on shared map') : 'Show day on shared map'}
+        </button>
       </div>
       <dl className="separation-times">
         {clocks.map(({ name, time, phase }, index) => <div key={index}>
@@ -129,6 +136,8 @@ export function SeparationChart({ points, day, onDayChange, onReplay, leftName, 
       </dl>
     </div>
     <p className="comparison-note"><strong>{available} of {points.length} elapsed days have both positions.</strong>{' '}
-      Each checkpoint uses the same number of days since each bird’s first GPS fix. Their dates can differ.</p>
+      {firstAvailable
+        ? 'Each sample uses the earliest shared elapsed time within the day. Days without a sample show the day start.'
+        : 'Each checkpoint uses the same number of days since each bird’s first GPS fix. Their dates can differ.'}</p>
   </section>;
 }

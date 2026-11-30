@@ -297,6 +297,11 @@ The local build now includes all 15 white storks and 28,249 retained fixes from 
 - Use Java’s replay interpolation and gap rule to sample both birds once per elapsed day. Chart their great-circle distance and show each sample’s date and position source.
 - **Release check.** Match the samples to both archives and verify the day selection, missing distances, and sharing. Opening a sample should create paused sessions at its timestamps or seek both open sessions with one Java request.
 
+## v1.47 — Find shared GPS coverage within each day
+
+- Offer a separation sampling mode that finds the earliest common time within an elapsed day. Use the same recorded fixes and short-gap interpolation as the replay.
+- **Release check.** Match the selected times to an independent intersection of both tracks’ coverage. Verify exact sample jumps, paired seeks, links with a time offset, and the original start-of-day mode.
+
 ## Frontend and deployment
 
 Use **React, TypeScript, Vite, and MapLibre GL JS**. React handles the timeline, filters, and bird inspector. MapLibre handles the basemap, trails, and moving markers with GeoJSON layers. Update the map layers directly between frames so the React interface only renders when its visible state changes. [Vite guide](https://vite.dev/guide/) · [MapLibre route animation example](https://maplibre.org/maplibre-gl-js/docs/examples/animate-a-point-along-a-route/)

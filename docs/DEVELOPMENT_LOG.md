@@ -2,6 +2,14 @@
 
 Add the newest dated entry at the top. Record the change or question, what we tried, what the evidence showed, and the next step. Link the relevant commit, demo, screenshot, or benchmark so a future reader can trace the outcome.
 
+## 2026-11-30 — Find shared GPS coverage within an elapsed day
+
+- **Java.** **First shared position** advances to the next available observation or interpolated position on each track and finds the earliest time both hold a position at the same elapsed offset. Days without an overlap show a gap. **Start of day** samples the first instant of each day. [Replay API](../README.md#replay-api)
+- **Coverage.** Linus B and Crane 15015 have samples for all 62 elapsed days in this mode, compared with 3 start-of-day samples. The first recovered day uses a sample six seconds after day 1 begins. [Stork and crane example](../README.md#bird-airspace)
+- **Browser.** Map jumps and share links preserve the exact offset within the day. The shared seek control uses that offset until the visitor selects another day with a slider.
+- **Verification.** An independent interval intersection matched the Java samples for the stork and crane in both orders and for Gili and Osprey 68562. Chrome verified exact creation and seek timestamps, links, and touch at 320 pixels. Invalid offsets fell back to the day start. All 28 Java tests and both local paired smoke checks passed.
+- **Hosting.** Render still reports `no-server` at the demo address. [Deployment guide](DEPLOYMENT.md#deploy-on-render)
+
 ## 2026-11-30 — Compare separation by elapsed day
 
 - **Java.** The separation endpoint looks up both tracks at each 24-hour offset from their first fixes. It uses the same positions as the replay and returns each clock’s timestamp and position phase. A day with a missing position has a null distance. [Replay API](../README.md#replay-api)

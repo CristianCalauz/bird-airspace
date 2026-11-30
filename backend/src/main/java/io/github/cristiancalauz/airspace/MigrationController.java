@@ -112,10 +112,16 @@ class MigrationController {
     }
 
     @GetMapping("/journey-separation")
-    List<JourneyAnalysis.DailySeparation> separation(@RequestParam String left, @RequestParam String right) {
+    List<JourneyAnalysis.DailySeparation> separation(@RequestParam String left, @RequestParam String right,
+            @RequestParam(defaultValue = "day-start") String sample) {
+        boolean firstAvailable = switch (sample) {
+            case "day-start" -> false;
+            case "first-available" -> true;
+            default -> throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unknown separation sampling mode");
+        };
         var first = comparisonTrack(left);
         var second = comparisonTrack(right);
-        return JourneyAnalysis.separation(first.archive(), first.bird(), second.archive(), second.bird());
+        return JourneyAnalysis.separation(first.archive(), first.bird(), second.archive(), second.bird(), firstAvailable);
     }
 
     private ComparisonTrack comparisonTrack(String key) {

@@ -91,7 +91,7 @@ class JourneyAnalysisTest {
         var first = archive(fix(0, 0), fix(21, 2), fix(27, 4), fix(72, 12), fix(96, 16));
         var second = archive(fix(10, 1), fix(34, 4), fix(58, 7), fix(82, 12));
         var samples = JourneyAnalysis.separation(first, first.catalogue().birds().getFirst(),
-                second, second.catalogue().birds().getFirst());
+                second, second.catalogue().birds().getFirst(), false);
 
         assertThat(samples).extracting(JourneyAnalysis.DailySeparation::day).containsExactly(0L, 1L, 2L, 3L);
         assertThat(samples).extracting(JourneyAnalysis.DailySeparation::leftPhase)
@@ -103,6 +103,24 @@ class JourneyAnalysisTest {
         assertThat(samples.get(1).km()).isCloseTo(111.195, offset(0.001));
         assertThat(samples.get(2).km()).isNull();
         assertThat(samples.getLast().km()).isZero();
+    }
+
+    @Test
+    void findsTheFirstSharedPositionInsideEachDayWithoutCrossingTheShorterTrackEnd() {
+        var first = archive(fix(0, 0), fix(25, 1), fix(31, 2), fix(56, 3), fix(70, 4), fix(80, 5));
+        var second = archive(fix(10, 0), fix(37, 3), fix(41, 4), fix(60, 5), fix(61, 6), fix(82, 7));
+        var samples = JourneyAnalysis.separation(first, first.catalogue().birds().getFirst(),
+                second, second.catalogue().birds().getFirst(), true);
+
+        assertThat(samples).hasSize(4);
+        assertThat(samples.get(1).leftTime()).isEqualTo(Duration.ofHours(27).toMillis());
+        assertThat(samples.get(1).rightTime()).isEqualTo(Duration.ofHours(37).toMillis());
+        assertThat(samples.get(1).leftPhase()).isEqualTo("estimated");
+        assertThat(samples.get(1).rightPhase()).isEqualTo("recorded");
+        assertThat(samples.get(1).km()).isNotNull();
+        assertThat(samples.get(2).leftTime()).isEqualTo(Duration.ofHours(48).toMillis());
+        assertThat(samples.get(2).km()).isNull();
+        assertThat(samples.get(3).km()).isNull();
     }
 
     private static MigrationArchive archive(Observation... fixes) {

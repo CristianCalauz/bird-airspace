@@ -449,6 +449,7 @@ svg { flex-shrink: 0; }
   .replay-load li { grid-template-columns: 8rem minmax(0, 1fr) auto; gap: .35rem; }
   .comparison { padding: .85rem .7rem; }
   .comparison-controls { width: 100%; display: grid; grid-template-columns: minmax(0, .94fr) minmax(0, 1.06fr); }
+  .separation-sampling { grid-column: 1 / -1; }
   .comparison-controls select { width: 100%; min-width: 0; font-size: .78rem; }
   .compare-birds { gap: .45rem; }
   .compare-field select { padding-inline: .37rem; }

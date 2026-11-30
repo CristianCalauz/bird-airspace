@@ -1,7 +1,7 @@
 import { MapPin } from 'lucide-react';
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
-import { altitudeReferenceLabel, loadAlongTrackWind, loadAltitudeProfile, loadDailyMovement, loadJourney, loadJourneySeparation, loadWindProfile, type AlongTrackWindProfile, type Cohort, type DailyMovementProfile, type DailySeparation, type Journey, type RouteAltitudeProfile, type RouteWindProfile } from './archive';
-import { comparisonUrl, readComparisonLink, type Alignment, type ComparisonSelection, type Metric } from './comparisonLinks';
+import { altitudeReferenceLabel, loadAlongTrackWind, loadAltitudeProfile, loadDailyMovement, loadJourney, loadJourneySeparation, loadWindProfile, type AlongTrackWindProfile, type Cohort, type DailyMovementProfile, type DailySeparation, type Journey, type RouteAltitudeProfile, type RouteWindProfile, type SeparationSampling } from './archive';
+import { comparisonUrl, readComparisonLink, withinDayLabel, type Alignment, type ComparisonSelection, type Metric } from './comparisonLinks';
 import type { ReplayTarget } from './JourneyLinks';
 import { ShareLink } from './ShareLink';
 import { SeparationChart } from './SeparationChart';
@@ -47,13 +47,14 @@ function loadPair<T>(load: (cohort: string, bird: string, signal: AbortSignal) =
   return Promise.all([request(leftKey), request(rightKey)]);
 }
 
-function loadSupplement(metric: Supplement['metric'], leftKey: string, rightKey: string, signal: AbortSignal): Promise<Supplement> {
+function loadSupplement(metric: Supplement['metric'], leftKey: string, rightKey: string, sampling: SeparationSampling,
+  signal: AbortSignal): Promise<Supplement> {
   switch (metric) {
     case 'movement': return loadPair(loadDailyMovement, leftKey, rightKey, signal).then(profiles => ({ metric, profiles }));
     case 'wind': return loadPair(loadWindProfile, leftKey, rightKey, signal).then(profiles => ({ metric, profiles }));
     case 'along-track-wind': return loadPair(loadAlongTrackWind, leftKey, rightKey, signal).then(profiles => ({ metric, profiles }));
     case 'altitude': return loadPair(loadAltitudeProfile, leftKey, rightKey, signal).then(profiles => ({ metric, profiles }));
-    case 'separation': return loadJourneySeparation(leftKey, rightKey, signal).then(points => ({ metric, points }));
+    case 'separation': return loadJourneySeparation(leftKey, rightKey, sampling, signal).then(points => ({ metric, points }));
   }
 }
 
@@ -283,7 +284,9 @@ type ActiveComparison = ComparisonSelection & { startAt?: ReplayStart };
 
 function linkedComparison(search: string, cohorts: Cohort[]): ActiveComparison | undefined {
   const linked = readComparisonLink(search, cohorts);
-  if (linked && linked.view !== 'chart') return { ...linked, startAt: { day: linked.day ?? 0 } };
+  if (linked && linked.view !== 'chart') {
+    return { ...linked, startAt: { elapsedMillis: (linked.day ?? 0) * DAY_MS + (linked.offsetMillis ?? 0) } };
+  }
   return linked;
 }
 
@@ -311,11 +314,13 @@ export function JourneyComparison({ cohorts, replayReady, onReplay }: {
   const left = choices.find(choice => choice.key === leftKey)!;
   const right = choices.find(choice => choice.key === rightKey)!;
   const separationSelected = metric === 'separation';
+  const sampling = separationSelected ? selection.sample ?? 'day-start' : 'day-start';
+  const supplementKey = separationSelected ? `${pairKey}:${sampling}` : pairKey;
   const alignment = separationSelected ? 'elapsed'
     : selectedAlignment ?? (left.cohort.season.id === right.cohort.season.id ? 'calendar' : 'elapsed');
   const profiles = loaded?.key === pairKey ? loaded.profiles : undefined;
   const load = metric === 'distance' ? undefined : supplementLoad[metric];
-  const supplementResult = load?.key === pairKey ? load.result : undefined;
+  const supplementResult = load?.key === supplementKey ? load.result : undefined;
   const supplement = supplementResult === 'failed' ? undefined : supplementResult;
   const separation = supplement?.metric === 'separation' && supplement.points.length ? supplement : undefined;
   const journeySupplement = supplement?.metric === 'separation' ? undefined : supplement;
@@ -378,14 +383,14 @@ export function JourneyComparison({ cohorts, replayReady, onReplay }: {
   useEffect(() => {
     if (metric === 'distance' || supplementResult !== undefined) return;
     const controller = new AbortController();
-    loadSupplement(metric, leftKey, rightKey, controller.signal).then(result => {
-      if (!controller.signal.aborted) setSupplementLoad(current => ({ ...current, [metric]: { key: pairKey, result } }));
+    loadSupplement(metric, leftKey, rightKey, sampling, controller.signal).then(result => {
+      if (!controller.signal.aborted) setSupplementLoad(current => ({ ...current, [metric]: { key: supplementKey, result } }));
     }, () => {
-      if (!controller.signal.aborted) setSupplementLoad(current => ({ ...current, [metric]: { key: pairKey, result: 'failed' } }));
+      if (!controller.signal.aborted) setSupplementLoad(current => ({ ...current, [metric]: { key: supplementKey, result: 'failed' } }));
       controller.abort();
     });
     return () => controller.abort();
-  }, [leftKey, metric, pairKey, rightKey, supplementResult]);
+  }, [leftKey, metric, rightKey, sampling, supplementKey, supplementResult]);
 
   const options = (excludedKey: string) => cohorts.map(cohort => <optgroup key={cohort.id} label={`${cohort.season.species.name} · ${cohort.season.label} · ${cohort.label}`}>
     {cohort.birds.map(bird => {
@@ -397,8 +402,10 @@ export function JourneyComparison({ cohorts, replayReady, onReplay }: {
   const sharedMap = selection.layout === 'shared';
   const sharedOptions = [view === 'streams' && 'Java stream diagnostics', showMovement && 'daily route highlights'].filter(Boolean);
   const selectedDay = selection.day ?? 0;
-  const selectDay = (day: number) => setSelection(current => ({ ...current, day }));
-  const pausedAt = selectedDay ? `elapsed day ${selectedDay}` : 'their first fixes';
+  const offsetMillis = selection.offsetMillis ?? 0;
+  const selectDay = (day: number) => setSelection(current => ({ ...current, day, offsetMillis: undefined }));
+  const pausedAt = selectedDay || offsetMillis
+    ? `elapsed day ${selectedDay}${offsetMillis ? ` + ${withinDayLabel(offsetMillis)}` : ''}` : 'their first fixes';
   const shareDescription = view === 'chart' ? 'Open the same two birds, chart, and time alignment.'
     : `Open both replays paused at ${pausedAt}${sharedMap ? ' on a shared map' : ''}${sharedOptions.length ? ` with ${sharedOptions.join(' and ')}` : ''}.`;
   const shareLink = <ShareLink title="Share comparison" label="Comparison link" description={shareDescription}
@@ -409,9 +416,11 @@ export function JourneyComparison({ cohorts, replayReady, onReplay }: {
     <button type="button" onClick={() => setSupplementLoad(current => ({ ...current, [metric]: undefined }))}>Try again</button>
   </> : supplement ? status?.empty : status?.loading}</div>;
 
-  function replaySample(day: number) {
+  function replaySample({ day, leftTime }: DailySeparation) {
+    const elapsedMillis = leftTime - left.bird.start;
     setSelection(current => ({
-      ...current, day, startAt: { day }, layout: 'shared', view: current.view === 'chart' ? 'paired' : current.view,
+      ...current, day, offsetMillis: elapsedMillis - day * DAY_MS, startAt: { elapsedMillis },
+      layout: 'shared', view: current.view === 'chart' ? 'paired' : current.view,
     }));
     pairedHeading.current?.scrollIntoView({ block: 'start' });
     pairedHeading.current?.focus({ preventScroll: true });
@@ -435,6 +444,16 @@ export function JourneyComparison({ cohorts, replayReady, onReplay }: {
               <option value="calendar">Calendar date</option><option value="elapsed">Days since first fix</option>
             </select>
           </div>
+          {separationSelected && <div className="compare-field separation-sampling">
+            <label htmlFor="separation-sampling">Daily sample</label>
+            <select id="separation-sampling" value={sampling} onChange={event => {
+              const sample = event.target.value === 'first-available' ? 'first-available' : undefined;
+              setSelection(current => ({ ...current, sample }));
+            }}>
+              <option value="day-start">Start of day</option>
+              <option value="first-available">First shared position</option>
+            </select>
+          </div>}
         </div>
       </div>
       <div className="compare-birds">
@@ -442,21 +461,21 @@ export function JourneyComparison({ cohorts, replayReady, onReplay }: {
           <label htmlFor="journey-first"><i aria-hidden="true" />First bird</label>
           <select id="journey-first" value={leftKey} onChange={event => {
             setFailedKey(undefined);
-            setSelection({ ...selection, left: event.target.value, day: undefined, startAt: undefined });
+            setSelection({ ...selection, left: event.target.value, day: undefined, offsetMillis: undefined, startAt: undefined });
           }}>{options(rightKey)}</select>
         </div>
         <div className="compare-field" style={{ '--series-colour': COLOURS[1] } as CSSProperties}>
           <label htmlFor="journey-second"><i aria-hidden="true" />Second bird</label>
           <select id="journey-second" value={rightKey} onChange={event => {
             setFailedKey(undefined);
-            setSelection({ ...selection, right: event.target.value, day: undefined, startAt: undefined });
+            setSelection({ ...selection, right: event.target.value, day: undefined, offsetMillis: undefined, startAt: undefined });
           }}>{options(leftKey)}</select>
         </div>
       </div>
       {view === 'chart' && <div className="comparison-actions">{shareLink}</div>}
       {separationSelected ? (separation
         ? <SeparationChart points={separation.points} day={selectedDay} onDayChange={selectDay} onReplay={replaySample}
-            leftName={left.bird.name} rightName={right.bird.name} />
+            leftName={left.bird.name} rightName={right.bird.name} leftStart={left.bird.start} sampling={sampling} />
         : supplementStatus) : profiles ? <>
         {metric === 'distance' || journeySupplement?.profiles.some(profile => profile.points.length > 0)
           ? <JourneyChart profiles={profiles} alignment={alignment} supplement={journeySupplement} /> : supplementStatus}
@@ -475,11 +494,11 @@ export function JourneyComparison({ cohorts, replayReady, onReplay }: {
       <SideBySideReplays left={left} right={right} view={view} summaryRef={pairedHeading} shareLink={shareLink}
         showMovement={showMovement}
         sharedMap={sharedMap}
-        day={selectedDay} onDayChange={selectDay} startAt={selection.startAt}
+        day={selectedDay} offsetMillis={offsetMillis} onDayChange={selectDay} startAt={selection.startAt}
         onMovementChange={show => setSelection(current => ({ ...current, layer: show ? 'movement' : undefined }))}
         onSharedMapChange={shared => setSelection(current => ({ ...current, layout: shared ? 'shared' : undefined }))}
         onViewChange={next => setSelection(current => next === 'chart'
-          ? { ...current, view: next, day: undefined, startAt: undefined }
+          ? { ...current, view: next, day: undefined, offsetMillis: undefined, startAt: undefined }
           : { ...current, view: next })} />
     </section>
   );

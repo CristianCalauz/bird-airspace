@@ -87,12 +87,17 @@ final class JourneyAnalysis {
         return new MovementProfile(gapLimitMillis, List.copyOf(points));
     }
 
-    static List<DailySeparation> separation(MigrationArchive leftArchive, Bird left, MigrationArchive rightArchive, Bird right) {
+    static List<DailySeparation> separation(MigrationArchive leftArchive, Bird left, MigrationArchive rightArchive,
+            Bird right, boolean firstAvailable) {
         var points = new ArrayList<DailySeparation>();
-        long lastDay = Math.min(left.end() - left.start(), right.end() - right.start()) / DAY_MILLIS;
+        long duration = Math.min(left.end() - left.start(), right.end() - right.start());
+        long lastDay = duration / DAY_MILLIS;
         for (long day = 0; day <= lastDay; day++) {
-            long leftTime = left.start() + day * DAY_MILLIS;
-            long rightTime = right.start() + day * DAY_MILLIS;
+            long dayStart = day * DAY_MILLIS;
+            long offset = firstAvailable ? sharedPositionTime(leftArchive, left, rightArchive, right,
+                    dayStart, Math.min(duration, dayStart + DAY_MILLIS - 1)) : dayStart;
+            long leftTime = left.start() + offset;
+            long rightTime = right.start() + offset;
             var first = leftArchive.positionAt(left.id(), leftTime);
             var second = rightArchive.positionAt(right.id(), rightTime);
             Double km = current(first) && current(second)
@@ -102,6 +107,21 @@ final class JourneyAnalysis {
             points.add(new DailySeparation(day, leftTime, rightTime, first.phase(), second.phase(), km));
         }
         return List.copyOf(points);
+    }
+
+    private static long sharedPositionTime(MigrationArchive leftArchive, Bird left, MigrationArchive rightArchive,
+            Bird right, long from, long through) {
+        long candidate = from;
+        while (candidate <= through) {
+            var first = leftArchive.nextPositionTime(left.id(), left.start() + candidate);
+            var second = rightArchive.nextPositionTime(right.id(), right.start() + candidate);
+            if (first == null || second == null) break;
+            // Neither bird can share a position before the later of its two available offsets.
+            long next = Math.max(first - left.start(), second - right.start());
+            if (next == candidate) return candidate;
+            candidate = next;
+        }
+        return from;
     }
 
     private static boolean current(Position position) {

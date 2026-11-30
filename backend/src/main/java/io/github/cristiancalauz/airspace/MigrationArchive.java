@@ -92,6 +92,14 @@ final class MigrationArchive {
         return positionAt(tracks.get(birdId).observations(), time);
     }
 
+    Long nextPositionTime(String birdId, long time) {
+        var points = tracks.get(birdId).observations();
+        var next = points.ceilingKey(time);
+        if (next == null || next == time) return next;
+        var previous = points.floorKey(time);
+        return previous != null && canInterpolate(previous, next) ? time : next;
+    }
+
     private static Position positionAt(NavigableMap<Long, Observation> points, long time) {
         var entry = points.floorEntry(time);
         if (entry == null) {
@@ -107,13 +115,17 @@ final class MigrationArchive {
         }
         var b = next.getValue();
         long interval = b.time() - a.time();
-        if (interval > MAX_GAP_MILLIS) {
+        if (!canInterpolate(a.time(), b.time())) {
             return Position.atFix("gap", a);
         }
         double fraction = (double) (time - a.time()) / interval;
         return new Position("estimated", List.of(
                 a.longitude() + (b.longitude() - a.longitude()) * fraction,
                 a.latitude() + (b.latitude() - a.latitude()) * fraction), a);
+    }
+
+    private static boolean canInterpolate(long from, long to) {
+        return to - from <= MAX_GAP_MILLIS;
     }
 
     record Track(String name, NavigableMap<Long, Observation> observations) {}
