@@ -2,6 +2,12 @@
 
 Add the newest dated entry at the top. Record the change or question, what we tried, what the evidence showed, and the next step. Link the relevant commit, demo, screenshot, or benchmark so a future reader can trace the outcome.
 
+## 2026-11-30 — Share a season ranking
+
+- **Browser.** **Share rankings** saves the season, bird, applied UTC dates, and list or matrix view. A shared link opens the panel and makes its first Java request with those filters. Back from a sample restores the shared settings. [Local matrix example](../README.md#bird-airspace)
+- **Mobile.** In a dated matrix, an offscreen missing-sample label expanded Chrome’s layout viewport from 320 to 1,125 pixels. Positioning the label within its matrix cell kept scrolling inside the table so the entire share dialog fit on screen.
+- **Verification.** Chrome checked clipboard copying and manual selection, one-sided dates, malformed links, Back, and the exact 09:00 UTC Linus B–Mirabell sample. The share flow passed at 320 pixels. All 36 Java tests and the packaged checks passed in both replay writer modes.
+
 ## 2026-11-30 — Compare distances in a season matrix
 
 - **Browser.** **Distance matrix** shows each pair once, with colour bands for distance and markers for estimates and missing GPS samples. Selecting a bird leaves its comparisons in one row. Frozen headers keep the bird names visible while scrolling.

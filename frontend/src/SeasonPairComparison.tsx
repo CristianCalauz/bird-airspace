@@ -1,15 +1,15 @@
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { formatSeparation, loadSeasonPairs, type Bird, type Cohort, type SeasonAnalysis, type SeasonPairResponse } from './archive';
 import { reopenComparison } from './AtlasTour';
 import { calendarReplayLabel, seasonPairUrl } from './comparisonLinks';
 import { SeasonPairMatrix } from './SeasonPairMatrix';
+import { ALL_PAIR_DATES, SEASON_PAIRS_ANCHOR, readSeasonPairLink, seasonPairDateBounds, seasonPairRankingUrl, type SeasonPairDates, type SeasonPairLink } from './seasonPairLinks';
+import { ShareLink } from './ShareLink';
 
 const kilometres = new Intl.NumberFormat('en-GB', { maximumFractionDigits: 1 });
 const day = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 const milliseconds = new Intl.NumberFormat('en-GB', { maximumFractionDigits: 3 });
 const INITIAL_ROWS = 6;
-const ALL_DATES = { from: '', through: '' };
-type Dates = typeof ALL_DATES;
 
 const INDEX_ACCESS = {
   built: 'Started a new index build',
@@ -28,7 +28,7 @@ function SeasonAnalysisTiming({ access, buildMs, rankMs }: SeasonAnalysis) {
 }
 
 function SeasonPairResults({ season, tracks, bird, dates, showMatrix }: {
-  season: string; tracks: ReadonlyMap<string, Bird>; bird: string; dates: Dates; showMatrix: boolean;
+  season: string; tracks: ReadonlyMap<string, Bird>; bird: string; dates: SeasonPairDates; showMatrix: boolean;
 }) {
   const [result, setResult] = useState<SeasonPairResponse | 'failed'>();
   const [attempt, setAttempt] = useState(0);
@@ -89,20 +89,20 @@ function SeasonPairResults({ season, tracks, bird, dates, showMatrix }: {
   </>;
 }
 
-function SeasonPairFilter({ season, cohorts, showMatrix }: { season: string; cohorts: Cohort[]; showMatrix: boolean }) {
+function SeasonPairFilter({ season, cohorts, showMatrix, initial }: {
+  season: string; cohorts: Cohort[]; showMatrix: boolean; initial?: SeasonPairLink;
+}) {
   const birdId = useId();
   const fromId = useId();
   const throughId = useId();
-  const [bird, setBird] = useState('');
-  const [draft, setDraft] = useState(ALL_DATES);
-  const [applied, setApplied] = useState(ALL_DATES);
+  const [bird, setBird] = useState(initial?.bird ?? '');
+  const [draft, setDraft] = useState(initial?.dates ?? ALL_PAIR_DATES);
+  const [applied, setApplied] = useState(initial?.dates ?? ALL_PAIR_DATES);
   const [invalid, setInvalid] = useState(false);
   const groups = cohorts.filter(cohort => cohort.season.id === season);
   const tracks = new Map(groups.flatMap(group =>
     group.birds.map(track => [`${group.id}/${track.id}`, track] as const)));
-  const birds = [...tracks.values()];
-  const start = birds.length ? new Date(Math.min(...birds.map(bird => bird.start))).toISOString().slice(0, 10) : undefined;
-  const end = birds.length ? new Date(Math.max(...birds.map(bird => bird.end))).toISOString().slice(0, 10) : undefined;
+  const { start, end } = seasonPairDateBounds(groups);
   const filtered = applied.from || applied.through;
   const dateLabel = filtered && (applied.from === applied.through ? day.format(Date.parse(applied.from))
     : applied.from && applied.through ? `${day.format(Date.parse(applied.from))} to ${day.format(Date.parse(applied.through))}`
@@ -141,10 +141,13 @@ function SeasonPairFilter({ season, cohorts, showMatrix }: { season: string; coh
       <div className="season-pair-date-actions">
         <button className="atlas-action" type="submit">Apply dates</button>
         <button className="atlas-action" type="button" disabled={!draft.from && !draft.through && !filtered} onClick={() => {
-          setDraft(ALL_DATES);
-          setApplied(ALL_DATES);
+          setDraft(ALL_PAIR_DATES);
+          setApplied(ALL_PAIR_DATES);
           setInvalid(false);
         }}>Clear dates</button>
+        <ShareLink title="Share rankings" label="Season rankings link"
+          description="Open the same season, bird, applied UTC dates, and view."
+          getUrl={() => seasonPairRankingUrl({ season, bird, dates: applied, showMatrix })} />
       </div>
     </form>
     {invalid && <p className="comparison-note" role="alert">The end date must be on or after the start date.</p>}
@@ -154,30 +157,65 @@ function SeasonPairFilter({ season, cohorts, showMatrix }: { season: string; coh
   </>;
 }
 
-export function SeasonPairComparison({ cohorts, defaultSeason }: { cohorts: Cohort[]; defaultSeason: string }) {
-  const [open, setOpen] = useState(false);
-  const [selected, setSelected] = useState<string>();
-  const [showMatrix, setShowMatrix] = useState(false);
+export function SeasonPairComparison({ cohorts, defaultSeason, replayReady }: {
+  cohorts: Cohort[]; defaultSeason: string; replayReady: boolean;
+}) {
+  const [panel, setPanel] = useState(() => {
+    const linked = readSeasonPairLink(window.location.search, cohorts);
+    return { linked, season: linked?.season, showMatrix: linked?.showMatrix ?? false, visit: 0 };
+  });
+  const [open, setOpen] = useState(Boolean(panel.linked));
+  const summary = useRef<HTMLElement>(null);
+  const focusedVisit = useRef(-1);
   const field = useId();
   const seasons = [...new Map(cohorts.map(cohort => [cohort.season.id, cohort.season])).values()];
-  const season = selected ?? defaultSeason;
+  const season = panel.season ?? defaultSeason;
+  const { showMatrix } = panel;
 
-  return <details className="season-pairs" onToggle={event => setOpen(event.currentTarget.open)}>
-    <summary>Closest pairs by season</summary>
+  useEffect(() => {
+    function restoreRanking() {
+      if (window.location.hash !== `#${SEASON_PAIRS_ANCHOR}`) return;
+      const linked = readSeasonPairLink(window.location.search, cohorts);
+      if (!linked) return;
+      setPanel(current => ({ linked, season: linked.season, showMatrix: linked.showMatrix, visit: current.visit + 1 }));
+      setOpen(true);
+    }
+    window.addEventListener('popstate', restoreRanking);
+    return () => window.removeEventListener('popstate', restoreRanking);
+  }, [cohorts]);
+
+  useEffect(() => {
+    if (!panel.linked || !replayReady || panel.visit === focusedVisit.current) return;
+    const frame = requestAnimationFrame(() => {
+      if (window.location.hash !== `#${SEASON_PAIRS_ANCHOR}`) return;
+      focusedVisit.current = panel.visit;
+      summary.current?.scrollIntoView({ block: 'start' });
+      summary.current?.focus({ preventScroll: true });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [panel.linked, panel.visit, replayReady]);
+
+  return <details className="season-pairs" open={open} onToggle={event => setOpen(event.currentTarget.open)}>
+    <summary id={SEASON_PAIRS_ANCHOR} ref={summary}>Closest pairs by season</summary>
     {open && <div className="season-pairs-body">
       <div className="season-pair-toolbar">
         <div className="compare-field">
           <label htmlFor={field}>Season for closest pairs</label>
-          <select id={field} value={season} onChange={event => setSelected(event.target.value)}>
+          <select id={field} value={season} onChange={event => {
+            const selected = event.target.value;
+            setPanel(current => ({ ...current, season: selected, linked: undefined }));
+          }}>
             {seasons.map(option => <option key={option.id} value={option.id}>{option.species.name} · {option.label}</option>)}
           </select>
         </div>
         <div className="season-pair-view" role="group" aria-label="Closest pairs view">
-          <button className="atlas-action" type="button" aria-pressed={!showMatrix} onClick={() => setShowMatrix(false)}>Ranked list</button>
-          <button className="atlas-action" type="button" aria-pressed={showMatrix} onClick={() => setShowMatrix(true)}>Distance matrix</button>
+          <button className="atlas-action" type="button" aria-pressed={!showMatrix}
+            onClick={() => setPanel(current => ({ ...current, showMatrix: false }))}>Ranked list</button>
+          <button className="atlas-action" type="button" aria-pressed={showMatrix}
+            onClick={() => setPanel(current => ({ ...current, showMatrix: true }))}>Distance matrix</button>
         </div>
       </div>
-      <SeasonPairFilter key={season} season={season} cohorts={cohorts} showMatrix={showMatrix} />
+      <SeasonPairFilter key={`${season}:${panel.visit}`} season={season} cohorts={cohorts} showMatrix={showMatrix} initial={panel.linked} />
     </div>}
   </details>;
 }

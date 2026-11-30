@@ -382,6 +382,11 @@ The local build now includes all 15 white storks and 28,249 retained fixes from 
 - Show each pair once in a colour-coded matrix with distances, estimates, and missing samples. Keep the same filters, sample links, and Java ranking response for both views.
 - **Release check.** Match the matrix cells to every season’s rankings, including days with incomplete coverage and one-bird queries. Verify the fixed headers and exact map links by keyboard and touch at 320 pixels.
 
+## v1.64 — Share a season ranking
+
+- Copy an address for the chosen season, bird, applied UTC dates, and ranked list or matrix. Open linked rankings automatically and focus the panel when the archive is ready.
+- **Release check.** Copy a dated matrix, open it in a new tab, and return from a sample on the map. Verify one-sided dates, invalid filters, clipboard fallback, and 320-pixel touch.
+
 ## Frontend and deployment
 
 Use **React, TypeScript, Vite, and MapLibre GL JS**. React handles the timeline, filters, and bird inspector. MapLibre handles the basemap, trails, and moving markers with GeoJSON layers. Update the map layers directly between frames so the React interface only renders when its visible state changes. [Vite guide](https://vite.dev/guide/) · [MapLibre route animation example](https://maplibre.org/maplibre-gl-js/docs/examples/animate-a-point-along-a-route/)

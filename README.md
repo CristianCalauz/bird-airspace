@@ -44,6 +44,8 @@ Open **Closest pairs by season** in **Compare journeys** to rank all the birds i
 
 Choose **Distance matrix** to scan all pairs in one table or one bird’s comparisons in a single row. Colour bands group the unrounded distances. The ≈ mark indicates a sample that includes an estimated position, and the dash marks a pair with no shared GPS sample in the selected dates. Open any distance to see both birds on the map at that exact UTC time.
 
+Choose **Share rankings** to copy a link that opens the panel with its season, bird, applied UTC dates, and current view. [Open Linus B’s 8 September matrix locally](http://localhost:8080/?pairSeason=autumn-2018&pairBird=first%2Flinus-b&pairFrom=2018-09-08&pairThrough=2018-09-08&pairView=matrix#season-pairs)
+
 **Java season analysis** shows whether the latest request started an index build, joined a running build, or reused a finished one. Change the bird or dates to see the cached ranking time alongside the original build time. [Season analysis timing](docs/REPLAY_BENCHMARK.md#season-analysis-timing)
 
 **Share comparison** preserves an expanded **GPS coverage** panel. When the saved replay time matches a distance sample, opening the link also selects that point on the trace.

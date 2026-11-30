@@ -479,7 +479,7 @@ export function JourneyComparison({ cohorts, replayReady, onReplay }: {
           </div>}
         </div>
       </div>
-      <SeasonPairComparison cohorts={cohorts} defaultSeason={left.cohort.season.id} />
+      <SeasonPairComparison cohorts={cohorts} defaultSeason={left.cohort.season.id} replayReady={replayReady} />
       <div className="compare-birds">
         <div className="compare-field" style={{ '--series-colour': COLOURS[0] } as CSSProperties}>
           <label htmlFor="journey-first"><i aria-hidden="true" />First bird</label>
