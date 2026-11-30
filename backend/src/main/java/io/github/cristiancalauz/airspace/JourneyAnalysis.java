@@ -93,8 +93,8 @@ final class JourneyAnalysis {
     static List<DailySeparation> separation(MigrationArchive leftArchive, Bird left, MigrationArchive rightArchive,
             Bird right, boolean firstAvailable, SeparationAlignment alignment) {
         boolean calendar = alignment == SeparationAlignment.CALENDAR;
-        long from = calendar ? Math.max(left.start(), right.start()) : 0;
-        long through = calendar ? Math.min(left.end(), right.end()) : sharedDuration(left, right);
+        long from = calendar ? overlapStart(left, right) : 0;
+        long through = calendar ? overlapEnd(left, right) : sharedDuration(left, right);
         if (from > through) return List.of();
         long leftOrigin = calendar ? 0 : left.start();
         long rightOrigin = calendar ? 0 : right.start();
@@ -116,8 +116,19 @@ final class JourneyAnalysis {
         return List.copyOf(points);
     }
 
-    static long lastSharedDay(Bird left, Bird right) {
-        return sharedDuration(left, right) / DAY_MILLIS;
+    static long lastSharedDay(Bird left, Bird right, SeparationAlignment alignment) {
+        if (alignment == SeparationAlignment.ELAPSED) return sharedDuration(left, right) / DAY_MILLIS;
+        long start = overlapStart(left, right);
+        long end = overlapEnd(left, right);
+        return end < start ? -1 : Math.floorDiv(end, DAY_MILLIS) - Math.floorDiv(start, DAY_MILLIS);
+    }
+
+    private static long overlapStart(Bird left, Bird right) {
+        return Math.max(left.start(), right.start());
+    }
+
+    private static long overlapEnd(Bird left, Bird right) {
+        return Math.min(left.end(), right.end());
     }
 
     private static long sharedDuration(Bird left, Bird right) {
@@ -125,10 +136,14 @@ final class JourneyAnalysis {
     }
 
     static DayCoverage dayCoverage(MigrationArchive leftArchive, Bird left, MigrationArchive rightArchive,
-            Bird right, long day, boolean includeDistance) {
-        long elapsed = day * DAY_MILLIS;
-        var first = elapsedWindows(leftArchive, left, elapsed);
-        var second = elapsedWindows(rightArchive, right, elapsed);
+            Bird right, long day, boolean includeDistance, SeparationAlignment alignment) {
+        boolean calendar = alignment == SeparationAlignment.CALENDAR;
+        long firstDay = calendar ? Math.floorDiv(overlapStart(left, right), DAY_MILLIS) : 0;
+        long dayStart = (firstDay + day) * DAY_MILLIS;
+        long leftStart = calendar ? dayStart : left.start() + dayStart;
+        long rightStart = calendar ? dayStart : right.start() + dayStart;
+        var first = dailyWindows(leftArchive, left, leftStart);
+        var second = dailyWindows(rightArchive, right, rightStart);
         var shared = new ArrayList<PositionWindow>();
         int a = 0;
         int b = 0;
@@ -142,35 +157,34 @@ final class JourneyAnalysis {
             if (rightWindow.through() == through) b++;
         }
         var distance = includeDistance ? shared.stream()
-                .map(window -> hourlySeparation(leftArchive, left, rightArchive, right, elapsed, window))
+                .map(window -> hourlySeparation(leftArchive, left, leftStart, rightArchive, right, rightStart, window))
                 .toList() : null;
         return new DayCoverage(first, second, List.copyOf(shared), distance);
     }
 
-    private static List<IntradayDistance> hourlySeparation(MigrationArchive leftArchive, Bird left,
-            MigrationArchive rightArchive, Bird right, long elapsed, PositionWindow window) {
+    private static List<IntradayDistance> hourlySeparation(MigrationArchive leftArchive, Bird left, long leftStart,
+            MigrationArchive rightArchive, Bird right, long rightStart, PositionWindow window) {
         var samples = new ArrayList<IntradayDistance>();
-        samples.add(distanceAt(leftArchive, left, rightArchive, right, elapsed, window.from()));
+        samples.add(distanceAt(leftArchive, left, leftStart, rightArchive, right, rightStart, window.from()));
         long firstHour = (window.from() / HOUR_MILLIS + 1) * HOUR_MILLIS;
         for (long hour = firstHour; hour < window.through(); hour += HOUR_MILLIS) {
-            samples.add(distanceAt(leftArchive, left, rightArchive, right, elapsed, hour));
+            samples.add(distanceAt(leftArchive, left, leftStart, rightArchive, right, rightStart, hour));
         }
         if (window.through() > window.from()) {
-            samples.add(distanceAt(leftArchive, left, rightArchive, right, elapsed, window.through()));
+            samples.add(distanceAt(leftArchive, left, leftStart, rightArchive, right, rightStart, window.through()));
         }
         return List.copyOf(samples);
     }
 
-    private static IntradayDistance distanceAt(MigrationArchive leftArchive, Bird left, MigrationArchive rightArchive,
-            Bird right, long elapsed, long offset) {
-        var first = leftArchive.positionAt(left.id(), left.start() + elapsed + offset);
-        var second = rightArchive.positionAt(right.id(), right.start() + elapsed + offset);
+    private static IntradayDistance distanceAt(MigrationArchive leftArchive, Bird left, long leftStart,
+            MigrationArchive rightArchive, Bird right, long rightStart, long offset) {
+        var first = leftArchive.positionAt(left.id(), leftStart + offset);
+        var second = rightArchive.positionAt(right.id(), rightStart + offset);
         boolean estimated = first.phase().equals("estimated") || second.phase().equals("estimated");
         return new IntradayDistance(offset, distanceKm(first, second), estimated);
     }
 
-    private static List<PositionWindow> elapsedWindows(MigrationArchive archive, Bird bird, long elapsed) {
-        long start = bird.start() + elapsed;
+    private static List<PositionWindow> dailyWindows(MigrationArchive archive, Bird bird, long start) {
         return archive.positionWindows(bird.id(), start, start + DAY_MILLIS - 1).stream()
                 .map(window -> new PositionWindow(window.from() - start, window.through() - start))
                 .toList();

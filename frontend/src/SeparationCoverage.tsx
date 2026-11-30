@@ -6,6 +6,7 @@ import { UTC_DAY_MS } from './replay';
 
 type Props = {
   day: number;
+  utcDate?: number;
   left: { key: string; name: string };
   right: { key: string; name: string };
   replayOffset: number;
@@ -13,28 +14,30 @@ type Props = {
 };
 
 const kilometres = new Intl.NumberFormat('en-GB', { maximumFractionDigits: 1 });
+const date = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
 
 function windowLabel(window: PositionWindow): string {
   const from = withinDayLabel(window.from);
   return window.from === window.through ? from : `${from} to ${withinDayLabel(window.through)}`;
 }
 
-function CoverageLanes({ day, left, right, replayOffset, onReplay }: Props) {
+function CoverageLanes({ day, utcDate, left, right, replayOffset, onReplay }: Props) {
   const selectId = useId();
   const sampleId = useId();
   const [result, setResult] = useState<DayCoverage | 'failed'>();
   const [attempt, setAttempt] = useState(0);
   const [picked, setPicked] = useState<{ window: number; sample: number; replayOffset: number }>();
+  const calendar = utcDate !== undefined;
 
   useEffect(() => {
     const controller = new AbortController();
-    loadJourneyCoverage(left.key, right.key, day, controller.signal).then(coverage => {
+    loadJourneyCoverage(left.key, right.key, day, calendar, controller.signal).then(coverage => {
       if (!controller.signal.aborted) setResult(coverage);
     }, () => {
       if (!controller.signal.aborted) setResult('failed');
     });
     return () => controller.abort();
-  }, [attempt, day, left.key, right.key]);
+  }, [attempt, calendar, day, left.key, right.key]);
 
   if (!result || result === 'failed') return <p className="coverage-status" role="status">{result === 'failed' ? <>
     The coverage couldn’t load.{' '}
@@ -54,8 +57,10 @@ function CoverageLanes({ day, left, right, replayOffset, onReplay }: Props) {
   const samples = result.distance[selection.window];
   const point = samples?.[selection.sample];
   return <div className="separation-coverage-body">
-    <div className="separation-coverage-axis" aria-hidden="true">
-      <span>0 h</span><span>6 h</span><span>12 h</span><span>18 h</span><span>24 h</span>
+    <div className="separation-coverage-axis" data-utc={calendar || undefined} aria-hidden="true">
+      {calendar
+        ? <><span>00:00</span><span>06:00</span><span>12:00</span><span>18:00</span><span>24:00</span></>
+        : <><span>0 h</span><span>6 h</span><span>12 h</span><span>18 h</span><span>24 h</span></>}
     </div>
     {series.map(({ key, label, windows }) => <div className="separation-coverage-lane" key={key}>
       <span aria-hidden="true">{label}</span>
@@ -92,7 +97,7 @@ function CoverageLanes({ day, left, right, replayOffset, onReplay }: Props) {
       </div>
       <p className="intraday-distance-result"><strong>{kilometres.format(point.km)} km</strong>
         <span>{point.estimated ? 'Includes an estimated position' : 'Both positions are GPS fixes'}</span></p>
-    </> : <p className="coverage-status">No overlap on this elapsed day.</p>}
+    </> : <p className="coverage-status">{calendar ? 'No shared GPS coverage on this UTC date.' : 'No overlap on this elapsed day.'}</p>}
   </div>;
 }
 
@@ -101,7 +106,7 @@ export function SeparationCoverage({ open, onOpenChange, ...props }: Props & { o
     <summary onClick={event => {
       event.preventDefault();
       onOpenChange(!open);
-    }}>GPS coverage on day {props.day}</summary>
-    {open && <CoverageLanes key={`${props.left.key}:${props.right.key}:${props.day}`} {...props} />}
+    }}>GPS coverage on {props.utcDate === undefined ? `day ${props.day}` : `${date.format(props.utcDate)} UTC`}</summary>
+    {open && <CoverageLanes key={`${props.left.key}:${props.right.key}:${props.utcDate ?? 'elapsed'}:${props.day}`} {...props} />}
   </details>;
 }

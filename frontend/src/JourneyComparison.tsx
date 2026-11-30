@@ -500,7 +500,7 @@ export function JourneyComparison({ cohorts, replayReady, onReplay }: {
             onDayChange={calendarSeparation ? selectCalendarDay : selectDay} onReplay={replaySample}
             left={{ key: left.key, name: left.bird.name, start: left.bird.start }}
             right={{ key: right.key, name: right.bird.name }} sampling={sampling}
-            coverageOpen={coverageOpen} replayOffset={offsetMillis}
+            coverageOpen={coverageOpen} replayOffset={offsetMillis} calendarTime={calendarTime}
             onCoverageChange={open => setSelection(current => ({ ...current, coverage: open ? 'day' : undefined }))} />
         : supplementStatus) : profiles ? <>
         {metric === 'distance' || journeySupplement?.profiles.some(profile => profile.points.length > 0)

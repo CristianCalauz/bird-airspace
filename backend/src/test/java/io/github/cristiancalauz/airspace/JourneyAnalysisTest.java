@@ -163,7 +163,7 @@ class JourneyAnalysisTest {
         var isolated = new PositionWindow(12 * hour, 12 * hour);
         var evening = new PositionWindow(20 * hour, dayEnd);
 
-        var result = JourneyAnalysis.dayCoverage(first, left, second, right, 1, true);
+        var result = JourneyAnalysis.dayCoverage(first, left, second, right, 1, true, ELAPSED);
         assertThat(result.left()).containsExactly(new PositionWindow(0, 3 * hour), isolated, evening);
         assertThat(result.right()).containsExactly(new PositionWindow(0, hour), new PositionWindow(12 * hour, dayEnd));
         assertThat(result.shared()).containsExactly(new PositionWindow(0, hour), isolated, evening);
@@ -177,10 +177,34 @@ class JourneyAnalysisTest {
                 .containsExactly(20 * hour, 21 * hour, 22 * hour, 23 * hour, dayEnd);
         assertThat(result.distance().get(2).getLast().estimated()).isTrue();
 
-        var finalDay = JourneyAnalysis.dayCoverage(first, left, second, right, 2, false);
+        var finalDay = JourneyAnalysis.dayCoverage(first, left, second, right, 2, false, ELAPSED);
         assertThat(finalDay.left()).containsExactly(new PositionWindow(0, hour));
         assertThat(finalDay.right()).containsExactly(new PositionWindow(0, 0));
         assertThat(finalDay.shared()).containsExactly(new PositionWindow(0, 0));
+        assertThat(finalDay.distance()).isNull();
+    }
+
+    @Test
+    void calendarCoverageIntersectsTracksAtUtcTimesAndSamplesFromMidnight() {
+        var first = archive(fix(0, 0), fix(21, 1), fix(27, 2), fix(36, 3), fix(44, 4), fix(49, 5));
+        var second = archive(fix(10, 0), fix(23, 1), fix(26, 2), fix(36, 3), fix(45, 4), fix(50, 5));
+        var left = first.catalogue().birds().getFirst();
+        var right = second.catalogue().birds().getFirst();
+        long hour = Duration.ofHours(1).toMillis();
+        long last = 24 * hour - 1;
+        var isolated = new PositionWindow(12 * hour, 12 * hour);
+        var coverage = JourneyAnalysis.dayCoverage(first, left, second, right, 1, true, CALENDAR);
+
+        assertThat(JourneyAnalysis.lastSharedDay(left, right, CALENDAR)).isEqualTo(2);
+        assertThat(coverage.left()).containsExactly(new PositionWindow(0, 3 * hour), isolated, new PositionWindow(20 * hour, last));
+        assertThat(coverage.right()).containsExactly(new PositionWindow(0, 2 * hour), isolated, new PositionWindow(21 * hour, last));
+        assertThat(coverage.shared()).containsExactly(new PositionWindow(0, 2 * hour), isolated, new PositionWindow(21 * hour, last));
+        assertThat(coverage.distance().get(0)).extracting(JourneyAnalysis.IntradayDistance::offset).containsExactly(0L, hour, 2 * hour);
+        assertThat(coverage.distance().get(1)).containsExactly(new JourneyAnalysis.IntradayDistance(12 * hour, 0, false));
+        assertThat(coverage.distance().getLast().getLast().offset()).isEqualTo(last);
+
+        var finalDay = JourneyAnalysis.dayCoverage(first, left, second, right, 2, false, CALENDAR);
+        assertThat(finalDay.shared()).containsExactly(new PositionWindow(0, hour));
         assertThat(finalDay.distance()).isNull();
     }
 

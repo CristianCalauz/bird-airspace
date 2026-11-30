@@ -16,18 +16,19 @@ const phases: Record<DailySeparation['leftPhase'], string> = {
 const PLOT_LEFT = 65;
 const PLOT_RIGHT = 22;
 
-export function SeparationChart({ points, day, onDayChange, onReplay, left, right, sampling, calendar, coverageOpen, replayOffset, onCoverageChange }: {
+export function SeparationChart({ points, day, onDayChange, onReplay, left, right, sampling, calendar, coverageOpen, replayOffset, calendarTime, onCoverageChange }: {
   points: DailySeparation[]; day: number; onDayChange: (day: number) => void;
   onReplay: (sample: Pick<DailySeparation, 'day' | 'leftTime'>) => void;
   left: { key: string; name: string; start: number }; right: { key: string; name: string }; sampling: SeparationSampling;
-  calendar: boolean; coverageOpen: boolean; replayOffset: number; onCoverageChange: (open: boolean) => void;
+  calendar: boolean; coverageOpen: boolean; replayOffset: number; calendarTime?: number; onCoverageChange: (open: boolean) => void;
 }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const slider = useId();
   const lastDay = points.length - 1;
   const available = points.filter(point => point.km !== null).length;
   const sample = points[Math.min(day, lastDay)];
-  const offset = calendar ? 0 : sample.leftTime - left.start - sample.day * UTC_DAY_MS;
+  const coverageStart = calendar ? Math.floor(sample.leftTime / UTC_DAY_MS) * UTC_DAY_MS : left.start + sample.day * UTC_DAY_MS;
+  const offset = sample.leftTime - coverageStart;
   const dayLabel = calendar ? dateTick.format(sample.leftTime)
     : offset ? `Day ${sample.day} + ${withinDayLabel(offset)}` : `Day ${sample.day}`;
   const firstAvailable = sampling === 'first-available';
@@ -147,8 +148,10 @@ export function SeparationChart({ points, day, onDayChange, onReplay, left, righ
         : 'Samples use midnight UTC, or the start of the overlap on the first date.') : firstAvailable
         ? 'Each sample uses the earliest shared elapsed time within the day. Days without a sample show the day start.'
         : 'Each checkpoint uses the same number of days since each bird’s first GPS fix. Their dates can differ.'}</p>
-    {!calendar && <SeparationCoverage day={sample.day} left={left} right={right} open={coverageOpen} replayOffset={replayOffset}
+    <SeparationCoverage day={sample.day} utcDate={calendar ? coverageStart : undefined}
+      left={left} right={right} open={coverageOpen}
+      replayOffset={calendar ? (calendarTime ?? sample.leftTime) - coverageStart : replayOffset}
       onOpenChange={onCoverageChange}
-      onReplay={offset => onReplay({ day: sample.day, leftTime: left.start + sample.day * UTC_DAY_MS + offset })} />}
+      onReplay={offset => onReplay({ day: sample.day, leftTime: coverageStart + offset })} />
   </section>;
 }

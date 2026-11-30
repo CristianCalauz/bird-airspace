@@ -119,11 +119,7 @@ class MigrationController {
             case "first-available" -> true;
             default -> throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unknown separation sampling mode");
         };
-        var alignment = switch (align) {
-            case "elapsed" -> JourneyAnalysis.SeparationAlignment.ELAPSED;
-            case "calendar" -> JourneyAnalysis.SeparationAlignment.CALENDAR;
-            default -> throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unknown separation time alignment");
-        };
+        var alignment = separationAlignment(align);
         var first = comparisonTrack(left);
         var second = comparisonTrack(right);
         return JourneyAnalysis.separation(first.archive(), first.bird(), second.archive(), second.bird(), firstAvailable, alignment);
@@ -131,13 +127,23 @@ class MigrationController {
 
     @GetMapping("/journey-coverage")
     JourneyAnalysis.DayCoverage dayCoverage(@RequestParam String left, @RequestParam String right,
-            @RequestParam long day, @RequestParam(defaultValue = "false") boolean distance) {
+            @RequestParam long day, @RequestParam(defaultValue = "false") boolean distance,
+            @RequestParam(defaultValue = "elapsed") String align) {
+        var alignment = separationAlignment(align);
         var first = comparisonTrack(left);
         var second = comparisonTrack(right);
-        if (day < 0 || day > JourneyAnalysis.lastSharedDay(first.bird(), second.bird())) {
+        if (day < 0 || day > JourneyAnalysis.lastSharedDay(first.bird(), second.bird(), alignment)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Day is outside the common replay span");
         }
-        return JourneyAnalysis.dayCoverage(first.archive(), first.bird(), second.archive(), second.bird(), day, distance);
+        return JourneyAnalysis.dayCoverage(first.archive(), first.bird(), second.archive(), second.bird(), day, distance, alignment);
+    }
+
+    private static JourneyAnalysis.SeparationAlignment separationAlignment(String align) {
+        return switch (align) {
+            case "elapsed" -> JourneyAnalysis.SeparationAlignment.ELAPSED;
+            case "calendar" -> JourneyAnalysis.SeparationAlignment.CALENDAR;
+            default -> throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unknown separation time alignment");
+        };
     }
 
     private ComparisonTrack comparisonTrack(String key) {

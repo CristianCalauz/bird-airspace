@@ -162,8 +162,9 @@ export function loadJourneySeparation(left: string, right: string, sample: Separ
   return readJson<DailySeparation[]>(`/api/journey-separation?${query}`, signal);
 }
 
-export function loadJourneyCoverage(left: string, right: string, day: number, signal: AbortSignal): Promise<DayCoverage> {
+export function loadJourneyCoverage(left: string, right: string, day: number, calendar: boolean, signal: AbortSignal): Promise<DayCoverage> {
   const query = new URLSearchParams({ left, right, day: String(day), distance: 'true' });
+  if (calendar) query.set('align', 'calendar');
   return readJson<DayCoverage>(`/api/journey-coverage?${query}`, signal);
 }
 

@@ -2,6 +2,12 @@
 
 Add the newest dated entry at the top. Record the change or question, what we tried, what the evidence showed, and the next step. Link the relevant commit, demo, screenshot, or benchmark so a future reader can trace the outcome.
 
+## 2026-11-30 — Show GPS coverage within a shared UTC date
+
+- **Java.** The coverage endpoint places both tracks on the selected UTC date, intersects their usable GPS windows, and returns the distance at each shared boundary and whole hour. Its offsets are measured from midnight UTC. [Replay API](../README.md#replay-api)
+- **Browser.** On 12 September, Linus B and Redrunner share coverage from 04:30:06 to 18:00:53 UTC. The 14:00 sample shows about 68 km and includes an estimated position. Opening a sample moves both replay clocks to that instant, and a share link restores the selected point and coverage panel. [Gibraltar example](../README.md#bird-airspace)
+- **Verification.** Independently checked the windows on 104 dates and 1,633 distance samples from the stork and crane CSVs. Chrome checked lazy loading, missing coverage, paired seeks, link restoration, and touch at 320 pixels. All 33 Java tests passed.
+
 ## 2026-11-30 — Chart separation by UTC date
 
 - **Java.** Calendar sampling uses one timestamp for both birds on each overlapping UTC date. The sampler clips the first and last dates to the shared recording span and uses the replay’s interpolation and gap rules. [Replay API](../README.md#replay-api)

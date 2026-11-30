@@ -342,6 +342,11 @@ The local build now includes all 15 white storks and 28,249 retained fixes from 
 - Sample both tracks at the same instant on each overlapping UTC date. Support midnight and first shared position, expose gaps, and open the selected time on the shared map.
 - **Release check.** Match the samples against the archived fixes, including partial days and disjoint recordings. Verify chart and map links, paired seeks, the elapsed-day chart, and the phone layout.
 
+## v1.56 — Show GPS coverage within a shared UTC date
+
+- Align both tracks’ usable windows from midnight UTC and plot distances at each shared boundary and whole hour. Open a point on the shared map and restore it from the comparison link.
+- **Release check.** Match windows and samples to both archives, including dates with gaps and the last partial date. Verify lazy loading, paired seeks, exact links, and the 320-pixel layout.
+
 ## Frontend and deployment
 
 Use **React, TypeScript, Vite, and MapLibre GL JS**. React handles the timeline, filters, and bird inspector. MapLibre handles the basemap, trails, and moving markers with GeoJSON layers. Update the map layers directly between frames so the React interface only renders when its visible state changes. [Vite guide](https://vite.dev/guide/) · [MapLibre route animation example](https://maplibre.org/maplibre-gl-js/docs/examples/animate-a-point-along-a-route/)
