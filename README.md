@@ -10,7 +10,7 @@ Open **Java replay diagnostics** below the timeline to see the thread serving yo
 
 Open **Side-by-side replay** in **Compare journeys** to run the selected birds on separate maps. Each map starts paused at its bird's first fix and can be played, restarted, or scrubbed independently. Use **Both replays** to seek or start both birds at the same elapsed day, or pause them together. The shared slider covers the days present in both journeys. The comparison panel opens two Java sessions on demand and closes them when you collapse it.
 
-Turn on **Show Java stream diagnostics** above the paired maps to see each bird’s live writer, first-frame time, playback frames, and reconnects. Play one map while the other is paused to see their playback counters move independently.
+Turn on **Show Java stream diagnostics** above the paired maps to see each bird’s live writer, first-frame time, playback frames, and reconnects. Play one map while the other is paused to see their playback counters move independently. **Share comparison** keeps the paired view and its diagnostics setting. A shared pair opens with both birds paused at their first fixes. [Open the two-stream demo](http://localhost:8080/?left=first%2Flinus-b&right=crane-2016%2Fcrane-15015&chart=distance&align=elapsed&view=streams#paired-replay)
 
 Open **GPS altitude** under a crane or osprey replay to see tag readings in metres and a cursor that follows the replay clock. **Go to peak** pauses the replay at the highest retained reading. [Altitude sources and gaps](data/README.md#gps-altitude)
 

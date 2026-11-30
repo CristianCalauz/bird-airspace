@@ -246,6 +246,12 @@ function JourneySummary({ choice, profile, wind, alongTrack, altitude, index, on
   );
 }
 
+function linkedAnchor(selection: ComparisonSelection | undefined) {
+  if (!selection) return;
+  if (window.location.hash === '#comparison-title') return 'comparison-title';
+  if (window.location.hash === '#paired-replay' && selection.view !== 'chart') return 'paired-replay';
+}
+
 export function JourneyComparison({ cohorts, replayReady, onReplay }: {
   cohorts: Cohort[];
   replayReady: boolean;
@@ -256,11 +262,12 @@ export function JourneyComparison({ cohorts, replayReady, onReplay }: {
     left: choices.find(choice => choice.bird.id === 'linus-b')?.key ?? choices[0].key,
     right: choices.find(choice => choice.bird.id === 'redrunner')?.key ?? choices[1].key,
     metric: 'distance',
+    view: 'chart',
   });
-  const { left: leftKey, right: rightKey, metric, alignment: selectedAlignment } = selection;
-  const [pendingAnchor, setPendingAnchor] = useState(() => window.location.hash === '#comparison-title'
-    && Boolean(readComparisonLink(window.location.search, cohorts)));
+  const { left: leftKey, right: rightKey, metric, alignment: selectedAlignment, view } = selection;
+  const [pendingAnchor, setPendingAnchor] = useState(() => linkedAnchor(readComparisonLink(window.location.search, cohorts)));
   const heading = useRef<HTMLHeadingElement>(null);
+  const pairedHeading = useRef<HTMLElement>(null);
   const [supplementLoad, setSupplementLoad] = useState<Partial<Record<Supplement['metric'], SupplementLoad>>>({});
   const [loaded, setLoaded] = useState<{ key: string; profiles: Pair<Journey> }>();
   const [failedKey, setFailedKey] = useState<string>();
@@ -280,26 +287,35 @@ export function JourneyComparison({ cohorts, replayReady, onReplay }: {
   const comparisonReady = failedKey === pairKey || (profiles !== undefined && (metric === 'distance' || supplementResult !== undefined));
 
   useEffect(() => {
+    let restoreTimer: number | undefined;
     function restoreComparison() {
-      const linked = readComparisonLink(window.location.search, cohorts);
-      setPendingAnchor(Boolean(linked) && window.location.hash === '#comparison-title');
-      if (linked) {
-        setSelection(linked);
-        setFailedKey(undefined);
-      }
+      window.clearTimeout(restoreTimer);
+      // History traversal can restore scroll and form values after popstate.
+      restoreTimer = window.setTimeout(() => {
+        const linked = readComparisonLink(window.location.search, cohorts);
+        setPendingAnchor(linkedAnchor(linked));
+        if (linked) {
+          setSelection(linked);
+          setFailedKey(undefined);
+        }
+      }, 0);
     }
     window.addEventListener('popstate', restoreComparison);
-    return () => window.removeEventListener('popstate', restoreComparison);
+    return () => {
+      window.clearTimeout(restoreTimer);
+      window.removeEventListener('popstate', restoreComparison);
+    };
   }, [cohorts]);
 
   useEffect(() => {
     if (!pendingAnchor || !replayReady || !comparisonReady) return;
     const frame = requestAnimationFrame(() => {
-      if (window.location.hash === '#comparison-title') {
-        heading.current?.scrollIntoView({ block: 'start' });
-        heading.current?.focus({ preventScroll: true });
+      if (window.location.hash === `#${pendingAnchor}`) {
+        const target = pendingAnchor === 'paired-replay' ? pairedHeading.current : heading.current;
+        target?.scrollIntoView({ block: 'start' });
+        target?.focus({ preventScroll: true });
       }
-      setPendingAnchor(false);
+      setPendingAnchor(undefined);
     });
     return () => cancelAnimationFrame(frame);
   }, [pendingAnchor, replayReady, comparisonReady]);
@@ -333,6 +349,11 @@ export function JourneyComparison({ cohorts, replayReady, onReplay }: {
       return <option key={key} value={key} disabled={key === excludedKey}>{bird.name}</option>;
     })}
   </optgroup>);
+  const shareDescription = view === 'chart' ? 'Open the same two birds, chart, and time alignment.'
+    : view === 'streams' ? 'Open both paused replays with their Java stream diagnostics.'
+      : 'Open both paused replays for the selected birds.';
+  const shareLink = <ShareLink title="Share comparison" label="Comparison link" description={shareDescription}
+    getUrl={() => comparisonUrl({ ...selection, alignment })} />;
 
   return (
     <section className="comparison" aria-labelledby="comparison-title">
@@ -362,10 +383,7 @@ export function JourneyComparison({ cohorts, replayReady, onReplay }: {
           <select id="journey-second" value={rightKey} onChange={event => { setFailedKey(undefined); setSelection({ ...selection, right: event.target.value }); }}>{options(leftKey)}</select>
         </div>
       </div>
-      <div className="comparison-actions">
-        <ShareLink title="Share comparison" label="Comparison link" description="Open the same two birds, chart, and time alignment."
-          getUrl={() => comparisonUrl({ ...selection, alignment })} />
-      </div>
+      {view === 'chart' && <div className="comparison-actions">{shareLink}</div>}
       {profiles ? <>
         {metric === 'distance' || supplement?.profiles.some(profile => profile.points.length > 0) ?
           <JourneyChart profiles={profiles} alignment={alignment} supplement={supplement} /> :
@@ -384,7 +402,8 @@ export function JourneyComparison({ cohorts, replayReady, onReplay }: {
       </> : failedKey === pairKey ? <div className="comparison-status" role="status">The journeys couldn’t load.
         <button type="button" onClick={() => { setFailedKey(undefined); setAttempt(value => value + 1); }}>Try again</button>
       </div> : <p className="comparison-status" role="status">Loading journey profiles…</p>}
-      <SideBySideReplays left={left} right={right} />
+      <SideBySideReplays left={left} right={right} view={view} summaryRef={pairedHeading} shareLink={shareLink}
+        onViewChange={next => setSelection(current => ({ ...current, view: next }))} />
     </section>
   );
 }

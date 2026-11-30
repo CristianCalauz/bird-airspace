@@ -2,6 +2,13 @@
 
 Add the newest dated entry at the top. Record the change or question, what we tried, what the evidence showed, and the next step. Link the relevant commit, demo, screenshot, or benchmark so a future reader can trace the outcome.
 
+## 2026-11-30 — Shareable paired stream demo
+
+- **Browser.** **Share comparison** keeps the selected birds, chart, alignment, and paired view. Opening a paired link starts two fresh Java sessions paused at their first fixes. The diagnostics view opens with each writer and its counters visible. [Try the local demo](../README.md#bird-airspace)
+- **Development.** Rapid Back navigation could race with the disclosure’s queued toggle event. The paired view now follows the comparison selection, and the summary updates it directly when activated. The comparison restores the link after the browser processes the history event.
+- **Verification.** Passed all 21 Java tests, the packaged smoke check, and the Chrome regression suite. Copied and reopened all three view links, verified both sessions’ first fixes, restored the focused diagnostics view with Back, and checked invalid links and a 320-pixel viewport.
+- **Next step.** Render still reports `no-server` for the expected hostname. Deploy the Blueprint from a connected Render workspace and verify the two-stream link on the assigned HTTPS URL. [Deployment guide](DEPLOYMENT.md#deploy-on-render)
+
 ## 2026-11-30 — Live diagnostics for paired replays
 
 - **Browser.** **Show Java stream diagnostics** reveals the writer, first-frame time, playback frames, and reconnect count under each map. The playback count comes from decoded event frames with playback running. The main replay still shows its total frame count and the recorded benchmark. [Live metric definitions](REPLAY_BENCHMARK.md#browser-diagnostics)

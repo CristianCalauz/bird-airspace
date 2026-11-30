@@ -10,7 +10,7 @@ Open **Java replay diagnostics** under the timeline. The writer type comes from 
 
 The chart shows how many loopback clients received a playing frame in the final quarter of the local 30-second trials. The archive selector shows each pair of whole-cohort and single-bird profiles. A separate browser timing belongs to the current session. [All-species replay results](#all-species-replay-results)
 
-In **Side-by-side replay**, turn on **Show Java stream diagnostics** to inspect the two live sessions in one tab. Each map’s playback counter counts decoded event frames with playback running. Its writer, first-frame time, and reconnect count belong to that map’s replay session.
+In **Side-by-side replay**, turn on **Show Java stream diagnostics** to inspect the two live sessions in one tab. Each map’s playback counter counts decoded event frames with playback running. Its writer, first-frame time, and reconnect count belong to that map’s replay session. **Share comparison** copies a link that opens directly at the two paused replays with diagnostics enabled.
 
 ## Local results
 

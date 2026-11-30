@@ -1,11 +1,12 @@
 import { Pause, Play, RotateCcw } from 'lucide-react';
-import { useCallback, useEffect, useId, useState, type CSSProperties } from 'react';
+import { useCallback, useEffect, useId, useState, type CSSProperties, type ReactNode, type Ref } from 'react';
 import { AltitudeProfile } from './AltitudeProfile';
 import { loadArchive, positionAt, type Archive, type Bird, type Cohort } from './archive';
 import { MapSummary } from './BirdInspector';
 import { MigrationMap, type MapProjection } from './MigrationMap';
 import { keyboardSeek, UTC_DAY_MS, useReplay, type ReplayCommand } from './replay';
 import { ReplayStreamMetrics } from './ReplayDiagnostics';
+import type { ComparisonView } from './comparisonLinks';
 
 export type JourneyChoice = { cohort: Cohort; bird: Bird; key: string };
 
@@ -108,11 +109,13 @@ function ReplayPane({ choice, colour, register, showDiagnostics }: {
   );
 }
 
-function ReplayPair({ left, right }: { left: JourneyChoice; right: JourneyChoice }) {
+function ReplayPair({ left, right, showDiagnostics, onDiagnosticsChange, shareLink }: {
+  left: JourneyChoice; right: JourneyChoice; showDiagnostics: boolean;
+  onDiagnosticsChange: (show: boolean) => void; shareLink: ReactNode;
+}) {
   const sliderId = useId();
   const [commands, setCommands] = useState(() => new Map<string, SendCommand>());
   const [selection, setSelection] = useState<{ pairKey: string; day: number }>();
-  const [showDiagnostics, setShowDiagnostics] = useState(false);
   const pairKey = `${left.key}:${right.key}`;
   const maximum = Math.floor(Math.min(left.bird.end - left.bird.start, right.bird.end - right.bird.start) / UTC_DAY_MS);
   const day = selection?.pairKey === pairKey ? Math.min(selection.day, maximum) : 0;
@@ -151,10 +154,13 @@ function ReplayPair({ left, right }: { left: JourneyChoice; right: JourneyChoice
           <button type="button" onClick={() => sendToBoth('pause')}>Pause both</button>
         </div>
       </fieldset>
-      <label className="paired-diagnostics-toggle">
-        <input type="checkbox" checked={showDiagnostics} onChange={event => setShowDiagnostics(event.target.checked)} />
-        Show Java stream diagnostics
-      </label>
+      <div className="paired-replay-toolbar">
+        <label className="paired-diagnostics-toggle">
+          <input type="checkbox" checked={showDiagnostics} onChange={event => onDiagnosticsChange(event.target.checked)} />
+          Show Java stream diagnostics
+        </label>
+        {shareLink}
+      </div>
       <div className="paired-replay-grid">
         <ReplayPane key={left.key} choice={left} colour="#86e7b2" register={register} showDiagnostics={showDiagnostics} />
         <ReplayPane key={right.key} choice={right} colour="#ffc28a" register={register} showDiagnostics={showDiagnostics} />
@@ -163,15 +169,22 @@ function ReplayPair({ left, right }: { left: JourneyChoice; right: JourneyChoice
   );
 }
 
-export function SideBySideReplays({ left, right }: { left: JourneyChoice; right: JourneyChoice }) {
-  const [open, setOpen] = useState(false);
+export function SideBySideReplays({ left, right, view, onViewChange, summaryRef, shareLink }: {
+  left: JourneyChoice; right: JourneyChoice; view: ComparisonView; onViewChange: (view: ComparisonView) => void;
+  summaryRef: Ref<HTMLElement>; shareLink: ReactNode;
+}) {
+  const open = view !== 'chart';
 
   return (
-    <details className="paired-replays" onToggle={event => setOpen(event.currentTarget.open)}>
-      <summary>Side-by-side replay</summary>
+    <details className="paired-replays" open={open}>
+      <summary id="paired-replay" ref={summaryRef} onClick={event => {
+        event.preventDefault();
+        onViewChange(open ? 'chart' : 'paired');
+      }}>Side-by-side replay</summary>
       {open && <>
         <p>Each map has its own Java replay clock and starts paused at the bird’s first GPS fix.</p>
-        <ReplayPair left={left} right={right} />
+        <ReplayPair left={left} right={right} showDiagnostics={view === 'streams'}
+          onDiagnosticsChange={show => onViewChange(show ? 'streams' : 'paired')} shareLink={shareLink} />
       </>}
     </details>
   );
