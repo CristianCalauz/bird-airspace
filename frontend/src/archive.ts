@@ -106,10 +106,12 @@ export function loadWindProfile(cohort: string, birdId: string, signal: AbortSig
   return readJson<RouteWindProfile>(`/api/birds/${encodeURIComponent(birdId)}/wind-profile?${query}`, signal);
 }
 
-export async function loadArchive(cohort: string, signal: AbortSignal): Promise<Archive> {
+export async function loadArchive(cohort: string, signal: AbortSignal, birdId?: string): Promise<Archive> {
   const season = await readJson<Season>(`/api/season?${new URLSearchParams({ cohort })}`, signal);
-  const window = new URLSearchParams({ cohort, from: String(season.start), to: String(season.end) });
-  const tracks = await Promise.all(season.birds.map(async (bird, index) => {
+  const birds = birdId === undefined ? season.birds : season.birds.filter(bird => bird.id === birdId);
+  if (!birds.length) throw new Error('The track group has no matching bird');
+  const tracks = await Promise.all(birds.map(async (bird, index) => {
+    const window = new URLSearchParams({ cohort, from: String(bird.start), to: String(bird.end) });
     const points = await readJson<Observation[]>(`/api/birds/${encodeURIComponent(bird.id)}/track?${window}`, signal);
     const segments: Observation[][] = [];
     for (const point of points) {
@@ -122,7 +124,17 @@ export async function loadArchive(cohort: string, signal: AbortSignal): Promise<
     }
     return { ...bird, colour: COLOURS[index % COLOURS.length], points, segments };
   }));
-  return { ...season, tracks };
+  if (birdId === undefined) return { ...season, tracks };
+
+  const [track] = tracks;
+  const bounds = { west: 180, south: 90, east: -180, north: -90 };
+  for (const point of track.points) {
+    bounds.west = Math.min(bounds.west, point.longitude);
+    bounds.south = Math.min(bounds.south, point.latitude);
+    bounds.east = Math.max(bounds.east, point.longitude);
+    bounds.north = Math.max(bounds.north, point.latitude);
+  }
+  return { ...season, start: track.start, end: track.end, observations: track.observations, bounds, birds, tracks };
 }
 
 export function positionAt(track: BirdTrack, time: number, maxGapMillis: number): Position {

@@ -139,15 +139,17 @@ type Props = {
   archive: Archive;
   positions: Record<string, Position>;
   selected: string;
-  onSelect: (id: string) => void;
+  onSelect?: (id: string) => void;
   projection: MapProjection;
   onProjectionChange: (projection: MapProjection) => void;
-  coverage: CoverageOverlay;
-  wind: WindOverlay;
+  coverage?: CoverageOverlay;
+  wind?: WindOverlay;
+  label?: string;
   fallback: ReactNode;
 };
 
-export function MigrationMap({ archive, positions, selected, onSelect, projection, onProjectionChange, coverage, wind, fallback }: Props) {
+export function MigrationMap({ archive, positions, selected, onSelect, projection, onProjectionChange,
+  coverage, wind, label, fallback }: Props) {
   const container = useRef<HTMLDivElement>(null);
   const mapRef = useRef<Map | null>(null);
   const [ready, setReady] = useState(false);
@@ -221,12 +223,14 @@ export function MigrationMap({ archive, positions, selected, onSelect, projectio
           'circle-stroke-opacity': ['case', ['get', 'stale'], 0.55, 1],
         },
       });
-      map.on('click', 'fix-markers', event => {
-        const id = event.features?.[0]?.properties?.birdId;
-        if (typeof id === 'string') onSelect(id);
-      });
-      map.on('mouseenter', 'fix-markers', () => { map.getCanvas().style.cursor = 'pointer'; });
-      map.on('mouseleave', 'fix-markers', () => { map.getCanvas().style.cursor = ''; });
+      if (onSelect) {
+        map.on('click', 'fix-markers', event => {
+          const id = event.features?.[0]?.properties?.birdId;
+          if (typeof id === 'string') onSelect(id);
+        });
+        map.on('mouseenter', 'fix-markers', () => { map.getCanvas().style.cursor = 'pointer'; });
+        map.on('mouseleave', 'fix-markers', () => { map.getCanvas().style.cursor = ''; });
+      }
       for (const [label, longitude, latitude, water] of regional ? WESTERN_LABELS : EASTERN_LABELS) {
         const element = document.createElement('span');
         element.className = water ? 'map-label map-label-water' : 'map-label';
@@ -282,13 +286,13 @@ export function MigrationMap({ archive, positions, selected, onSelect, projectio
     if (ready && source) source.setData(fixes(archive, positions, selected));
   }, [archive, positions, ready, selected]);
 
-  const grid = coverage.enabled && coverage.data !== 'failed' ? coverage.data : undefined;
+  const grid = coverage?.enabled && coverage.data !== 'failed' ? coverage.data : undefined;
   useEffect(() => {
     const source = mapRef.current?.getSource<GeoJSONSource>('track-coverage');
     if (ready && source) source.setData(grid ? coveragePolygons(grid) : EMPTY);
   }, [grid, ready]);
 
-  const windDay = wind.enabled && ready && !unavailable ? wind.day : undefined;
+  const windDay = wind?.enabled && ready && !unavailable ? wind.day : undefined;
   const dailyWind = windResult?.day === windDay ? windResult : undefined;
   useEffect(() => {
     if (!windDay || dailyWind) return;
@@ -310,7 +314,7 @@ export function MigrationMap({ archive, positions, selected, onSelect, projectio
   return (
     <div className="map-frame" data-projection={projection}>
       <div className="map-canvas" ref={container} role="region"
-        aria-label={projection === 'globe' ? 'Globe of white stork migration routes' : 'Map of white stork migration routes'}
+        aria-label={label ?? (projection === 'globe' ? 'Globe of white stork migration routes' : 'Map of white stork migration routes')}
         aria-hidden={unavailable || undefined} />
       {unavailable && fallback}
       {!unavailable && <>
@@ -320,16 +324,16 @@ export function MigrationMap({ archive, positions, selected, onSelect, projectio
             <span><i className="map-dot estimated" /> Estimated</span>
             <span><i className="map-dot stale" /> Last known</span>
           </div>
-          <div className="map-overlay-buttons" role="group" aria-label="Map layers">
-            <button className="map-overlay-toggle" type="button" aria-pressed={coverage.enabled} disabled={!ready}
-              onClick={coverage.onToggle}><Layers size={15} aria-hidden="true" /> Track overlap</button>
-            {wind.available && <button className="map-overlay-toggle" type="button" aria-pressed={wind.enabled} disabled={!ready}
+          {(coverage || wind?.available) && <div className="map-overlay-buttons" role="group" aria-label="Map layers">
+            {coverage && <button className="map-overlay-toggle" type="button" aria-pressed={coverage.enabled} disabled={!ready}
+              onClick={coverage.onToggle}><Layers size={15} aria-hidden="true" /> Track overlap</button>}
+            {wind?.available && <button className="map-overlay-toggle" type="button" aria-pressed={wind.enabled} disabled={!ready}
               onClick={() => {
                 if (dailyWind && !dailyWind.field) setWindResult(undefined);
                 wind.onToggle();
               }}><Wind size={15} aria-hidden="true" /> Wind</button>}
-          </div>
-          {coverage.enabled && <div className="map-overlay-key" role="status">
+          </div>}
+          {coverage?.enabled && <div className="map-overlay-key" role="status">
             {grid ? <>
               <strong>Birds per {grid.cellDegrees}° cell</strong>
               <span>Season archive · {grid.birdCount} birds</span>
@@ -340,7 +344,7 @@ export function MigrationMap({ archive, positions, selected, onSelect, projectio
               </div>
             </> : coverage.data === 'failed' ? 'Track overlap couldn’t load.' : 'Loading track overlap…'}
           </div>}
-          {wind.enabled && <div className="map-overlay-key" aria-label="Wind legend">
+          {wind?.enabled && <div className="map-overlay-key" aria-label="Wind legend">
             {windField ? <>
               <strong>Daily winds · {windField.pressureHpa} hPa</strong>
               <span><time dateTime={windField.day}>{windField.day}</time> UTC · {windField.gridDegrees}° grid</span>

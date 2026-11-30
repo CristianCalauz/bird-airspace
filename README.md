@@ -6,6 +6,8 @@ The project pairs **React, TypeScript, and MapLibre GL JS** with **Java 25 and S
 
 Open **Java replay diagnostics** below the timeline to see the thread serving your stream, time to the first frame, frames received, and reconnects. The panel also shows how many viewers received a frame during a local load test of both writer configurations. [Benchmark method and results](docs/REPLAY_BENCHMARK.md)
 
+Open **Side-by-side replay** in **Compare journeys** to run the selected birds on separate maps. Each map starts paused at its bird's first fix and can be played, restarted, or scrubbed independently. The comparison panel opens two Java sessions on demand and closes them when you collapse it.
+
 ## Run locally
 
 With JDK 25, Maven 3.9 or later, and Node 24 on your path, run these commands from the repository root.
@@ -63,7 +65,7 @@ A link uses `cohort`, `bird`, and a UTC timestamp in `at`. The browser restores 
 | `GET /api/birds/{birdId}/journey?cohort=…` | Cumulative distance, observation gaps, and possible stopovers with the nearest daily wind sample when available. |
 | `GET /api/birds/{birdId}/stopovers/{from}/wind?cohort=…` | Daily wind speeds and directions at one grid point from the stopover's first UTC day through its last. `from` is the first fix's UTC epoch millisecond timestamp. |
 | `GET /api/birds/{birdId}/wind-profile?cohort=…` | Daily regional wind speed at the grid point nearest each UTC day's first GPS fix, with breaks across missing samples. |
-| `POST /api/replays` | Create a paused replay for an optional `cohort` and UTC epoch-millisecond `time`. Returns the session ID and its initial snapshot. |
+| `POST /api/replays` | Create a paused replay for an optional `cohort`, `birdId`, and UTC epoch-millisecond `time`. Returns the session ID and initial snapshot. A bird replay starts at its first fix by default and publishes only that bird's positions. |
 | `POST /api/replays/{id}/commands` | Apply `play`, `pause`, `seek` with `time`, or `speed` with a multiplier from `0.5` through `4`. Returns the resulting snapshot. |
 | `GET /api/replays/{id}/events` | Stream `frame` events with the clock, revision, sequence, speed, positions, and the live stream writer type. |
 | `DELETE /api/replays/{id}` | End the session and close its stream. |

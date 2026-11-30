@@ -2,6 +2,12 @@
 
 Add the newest dated entry at the top. Record the change or question, what we tried, what the evidence showed, and the next step. Link the relevant commit, demo, screenshot, or benchmark so a future reader can trace the outcome.
 
+## 2026-11-30 — Side-by-side replay
+
+- **Java.** An optional `birdId` scopes a replay session to one track. Java uses the bird's first and last fixes as its clock bounds, and each event carries that bird's position.
+- **Comparison.** Two maps open on demand beneath the journey charts. Each starts paused at its first fix and has its own projection, playback, and timeline. Changing one bird replaces its session. Closing the panel releases both sessions.
+- **Verification.** Seventeen Java tests and the packaged smoke check passed. Chrome verified independent clocks and concurrent playback across seasons, replacement and cleanup, both projections, and stacked maps at 320 pixels.
+
 ## 2026-11-30 — Wind speed along journeys
 
 - **Java.** Added a wind profile for each bird. It samples the model grid at the first retained GPS fix of each UTC day and marks breaks when dates lack a match. [Sampling method](../data/README.md#compare-journeys)

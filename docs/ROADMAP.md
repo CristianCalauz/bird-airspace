@@ -102,6 +102,12 @@ The local build now includes all 15 white storks and 28,249 retained fixes from 
 - Compare two birds' daily wind speeds by calendar date or elapsed days. Show the mean and sample count for each bird, with a list of individual readings.
 - **Release check.** Match all profile points to both archives, verify breaks across missing samples, and switch the chart between distance and wind on desktop and mobile.
 
+## v1.11 — Side-by-side replay
+
+- Open the selected birds on two maps in **Compare journeys**. Each map has its own controls and can switch independently between Map and Globe.
+- Java limits each session to the selected bird's time span and streams that bird's positions. Closing the panel releases both sessions. Changing one selection replaces its session and preserves the other clock.
+- **Release check.** Run two sessions concurrently, seek or pause one while the other continues, verify endpoint clamping and cleanup, and open the stacked maps at 320 pixels.
+
 ## Frontend and deployment
 
 Use **React, TypeScript, Vite, and MapLibre GL JS**. React handles the timeline, filters, and bird inspector. MapLibre handles the basemap, trails, and moving markers with GeoJSON layers. Update the map layers directly between frames so the React interface only renders when its visible state changes. [Vite guide](https://vite.dev/guide/) · [MapLibre route animation example](https://maplibre.org/maplibre-gl-js/docs/examples/animate-a-point-along-a-route/)

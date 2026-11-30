@@ -39,7 +39,8 @@ class ReplayController {
     ReplaySession.Frame create(@RequestBody Create request) {
         String cohort = request.cohort() == null ? MigrationLibrary.DEFAULT_COHORT : request.cohort();
         var archive = library.archive(cohort).orElseThrow(() -> notFound("Unknown cohort"));
-        var session = sessions.create(archive, request.time()).orElseThrow(() ->
+        var bird = request.birdId() == null ? null : archive.bird(request.birdId()).orElseThrow(() -> notFound("Unknown bird"));
+        var session = sessions.create(archive, bird, request.time()).orElseThrow(() ->
                 new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Replay capacity is full"));
         return session.frame(session.initialState());
     }
@@ -109,5 +110,5 @@ class ReplayController {
         if (!valid) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid replay command");
     }
 
-    public record Create(String cohort, Long time) {}
+    public record Create(String cohort, Long time, String birdId) {}
 }

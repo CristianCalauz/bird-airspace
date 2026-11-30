@@ -221,6 +221,19 @@ svg { flex-shrink: 0; }
 .stopover-weather-track i { display: block; height: 100%; background: #36775d; }
 .stopover-weather-missing { grid-column: 2 / -1; }
 .comparison-note { color: var(--muted); margin: .76rem 0 0; font-size: .84rem; line-height: 1.5; }
+.paired-replays { margin-top: 1rem; border-top: 1px solid var(--line); padding-top: .65rem; }
+.paired-replays > summary { cursor: pointer; color: var(--accent); font-weight: 700; }
+.paired-replays > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.paired-replays > p { margin: .56rem 0 .7rem; color: var(--muted); font-size: .88rem; }
+.paired-replay-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .8rem; }
+.paired-replay { min-width: 0; border: 1px solid var(--line); border-radius: .65rem; background: #f7f9f3; }
+.paired-replay > header { display: flex; flex-wrap: wrap; align-items: baseline; gap: .2rem .5rem; padding: .55rem .7rem; }
+.paired-replay h3 { margin: 0; font-size: 1rem; }
+.paired-replay > header span { font-size: .84rem; color: var(--muted); }
+.paired-replay .map-frame { height: clamp(275px, 44vh, 450px); border-radius: 0; }
+.paired-replay-controls { padding: .55rem .7rem .6rem; }
+.paired-replay-transport { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .35rem; }
+.paired-replay-transport time { font-size: .88rem; font-weight: 650; }
 .comparison-status { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .7rem; min-height: 8rem; color: var(--muted); text-align: center; }
 
 .load-state { display: grid; place-content: center; justify-items: center; gap: .75rem; min-height: 24rem; margin: 0; border: 1px solid var(--line); border-radius: .9rem; color: var(--muted); background: var(--panel); }
@@ -249,6 +262,7 @@ svg { flex-shrink: 0; }
   .featured-journeys ul { grid-template-columns: 1fr; gap: .47rem; }
   .credits { grid-template-columns: 1fr; gap: .7rem; }
   .journey-summaries { grid-template-columns: 1fr; gap: .55rem; }
+  .paired-replay-grid { grid-template-columns: 1fr; gap: .55rem; }
 }
 
 @media (max-width: 460px) {

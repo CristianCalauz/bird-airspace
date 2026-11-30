@@ -13,6 +13,7 @@ final class ReplaySession {
 
     private final UUID id = UUID.randomUUID();
     private final MigrationArchive archive;
+    private final MigrationArchive.Bird bird;
     private final LongSupplier nanoTime;
     private final long start;
     private final long end;
@@ -26,12 +27,14 @@ final class ReplaySession {
     private boolean closed;
     private Thread writer;
 
-    ReplaySession(MigrationArchive archive, Long initialTime, LongSupplier nanoTime) {
+    ReplaySession(MigrationArchive archive, MigrationArchive.Bird bird, Long initialTime, LongSupplier nanoTime) {
         this.archive = archive;
+        this.bird = bird;
         this.nanoTime = nanoTime;
-        start = archive.catalogue().start();
-        end = archive.catalogue().end();
-        anchorTime = initialTime == null ? Math.round(start + (end - start) * 0.53) : clamp(initialTime);
+        start = bird == null ? archive.catalogue().start() : bird.start();
+        end = bird == null ? archive.catalogue().end() : bird.end();
+        long defaultTime = bird == null ? Math.round(start + (end - start) * 0.53) : start;
+        anchorTime = initialTime == null ? defaultTime : clamp(initialTime);
         anchorNanos = nanoTime.getAsLong();
         lastActive = anchorNanos;
     }
@@ -117,7 +120,8 @@ final class ReplaySession {
     }
 
     Frame frame(State state, String writer) {
-        var positions = archive.positionsAt(state.time());
+        var positions = bird == null ? archive.positionsAt(state.time())
+                : Map.of(bird.id(), archive.positionAt(bird.id(), state.time()));
         return new Frame(id, state.sequence(), state.revision(), state.time(), state.playing(), state.speed(),
                 System.currentTimeMillis(), positions, writer);
     }

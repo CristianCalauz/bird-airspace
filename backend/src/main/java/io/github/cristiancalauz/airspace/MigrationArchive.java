@@ -50,6 +50,10 @@ final class MigrationArchive {
         return catalogue;
     }
 
+    Optional<Bird> bird(String id) {
+        return catalogue.birds().stream().filter(bird -> bird.id().equals(id)).findFirst();
+    }
+
     Optional<List<Observation>> observations(String birdId, long from, long to) {
         var track = tracks.get(birdId);
         if (track == null) {
@@ -67,9 +71,13 @@ final class MigrationArchive {
     Map<String, Position> positionsAt(long time) {
         var result = new LinkedHashMap<String, Position>();
         for (var bird : catalogue.birds()) {
-            result.put(bird.id(), positionAt(tracks.get(bird.id()).observations(), time));
+            result.put(bird.id(), positionAt(bird.id(), time));
         }
         return result;
+    }
+
+    Position positionAt(String birdId, long time) {
+        return positionAt(tracks.get(birdId).observations(), time);
     }
 
     private static Position positionAt(NavigableMap<Long, Observation> points, long time) {

@@ -35,7 +35,14 @@ function closeSession(id: string) {
   void fetch(`/api/replays/${id}`, { method: 'DELETE', keepalive: true }).catch(() => {});
 }
 
-export function useReplay(cohort: string, start: number, end: number, initialTime: number) {
+export function keyboardSeek(key: string, time: number, start: number, end: number): number | undefined {
+  if (!['ArrowLeft', 'ArrowRight', 'ArrowDown', 'ArrowUp', 'PageDown', 'PageUp'].includes(key)) return;
+  const backward = ['ArrowLeft', 'ArrowDown', 'PageDown'].includes(key);
+  const increment = key.startsWith('Page') ? UTC_DAY_MS * 7 : UTC_DAY_MS;
+  return Math.max(start, Math.min(end, time + (backward ? -increment : increment)));
+}
+
+export function useReplay(cohort: string, start: number, end: number, initialTime: number, birdId?: string) {
   const [frame, setFrame] = useState<Frame>();
   const [pending, setPending] = useState<ReplayCommand[]>([]);
   const [status, setStatus] = useState<Status>('connecting');
@@ -112,7 +119,7 @@ export function useReplay(cohort: string, start: number, end: number, initialTim
       void drain();
     };
 
-    void postFrame('/api/replays', { cohort, time: retryTime.current }).then(initial => {
+    void postFrame('/api/replays', { cohort, time: retryTime.current, birdId }).then(initial => {
       if (lifetime.signal.aborted) {
         closeSession(initial.id);
         return;
@@ -153,7 +160,7 @@ export function useReplay(cohort: string, start: number, end: number, initialTim
       source?.close();
       if (id) closeSession(id);
     };
-  }, [attempt, cohort]);
+  }, [attempt, birdId, cohort]);
 
   const command = useCallback((next: ReplayCommand) => send.current(next), []);
   const readMetrics = useCallback(() => metrics.current, []);

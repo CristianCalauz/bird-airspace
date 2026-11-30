@@ -7,11 +7,10 @@ import { JourneyComparison } from './JourneyComparison';
 import { FeaturedJourneys, journeyUrl, readJourneyLink, ShareJourney, type JourneySelection } from './JourneyLinks';
 import { MigrationMap, type CoverageOverlay, type MapProjection, type WindOverlay } from './MigrationMap';
 import { ReplayDiagnostics } from './ReplayDiagnostics';
-import { useReplay } from './replay';
+import { keyboardSeek, useReplay } from './replay';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import './styles.css';
 
-const DAY_MS = 86_400_000;
 const dateLabel = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
 const fullDate = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
 type OpenJourney = JourneySelection & { focus?: boolean };
@@ -101,11 +100,10 @@ function Replay({ archive, cohort, target, projection, onProjectionChange, cover
             aria-valuetext={`${fullDate.format(time)}, ${new Date(time).toISOString().slice(11, 16)} UTC`}
             style={{ '--progress': `${progress}%` } as CSSProperties}
             onKeyDown={event => {
-              if (!['ArrowLeft', 'ArrowRight', 'ArrowDown', 'ArrowUp', 'PageDown', 'PageUp'].includes(event.key)) return;
+              const next = keyboardSeek(event.key, time, start, end);
+              if (next === undefined) return;
               event.preventDefault();
-              const backward = ['ArrowLeft', 'ArrowDown', 'PageDown'].includes(event.key);
-              const increment = event.key.startsWith('Page') ? DAY_MS * 7 : DAY_MS;
-              command({ action: 'seek', time: Math.max(start, Math.min(end, time + (backward ? -increment : increment))) });
+              command({ action: 'seek', time: next });
             }}
             onChange={event => command({ action: 'seek', time: Math.round(Number(event.target.value)) })} />
           <div className="timeline-ticks" aria-hidden="true">{ticks.map(tick => <span key={tick}>{dateLabel.format(tick)}</span>)}</div>

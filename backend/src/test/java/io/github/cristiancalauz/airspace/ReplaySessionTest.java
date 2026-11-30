@@ -17,8 +17,8 @@ class ReplaySessionTest {
         var archive = archive();
         long start = archive.catalogue().start();
         var now = new AtomicLong();
-        var first = new ReplaySession(archive, start, now::get);
-        var second = new ReplaySession(archive, start, now::get);
+        var first = new ReplaySession(archive, null, start, now::get);
+        var second = new ReplaySession(archive, null, start, now::get);
         var started = first.apply(command("play"));
         now.set(Duration.ofMillis(500).toNanos());
         var paused = first.apply(command("pause"));
@@ -38,7 +38,7 @@ class ReplaySessionTest {
     void returnsObservedEstimatedAndLastKnownPositions() throws IOException {
         var archive = archive();
         long start = archive.catalogue().start();
-        var session = new ReplaySession(archive, start, () -> 0);
+        var session = new ReplaySession(archive, null, start, () -> 0);
 
         assertThat(session.frame(session.initialState()).positions().get("stork").phase()).isEqualTo("recorded");
         var midpoint = start + Duration.ofHours(1).toMillis();
@@ -53,7 +53,7 @@ class ReplaySessionTest {
     @Test
     void expiresDetachedSessionsAndRejectsLateCommands() throws IOException {
         var now = new AtomicLong();
-        var session = new ReplaySession(archive(), null, now::get);
+        var session = new ReplaySession(archive(), null, null, now::get);
         Thread writer = Thread.currentThread();
         assertThat(session.attach(writer)).isTrue();
         now.set(Duration.ofMinutes(3).toNanos());
@@ -68,7 +68,7 @@ class ReplaySessionTest {
     @Test
     void aWriterResumingAfterSeveralSeeksReadsTheCurrentSnapshot() throws IOException, InterruptedException {
         var archive = archive();
-        var session = new ReplaySession(archive, null, () -> 0);
+        var session = new ReplaySession(archive, null, null, () -> 0);
         var writer = Thread.currentThread();
         session.attach(writer);
         var initial = session.next(writer, -1);
@@ -79,6 +79,35 @@ class ReplaySessionTest {
         assertThat(resumed.revision()).isEqualTo(latest.revision()).isGreaterThan(discarded.revision());
         assertThat(resumed.time()).isEqualTo(archive.catalogue().end());
         session.detach(writer);
+    }
+
+    @Test
+    void aBirdReplayStartsAndStopsAtItsOwnFixesAndStreamsOnlyThatBird() throws IOException {
+        var archive = TrackImporter.read(new StringReader("""
+                bird_id,name,timestamp,longitude,latitude
+                first,First,2018-09-01T00:00:00Z,5,47
+                first,First,2018-09-04T00:00:00Z,8,47
+                short,Short,2018-09-02T00:00:00Z,4,47
+                short,Short,2018-09-02T02:00:00Z,6,47
+                """)).archive();
+        var bird = archive.bird("short").orElseThrow();
+        var now = new AtomicLong();
+        var replay = new ReplaySession(archive, bird, null, now::get);
+        var initial = replay.frame(replay.initialState());
+
+        assertThat(initial.time()).isEqualTo(bird.start());
+        assertThat(initial.positions()).containsOnlyKeys(bird.id());
+        assertThat(initial.positions().get(bird.id()).phase()).isEqualTo("recorded");
+        assertThat(replay.apply(new ReplaySession.Command("seek", Long.MIN_VALUE, null)).time()).isEqualTo(bird.start());
+
+        replay.apply(command("play"));
+        now.set(Duration.ofSeconds(1).toNanos());
+        var ended = replay.frame(replay.initialState());
+        assertThat(ended.time()).isEqualTo(bird.end());
+        assertThat(ended.playing()).isFalse();
+        assertThat(ended.positions()).containsOnlyKeys(bird.id());
+        assertThat(ended.positions().get(bird.id()).lastFix().time()).isEqualTo(bird.end());
+        assertThat(replay.apply(command("play")).time()).isEqualTo(bird.start());
     }
 
     private static ReplaySession.Command command(String action) {

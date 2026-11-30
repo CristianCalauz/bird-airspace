@@ -1,6 +1,7 @@
 import { MapPin } from 'lucide-react';
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
-import { loadJourney, loadWindProfile, type Bird, type Cohort, type Journey, type ReplayTarget, type RouteWindProfile } from './archive';
+import { loadJourney, loadWindProfile, type Cohort, type Journey, type ReplayTarget, type RouteWindProfile } from './archive';
+import { SideBySideReplays, type JourneyChoice } from './SideBySideReplays';
 import { StopoverWeather } from './StopoverWeather';
 import { formatWind } from './wind';
 
@@ -12,7 +13,6 @@ const numbers = new Intl.NumberFormat('en-GB', { maximumFractionDigits: 0 });
 const windNumbers = new Intl.NumberFormat('en-GB', { maximumFractionDigits: 1 });
 type Alignment = 'calendar' | 'elapsed';
 type Metric = 'distance' | 'wind';
-type Choice = { cohort: Cohort; bird: Bird; key: string };
 type ProfilePair = [Journey, Journey];
 type WindPair = [RouteWindProfile, RouteWindProfile];
 
@@ -118,7 +118,7 @@ function JourneyChart({ profiles, alignment, wind }: { profiles: ProfilePair; al
 }
 
 function JourneySummary({ choice, profile, wind, index, onReplay }: {
-  choice: Choice; profile: Journey; wind?: RouteWindProfile; index: number; onReplay: (target: ReplayTarget) => void;
+  choice: JourneyChoice; profile: Journey; wind?: RouteWindProfile; index: number; onReplay: (target: ReplayTarget) => void;
 }) {
   const sample = profile.stopovers.find(stay => stay.wind)?.wind;
   const sampledDays = wind?.points.length ?? 0;
@@ -270,6 +270,7 @@ export function JourneyComparison({ cohorts, onReplay }: { cohorts: Cohort[]; on
       </> : failedKey === pairKey ? <div className="comparison-status" role="status">The journeys couldn’t load.
         <button type="button" onClick={() => { setFailedKey(undefined); setAttempt(value => value + 1); }}>Try again</button>
       </div> : <p className="comparison-status" role="status">Loading journey profiles…</p>}
+      <SideBySideReplays left={left} right={right} />
     </section>
   );
 }
