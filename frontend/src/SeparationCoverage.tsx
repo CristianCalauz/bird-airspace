@@ -1,6 +1,7 @@
 import { useEffect, useId, useState } from 'react';
 import { loadJourneyCoverage, type DayCoverage, type PositionWindow } from './archive';
 import { withinDayLabel } from './comparisonLinks';
+import { IntradayDistanceChart } from './IntradayDistanceChart';
 import { UTC_DAY_MS } from './replay';
 
 type Props = {
@@ -10,6 +11,8 @@ type Props = {
   onReplay: (offset: number) => void;
 };
 
+const kilometres = new Intl.NumberFormat('en-GB', { maximumFractionDigits: 1 });
+
 function windowLabel(window: PositionWindow): string {
   const from = withinDayLabel(window.from);
   return window.from === window.through ? from : `${from} to ${withinDayLabel(window.through)}`;
@@ -17,9 +20,10 @@ function windowLabel(window: PositionWindow): string {
 
 function CoverageLanes({ day, left, right, onReplay }: Props) {
   const selectId = useId();
+  const sampleId = useId();
   const [result, setResult] = useState<DayCoverage | 'failed'>();
   const [attempt, setAttempt] = useState(0);
-  const [selected, setSelected] = useState(0);
+  const [selection, setSelection] = useState({ window: 0, sample: 0 });
 
   useEffect(() => {
     const controller = new AbortController();
@@ -41,7 +45,9 @@ function CoverageLanes({ day, left, right, onReplay }: Props) {
     { key: 'right', label: right.name, windows: result.right },
     { key: 'shared', label: 'Both birds', windows: result.shared },
   ];
-  const window = result.shared[selected];
+  const window = result.shared[selection.window];
+  const samples = result.distance[selection.window];
+  const point = samples?.[selection.sample];
   return <div className="separation-coverage-body">
     <div className="separation-coverage-axis" aria-hidden="true">
       <span>0 h</span><span>6 h</span><span>12 h</span><span>18 h</span><span>24 h</span>
@@ -51,20 +57,37 @@ function CoverageLanes({ day, left, right, onReplay }: Props) {
       <div className={`separation-coverage-track coverage-track-${key}`} role="img"
         aria-label={windows.length ? `${label}. ${windows.map(windowLabel).join(', ')}` : `${label}. No usable times.`}>
         {windows.map((window, index) => <i key={window.from} title={windowLabel(window)} aria-hidden="true"
-          data-selected={key === 'shared' && index === selected ? 'true' : undefined}
+          data-selected={key === 'shared' && index === selection.window ? 'true' : undefined}
           style={{ left: `min(calc(100% - 2px), ${100 * window.from / UTC_DAY_MS}%)`,
             width: `${100 * (window.through - window.from) / UTC_DAY_MS}%` }} />)}
       </div>
     </div>)}
-    {window ? <div className="separation-coverage-actions">
-      <div className="compare-field">
-        <label htmlFor={selectId}>Shared window</label>
-        <select id={selectId} value={selected} onChange={event => setSelected(Number(event.target.value))}>
-          {result.shared.map((window, index) => <option key={window.from} value={index}>{windowLabel(window)}</option>)}
-        </select>
+    {window && point ? <>
+      <p className="intraday-distance-title"><strong>Within-day distance</strong> <span>Hourly samples and window boundaries</span></p>
+      <IntradayDistanceChart series={result.distance} selectedWindow={selection.window} selectedSample={selection.sample}
+        onSelect={(window, sample) => setSelection({ window, sample })} />
+      <div className="separation-coverage-actions">
+        <div className="compare-field">
+          <label htmlFor={selectId}>Shared window</label>
+          <select id={selectId} value={selection.window}
+            onChange={event => setSelection({ window: Number(event.target.value), sample: 0 })}>
+            {result.shared.map((window, index) => <option key={window.from} value={index}>{windowLabel(window)}</option>)}
+          </select>
+        </div>
+        <div className="compare-field">
+          <label htmlFor={sampleId}>Sample time</label>
+          <select id={sampleId} value={selection.sample}
+            onChange={event => setSelection(current => ({ ...current, sample: Number(event.target.value) }))}>
+            {samples.map((sample, index) => <option key={sample.offset} value={index}>{withinDayLabel(sample.offset)}</option>)}
+          </select>
+        </div>
+        <button type="button" className="atlas-action" onClick={() => onReplay(point.offset)}>
+          {point.offset === window.from ? 'Show window start on shared map' : 'Show sample on shared map'}
+        </button>
       </div>
-      <button type="button" className="atlas-action" onClick={() => onReplay(window.from)}>Show window start on shared map</button>
-    </div> : <p className="coverage-status">No overlap on this elapsed day.</p>}
+      <p className="intraday-distance-result"><strong>{kilometres.format(point.km)} km</strong>
+        <span>{point.estimated ? 'Includes an estimated position' : 'Both positions are GPS fixes'}</span></p>
+    </> : <p className="coverage-status">No overlap on this elapsed day.</p>}
   </div>;
 }
 

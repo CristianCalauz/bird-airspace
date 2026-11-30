@@ -135,15 +135,25 @@ class JourneyAnalysisTest {
         var isolated = new PositionWindow(12 * hour, 12 * hour);
         var evening = new PositionWindow(20 * hour, dayEnd);
 
-        var result = JourneyAnalysis.dayCoverage(first, left, second, right, 1);
+        var result = JourneyAnalysis.dayCoverage(first, left, second, right, 1, true);
         assertThat(result.left()).containsExactly(new PositionWindow(0, 3 * hour), isolated, evening);
         assertThat(result.right()).containsExactly(new PositionWindow(0, hour), new PositionWindow(12 * hour, dayEnd));
         assertThat(result.shared()).containsExactly(new PositionWindow(0, hour), isolated, evening);
+        assertThat(result.distance().get(0)).extracting(JourneyAnalysis.IntradayDistance::offset).containsExactly(0L, hour);
+        assertThat(result.distance().get(1)).singleElement().satisfies(point -> {
+            assertThat(point.offset()).isEqualTo(12 * hour);
+            assertThat(point.estimated()).isFalse();
+            assertThat(point.km()).isZero();
+        });
+        assertThat(result.distance().get(2)).extracting(JourneyAnalysis.IntradayDistance::offset)
+                .containsExactly(20 * hour, 21 * hour, 22 * hour, 23 * hour, dayEnd);
+        assertThat(result.distance().get(2).getLast().estimated()).isTrue();
 
-        var finalDay = JourneyAnalysis.dayCoverage(first, left, second, right, 2);
+        var finalDay = JourneyAnalysis.dayCoverage(first, left, second, right, 2, false);
         assertThat(finalDay.left()).containsExactly(new PositionWindow(0, hour));
         assertThat(finalDay.right()).containsExactly(new PositionWindow(0, 0));
         assertThat(finalDay.shared()).containsExactly(new PositionWindow(0, 0));
+        assertThat(finalDay.distance()).isNull();
     }
 
     private static MigrationArchive archive(Observation... fixes) {

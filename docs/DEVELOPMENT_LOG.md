@@ -2,6 +2,13 @@
 
 Add the newest dated entry at the top. Record the change or question, what we tried, what the evidence showed, and the next step. Link the relevant commit, demo, screenshot, or benchmark so a future reader can trace the outcome.
 
+## 2026-11-30 — Plot the distance inside each shared window
+
+- **Java.** The coverage endpoint can include separation at every whole elapsed hour within each shared window and at both endpoints. Each point records its exact offset and whether either position was estimated. An isolated fix contributes one sample. [Replay API](../README.md#replay-api)
+- **Browser.** The within-day trace keeps a separate line for each shared window. Selecting a point or a sample time opens that moment on the map. Linus B and Crane 15015 are 1,258.7 km apart at the noon sample on elapsed day 20.
+- **Verification.** Independently checked all 2,710 samples from two bird pairs against the archived fixes. Chrome verified pointer and dropdown selection, the paired seek, link restoration, and 320-pixel touch. All 29 Java tests passed.
+- **Hosting.** Render still reports `no-server` at the demo address. [Deployment guide](DEPLOYMENT.md#deploy-on-render)
+
 ## 2026-11-30 — See when the two tracks have GPS coverage
 
 - **Java.** The coverage endpoint clips each bird’s usable windows to the selected elapsed day and intersects the two lists. It uses the same six-hour rule as replay interpolation and includes isolated fixes. The endpoint returns inclusive offsets in milliseconds. [Replay API](../README.md#replay-api)

@@ -307,6 +307,11 @@ The local build now includes all 15 white storks and 28,249 retained fixes from 
 - Plot both tracks’ usable times and their overlap for the selected elapsed day. Include isolated fixes and show where the replay’s six-hour rule leaves a gap.
 - **Release check.** Compare all windows against the archive, verify the panel loads on demand, then open a window’s start on the shared map and restore it from a link.
 
+## v1.49 — Plot distance through the shared GPS windows
+
+- Sample distance at the start and end of every shared window and at each whole hour inside it. Make those samples selectable on the within-day chart.
+- **Release check.** Verify the samples and position sources against the archive, keep gaps between windows, and open an hourly point and a boundary on the map with exact share links.
+
 ## Frontend and deployment
 
 Use **React, TypeScript, Vite, and MapLibre GL JS**. React handles the timeline, filters, and bird inspector. MapLibre handles the basemap, trails, and moving markers with GeoJSON layers. Update the map layers directly between frames so the React interface only renders when its visible state changes. [Vite guide](https://vite.dev/guide/) · [MapLibre route animation example](https://maplibre.org/maplibre-gl-js/docs/examples/animate-a-point-along-a-route/)

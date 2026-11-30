@@ -1,5 +1,6 @@
 package io.github.cristiancalauz.airspace;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import io.github.cristiancalauz.airspace.MigrationArchive.Bird;
 import io.github.cristiancalauz.airspace.MigrationArchive.Observation;
 import io.github.cristiancalauz.airspace.MigrationArchive.Position;
@@ -13,6 +14,7 @@ final class JourneyAnalysis {
     static final int STOPOVER_MIN_HOURS = 24;
     private static final double EARTH_RADIUS_KM = 6371.0088;
     private static final long DAY_MILLIS = Duration.ofDays(1).toMillis();
+    private static final long HOUR_MILLIS = Duration.ofHours(1).toMillis();
 
     private JourneyAnalysis() {}
 
@@ -101,10 +103,7 @@ final class JourneyAnalysis {
             long rightTime = right.start() + offset;
             var first = leftArchive.positionAt(left.id(), leftTime);
             var second = rightArchive.positionAt(right.id(), rightTime);
-            Double km = current(first) && current(second)
-                    ? distanceKm(first.coordinates().getFirst(), first.coordinates().getLast(),
-                            second.coordinates().getFirst(), second.coordinates().getLast())
-                    : null;
+            Double km = current(first) && current(second) ? distanceKm(first, second) : null;
             points.add(new DailySeparation(day, leftTime, rightTime, first.phase(), second.phase(), km));
         }
         return List.copyOf(points);
@@ -118,7 +117,8 @@ final class JourneyAnalysis {
         return Math.min(left.end() - left.start(), right.end() - right.start());
     }
 
-    static DayCoverage dayCoverage(MigrationArchive leftArchive, Bird left, MigrationArchive rightArchive, Bird right, long day) {
+    static DayCoverage dayCoverage(MigrationArchive leftArchive, Bird left, MigrationArchive rightArchive,
+            Bird right, long day, boolean includeDistance) {
         long elapsed = day * DAY_MILLIS;
         var first = elapsedWindows(leftArchive, left, elapsed);
         var second = elapsedWindows(rightArchive, right, elapsed);
@@ -134,7 +134,32 @@ final class JourneyAnalysis {
             if (leftWindow.through() == through) a++;
             if (rightWindow.through() == through) b++;
         }
-        return new DayCoverage(first, second, List.copyOf(shared));
+        var distance = includeDistance ? shared.stream()
+                .map(window -> hourlySeparation(leftArchive, left, rightArchive, right, elapsed, window))
+                .toList() : null;
+        return new DayCoverage(first, second, List.copyOf(shared), distance);
+    }
+
+    private static List<IntradayDistance> hourlySeparation(MigrationArchive leftArchive, Bird left,
+            MigrationArchive rightArchive, Bird right, long elapsed, PositionWindow window) {
+        var samples = new ArrayList<IntradayDistance>();
+        samples.add(distanceAt(leftArchive, left, rightArchive, right, elapsed, window.from()));
+        long firstHour = (window.from() / HOUR_MILLIS + 1) * HOUR_MILLIS;
+        for (long hour = firstHour; hour < window.through(); hour += HOUR_MILLIS) {
+            samples.add(distanceAt(leftArchive, left, rightArchive, right, elapsed, hour));
+        }
+        if (window.through() > window.from()) {
+            samples.add(distanceAt(leftArchive, left, rightArchive, right, elapsed, window.through()));
+        }
+        return List.copyOf(samples);
+    }
+
+    private static IntradayDistance distanceAt(MigrationArchive leftArchive, Bird left, MigrationArchive rightArchive,
+            Bird right, long elapsed, long offset) {
+        var first = leftArchive.positionAt(left.id(), left.start() + elapsed + offset);
+        var second = rightArchive.positionAt(right.id(), right.start() + elapsed + offset);
+        boolean estimated = first.phase().equals("estimated") || second.phase().equals("estimated");
+        return new IntradayDistance(offset, distanceKm(first, second), estimated);
     }
 
     private static List<PositionWindow> elapsedWindows(MigrationArchive archive, Bird bird, long elapsed) {
@@ -175,6 +200,11 @@ final class JourneyAnalysis {
         return distanceKm(first.longitude(), first.latitude(), second.longitude(), second.latitude());
     }
 
+    private static double distanceKm(Position first, Position second) {
+        return distanceKm(first.coordinates().getFirst(), first.coordinates().getLast(),
+                second.coordinates().getFirst(), second.coordinates().getLast());
+    }
+
     private static double distanceKm(double firstLongitude, double firstLatitude, double secondLongitude, double secondLatitude) {
         double latitude1 = Math.toRadians(firstLatitude);
         double latitude2 = Math.toRadians(secondLatitude);
@@ -201,7 +231,9 @@ final class JourneyAnalysis {
     public record DailyMovement(long time, double km, long observedMillis, int segments, boolean gapBefore) {}
     public record MovementProfile(long maxGapMillis, List<DailyMovement> points) {}
     public record DailySeparation(long day, long leftTime, long rightTime, String leftPhase, String rightPhase, Double km) {}
-    public record DayCoverage(List<PositionWindow> left, List<PositionWindow> right, List<PositionWindow> shared) {}
+    public record IntradayDistance(long offset, double km, boolean estimated) {}
+    public record DayCoverage(List<PositionWindow> left, List<PositionWindow> right, List<PositionWindow> shared,
+            @JsonInclude(JsonInclude.Include.NON_NULL) List<List<IntradayDistance>> distance) {}
     public record Stopover(long from, long to, double longitude, double latitude, int observations) {}
     public record Profile(double totalKm, List<Distance> points, List<Stopover> stopovers,
             double stopoverRadiusKm, int stopoverMinHours) {}

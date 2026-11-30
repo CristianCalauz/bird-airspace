@@ -303,6 +303,21 @@ svg { flex-shrink: 0; }
 .coverage-track-right i { background: #b4794f; }
 .coverage-track-shared i { background: #5b787b; }
 .coverage-track-shared i[data-selected] { background: #173e45; }
+.intraday-distance-title { display: flex; flex-wrap: wrap; gap: .15rem .5rem; margin: .4rem 0 0; font-size: .84rem; }
+.intraday-distance-title span, .intraday-distance-result span { color: var(--muted); }
+.intraday-distance { display: grid; grid-template-columns: var(--coverage-label) minmax(0, 1fr); gap: .4rem; }
+.intraday-distance-axis {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  text-align: end;
+  font-size: .76rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.intraday-distance canvas { display: block; width: 100%; height: 6rem; cursor: crosshair; }
+.intraday-distance-result { display: flex; align-items: baseline; flex-wrap: wrap; gap: .2rem .6rem; margin: .15rem 0 0; font-size: .86rem; }
+.intraday-distance-result strong { font-variant-numeric: tabular-nums; }
 .separation-coverage-actions { display: flex; align-items: end; flex-wrap: wrap; gap: .4rem .7rem; margin-top: .2rem; }
 .separation-coverage-actions .compare-field { min-width: 0; max-width: 100%; }
 .separation-coverage-actions select { max-width: 100%; }
