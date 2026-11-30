@@ -1,9 +1,10 @@
-import { Bird, CalendarDays, Database, Pause, Play, RotateCcw } from 'lucide-react';
+import { Activity, Bird, CalendarDays, Database, Pause, Play, RotateCcw } from 'lucide-react';
 import { StrictMode, useEffect, useRef, useState, type CSSProperties } from 'react';
 import { createRoot } from 'react-dom/client';
 import { AltitudeProfile } from './AltitudeProfile';
 import { loadArchive, loadCohorts, loadTrackCoverage, positionAt, type Archive, type Cohort, type MigrationSeason, type Position, type TrackCoverage } from './archive';
 import { DesktopBirdInspector, MapSummary, MobileBirdInspector } from './BirdInspector';
+import { comparisonUrl, readComparisonLink } from './comparisonLinks';
 import { JourneyComparison } from './JourneyComparison';
 import { FeaturedJourneys, journeyUrl, readJourneyLink, ShareJourney, type JourneySelection } from './JourneyLinks';
 import { MigrationMap, type CoverageOverlay, type MapProjection, type WindOverlay } from './MigrationMap';
@@ -150,6 +151,10 @@ function App() {
   const seasons = [...new Map(cohorts.map(group => [group.season.id, group.season])).values()];
   const coverage = loadedCoverage?.season === season.id ? loadedCoverage.grid : undefined;
   const coverageEnabled = mapLayer === 'coverage';
+  const demoUrl = comparisonUrl({
+    left: 'first/linus-b', right: 'crane-2016/crane-15015', metric: 'distance', alignment: 'elapsed', view: 'streams',
+  });
+  const demoAvailable = readComparisonLink(demoUrl.search, cohorts);
 
   useEffect(() => {
     if (!coverageEnabled || coverage !== undefined) return;
@@ -241,7 +246,15 @@ function App() {
       </header>
       <main className="shell">
         <section className="intro" aria-labelledby="page-title">
-          <div><h1 id="page-title">{season.heading}</h1><p>{season.description}</p></div>
+          <div>
+            <h1 id="page-title">{season.heading}</h1>
+            <p>{season.description}</p>
+            {demoAvailable && <a className="atlas-action intro-demo" href={demoUrl.href} onClick={event => {
+              if (demoUrl.href !== window.location.href || event.button !== 0 || event.metaKey || event.altKey || event.ctrlKey || event.shiftKey) return;
+              event.preventDefault();
+              window.location.reload();
+            }}><Activity aria-hidden="true" size={16} /> Try the Java replay demo</a>}
+          </div>
           <div className="archive-controls">
             {archive && <div className="season"><CalendarDays size={19} /><span>{dateLabel.format(archive.start)} – {dateLabel.format(archive.end)} {new Date(archive.end).getUTCFullYear()}</span></div>}
             {cohorts.length > 0 && <div className="cohort-control"><label htmlFor="replay-cohort">Tracks</label>

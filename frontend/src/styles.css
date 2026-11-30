@@ -36,6 +36,8 @@ svg { flex-shrink: 0; }
 .intro { display: flex; justify-content: space-between; align-items: end; gap: 1rem; padding-block: 2.05rem 1.65rem; }
 .intro h1 { margin: 0; font: 400 clamp(2.9rem, 4.55vw, 4.55rem)/.99 Georgia, serif; letter-spacing: -.073em; }
 .intro p { margin: .72rem 0 0; color: var(--muted); font-size: 1.04rem; }
+.intro .intro-demo { margin-top: .85rem; text-decoration: none; }
+.intro .intro-demo:hover { text-decoration: underline; text-underline-offset: .2em; }
 .season { display: inline-flex; align-items: center; gap: .65rem; white-space: nowrap; padding: .65rem .85rem; margin-bottom: .15rem; border: 1px solid var(--line); border-radius: .6rem; color: #345448; background: #edf1e8; font-size: .88rem; font-weight: 650; }
 .archive-controls { display: flex; flex-wrap: wrap; align-items: center; gap: .54rem; }
 .cohort-control { display: flex; align-items: center; gap: .45rem; color: var(--muted); font-size: .86rem; }

@@ -2,6 +2,12 @@
 
 Add the newest dated entry at the top. Record the change or question, what we tried, what the evidence showed, and the next step. Link the relevant commit, demo, screenshot, or benchmark so a future reader can trace the outcome.
 
+## 2026-11-30 — Java replay demo at the top of the atlas
+
+- **Browser.** **Try the Java replay demo** opens Linus B and Crane 15015 at their first fixes with diagnostics visible. The prompt above the pair asks visitors to play one bird and watch its counter while the other stays paused. The link uses the same URL format as **Share comparison** and the paired deployment check. [Local demo](../README.md#bird-airspace)
+- **Verification.** Chrome opened the demo by keyboard, touch at 320 pixels, and in a new tab. Back returned to the atlas, and the link reopened the demo after the pair was collapsed. The initial counters were zero and only the playing bird’s count advanced. The link stayed hidden when the crane archive was absent. The existing replay links and diagnostics checks, all 21 Java tests, and the packaged paired smoke check passed.
+- **Next step.** The Render hostname still reports `no-server`. Apply the Blueprint in a connected workspace and run the paired check on the assigned HTTPS URL. [Deployment guide](DEPLOYMENT.md#verify-the-deployment)
+
 ## 2026-11-30 — Paired demo deployment check
 
 - **Launch check.** Added `--paired` to the smoke script. It requests the shared demo page, verifies the browser assets, and checks two live Java streams at the first GPS fixes for Linus B and Crane 15015. The stork must advance while the crane sends a later heartbeat at the same time and revision. The script removes both sessions and prints the demo URL. [Launch commands](DEPLOYMENT.md#verify-the-deployment)

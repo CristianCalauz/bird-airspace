@@ -182,7 +182,9 @@ export function SideBySideReplays({ left, right, view, onViewChange, summaryRef,
         onViewChange(open ? 'chart' : 'paired');
       }}>Side-by-side replay</summary>
       {open && <>
-        <p>Each map has its own Java replay clock and starts paused at the bird’s first GPS fix.</p>
+        <p>{view === 'streams'
+          ? 'Play one bird and watch its Java stream’s frame count rise while the other bird stays paused.'
+          : 'Each map has its own Java replay clock and starts paused at the bird’s first GPS fix.'}</p>
         <ReplayPair left={left} right={right} showDiagnostics={view === 'streams'}
           onDiagnosticsChange={show => onViewChange(show ? 'streams' : 'paired')} shareLink={shareLink} />
       </>}
