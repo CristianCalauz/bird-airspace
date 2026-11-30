@@ -2,6 +2,12 @@
 
 Add the newest dated entry at the top. Record the change or question, what we tried, what the evidence showed, and the next step. Link the relevant commit, demo, screenshot, or benchmark so a future reader can trace the outcome.
 
+## 2026-11-30 — Demonstrate Java stream recovery
+
+- **Browser.** **Reconnect stream** replaces one event connection for the existing Java replay. Its first-frame timing and counters stay with the session. **Fresh frame in** measures the wait for an accepted, newer snapshot. [Diagnostic method](REPLAY_BENCHMARK.md#browser-diagnostics)
+- **Verification.** Chrome injected a 1.7-second delay and an older snapshot into the crane’s reconnect. The older frame left the replay time and recovery status alone. Linus B’s playback frames kept arriving. The crane resumed with the same session ID, revision, and paused time. Reconnecting Linus B also preserved its running clock. The desktop and 320-pixel controls and all 29 Java tests passed.
+- **Hosting.** Render still reports `no-server` at the demo address. [Deployment guide](DEPLOYMENT.md#deploy-on-render)
+
 ## 2026-11-30 — Give visitors an Atlas tour
 
 - **Browser.** Three photo cards open Linus B’s Gibraltar fix, a shared stork–osprey map, and the live Java stream diagnostics. The tour uses the atlas’s credited photos and checks the catalogue before showing a stop. [Atlas tour](../README.md#bird-airspace)

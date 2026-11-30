@@ -22,6 +22,7 @@ export type ReplayMetrics = {
   frames: number;
   playingFrames: number;
   reconnects: number;
+  recoveryFrameMs?: number;
 };
 type StreamReceipt = { id: string; revision: number; receivedAt: number };
 export type ObserveReplayFrames = (listener: (receipt: StreamReceipt) => void) => () => void;
@@ -98,6 +99,7 @@ export function useReplay(cohort: string, start: number, end: number, initialTim
   const [reducedMotion, setReducedMotion] = useState(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   const retryTime = useRef(initialTime);
   const send = useRef<(command: ReplayCommand) => void>(() => {});
+  const reopen = useRef<() => void>(() => {});
   const metrics = useRef(EMPTY_METRICS);
   const streamObserver = useRef<((receipt: StreamReceipt) => void) | undefined>(undefined);
 
@@ -120,11 +122,11 @@ export function useReplay(cohort: string, start: number, end: number, initialTim
     setPending([]);
     metrics.current = EMPTY_METRICS;
 
-    function receive(next: Frame, commandResponse = false) {
+    function receive(next: Frame, showImmediately = false) {
       if (lifetime.signal.aborted || next.id !== id || (latest && next.sequence <= latest.sequence)) return;
       const previous = latest;
       latest = next;
-      if (!motion.matches || commandResponse || !previous || !next.playing || next.revision !== previous.revision
+      if (!motion.matches || showImmediately || !previous || !next.playing || next.revision !== previous.revision
           || Math.floor(next.time / UTC_DAY_MS) !== Math.floor(previous.time / UTC_DAY_MS)) {
         setFrame(next);
       }
@@ -168,6 +170,63 @@ export function useReplay(cohort: string, start: number, end: number, initialTim
       void drain();
     };
 
+    function openStream(sessionId: string, manualReconnect = false) {
+      const openedAt = performance.now();
+      let recoveryStarted = manualReconnect ? openedAt : undefined;
+      let openedOnce = false;
+      const connection = new EventSource(`/api/replays/${sessionId}/events`);
+      source = connection;
+      const active = () => !lifetime.signal.aborted && !failed && source === connection;
+
+      connection.addEventListener('frame', event => {
+        if (!active()) return;
+        const snapshot = JSON.parse(event.data) as Frame;
+        if (snapshot.id !== sessionId) return;
+        const receivedAt = performance.now();
+        const recoveryFrameMs = recoveryStarted !== undefined && (!latest || snapshot.sequence > latest.sequence)
+          ? receivedAt - recoveryStarted : undefined;
+        const previous = metrics.current;
+        metrics.current = {
+          ...previous,
+          writer: snapshot.writer ?? previous.writer,
+          firstFrameMs: previous.firstFrameMs ?? receivedAt - openedAt,
+          frames: previous.frames + 1,
+          playingFrames: previous.playingFrames + (snapshot.playing ? 1 : 0),
+        };
+        if (recoveryFrameMs !== undefined) {
+          metrics.current.recoveryFrameMs = recoveryFrameMs;
+          recoveryStarted = undefined;
+          setStatus('connected');
+        }
+        receive(snapshot, recoveryFrameMs !== undefined);
+        streamObserver.current?.({ id: snapshot.id, revision: snapshot.revision, receivedAt });
+      });
+      connection.onopen = () => {
+        if (!active()) return;
+        if (openedOnce || manualReconnect) {
+          metrics.current = { ...metrics.current, reconnects: metrics.current.reconnects + 1 };
+        }
+        openedOnce = true;
+        if (recoveryStarted === undefined) setStatus('connected');
+      };
+      connection.onerror = () => {
+        if (!active()) return;
+        if (connection.readyState === EventSource.CLOSED) {
+          fail();
+          return;
+        }
+        if (openedOnce) recoveryStarted ??= performance.now();
+        setStatus('reconnecting');
+      };
+    }
+
+    reopen.current = () => {
+      if (!id || failed || lifetime.signal.aborted || source?.readyState !== EventSource.OPEN) return;
+      source.close();
+      setStatus('reconnecting');
+      openStream(id, true);
+    };
+
     void postReplay<Frame>('/api/replays', { cohort, time: retryTime.current, birdId }).then(initial => {
       if (lifetime.signal.aborted) {
         closeSession(initial.id);
@@ -175,34 +234,7 @@ export function useReplay(cohort: string, start: number, end: number, initialTim
       }
       id = initial.id;
       receive(initial);
-      const openedAt = performance.now();
-      let openedOnce = false;
-      source = new EventSource(`/api/replays/${id}/events`);
-      source.addEventListener('frame', event => {
-        const snapshot = JSON.parse(event.data) as Frame;
-        if (lifetime.signal.aborted || failed || snapshot.id !== id) return;
-        const receivedAt = performance.now();
-        const previous = metrics.current;
-        metrics.current = {
-          writer: snapshot.writer ?? previous.writer,
-          firstFrameMs: previous.firstFrameMs ?? receivedAt - openedAt,
-          frames: previous.frames + 1,
-          playingFrames: previous.playingFrames + (snapshot.playing ? 1 : 0),
-          reconnects: previous.reconnects,
-        };
-        receive(snapshot);
-        streamObserver.current?.({ id: snapshot.id, revision: snapshot.revision, receivedAt });
-      });
-      source.onopen = () => {
-        if (lifetime.signal.aborted || failed) return;
-        if (openedOnce) metrics.current = { ...metrics.current, reconnects: metrics.current.reconnects + 1 };
-        openedOnce = true;
-        setStatus('connected');
-      };
-      source.onerror = () => {
-        if (source?.readyState === EventSource.CLOSED) fail();
-        else if (!lifetime.signal.aborted) setStatus('reconnecting');
-      };
+      openStream(id);
       void drain();
     }).catch(fail);
 
@@ -215,6 +247,7 @@ export function useReplay(cohort: string, start: number, end: number, initialTim
   }, [attempt, birdId, cohort]);
 
   const command = useCallback((next: ReplayCommand) => send.current(next), []);
+  const reconnectStream = useCallback(() => reopen.current(), []);
   const readMetrics = useCallback(() => metrics.current, []);
   const observeFrames: ObserveReplayFrames = useCallback(listener => {
     streamObserver.current = listener;
@@ -236,7 +269,7 @@ export function useReplay(cohort: string, start: number, end: number, initialTim
       case 'speed': speed = next.speed; break;
     }
   }
-  return { frame, time, playing, speed, status, command, reducedMotion, readMetrics, observeFrames, busy: pending.length > 0, retry: () => {
+  return { frame, time, playing, speed, status, command, reducedMotion, readMetrics, observeFrames, reconnectStream, busy: pending.length > 0, retry: () => {
     retryTime.current = frame?.time ?? initialTime;
     setAttempt(value => value + 1);
   } };

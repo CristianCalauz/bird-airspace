@@ -317,6 +317,11 @@ The local build now includes all 15 white storks and 28,249 retained fixes from 
 - Add three illustrated stops for an archived crossing, a shared map with its distance sample, and the live Java replay diagnostics. Reuse the credited species photos.
 - **Release check.** Open each destination from the tour, verify that the shared link restores both clocks and the coverage sample, and check keyboard, Back navigation, new tabs, and the phone layout.
 
+## v1.51 — Demonstrate Java stream recovery
+
+- Reconnect either bird’s event stream from the paired diagnostics and time the next fresh frame. Keep both Java sessions and their clocks active.
+- **Release check.** Delay the first recovery frame, verify that the other stream continues, and check the paused and playing states, reconnect counters, and phone controls.
+
 ## Frontend and deployment
 
 Use **React, TypeScript, Vite, and MapLibre GL JS**. React handles the timeline, filters, and bird inspector. MapLibre handles the basemap, trails, and moving markers with GeoJSON layers. Update the map layers directly between frames so the React interface only renders when its visible state changes. [Vite guide](https://vite.dev/guide/) · [MapLibre route animation example](https://maplibre.org/maplibre-gl-js/docs/examples/animate-a-point-along-a-route/)

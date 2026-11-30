@@ -6,11 +6,13 @@ The default executor gives each active stream a virtual thread. The comparison e
 
 ## Browser diagnostics
 
-Open **Java replay diagnostics** under the timeline. The writer type comes from `Thread.currentThread().isVirtual()` inside the task that sends the SSE frames. The first-frame timer measures from opening the browser's EventSource to decoding its first replay frame using the browser's monotonic clock. The frame counter includes paused heartbeats, and the reconnect counter advances when the same EventSource opens again. Changing track groups creates a new replay session with its own measurements.
+Open **Java replay diagnostics** under the timeline. The writer type comes from `Thread.currentThread().isVirtual()` inside the task that sends the SSE frames. The first-frame timer measures from opening the browser's EventSource to decoding its first replay frame using the browser's monotonic clock. The frame counter includes paused heartbeats, and the reconnect counter advances when an event stream opens again for the session. Changing track groups creates a new replay session with its own measurements.
 
 The chart shows how many loopback clients received a playing frame in the final quarter of the local 30-second trials. The archive selector shows each pair of whole-cohort and single-bird profiles. A separate browser timing belongs to the current session. [All-species replay results](#all-species-replay-results)
 
 In **Side-by-side replay**, turn on **Show Java stream diagnostics** to inspect the two live sessions in one tab. Each map’s playback counter counts decoded event frames with playback running. Its writer, first-frame time, and reconnect count belong to that map’s replay session. **Share comparison** copies a link that opens directly at the two paused replays with diagnostics enabled.
+
+**Reconnect stream** opens a new event connection for that bird’s existing Java session. **Fresh frame in** measures from opening the replacement stream to decoding the first frame newer than the browser’s latest snapshot. For automatic recovery, the clock starts when the browser reports the connection error. The original first-frame time and accumulated counters stay with the replay.
 
 After a shared command, **Elapsed clock gap** shows the absolute difference between the two elapsed replay times returned by Java. Each elapsed time is measured from that bird’s first fix. **Request round trip** measures the browser time from sending the shared request through decoding its response. The readout describes the last successful shared command for those two sessions.
 

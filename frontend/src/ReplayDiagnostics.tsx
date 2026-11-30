@@ -79,9 +79,10 @@ export function PairedCommandMetrics(sample: PairedCommandReadout) {
   );
 }
 
-export function ReplayStreamMetrics({ readMetrics, connected, active = true, playbackOnly = false }: StreamMetricsSource & {
+export function ReplayStreamMetrics({ readMetrics, connected, active = true, playbackOnly = false, reconnect }: StreamMetricsSource & {
   active?: boolean;
   playbackOnly?: boolean;
+  reconnect?: { bird: string; disabled: boolean; open: () => void };
 }) {
   const [metrics, setMetrics] = useState<ReplayMetrics>();
 
@@ -91,17 +92,25 @@ export function ReplayStreamMetrics({ readMetrics, connected, active = true, pla
     refresh();
     const timer = window.setInterval(refresh, 500);
     return () => window.clearInterval(timer);
-  }, [active, readMetrics]);
+  }, [active, connected, readMetrics]);
 
   const writer = metrics?.writer === 'virtual' ? 'Virtual thread' : metrics?.writer === 'platform' ? 'Platform thread' : '—';
   const frames = playbackOnly ? metrics?.playingFrames : metrics?.frames;
   return (
-    <dl className="replay-metrics" aria-label="This replay session">
-      <div><dt>{connected ? 'Stream writer' : 'Last stream writer'}</dt><dd>{writer}</dd></div>
-      <div><dt>First stream frame</dt><dd>{metrics?.firstFrameMs === undefined ? '—' : `${numbers.format(metrics.firstFrameMs)} ms`}</dd></div>
-      <div><dt>{playbackOnly ? 'Playback frames' : 'Frames received'}</dt><dd>{numbers.format(frames ?? 0)}</dd></div>
-      <div><dt>Reconnects</dt><dd>{numbers.format(metrics?.reconnects ?? 0)}</dd></div>
-    </dl>
+    <>
+      <dl className="replay-metrics" aria-label="This replay session">
+        <div><dt>{connected ? 'Stream writer' : 'Last stream writer'}</dt><dd>{writer}</dd></div>
+        <div><dt>First stream frame</dt><dd>{metrics?.firstFrameMs === undefined ? '—' : `${numbers.format(metrics.firstFrameMs)} ms`}</dd></div>
+        <div><dt>{playbackOnly ? 'Playback frames' : 'Frames received'}</dt><dd>{numbers.format(frames ?? 0)}</dd></div>
+        <div><dt>Reconnects</dt><dd>{numbers.format(metrics?.reconnects ?? 0)}</dd></div>
+      </dl>
+      {reconnect && <div className="replay-stream-recovery">
+        <button className="atlas-action" type="button" aria-label={`Reconnect stream for ${reconnect.bird}`}
+          disabled={!connected || reconnect.disabled} onClick={reconnect.open}>Reconnect stream</button>
+        {connected && metrics?.recoveryFrameMs !== undefined &&
+          <span role="status">Fresh frame in {numbers.format(metrics.recoveryFrameMs)} ms</span>}
+      </div>}
+    </>
   );
 }
 
