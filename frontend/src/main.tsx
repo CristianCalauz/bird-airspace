@@ -148,6 +148,7 @@ function App() {
   const [failedCohort, setFailedCohort] = useState<string>();
   const [catalogueFailed, setCatalogueFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
+  const initialTourLink = useRef(window.location.hash === '#atlas-tour');
   const archive = loaded?.cohort === cohort ? loaded.archive : undefined;
   const cohortKnown = cohort === 'first' || cohorts.some(group => group.id === cohort);
   const season = cohorts.find(group => group.id === cohort)?.season ?? DEFAULT_SEASON;
@@ -157,6 +158,18 @@ function App() {
   const demoUrl = comparisonUrl(JAVA_REPLAY_DEMO);
   const demoAvailable = readComparisonLink(demoUrl.search, cohorts);
   const tour = atlasTourCards(cohorts);
+
+  useEffect(() => {
+    if (!initialTourLink.current || tour.length === 0 || (!archive && failedCohort !== cohort)) return;
+    const frame = requestAnimationFrame(() => {
+      initialTourLink.current = false;
+      if (window.location.hash !== '#atlas-tour') return;
+      const heading = document.getElementById('atlas-tour');
+      heading?.scrollIntoView({ block: 'start' });
+      heading?.focus({ preventScroll: true });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [archive, cohort, failedCohort, tour.length]);
 
   useEffect(() => {
     if (!coverageEnabled || coverage !== undefined) return;
