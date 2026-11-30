@@ -49,7 +49,24 @@ final class ReplaySession {
 
     synchronized State apply(Command command) {
         if (closed) return null;
-        long now = nanoTime.getAsLong();
+        return applyAt(command, nanoTime.getAsLong());
+    }
+
+    static PairedState applyTogether(ReplaySession left, Command leftCommand, ReplaySession right, Command rightCommand,
+            LongSupplier nanoTime) {
+        // Keep the lock order independent of the order in the request.
+        var first = left.id.compareTo(right.id) < 0 ? left : right;
+        var second = first == left ? right : left;
+        synchronized (first) {
+            synchronized (second) {
+                if (left.closed || right.closed) return null;
+                long now = nanoTime.getAsLong();
+                return new PairedState(left.applyAt(leftCommand, now), right.applyAt(rightCommand, now));
+            }
+        }
+    }
+
+    private State applyAt(Command command, long now) {
         anchorTime = currentTime(now);
         anchorNanos = now;
         if (anchorTime == end) playing = false;
@@ -151,6 +168,7 @@ final class ReplaySession {
     }
 
     record State(long sequence, long revision, long time, boolean playing, double speed) {}
+    record PairedState(State left, State right) {}
     public record Command(String action, Long time, Double speed) {}
     public record Frame(UUID id, long sequence, long revision, long time, boolean playing, double speed,
             long emittedAt, Map<String, MigrationArchive.Position> positions,

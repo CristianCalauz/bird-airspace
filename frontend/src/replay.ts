@@ -3,6 +3,7 @@ import type { Position } from './archive';
 
 export type ReplayCommand = { action: 'play'; time?: number } | { action: 'pause' }
   | { action: 'seek'; time: number } | { action: 'speed'; speed: number };
+export type PairedReplayAction = 'seek' | 'play' | 'pause';
 export const UTC_DAY_MS = 86_400_000;
 type Writer = 'virtual' | 'platform';
 type Frame = {
@@ -25,12 +26,16 @@ export type ReplayMetrics = {
 type Status = 'connecting' | 'connected' | 'reconnecting' | 'offline';
 const EMPTY_METRICS: ReplayMetrics = { frames: 0, playingFrames: 0, reconnects: 0 };
 
-async function postFrame(path: string, payload: unknown, signal?: AbortSignal): Promise<Frame> {
+async function postReplay<T>(path: string, payload: unknown, signal?: AbortSignal): Promise<T> {
   const response = await fetch(path, {
     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload), signal,
   });
   if (!response.ok) throw new Error(`Replay request returned HTTP ${response.status}`);
-  return response.json() as Promise<Frame>;
+  return response.json() as Promise<T>;
+}
+
+export async function commandReplayPair(action: PairedReplayAction, left: { id: string; time?: number }, right: { id: string; time?: number }) {
+  await postReplay('/api/replays/paired-commands', { action, left, right }, AbortSignal.timeout(10_000));
 }
 
 function closeSession(id: string) {
@@ -103,7 +108,7 @@ export function useReplay(cohort: string, start: number, end: number, initialTim
         sending = queue.shift()!;
         publishQueue();
         try {
-          receive(await postFrame(`/api/replays/${id}/commands`, sending, lifetime.signal), true);
+          receive(await postReplay<Frame>(`/api/replays/${id}/commands`, sending, lifetime.signal), true);
         } catch {
           fail();
         } finally {
@@ -121,7 +126,7 @@ export function useReplay(cohort: string, start: number, end: number, initialTim
       void drain();
     };
 
-    void postFrame('/api/replays', { cohort, time: retryTime.current, birdId }).then(initial => {
+    void postReplay<Frame>('/api/replays', { cohort, time: retryTime.current, birdId }).then(initial => {
       if (lifetime.signal.aborted) {
         closeSession(initial.id);
         return;
@@ -181,7 +186,7 @@ export function useReplay(cohort: string, start: number, end: number, initialTim
       case 'speed': speed = next.speed; break;
     }
   }
-  return { frame, time, playing, speed, status, command, reducedMotion, readMetrics, retry: () => {
+  return { frame, time, playing, speed, status, command, reducedMotion, readMetrics, busy: pending.length > 0, retry: () => {
     retryTime.current = frame?.time ?? initialTime;
     setAttempt(value => value + 1);
   } };

@@ -54,6 +54,25 @@ class ReplayController {
         return session.frame(state);
     }
 
+    @PostMapping("/paired-commands")
+    PairedFrames pairedCommand(@RequestBody PairedCommand request) {
+        var leftTarget = request.left();
+        var rightTarget = request.right();
+        if (leftTarget == null || rightTarget == null || leftTarget.id() == null || rightTarget.id() == null
+                || leftTarget.id().equals(rightTarget.id()) || "speed".equals(request.action())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid paired replay command");
+        }
+        var leftCommand = new ReplaySession.Command(request.action(), leftTarget.time(), null);
+        var rightCommand = new ReplaySession.Command(request.action(), rightTarget.time(), null);
+        validate(leftCommand);
+        validate(rightCommand);
+        var left = replay(leftTarget.id());
+        var right = replay(rightTarget.id());
+        var state = ReplaySession.applyTogether(left, leftCommand, right, rightCommand, System::nanoTime);
+        if (state == null) throw notFound("Unknown replay");
+        return new PairedFrames(left.frame(state.left()), right.frame(state.right()));
+    }
+
     @GetMapping(value = "/{id}/events", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
     ResponseEntity<StreamingResponseBody> events(@PathVariable UUID id, HttpServletResponse response) {
         var session = replay(id);
@@ -111,4 +130,7 @@ class ReplayController {
     }
 
     public record Create(String cohort, Long time, String birdId) {}
+    public record PairTarget(UUID id, Long time) {}
+    public record PairedCommand(String action, PairTarget left, PairTarget right) {}
+    public record PairedFrames(ReplaySession.Frame left, ReplaySession.Frame right) {}
 }

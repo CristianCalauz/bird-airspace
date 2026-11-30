@@ -2,6 +2,13 @@
 
 Add the newest dated entry at the top. Record the change or question, what we tried, what the evidence showed, and the next step. Link the relevant commit, demo, screenshot, or benchmark so a future reader can trace the outcome.
 
+## 2026-11-30 — Coordinate both replay clocks in Java
+
+- **Java.** The paired endpoint locks both sessions in UUID order and samples the monotonic clock once. A closed or missing session rejects the request before either replay changes. Each session sends its own updated frames. [Replay API](../README.md#replay-api)
+- **Browser.** The shared controls send one request for each seek, start, or pause. Per-bird commands already in progress finish before another paired action is available. The interface reports a failed shared request and lets the visitor retry.
+- **Verification.** All 26 Java tests passed, including 200 paired updates from virtual threads that used opposite target orders. Chrome observed one request per shared action, equal elapsed playback, rejection of missing targets, and successful retry after an injected failure. Independent controls and touch at 320 pixels passed. The packaged paired smoke check passed with virtual and platform writers.
+- **Hosting.** Render still returns `no-server` at the expected hostname. The paired smoke check now verifies that a shared seek reaches both event streams. [Deployment guide](DEPLOYMENT.md#verify-the-deployment)
+
 ## 2026-11-30 — Share the selected elapsed day
 
 - **Browser and Java.** **Share comparison** saves the shared slider’s day. A direct link passes each bird’s own first-fix timestamp plus the saved elapsed days into the Java session creation request. Back can seek existing sessions to the saved day. A paired link without a day starts at the first fixes. [Day 20 example](../README.md#bird-airspace)

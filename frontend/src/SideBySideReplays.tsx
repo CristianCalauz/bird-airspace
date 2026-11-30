@@ -4,7 +4,7 @@ import { AltitudeProfile } from './AltitudeProfile';
 import { loadArchive, positionAt, type Archive, type Bird, type Cohort } from './archive';
 import { MapSummary } from './BirdInspector';
 import { MigrationMap, type MapProjection } from './MigrationMap';
-import { keyboardSeek, UTC_DAY_MS, useReplay, type ReplayCommand } from './replay';
+import { commandReplayPair, keyboardSeek, UTC_DAY_MS, useReplay, type PairedReplayAction } from './replay';
 import { ReplayStreamMetrics } from './ReplayDiagnostics';
 import { lastSharedReplayDay, type ComparisonView } from './comparisonLinks';
 
@@ -12,36 +12,37 @@ export type JourneyChoice = { cohort: Cohort; bird: Bird; key: string };
 export type ReplayStart = { day: number };
 
 const date = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
-type SendCommand = (command: ReplayCommand) => void;
-type RegisterReplay = (choiceKey: string, command?: SendCommand) => void;
+type ActiveReplay = { id: string; busy: boolean };
+type RegisterReplay = (choiceKey: string, replay?: ActiveReplay) => void;
 
-function BirdReplay({ archive, cohort, choiceKey, register, showDiagnostics, showMovement, startAt }: {
+function BirdReplay({ archive, cohort, choiceKey, register, showDiagnostics, showMovement, startAt, controlsLocked }: {
   archive: Archive; cohort: Cohort; choiceKey: string; register: RegisterReplay; showDiagnostics: boolean; showMovement: boolean;
   startAt?: ReplayStart;
+  controlsLocked: boolean;
 }) {
   const [bird] = archive.tracks;
   const [projection, setProjection] = useState<MapProjection>('mercator');
   const { start, end } = archive;
   const openingTime = start + (startAt?.day ?? 0) * UTC_DAY_MS;
-  const { frame, time, playing, status, command, retry, readMetrics } = useReplay(cohort.id, start, end, openingTime, bird.id);
+  const { frame, time, playing, status, command, retry, readMetrics, busy } = useReplay(cohort.id, start, end, openingTime, bird.id);
   const appliedStart = useRef(startAt);
   const position = (frame?.time === time ? frame.positions[bird.id] : undefined) ?? positionAt(bird, time, archive.maxGapMillis);
-  const disabled = !frame || status === 'offline';
+  const disabled = controlsLocked || !frame || status === 'offline';
   const progress = (time - start) / Math.max(end - start, 1) * 100;
   const elapsedDay = Math.floor((time - start) / UTC_DAY_MS);
-  const ready = Boolean(frame) && status === 'connected';
+  const sessionId = status === 'connected' ? frame?.id : undefined;
 
   useEffect(() => {
-    if (appliedStart.current === startAt) return;
+    if (controlsLocked || appliedStart.current === startAt) return;
     appliedStart.current = startAt;
     if (startAt) command({ action: 'seek', time: openingTime });
-  }, [command, openingTime, startAt]);
+  }, [command, controlsLocked, openingTime, startAt]);
 
   useEffect(() => {
-    if (!ready) return;
-    register(choiceKey, command);
+    if (!sessionId) return;
+    register(choiceKey, { id: sessionId, busy });
     return () => register(choiceKey);
-  }, [choiceKey, command, ready, register]);
+  }, [busy, choiceKey, register, sessionId]);
 
   return (
     <>
@@ -79,7 +80,7 @@ function BirdReplay({ archive, cohort, choiceKey, register, showDiagnostics, sho
             command({ action: 'seek', time: next });
           }} />
         {status !== 'connected' && <div className="replay-status" role="status">
-          {status === 'offline' ? <>Replay connection lost. <button type="button" onClick={retry}>Reconnect</button></> :
+          {status === 'offline' ? <>Replay connection lost. <button type="button" disabled={controlsLocked} onClick={retry}>Reconnect</button></> :
             status === 'reconnecting' ? 'Reconnecting to the replay…' : 'Connecting to the replay…'}
         </div>}
         {showDiagnostics && <ReplayStreamMetrics readMetrics={readMetrics} connected={status === 'connected'} playbackOnly />}
@@ -91,9 +92,10 @@ function BirdReplay({ archive, cohort, choiceKey, register, showDiagnostics, sho
   );
 }
 
-function ReplayPane({ choice, colour, register, showDiagnostics, showMovement, startAt }: {
+function ReplayPane({ choice, colour, register, showDiagnostics, showMovement, startAt, controlsLocked }: {
   choice: JourneyChoice; colour: string; register: RegisterReplay; showDiagnostics: boolean; showMovement: boolean;
   startAt?: ReplayStart;
+  controlsLocked: boolean;
 }) {
   const { cohort, bird } = choice;
   const [loaded, setLoaded] = useState<Archive | 'failed'>();
@@ -116,7 +118,7 @@ function ReplayPane({ choice, colour, register, showDiagnostics, showMovement, s
       {loaded === 'failed' ? <p className="comparison-status" role="status">The track couldn’t load.
         <button type="button" onClick={() => { setLoaded(undefined); setAttempt(value => value + 1); }}>Try again</button>
       </p> : loaded ? <BirdReplay archive={loaded} cohort={cohort} choiceKey={choice.key} register={register}
-        showDiagnostics={showDiagnostics} showMovement={showMovement} startAt={startAt} />
+        showDiagnostics={showDiagnostics} showMovement={showMovement} startAt={startAt} controlsLocked={controlsLocked} />
         : <p className="comparison-status" role="status">Loading {bird.name}’s track…</p>}
     </article>
   );
@@ -128,22 +130,36 @@ function ReplayPair({ left, right, showDiagnostics, onDiagnosticsChange, showMov
   day: number; onDayChange: (day: number) => void; startAt?: ReplayStart;
 }) {
   const sliderId = useId();
-  const [commands, setCommands] = useState(() => new Map<string, SendCommand>());
+  const [sessions, setSessions] = useState(() => new Map<string, ActiveReplay>());
+  const [sending, setSending] = useState(false);
+  const [failedPair, setFailedPair] = useState<string>();
   const maximum = lastSharedReplayDay(left.bird, right.bird);
-  const ready = commands.has(left.key) && commands.has(right.key);
+  const leftReplay = sessions.get(left.key);
+  const rightReplay = sessions.get(right.key);
+  const ready = !sending && leftReplay && rightReplay && !leftReplay.busy && !rightReplay.busy;
+  const pairKey = `${left.key}:${right.key}`;
 
-  const register: RegisterReplay = useCallback((choiceKey, command) => {
-    setCommands(current => {
+  const register: RegisterReplay = useCallback((choiceKey, replay) => {
+    setSessions(current => {
       const next = new Map(current);
-      if (command) next.set(choiceKey, command);
+      if (replay) next.set(choiceKey, replay);
       else next.delete(choiceKey);
       return next;
     });
   }, []);
 
-  function sendToBoth(action: 'seek' | 'play' | 'pause') {
-    for (const choice of [left, right]) {
-      commands.get(choice.key)?.(action === 'pause' ? { action } : { action, time: choice.bird.start + day * UTC_DAY_MS });
+  async function sendToBoth(action: PairedReplayAction) {
+    if (!ready) return;
+    const leftTime = action === 'pause' ? undefined : left.bird.start + day * UTC_DAY_MS;
+    const rightTime = action === 'pause' ? undefined : right.bird.start + day * UTC_DAY_MS;
+    setSending(true);
+    setFailedPair(undefined);
+    try {
+      await commandReplayPair(action, { id: leftReplay.id, time: leftTime }, { id: rightReplay.id, time: rightTime });
+    } catch {
+      setFailedPair(pairKey);
+    } finally {
+      setSending(false);
     }
   }
 
@@ -165,6 +181,7 @@ function ReplayPair({ left, right, showDiagnostics, onDiagnosticsChange, showMov
           <button type="button" onClick={() => sendToBoth('pause')}>Pause both</button>
         </div>
       </fieldset>
+      {failedPair === pairKey && <p className="replay-status" role="status">Couldn’t confirm the command for both replays. Try again.</p>}
       <div className="paired-replay-toolbar">
         <div className="paired-replay-options">
           <label className="paired-replay-toggle">
@@ -180,9 +197,9 @@ function ReplayPair({ left, right, showDiagnostics, onDiagnosticsChange, showMov
       </div>
       <div className="paired-replay-grid">
         <ReplayPane key={left.key} choice={left} colour="#86e7b2" register={register}
-          showDiagnostics={showDiagnostics} showMovement={showMovement} startAt={startAt} />
+          showDiagnostics={showDiagnostics} showMovement={showMovement} startAt={startAt} controlsLocked={sending} />
         <ReplayPane key={right.key} choice={right} colour="#ffc28a" register={register}
-          showDiagnostics={showDiagnostics} showMovement={showMovement} startAt={startAt} />
+          showDiagnostics={showDiagnostics} showMovement={showMovement} startAt={startAt} controlsLocked={sending} />
       </div>
     </>
   );

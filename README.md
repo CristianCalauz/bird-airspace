@@ -8,7 +8,7 @@ The project pairs **React, TypeScript, and MapLibre GL JS** with **Java 25 and S
 
 Open **Java replay diagnostics** below the timeline to see the thread serving your stream, time to the first frame, frames received, and reconnects. The panel compares virtual writers with platform pools of 32 and 64 across eight stork, osprey, and crane replay profiles. Select an archive to see its playback coverage. [Benchmark method and results](docs/REPLAY_BENCHMARK.md#all-species-replay-results)
 
-Open **Side-by-side replay** in **Compare journeys** to run the selected birds on separate maps. Each map starts paused at its bird's first fix and can be played, restarted, or scrubbed independently. Use **Both replays** to seek or start both birds at the same elapsed day, or pause them together. The shared slider covers the days present in both journeys. The comparison panel opens two Java sessions on demand and closes them when you collapse it.
+Open **Side-by-side replay** in **Compare journeys** to run the selected birds on separate maps. Each map can be played, restarted, or scrubbed independently. Use **Both replays** to seek or start both birds at the same elapsed day, or pause them together. Java applies each shared action to both sessions at one monotonic timestamp. The shared slider covers the days present in both journeys. The panel opens two Java sessions on demand and closes them when you collapse it.
 
 Choose **Try the Java replay demo** above the main map to open Linus B and Crane 15015 with their diagnostics visible. Both start paused at their first GPS fixes. Play one bird to see its playback frame count rise while the other stays paused. For other pairs, turn on **Show Java stream diagnostics** to see the writer, first-frame time, playback frames, and reconnects. **Share comparison** saves the paired view and its diagnostics setting. [Open the local two-stream demo](http://localhost:8080/?left=first%2Flinus-b&right=crane-2016%2Fcrane-15015&chart=distance&align=elapsed&view=streams#paired-replay)
 
@@ -96,6 +96,7 @@ Choose **Along-track** in the **Chart** menu to see when regional wind points wi
 | `GET /api/birds/{birdId}/altitude-profile?cohort=…` | Recorded GPS altitude points in metres with gap flags and the earliest highest reading. A bird without readings returns an empty series and `peak: null`. |
 | `POST /api/replays` | Create a paused replay for an optional `cohort`, `birdId`, and UTC epoch-millisecond `time`. Returns the session ID and initial snapshot. A bird replay starts at its first fix by default and publishes only that bird's positions. |
 | `POST /api/replays/{id}/commands` | Apply `play` with an optional start `time`, `pause`, `seek` with `time`, or `speed` with a multiplier from `0.5` through `4`. Times are UTC epoch milliseconds. Returns the resulting snapshot. |
+| `POST /api/replays/paired-commands` | Apply one `seek`, `play`, or `pause` to `left` and `right` session targets with an `id` and the same time rules as individual commands. Java returns both snapshots and rejects the whole request if either session is closed or missing. |
 | `GET /api/replays/{id}/events` | Stream `frame` events with the clock, revision, sequence, speed, positions, and the live stream writer type. Each last fix can include `altitudeM`. |
 | `DELETE /api/replays/{id}` | End the session and close its stream. |
 

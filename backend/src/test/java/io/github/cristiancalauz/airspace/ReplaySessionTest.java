@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.io.IOException;
 import java.io.StringReader;
 import java.time.Duration;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
 
 import org.junit.jupiter.api.Test;
@@ -128,6 +129,69 @@ class ReplaySessionTest {
         assertThat(ended.time()).isEqualTo(bird.end());
         assertThat(ended.playing()).isFalse();
         assertThat(replay.apply(command("play")).time()).isEqualTo(bird.start());
+    }
+
+    @Test
+    void pairedPlaybackAnchorsBothClocksAtTheSameMonotonicTime() throws IOException {
+        var archive = archive();
+        long start = archive.catalogue().start();
+        var now = new AtomicLong();
+        var samples = new AtomicInteger();
+        var first = new ReplaySession(archive, null, start, now::get);
+        var second = new ReplaySession(archive, null, start, now::get);
+        long offset = DAY / 4;
+
+        var started = ReplaySession.applyTogether(first, new ReplaySession.Command("play", start, null),
+                second, new ReplaySession.Command("play", start + offset, null), () -> samples.getAndIncrement());
+        assertThat(samples.get()).isEqualTo(1);
+        assertThat(started.left().time()).isEqualTo(start);
+        assertThat(started.right().time()).isEqualTo(start + offset);
+
+        now.set(Duration.ofMillis(500).toNanos());
+        var stopped = ReplaySession.applyTogether(first, command("pause"), second, command("pause"), now::get);
+        assertThat(stopped.left().time()).isEqualTo(start + DAY / 2);
+        assertThat(stopped.right().time() - stopped.left().time()).isEqualTo(offset);
+        assertThat(stopped.left().playing()).isFalse();
+        assertThat(stopped.right().playing()).isFalse();
+    }
+
+    @Test
+    void aClosedSessionLeavesItsPartnerUntouched() throws IOException {
+        var archive = archive();
+        long start = archive.catalogue().start();
+        var first = new ReplaySession(archive, null, start, () -> 0);
+        var second = new ReplaySession(archive, null, start, () -> 0);
+        var initial = first.initialState();
+        second.close();
+
+        assertThat(ReplaySession.applyTogether(first, command("play"), second, command("play"), () -> 0)).isNull();
+        var current = first.initialState();
+        assertThat(current.time()).isEqualTo(initial.time());
+        assertThat(current.revision()).isEqualTo(initial.revision());
+        assertThat(current.playing()).isFalse();
+    }
+
+    @Test
+    void overlappingPairsInOppositeOrderCompleteOnVirtualThreads() throws IOException, InterruptedException {
+        var archive = archive();
+        var first = new ReplaySession(archive, null, null, () -> 0);
+        var second = new ReplaySession(archive, null, null, () -> 0);
+        var completed = new AtomicInteger();
+        var pause = command("pause");
+
+        var a = Thread.startVirtualThread(() -> pausePair(first, second, pause, completed));
+        var b = Thread.startVirtualThread(() -> pausePair(second, first, pause, completed));
+        assertThat(a.join(Duration.ofSeconds(3))).isTrue();
+        assertThat(b.join(Duration.ofSeconds(3))).isTrue();
+        assertThat(completed.get()).isEqualTo(200);
+        assertThat(first.initialState().revision()).isEqualTo(200);
+        assertThat(second.initialState().revision()).isEqualTo(200);
+    }
+
+    private static void pausePair(ReplaySession left, ReplaySession right, ReplaySession.Command pause, AtomicInteger completed) {
+        for (int index = 0; index < 100; index++) {
+            if (ReplaySession.applyTogether(left, pause, right, pause, () -> 0) != null) completed.incrementAndGet();
+        }
     }
 
     private static ReplaySession.Command command(String action) {

@@ -247,6 +247,11 @@ The local build now includes all 15 white storks and 28,249 retained fixes from 
 - Save the shared slider’s position in paired links. Open both clocks paused at that elapsed day with the selected highlights and diagnostics.
 - **Release check.** Verify exact opening times, independent controls, Back navigation, a day beyond the common track range, and older links that start at the first fixes.
 
+## v1.37 — Coordinate both clocks in Java
+
+- Send shared seek, play, and pause as one Java request. Apply both commands at one monotonic timestamp while each replay continues to stream independently.
+- **Release check.** Verify equal elapsed playback, rejection of a missing session, overlapping requests with reversed targets, and the shared controls on desktop and phone.
+
 ## Frontend and deployment
 
 Use **React, TypeScript, Vite, and MapLibre GL JS**. React handles the timeline, filters, and bird inspector. MapLibre handles the basemap, trails, and moving markers with GeoJSON layers. Update the map layers directly between frames so the React interface only renders when its visible state changes. [Vite guide](https://vite.dev/guide/) · [MapLibre route animation example](https://maplibre.org/maplibre-gl-js/docs/examples/animate-a-point-along-a-route/)

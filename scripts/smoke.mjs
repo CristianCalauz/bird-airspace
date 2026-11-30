@@ -205,6 +205,18 @@ async function checkPairedReplays() {
           assert.equal(heartbeat.revision, right.revision, 'crane stays at the original revision alongside the playing stork');
           assert.equal(heartbeat.writer, right.writer, 'crane still uses its configured Java writer');
           assertStartingFix(heartbeat, craneFirstFix.birdId, craneFirstFix.time, craneFirstFix);
+
+          const reset = await send('/api/replays/paired-commands', {
+            action: 'seek', left: { id: leftId, time: left.time }, right: { id: rightId, time: right.time },
+          }, 200);
+          assert.equal(reset.left.id, leftId, 'paired response retains the stork session');
+          assert.equal(reset.right.id, rightId, 'paired response retains the crane session');
+          const [leftReset, rightReset] = await Promise.all([
+            leftNext(frame => frame.revision >= reset.left.revision),
+            rightNext(frame => frame.revision >= reset.right.revision),
+          ]);
+          assertStartingFix(leftReset, linusFirstFix.birdId, linusFirstFix.time, linusFirstFix);
+          assertStartingFix(rightReset, craneFirstFix.birdId, craneFirstFix.time, craneFirstFix);
         }, streamTimeout);
       }, streamTimeout);
     });
