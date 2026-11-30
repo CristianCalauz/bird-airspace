@@ -292,6 +292,11 @@ The local build now includes all 15 white storks and 28,249 retained fixes from 
 - Show the great-circle distance between the shared map’s two markers. Connect them with a dotted line and report when a position is estimated or unavailable.
 - **Release check.** Match the distance to the streamed coordinates. Advance one bird independently, seek across a GPS gap, and verify the readout in the globe, on a phone, and without WebGL.
 
+## v1.46 — Compare separation across a migration
+
+- Use Java’s replay interpolation and gap rule to sample both birds once per elapsed day. Chart their great-circle distance and show each sample’s date and position source.
+- **Release check.** Match the samples to both archives and verify the day selection, missing distances, and sharing. Opening a sample should create paused sessions at its timestamps or seek both open sessions with one Java request.
+
 ## Frontend and deployment
 
 Use **React, TypeScript, Vite, and MapLibre GL JS**. React handles the timeline, filters, and bird inspector. MapLibre handles the basemap, trails, and moving markers with GeoJSON layers. Update the map layers directly between frames so the React interface only renders when its visible state changes. [Vite guide](https://vite.dev/guide/) · [MapLibre route animation example](https://maplibre.org/maplibre-gl-js/docs/examples/animate-a-point-along-a-route/)

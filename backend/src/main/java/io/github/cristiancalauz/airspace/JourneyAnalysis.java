@@ -1,6 +1,8 @@
 package io.github.cristiancalauz.airspace;
 
+import io.github.cristiancalauz.airspace.MigrationArchive.Bird;
 import io.github.cristiancalauz.airspace.MigrationArchive.Observation;
+import io.github.cristiancalauz.airspace.MigrationArchive.Position;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
@@ -85,6 +87,27 @@ final class JourneyAnalysis {
         return new MovementProfile(gapLimitMillis, List.copyOf(points));
     }
 
+    static List<DailySeparation> separation(MigrationArchive leftArchive, Bird left, MigrationArchive rightArchive, Bird right) {
+        var points = new ArrayList<DailySeparation>();
+        long lastDay = Math.min(left.end() - left.start(), right.end() - right.start()) / DAY_MILLIS;
+        for (long day = 0; day <= lastDay; day++) {
+            long leftTime = left.start() + day * DAY_MILLIS;
+            long rightTime = right.start() + day * DAY_MILLIS;
+            var first = leftArchive.positionAt(left.id(), leftTime);
+            var second = rightArchive.positionAt(right.id(), rightTime);
+            Double km = current(first) && current(second)
+                    ? distanceKm(first.coordinates().getFirst(), first.coordinates().getLast(),
+                            second.coordinates().getFirst(), second.coordinates().getLast())
+                    : null;
+            points.add(new DailySeparation(day, leftTime, rightTime, first.phase(), second.phase(), km));
+        }
+        return List.copyOf(points);
+    }
+
+    private static boolean current(Position position) {
+        return position.phase().equals("recorded") || position.phase().equals("estimated");
+    }
+
     private static void addStopover(List<Observation> observations, List<Stopover> stopovers, int from, int to) {
         var first = observations.get(from);
         var last = observations.get(to);
@@ -94,10 +117,14 @@ final class JourneyAnalysis {
     }
 
     static double distanceKm(Observation first, Observation second) {
-        double latitude1 = Math.toRadians(first.latitude());
-        double latitude2 = Math.toRadians(second.latitude());
+        return distanceKm(first.longitude(), first.latitude(), second.longitude(), second.latitude());
+    }
+
+    private static double distanceKm(double firstLongitude, double firstLatitude, double secondLongitude, double secondLatitude) {
+        double latitude1 = Math.toRadians(firstLatitude);
+        double latitude2 = Math.toRadians(secondLatitude);
         double halfLatitude = Math.sin((latitude2 - latitude1) / 2);
-        double halfLongitude = Math.sin(Math.toRadians(second.longitude() - first.longitude()) / 2);
+        double halfLongitude = Math.sin(Math.toRadians(secondLongitude - firstLongitude) / 2);
         double haversine = halfLatitude * halfLatitude
                 + Math.cos(latitude1) * Math.cos(latitude2) * halfLongitude * halfLongitude;
         return 2 * EARTH_RADIUS_KM * Math.asin(Math.sqrt(Math.min(1, haversine)));
@@ -118,6 +145,7 @@ final class JourneyAnalysis {
     public record AltitudeProfile(List<Altitude> points, Altitude peak) {}
     public record DailyMovement(long time, double km, long observedMillis, int segments, boolean gapBefore) {}
     public record MovementProfile(long maxGapMillis, List<DailyMovement> points) {}
+    public record DailySeparation(long day, long leftTime, long rightTime, String leftPhase, String rightPhase, Double km) {}
     public record Stopover(long from, long to, double longitude, double latitude, int observations) {}
     public record Profile(double totalKm, List<Distance> points, List<Stopover> stopovers,
             double stopoverRadiusKm, int stopoverMinHours) {}

@@ -111,6 +111,24 @@ class MigrationController {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Unknown bird"));
     }
 
+    @GetMapping("/journey-separation")
+    List<JourneyAnalysis.DailySeparation> separation(@RequestParam String left, @RequestParam String right) {
+        var first = comparisonTrack(left);
+        var second = comparisonTrack(right);
+        return JourneyAnalysis.separation(first.archive(), first.bird(), second.archive(), second.bird());
+    }
+
+    private ComparisonTrack comparisonTrack(String key) {
+        var segments = key.split("/", -1);
+        if (segments.length != 2 || segments[0].isBlank() || segments[1].isBlank()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Expected cohort/bird");
+        }
+        var archive = archive(segments[0]);
+        var bird = archive.bird(segments[1])
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Unknown bird"));
+        return new ComparisonTrack(archive, bird);
+    }
+
     private JourneyAnalysis.Profile journeyProfile(String cohort, String birdId) {
         return archive(cohort).journey(birdId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Unknown bird"));
@@ -120,6 +138,8 @@ class MigrationController {
         return library.archive(cohort)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Unknown cohort"));
     }
+
+    private record ComparisonTrack(MigrationArchive archive, MigrationArchive.Bird bird) {}
 
     public record Journey(double totalKm, List<JourneyAnalysis.Distance> points, List<Stopover> stopovers,
             double stopoverRadiusKm, int stopoverMinHours) {}

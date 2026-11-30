@@ -30,7 +30,6 @@ function BirdReplay({ archive, cohort, choiceKey, register, reportMap, showDiagn
   const { start, end } = archive;
   const openingTime = start + (startAt?.day ?? 0) * UTC_DAY_MS;
   const { frame, time, playing, status, command, retry, readMetrics, observeFrames, busy } = useReplay(cohort.id, start, end, openingTime, bird.id);
-  const appliedStart = useRef(startAt);
   const confirmedPosition = frame?.time === time ? frame.positions[bird.id] : undefined;
   const position = useMemo(() => confirmedPosition ?? positionAt(bird, time, archive.maxGapMillis),
     [archive.maxGapMillis, bird, confirmedPosition, time]);
@@ -39,12 +38,6 @@ function BirdReplay({ archive, cohort, choiceKey, register, reportMap, showDiagn
   const progress = (time - start) / Math.max(end - start, 1) * 100;
   const elapsedDay = Math.floor((time - start) / UTC_DAY_MS);
   const sessionId = status === 'connected' ? frame?.id : undefined;
-
-  useEffect(() => {
-    if (controlsLocked || appliedStart.current === startAt) return;
-    appliedStart.current = startAt;
-    if (startAt) command({ action: 'seek', time: openingTime });
-  }, [command, controlsLocked, openingTime, startAt]);
 
   useEffect(() => {
     if (!sessionId) return;
@@ -152,6 +145,7 @@ function ReplayPair({ left, right, showDiagnostics, onDiagnosticsChange, showMov
   const [sending, setSending] = useState(false);
   const [result, setResult] = useState<SharedCommandResult>();
   const delivery = useRef<AbortController>(null);
+  const appliedStart = useRef(startAt);
   const maximum = lastSharedReplayDay(left.bird, right.bird);
   const leftReplay = sessions.get(left.key);
   const rightReplay = sessions.get(right.key);
@@ -184,10 +178,10 @@ function ReplayPair({ left, right, showDiagnostics, onDiagnosticsChange, showMov
     });
   }, []);
 
-  async function sendToBoth(action: PairedReplayAction) {
+  const sendToBoth = useCallback(async (action: PairedReplayAction, targetDay: number) => {
     if (!ready) return;
-    const leftTime = action === 'pause' ? undefined : left.bird.start + day * UTC_DAY_MS;
-    const rightTime = action === 'pause' ? undefined : right.bird.start + day * UTC_DAY_MS;
+    const leftTime = action === 'pause' ? undefined : left.bird.start + targetDay * UTC_DAY_MS;
+    const rightTime = action === 'pause' ? undefined : right.bird.start + targetDay * UTC_DAY_MS;
     const pair = { leftId: leftReplay.id, rightId: rightReplay.id };
     setSending(true);
     setResult(undefined);
@@ -221,7 +215,16 @@ function ReplayPair({ left, right, showDiagnostics, onDiagnosticsChange, showMov
     } finally {
       setSending(false);
     }
-  }
+  }, [left.bird.start, leftReplay, ready, right.bird.start, rightReplay]);
+
+  useEffect(() => {
+    if (!startAt) {
+      appliedStart.current = undefined;
+    } else if (ready && appliedStart.current !== startAt) {
+      appliedStart.current = startAt;
+      void sendToBoth('seek', startAt.day);
+    }
+  }, [ready, sendToBoth, startAt]);
 
   return (
     <>
@@ -236,9 +239,9 @@ function ReplayPair({ left, right, showDiagnostics, onDiagnosticsChange, showMov
             onChange={event => onDayChange(Number(event.target.value))} />
         </div>
         <div className="paired-shared-actions">
-          <button type="button" onClick={() => sendToBoth('seek')}>Seek both</button>
-          <button type="button" onClick={() => sendToBoth('play')}>Play both</button>
-          <button type="button" onClick={() => sendToBoth('pause')}>Pause both</button>
+          <button type="button" onClick={() => sendToBoth('seek', day)}>Seek both</button>
+          <button type="button" onClick={() => sendToBoth('play', day)}>Play both</button>
+          <button type="button" onClick={() => sendToBoth('pause', day)}>Pause both</button>
         </div>
       </fieldset>
       {lastCommand && !lastCommand.sample && <p className="replay-status" role="status">Couldn’t confirm the command for both replays. Try again.</p>}

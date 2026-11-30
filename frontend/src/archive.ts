@@ -63,6 +63,14 @@ export type DailyMovementProfile = {
   maxGapMillis: number;
   points: { time: number; km: number; observedMillis: number; segments: number; gapBefore: boolean }[];
 };
+export type DailySeparation = {
+  day: number;
+  leftTime: number;
+  rightTime: number;
+  leftPhase: Position['phase'];
+  rightPhase: Position['phase'];
+  km: number | null;
+};
 
 export function altitudeReferenceLabel(reference?: AltitudeReference): string {
   return reference === 'mean-sea-level' ? 'Metres above mean sea level' : 'Metres with an unspecified vertical reference';
@@ -141,6 +149,10 @@ export function loadAltitudeProfile(cohort: string, birdId: string, signal: Abor
 export function loadDailyMovement(cohort: string, birdId: string, signal: AbortSignal): Promise<DailyMovementProfile> {
   const query = new URLSearchParams({ cohort });
   return readJson<DailyMovementProfile>(`/api/birds/${encodeURIComponent(birdId)}/daily-movement?${query}`, signal);
+}
+
+export function loadJourneySeparation(left: string, right: string, signal: AbortSignal): Promise<DailySeparation[]> {
+  return readJson<DailySeparation[]>(`/api/journey-separation?${new URLSearchParams({ left, right })}`, signal);
 }
 
 export async function loadArchive(cohort: string, signal: AbortSignal, birdId?: string): Promise<Archive> {

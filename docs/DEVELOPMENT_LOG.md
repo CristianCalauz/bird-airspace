@@ -2,6 +2,14 @@
 
 Add the newest dated entry at the top. Record the change or question, what we tried, what the evidence showed, and the next step. Link the relevant commit, demo, screenshot, or benchmark so a future reader can trace the outcome.
 
+## 2026-11-30 — Compare separation by elapsed day
+
+- **Java.** The separation endpoint looks up both tracks at each 24-hour offset from their first fixes. It uses the same positions as the replay and returns each clock’s timestamp and position phase. A day with a missing position has a null distance. [Replay API](../README.md#replay-api)
+- **Browser.** Pick **Replay separation** to inspect the daily chart. Opening a sample creates paused sessions at its timestamps. With both sessions already active, the chart uses one paired seek. [Chart example](../README.md#bird-airspace)
+- **Coverage.** Linus B and Crane 15015 have both positions at 3 of 62 daily checkpoints. Gili and Osprey 68562 have both at 75 of 80. The chart reports these counts and breaks where a distance is unavailable.
+- **Verification.** Compared both timestamps, position phases, and distances with an independent calculation from the archived tracks. Chrome verified retry, the single paired seek, link restoration, Back navigation, and touch at 320 pixels. All 27 Java tests passed.
+- **Hosting.** Render still reports `no-server` at the demo address. [Deployment guide](DEPLOYMENT.md#deploy-on-render)
+
 ## 2026-11-30 — Measure the gap between replay markers
 
 - **Browser.** The shared map shows the great-circle distance between the two replay positions to the nearest kilometre. A dotted connector joins those positions. The readout labels estimates and clears the number and line during a GPS gap. The two positions can come from different archive dates. [Distance calculation](https://maplibre.org/maplibre-gl-js/docs/API/classes/LngLat/#distanceto)

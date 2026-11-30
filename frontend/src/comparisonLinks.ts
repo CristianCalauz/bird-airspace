@@ -2,7 +2,7 @@ import type { Bird, Cohort } from './archive';
 import { UTC_DAY_MS } from './replay';
 
 export type Alignment = 'calendar' | 'elapsed';
-export type Metric = 'distance' | 'movement' | 'wind' | 'along-track-wind' | 'altitude';
+export type Metric = 'distance' | 'movement' | 'wind' | 'along-track-wind' | 'altitude' | 'separation';
 export type ComparisonView = 'chart' | 'paired' | 'streams';
 export type ComparisonSelection = {
   left: string;
@@ -38,7 +38,7 @@ export function readComparisonLink(search: string, cohorts: Cohort[]): Compariso
   return {
     left,
     right,
-    metric: metric === 'movement' || metric === 'wind' || metric === 'along-track-wind' || metric === 'altitude' ? metric : 'distance',
+    metric: metric === 'movement' || metric === 'wind' || metric === 'along-track-wind' || metric === 'altitude' || metric === 'separation' ? metric : 'distance',
     alignment: align === 'calendar' || align === 'elapsed' ? align : undefined,
     view,
     layer: view !== 'chart' && query.get('layer') === 'movement' ? 'movement' : undefined,

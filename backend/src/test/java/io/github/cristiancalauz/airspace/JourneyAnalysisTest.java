@@ -6,6 +6,8 @@ import static org.assertj.core.data.Offset.offset;
 import io.github.cristiancalauz.airspace.MigrationArchive.Observation;
 import java.time.Duration;
 import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
 import org.junit.jupiter.api.Test;
 
 class JourneyAnalysisTest {
@@ -82,6 +84,33 @@ class JourneyAnalysisTest {
     void omitsDaysWithoutAContributingSegment() {
         assertThat(JourneyAnalysis.dailyMovement(List.of(fix(23, 0), fix(24, 1)), Duration.ofHours(6).toMillis()).points())
                 .isEmpty();
+    }
+
+    @Test
+    void samplesSharedElapsedDaysWithTheReplayInterpolationAndGapRule() {
+        var first = archive(fix(0, 0), fix(21, 2), fix(27, 4), fix(72, 12), fix(96, 16));
+        var second = archive(fix(10, 1), fix(34, 4), fix(58, 7), fix(82, 12));
+        var samples = JourneyAnalysis.separation(first, first.catalogue().birds().getFirst(),
+                second, second.catalogue().birds().getFirst());
+
+        assertThat(samples).extracting(JourneyAnalysis.DailySeparation::day).containsExactly(0L, 1L, 2L, 3L);
+        assertThat(samples).extracting(JourneyAnalysis.DailySeparation::leftPhase)
+                .containsExactly("recorded", "estimated", "gap", "recorded");
+        assertThat(samples).extracting(JourneyAnalysis.DailySeparation::rightPhase).containsOnly("recorded");
+        assertThat(samples.get(1).leftTime()).isEqualTo(Duration.ofHours(24).toMillis());
+        assertThat(samples.get(1).rightTime()).isEqualTo(Duration.ofHours(34).toMillis());
+        assertThat(samples.get(0).km()).isCloseTo(111.195, offset(0.001));
+        assertThat(samples.get(1).km()).isCloseTo(111.195, offset(0.001));
+        assertThat(samples.get(2).km()).isNull();
+        assertThat(samples.getLast().km()).isZero();
+    }
+
+    private static MigrationArchive archive(Observation... fixes) {
+        var observations = new TreeMap<Long, Observation>();
+        for (var fix : fixes) {
+            observations.put(fix.time(), fix);
+        }
+        return new MigrationArchive(Map.of("bird", new MigrationArchive.Track("Bird", observations)));
     }
 
     private static Observation fix(int hour, double longitude) {

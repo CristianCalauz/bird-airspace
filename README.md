@@ -20,6 +20,8 @@ Turn on **Show both birds on one map** to overlay the routes and watch both posi
 
 Below the shared map, **Distance between replay positions** reports the great-circle distance in whole kilometres. A dotted line connects the markers when both positions are available, and the readout labels estimates. Each position follows its own replay date, which can differ from the other bird’s date.
 
+Choose **Replay separation** in **Compare journeys** to see how that distance changes by elapsed day. Java samples both tracks at 24-hour intervals from their own first GPS fixes, stopping at the last whole day that both tracks cover. Select a day to see both timestamps and position sources. **Show day on shared map** opens both paused replays at those timestamps. [Gili and Osprey 68562 separation chart](http://localhost:8080/?left=eastern-2016%2Fgili&right=osprey-2011%2Fosprey-68562&chart=separation&align=elapsed#comparison-title)
+
 Open **GPS altitude** under a crane or osprey replay to see tag readings in metres and a cursor that follows the replay clock. **Go to peak** pauses the replay at the highest retained reading. [Altitude sources and gaps](data/README.md#gps-altitude)
 
 ## Run locally
@@ -96,6 +98,7 @@ Choose **Along-track** in the **Chart** menu to see when regional wind points wi
 | `GET /api/birds/{birdId}/track?cohort=…&from=…&to=…` | Ordered GPS fixes in the inclusive interval, with `altitudeM` where recorded. Both bounds are optional UTC epoch milliseconds. |
 | `GET /api/birds/{birdId}/journey?cohort=…` | Cumulative distance, observation gaps, and possible stopovers with the nearest daily wind sample when available. |
 | `GET /api/birds/{birdId}/daily-movement?cohort=…` | Recorded kilometres by UTC day, first contributing fix, sampled duration in milliseconds, segment count, and gaps in day coverage. |
+| `GET /api/journey-separation?left=first/linus-b&right=crane-2016/crane-15015` | One sample per common elapsed day, including both UTC epoch-millisecond timestamps, position phases, and distance in kilometres. Distance is `null` when either position is unavailable. |
 | `GET /api/birds/{birdId}/stopovers/{from}/wind?cohort=…` | Daily wind speeds and directions at one grid point from the stopover's first UTC day through its last. `from` is the first fix's UTC epoch millisecond timestamp. |
 | `GET /api/birds/{birdId}/wind-profile?cohort=…` | Daily regional wind speed at the grid point nearest each UTC day's first GPS fix, with breaks across missing samples. |
 | `GET /api/birds/{birdId}/along-track-wind?cohort=…` | Signed wind component in m/s for each sampled UTC day, with the segment’s first (`time`) and last (`to`) GPS timestamps, selection rules, and gap flags. |
