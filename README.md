@@ -4,11 +4,13 @@ Bird Airspace replays historical bird migrations in the browser. Follow 18 white
 
 The selected bird's route is solid up to the replay position and dashed for later fixes in the archive. The highlight follows the replay on the map, globe, and side-by-side maps. Lines break where more than six hours separate GPS fixes. Zoom in to see finer Natural Earth terrain along the migration routes. [Basemap sources](data/README.md#map-and-photograph)
 
-The project pairs **React, TypeScript, and MapLibre GL JS** with **Java 25 and Spring Boot**. Java imports each group on its own virtual thread, indexes the fixes, calculates the journey analyses, and runs an independent replay clock per browser tab. A virtual thread handles each event stream by default. The browser renders the map, shows archived positions while connecting and previewing seeks, and respects the system’s reduced-motion setting. The bird inspector opens as a drawer on phones, and the track summary provides position details when WebGL is unavailable.
+The project pairs **React, TypeScript, and MapLibre GL JS** with **Java 25 and Spring Boot**. Java imports each group on its own virtual thread, indexes the fixes, calculates the journey analyses, and runs an independent clock for each replay session. A virtual thread handles each event stream by default. The browser renders the map, shows archived positions while connecting and previewing seeks, and respects the system’s reduced-motion setting. The bird inspector opens as a drawer on phones, and the track summary provides position details when WebGL is unavailable.
 
 Open **Java replay diagnostics** below the timeline to see the thread serving your stream, time to the first frame, frames received, and reconnects. The panel compares virtual writers with platform pools of 32 and 64 across eight stork, osprey, and crane replay profiles. Select an archive to see its playback coverage. [Benchmark method and results](docs/REPLAY_BENCHMARK.md#all-species-replay-results)
 
 Open **Side-by-side replay** in **Compare journeys** to run the selected birds on separate maps. Each map starts paused at its bird's first fix and can be played, restarted, or scrubbed independently. Use **Both replays** to seek or start both birds at the same elapsed day, or pause them together. The shared slider covers the days present in both journeys. The comparison panel opens two Java sessions on demand and closes them when you collapse it.
+
+Turn on **Show Java stream diagnostics** above the paired maps to see each bird’s live writer, first-frame time, playback frames, and reconnects. Play one map while the other is paused to see their playback counters move independently.
 
 Open **GPS altitude** under a crane or osprey replay to see tag readings in metres and a cursor that follows the replay clock. **Go to peak** pauses the replay at the highest retained reading. [Altitude sources and gaps](data/README.md#gps-altitude)
 

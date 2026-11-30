@@ -2,6 +2,12 @@
 
 Add the newest dated entry at the top. Record the change or question, what we tried, what the evidence showed, and the next step. Link the relevant commit, demo, screenshot, or benchmark so a future reader can trace the outcome.
 
+## 2026-11-30 — Live diagnostics for paired replays
+
+- **Browser.** **Show Java stream diagnostics** reveals the writer, first-frame time, playback frames, and reconnect count under each map. The playback count comes from decoded event frames with playback running. The main replay still shows its total frame count and the recorded benchmark. [Live metric definitions](REPLAY_BENCHMARK.md#browser-diagnostics)
+- **Verification.** Chrome played one bird while the other stayed paused, closed and reopened diagnostics on the same sessions, and forced a reconnect on the crane stream. Replacing the crane with an osprey reset only that pane’s counters. Verified virtual and platform writers on desktop and at 320 pixels. All 21 Java tests and the packaged smoke check passed.
+- **Next step.** Verify the paired demo through the assigned HTTPS address after connecting a Render workspace. [Deployment guide](DEPLOYMENT.md#verify-the-deployment)
+
 ## 2026-11-30 — Portfolio launch check
 
 - **Browser entry.** Updated the page title and description for the three-species atlas. The smoke check follows the JavaScript entry from the served HTML and verifies its media type before creating a replay.

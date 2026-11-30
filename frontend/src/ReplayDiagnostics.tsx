@@ -12,36 +12,48 @@ const LOCAL_RESULTS = {
 } as const;
 type BenchmarkArchive = keyof typeof LOCAL_RESULTS;
 
-export function ReplayDiagnostics({ readMetrics, connected }: {
+type StreamMetricsSource = {
   readMetrics: () => ReplayMetrics;
   connected: boolean;
+};
+
+export function ReplayStreamMetrics({ readMetrics, connected, active = true, playbackOnly = false }: StreamMetricsSource & {
+  active?: boolean;
+  playbackOnly?: boolean;
 }) {
-  const [open, setOpen] = useState(false);
   const [metrics, setMetrics] = useState<ReplayMetrics>();
-  const [archive, setArchive] = useState<BenchmarkArchive>('all');
-  const archiveId = useId();
 
   useEffect(() => {
-    if (!open) return;
+    if (!active) return;
     const refresh = () => setMetrics(readMetrics());
     refresh();
     const timer = window.setInterval(refresh, 500);
     return () => window.clearInterval(timer);
-  }, [open, readMetrics]);
+  }, [active, readMetrics]);
 
   const writer = metrics?.writer === 'virtual' ? 'Virtual thread' : metrics?.writer === 'platform' ? 'Platform thread' : '—';
+  const frames = playbackOnly ? metrics?.playingFrames : metrics?.frames;
+  return (
+    <dl className="replay-metrics" aria-label="This replay session">
+      <div><dt>{connected ? 'Stream writer' : 'Last stream writer'}</dt><dd>{writer}</dd></div>
+      <div><dt>First stream frame</dt><dd>{metrics?.firstFrameMs === undefined ? '—' : `${numbers.format(metrics.firstFrameMs)} ms`}</dd></div>
+      <div><dt>{playbackOnly ? 'Playback frames' : 'Frames received'}</dt><dd>{numbers.format(frames ?? 0)}</dd></div>
+      <div><dt>Reconnects</dt><dd>{numbers.format(metrics?.reconnects ?? 0)}</dd></div>
+    </dl>
+  );
+}
+
+export function ReplayDiagnostics({ readMetrics, connected }: StreamMetricsSource) {
+  const [open, setOpen] = useState(false);
+  const [archive, setArchive] = useState<BenchmarkArchive>('all');
+  const archiveId = useId();
   const { viewers, received } = LOCAL_RESULTS[archive];
   return (
     <details className="replay-diagnostics" onToggle={event => setOpen(event.currentTarget.open)}>
       <summary>Java replay diagnostics</summary>
       <div className="replay-diagnostics-body">
-        <p>Java runs a separate replay clock for each tab and streams its snapshots over server-sent events.</p>
-        <dl className="replay-metrics" aria-label="This replay session">
-          <div><dt>{connected ? 'Stream writer' : 'Last stream writer'}</dt><dd>{writer}</dd></div>
-          <div><dt>First stream frame</dt><dd>{metrics?.firstFrameMs === undefined ? '—' : `${numbers.format(metrics.firstFrameMs)} ms`}</dd></div>
-          <div><dt>Frames received</dt><dd>{numbers.format(metrics?.frames ?? 0)}</dd></div>
-          <div><dt>Reconnects</dt><dd>{numbers.format(metrics?.reconnects ?? 0)}</dd></div>
-        </dl>
+        <p>Java runs a separate clock for each replay and streams its snapshots over server-sent events.</p>
+        <ReplayStreamMetrics readMetrics={readMetrics} connected={connected} active={open} />
         <figure className="replay-load">
           <figcaption>
             <strong>Viewers receiving playback in the final quarter</strong>

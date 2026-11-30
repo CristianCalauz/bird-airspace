@@ -19,10 +19,11 @@ export type ReplayMetrics = {
   writer?: Writer;
   firstFrameMs?: number;
   frames: number;
+  playingFrames: number;
   reconnects: number;
 };
 type Status = 'connecting' | 'connected' | 'reconnecting' | 'offline';
-const EMPTY_METRICS: ReplayMetrics = { frames: 0, reconnects: 0 };
+const EMPTY_METRICS: ReplayMetrics = { frames: 0, playingFrames: 0, reconnects: 0 };
 
 async function postFrame(path: string, payload: unknown, signal?: AbortSignal): Promise<Frame> {
   const response = await fetch(path, {
@@ -138,6 +139,7 @@ export function useReplay(cohort: string, start: number, end: number, initialTim
           writer: snapshot.writer ?? previous.writer,
           firstFrameMs: previous.firstFrameMs ?? performance.now() - openedAt,
           frames: previous.frames + 1,
+          playingFrames: previous.playingFrames + (snapshot.playing ? 1 : 0),
           reconnects: previous.reconnects,
         };
         receive(snapshot);

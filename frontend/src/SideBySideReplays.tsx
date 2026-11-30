@@ -5,6 +5,7 @@ import { loadArchive, positionAt, type Archive, type Bird, type Cohort } from '.
 import { MapSummary } from './BirdInspector';
 import { MigrationMap, type MapProjection } from './MigrationMap';
 import { keyboardSeek, UTC_DAY_MS, useReplay, type ReplayCommand } from './replay';
+import { ReplayStreamMetrics } from './ReplayDiagnostics';
 
 export type JourneyChoice = { cohort: Cohort; bird: Bird; key: string };
 
@@ -12,13 +13,13 @@ const date = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', 
 type SendCommand = (command: ReplayCommand) => void;
 type RegisterReplay = (choiceKey: string, command?: SendCommand) => void;
 
-function BirdReplay({ archive, cohort, choiceKey, register }: {
-  archive: Archive; cohort: Cohort; choiceKey: string; register: RegisterReplay;
+function BirdReplay({ archive, cohort, choiceKey, register, showDiagnostics }: {
+  archive: Archive; cohort: Cohort; choiceKey: string; register: RegisterReplay; showDiagnostics: boolean;
 }) {
   const [bird] = archive.tracks;
   const [projection, setProjection] = useState<MapProjection>('mercator');
   const { start, end } = archive;
-  const { frame, time, playing, status, command, retry } = useReplay(cohort.id, start, end, start, bird.id);
+  const { frame, time, playing, status, command, retry, readMetrics } = useReplay(cohort.id, start, end, start, bird.id);
   const position = (frame?.time === time ? frame.positions[bird.id] : undefined) ?? positionAt(bird, time, archive.maxGapMillis);
   const disabled = !frame || status === 'offline';
   const progress = (time - start) / Math.max(end - start, 1) * 100;
@@ -69,6 +70,7 @@ function BirdReplay({ archive, cohort, choiceKey, register }: {
           {status === 'offline' ? <>Replay connection lost. <button type="button" onClick={retry}>Reconnect</button></> :
             status === 'reconnecting' ? 'Reconnecting to the replay…' : 'Connecting to the replay…'}
         </div>}
+        {showDiagnostics && <ReplayStreamMetrics readMetrics={readMetrics} connected={status === 'connected'} playbackOnly />}
         <AltitudeProfile track={bird} time={time} position={position} start={start} end={end}
           maxGapMillis={archive.maxGapMillis} reference={cohort.season.altitudeReference}
           canSeek={!disabled} onSeek={stamp => command({ action: 'seek', time: stamp })} />
@@ -77,7 +79,9 @@ function BirdReplay({ archive, cohort, choiceKey, register }: {
   );
 }
 
-function ReplayPane({ choice, colour, register }: { choice: JourneyChoice; colour: string; register: RegisterReplay }) {
+function ReplayPane({ choice, colour, register, showDiagnostics }: {
+  choice: JourneyChoice; colour: string; register: RegisterReplay; showDiagnostics: boolean;
+}) {
   const { cohort, bird } = choice;
   const [loaded, setLoaded] = useState<Archive | 'failed'>();
   const [attempt, setAttempt] = useState(0);
@@ -98,7 +102,7 @@ function ReplayPane({ choice, colour, register }: { choice: JourneyChoice; colou
       <header><h3>{bird.name}</h3><span>{cohort.season.species.name} · {cohort.season.label}</span></header>
       {loaded === 'failed' ? <p className="comparison-status" role="status">The track couldn’t load.
         <button type="button" onClick={() => { setLoaded(undefined); setAttempt(value => value + 1); }}>Try again</button>
-      </p> : loaded ? <BirdReplay archive={loaded} cohort={cohort} choiceKey={choice.key} register={register} />
+      </p> : loaded ? <BirdReplay archive={loaded} cohort={cohort} choiceKey={choice.key} register={register} showDiagnostics={showDiagnostics} />
         : <p className="comparison-status" role="status">Loading {bird.name}’s track…</p>}
     </article>
   );
@@ -108,6 +112,7 @@ function ReplayPair({ left, right }: { left: JourneyChoice; right: JourneyChoice
   const sliderId = useId();
   const [commands, setCommands] = useState(() => new Map<string, SendCommand>());
   const [selection, setSelection] = useState<{ pairKey: string; day: number }>();
+  const [showDiagnostics, setShowDiagnostics] = useState(false);
   const pairKey = `${left.key}:${right.key}`;
   const maximum = Math.floor(Math.min(left.bird.end - left.bird.start, right.bird.end - right.bird.start) / UTC_DAY_MS);
   const day = selection?.pairKey === pairKey ? Math.min(selection.day, maximum) : 0;
@@ -146,9 +151,13 @@ function ReplayPair({ left, right }: { left: JourneyChoice; right: JourneyChoice
           <button type="button" onClick={() => sendToBoth('pause')}>Pause both</button>
         </div>
       </fieldset>
+      <label className="paired-diagnostics-toggle">
+        <input type="checkbox" checked={showDiagnostics} onChange={event => setShowDiagnostics(event.target.checked)} />
+        Show Java stream diagnostics
+      </label>
       <div className="paired-replay-grid">
-        <ReplayPane key={left.key} choice={left} colour="#86e7b2" register={register} />
-        <ReplayPane key={right.key} choice={right} colour="#ffc28a" register={register} />
+        <ReplayPane key={left.key} choice={left} colour="#86e7b2" register={register} showDiagnostics={showDiagnostics} />
+        <ReplayPane key={right.key} choice={right} colour="#ffc28a" register={register} showDiagnostics={showDiagnostics} />
       </div>
     </>
   );

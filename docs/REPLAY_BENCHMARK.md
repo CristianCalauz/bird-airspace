@@ -1,6 +1,6 @@
 # Replay concurrency benchmark
 
-Each browser tab creates a replay with an independent clock. A `POST` changes that clock and wakes the stream when a command lands. Java holds one snapshot per writer and takes the next snapshot only after the transport write returns. A client reconnecting to the same session receives the current state. The browser checks snapshot sequence numbers so a frame already in transit cannot overwrite a newer acknowledgement. The server limits itself to 512 sessions, and unattached sessions become eligible for expiry after two idle minutes.
+Each replay session has an independent Java clock. A `POST` changes that clock and wakes the stream when a command lands. Java holds one snapshot per writer and takes the next snapshot only after the transport write returns. A client reconnecting to the same session receives the current state. The browser checks snapshot sequence numbers so a frame already in transit cannot overwrite a newer acknowledgement. The server limits itself to 512 sessions, and unattached sessions become eligible for expiry after two idle minutes.
 
 The default executor gives each active stream a virtual thread. The comparison executor uses 32 platform threads and a bounded queue for pending stream requests. The HTTP command handlers, data, serialization, and stream protocol stay identical across runs. This measures two configurations of the same blocking writer. [JDK virtual threads guide](https://docs.oracle.com/en/java/javase/25/core/virtual-threads.html) · [Spring MVC streaming guide](https://docs.spring.io/spring-framework/reference/web/webmvc/mvc-ann-async.html)
 
@@ -9,6 +9,8 @@ The default executor gives each active stream a virtual thread. The comparison e
 Open **Java replay diagnostics** under the timeline. The writer type comes from `Thread.currentThread().isVirtual()` inside the task that sends the SSE frames. The first-frame timer measures from opening the browser's EventSource to decoding its first replay frame using the browser's monotonic clock. The frame counter includes paused heartbeats, and the reconnect counter advances when the same EventSource opens again. Changing track groups creates a new replay session with its own measurements.
 
 The chart shows how many loopback clients received a playing frame in the final quarter of the local 30-second trials. The archive selector shows each pair of whole-cohort and single-bird profiles. A separate browser timing belongs to the current session. [All-species replay results](#all-species-replay-results)
+
+In **Side-by-side replay**, turn on **Show Java stream diagnostics** to inspect the two live sessions in one tab. Each map’s playback counter counts decoded event frames with playback running. Its writer, first-frame time, and reconnect count belong to that map’s replay session.
 
 ## Local results
 

@@ -207,6 +207,11 @@ The local build now includes all 15 white storks and 28,249 retained fixes from 
 - Verify the compiled browser entry and provide a smoke preset for the featured crane replay. Check the recorded coordinates, altitude, and Java writer reported by the stream.
 - Update the browser title and description to cover all three species. Verify the featured link and its pause state at desktop and phone widths.
 
+## v1.29 — Live diagnostics for paired replays
+
+- Show Java’s writer type, first-frame time, playback frames, and reconnect count for each of the two maps when diagnostics are enabled.
+- **Release check.** Play and pause the maps independently, reconnect one stream, replace one bird, and use the diagnostics at 320 pixels. Verify both configured writer modes.
+
 ## Frontend and deployment
 
 Use **React, TypeScript, Vite, and MapLibre GL JS**. React handles the timeline, filters, and bird inspector. MapLibre handles the basemap, trails, and moving markers with GeoJSON layers. Update the map layers directly between frames so the React interface only renders when its visible state changes. [Vite guide](https://vite.dev/guide/) · [MapLibre route animation example](https://maplibre.org/maplibre-gl-js/docs/examples/animate-a-point-along-a-route/)
