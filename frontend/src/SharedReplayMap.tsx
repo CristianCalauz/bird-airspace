@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { LngLat } from 'maplibre-gl';
 import { formatSeparation, type Archive, type MapRegion, type Position } from './archive';
 import { MapSummary } from './BirdInspector';
-import { MigrationMap, type MapProjection } from './MigrationMap';
+import { MigrationMap, type MapProjection, type PositionView } from './MigrationMap';
 import { UTC_DAY_MS } from './replay';
 
 export type ReplayMapState = { archive: Archive; position: Position; time: number };
@@ -13,9 +13,10 @@ function currentCoordinates(position: Position) {
   return position.phase === 'recorded' || position.phase === 'estimated' ? position.coordinates : undefined;
 }
 
-export function SharedReplayMap({ left, right, leftRegion, rightRegion, showMovement, projection, onProjectionChange }: {
+export function SharedReplayMap({ left, right, leftRegion, rightRegion, showMovement, projection, onProjectionChange, positionView }: {
   left: ReplayMapState; right: ReplayMapState; leftRegion: MapRegion; rightRegion: MapRegion; showMovement: boolean;
   projection: MapProjection; onProjectionChange: (projection: MapProjection) => void;
+  positionView: PositionView;
 }) {
   const leftArchive = left.archive;
   const rightArchive = right.archive;
@@ -54,7 +55,7 @@ export function SharedReplayMap({ left, right, leftRegion, rightRegion, showMove
   return <div className="shared-replay-map">
     <MigrationMap archive={archive} positions={positions} projection={projection}
       onProjectionChange={onProjectionChange} region={region} movement={{ enabled: showMovement, daysByBird }}
-      connector={connector}
+      connector={connector} positionView={positionView}
       label={`Shared ${projection === 'globe' ? 'globe' : 'map'} of both migration routes`}
       fallback={<MapSummary tracks={[{ bird: first, position: positions.left }, { bird: second, position: positions.right }]} />} />
     <dl className="shared-map-distance">

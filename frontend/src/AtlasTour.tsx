@@ -15,6 +15,12 @@ const STORK_OSPREY_DEMO = {
   view: 'paired', layout: 'shared', sample: 'first-available', coverage: 'day', day: 20, offsetMillis: 43_200_000,
 } satisfies TourComparison;
 
+const CLOSEST_STORK_DEMO = {
+  left: 'first/linus-b', right: 'more/redrunner', metric: 'separation', alignment: 'calendar',
+  view: 'paired', layout: 'shared', focus: 'positions', sample: 'closest', coverage: 'day',
+  calendarDay: 40, calendarTime: Date.parse('2018-09-08T14:00:00.000Z'),
+} satisfies TourComparison;
+
 function plainClick(event: MouseEvent<HTMLAnchorElement>): boolean {
   return event.button === 0 && !event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey;
 }
@@ -32,7 +38,9 @@ export function atlasTourCards(cohorts: Cohort[]) {
       && bird.start <= GIBRALTAR_JOURNEY.time && bird.end >= GIBRALTAR_JOURNEY.time);
   const compare = comparisonUrl(STORK_OSPREY_DEMO);
   const streams = comparisonUrl(JAVA_REPLAY_DEMO);
+  const close = comparisonUrl(CLOSEST_STORK_DEMO);
   const sharedSample = readComparisonLink(compare.search, cohorts);
+  const closeSample = readComparisonLink(close.search, cohorts);
   return [
     {
       title: 'Follow a stork across Gibraltar',
@@ -50,6 +58,13 @@ export function atlasTourCards(cohorts: Cohort[]) {
       available: sharedSample?.day === STORK_OSPREY_DEMO.day && sharedSample.offsetMillis === STORK_OSPREY_DEMO.offsetMillis,
     },
     {
+      title: 'Zoom in on two storks',
+      description: 'Inspect the archived sample when Linus B and Redrunner were an estimated 135 m apart.',
+      photo: { src: '/stork-pair-close-up.jpg', width: 640, height: 360 },
+      url: close,
+      available: closeSample?.calendarTime === CLOSEST_STORK_DEMO.calendarTime,
+    },
+    {
       title: 'Watch two Java streams',
       description: 'Play Linus B and watch its frame count rise while Crane 15015 stays paused.',
       photo: birdPhotos['common-crane'],
@@ -65,7 +80,7 @@ export function AtlasTour({ cards, onJourney }: {
   if (cards.length === 0) return null;
   return <section className="atlas-tour" aria-labelledby="atlas-tour">
     <h2 id="atlas-tour" tabIndex={-1}>Atlas tour</h2>
-    <ul>
+    <ul data-count={cards.length}>
       {cards.map(({ title, description, photo, url, journey }) => <li key={title}>
         <a href={url.href} onClick={journey ? event => {
           if (!plainClick(event)) return;

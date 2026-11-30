@@ -3,7 +3,7 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState, type CSSPrope
 import { AltitudeProfile } from './AltitudeProfile';
 import { loadArchive, positionAt, type Archive, type Bird, type Cohort } from './archive';
 import { MapSummary } from './BirdInspector';
-import { MigrationMap, type MapProjection } from './MigrationMap';
+import { MigrationMap, type MapProjection, type PositionView } from './MigrationMap';
 import { commandReplayPair, keyboardSeek, UTC_DAY_MS, useReplay, watchReplayDelivery, type ObserveReplayFrames, type PairedReplayAction } from './replay';
 import { PairedCommandMetrics, ReplayStreamMetrics, type PairedCommandSample } from './ReplayDiagnostics';
 import { PairedBenchmark } from './PairedBenchmark';
@@ -140,10 +140,11 @@ function ReplayPane({ choice, colour, register, reportMap, showDiagnostics, show
   );
 }
 
-function ReplayPair({ left, right, showDiagnostics, onDiagnosticsChange, showMovement, onMovementChange, sharedMap, onSharedMapChange, day, offsetMillis, onDayChange, calendar, startAt, shareLink }: {
+function ReplayPair({ left, right, showDiagnostics, onDiagnosticsChange, showMovement, onMovementChange, sharedMap, onSharedMapChange, positionView, day, offsetMillis, onDayChange, calendar, startAt, shareLink }: {
   left: JourneyChoice; right: JourneyChoice; showDiagnostics: boolean; showMovement: boolean;
   onDiagnosticsChange: (show: boolean) => void; onMovementChange: (show: boolean) => void; shareLink: ReactNode;
   sharedMap: boolean; onSharedMapChange: (shared: boolean) => void;
+  positionView: PositionView;
   day: number; offsetMillis: number; onDayChange: (day: number) => void; calendar?: CalendarReplay; startAt?: ReplayStart;
 }) {
   const sliderId = useId();
@@ -301,7 +302,7 @@ function ReplayPair({ left, right, showDiagnostics, onDiagnosticsChange, showMov
       {sharedMap && (leftMap && rightMap
         ? <SharedReplayMap left={leftMap} right={rightMap} leftRegion={left.cohort.season.region}
             rightRegion={right.cohort.season.region} showMovement={showMovement} projection={sharedProjection}
-            onProjectionChange={setSharedProjection} />
+            onProjectionChange={setSharedProjection} positionView={positionView} />
         : <p className="shared-map-status" role="status">The shared map needs both tracks.</p>)}
       <div className="paired-replay-grid">
         <ReplayPane key={left.key} choice={left} colour="#86e7b2" register={register}
@@ -315,10 +316,11 @@ function ReplayPair({ left, right, showDiagnostics, onDiagnosticsChange, showMov
   );
 }
 
-export function SideBySideReplays({ left, right, view, onViewChange, showMovement, onMovementChange, sharedMap, onSharedMapChange, day, offsetMillis, onDayChange, calendar, startAt, summaryRef, shareLink }: {
+export function SideBySideReplays({ left, right, view, onViewChange, showMovement, onMovementChange, sharedMap, onSharedMapChange, positionView, day, offsetMillis, onDayChange, calendar, startAt, summaryRef, shareLink }: {
   left: JourneyChoice; right: JourneyChoice; view: ComparisonView; onViewChange: (view: ComparisonView) => void;
   showMovement: boolean; onMovementChange: (show: boolean) => void;
   sharedMap: boolean; onSharedMapChange: (shared: boolean) => void;
+  positionView: PositionView;
   day: number; offsetMillis: number; onDayChange: (day: number) => void; calendar?: CalendarReplay; startAt?: ReplayStart;
   summaryRef: Ref<HTMLElement>; shareLink: ReactNode;
 }) {
@@ -339,7 +341,7 @@ export function SideBySideReplays({ left, right, view, onViewChange, showMovemen
         <ReplayPair left={left} right={right} showDiagnostics={view === 'streams'}
           onDiagnosticsChange={show => onViewChange(show ? 'streams' : 'paired')}
           showMovement={showMovement} onMovementChange={onMovementChange}
-          sharedMap={sharedMap} onSharedMapChange={onSharedMapChange}
+          sharedMap={sharedMap} onSharedMapChange={onSharedMapChange} positionView={positionView}
           day={day} offsetMillis={offsetMillis} onDayChange={onDayChange} calendar={calendar} startAt={startAt} shareLink={shareLink} />
       </>}
     </details>

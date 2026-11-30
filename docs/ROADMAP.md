@@ -352,6 +352,11 @@ The local build now includes all 15 white storks and 28,249 retained fixes from 
 - Plot the shortest hourly or shared-window boundary distance each day. Mark the closest sample across the chart and let visitors open its exact timestamp on the shared map.
 - **Release check.** Match each minimum to the coverage samples, including equal distances, gaps, and isolated fixes. Verify the chart selection, exact share links, and touch controls.
 
+## v1.58 — Frame both replay positions
+
+- Let visitors frame two available positions at close range or fit both full routes. Save the framing preference in comparison links and add the 135 m stork sample to the Atlas tour.
+- **Release check.** Verify the two markers at close zoom, map and globe transitions, route reset, share restoration, GPS gaps, and 320-pixel touch.
+
 ## Frontend and deployment
 
 Use **React, TypeScript, Vite, and MapLibre GL JS**. React handles the timeline, filters, and bird inspector. MapLibre handles the basemap, trails, and moving markers with GeoJSON layers. Update the map layers directly between frames so the React interface only renders when its visible state changes. [Vite guide](https://vite.dev/guide/) · [MapLibre route animation example](https://maplibre.org/maplibre-gl-js/docs/examples/animate-a-point-along-a-route/)

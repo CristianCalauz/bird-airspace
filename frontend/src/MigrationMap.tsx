@@ -11,6 +11,7 @@ const EMPTY: FeatureCollection = { type: 'FeatureCollection', features: [] };
 const CORRIDOR_BOUNDS: [[number, number], [number, number]] = [[-31, 19], [34, 64]];
 const BASEMAPS = { mercator: '/corridor.geojson', globe: '/world.geojson' };
 const FLAT_MIN_ZOOM = 2.7;
+const REPLAY_POSITION_ZOOM = 15;
 const WIND_DETAIL_ZOOM = 3;
 const MOVEMENT_COLOUR = '#deb0ff';
 const ROUTE_LAYOUT = { 'line-cap': 'round', 'line-join': 'round' } satisfies LineLayerSpecification['layout'];
@@ -166,6 +167,21 @@ export type WindOverlay = { available: boolean; enabled: boolean; day: string; o
 export type MovementOverlay = { enabled: boolean; onToggle?: () => void } &
   ({ day: number; daysByBird?: never } | { day?: never; daysByBird: Record<string, number> });
 
+type ReplayConnector = readonly [[number, number], [number, number]];
+export type PositionView = { preferred: boolean; onChange: (preferred: boolean) => void };
+
+function fitPositions(map: Map, positions: ReplayConnector, overlays: HTMLDivElement | null) {
+  const [[x1, y1], [x2, y2]] = positions;
+  const west = Math.min(x1, x2);
+  const east = Math.max(x1, x2);
+  const crossesAntimeridian = east - west > 180;
+  const bounds = new LngLatBounds([crossesAntimeridian ? east : west, Math.min(y1, y2)],
+    [crossesAntimeridian ? west : east, Math.max(y1, y2)]);
+  const { clientHeight } = map.getContainer();
+  const top = Math.max(0, Math.min(Math.max(54, (overlays?.offsetHeight ?? 0) + 24), clientHeight - 108));
+  map.fitBounds(bounds, { padding: { top, bottom: 46, left: 46, right: 46 }, duration: 0, maxZoom: REPLAY_POSITION_ZOOM });
+}
+
 type Props = {
   archive: MapArchive;
   positions: Record<string, Position>;
@@ -176,17 +192,21 @@ type Props = {
   coverage?: CoverageOverlay;
   wind?: WindOverlay;
   movement?: MovementOverlay;
-  connector?: readonly [[number, number], [number, number]];
+  connector?: ReplayConnector;
+  positionView?: PositionView;
   label: string;
   region: MapRegion | readonly MapRegion[];
   fallback: ReactNode;
 };
 
 export function MigrationMap({ archive, positions, selected, onSelect, projection, onProjectionChange,
-  coverage, wind, movement, connector, label, region, fallback }: Props) {
+  coverage, wind, movement, connector, positionView, label, region, fallback }: Props) {
   const container = useRef<HTMLDivElement>(null);
   const overlayControls = useRef<HTMLDivElement>(null);
   const mapRef = useRef<Map | null>(null);
+  const positionFit = useRef<{ map: Map; projection: MapProjection }>(null);
+  const canFocusPositions = positionView !== undefined;
+  const preferPositions = positionView?.preferred ?? false;
   const [readyMap, setReadyMap] = useState<Map | null>(null);
   const ready = readyMap !== null;
   const [unavailable, setUnavailable] = useState(false);
@@ -229,7 +249,8 @@ export function MigrationMap({ archive, positions, selected, onSelect, projectio
       map = new Map({
         container: container.current!, style: { ...STYLE, sources: basemapSources(regional) },
         center: [(west + east) / 2, (south + north) / 2], zoom: regional ? 3.5 : 1.5,
-        minZoom: regional ? FLAT_MIN_ZOOM : 0, maxZoom: 8, maxBounds: regional ? CORRIDOR_BOUNDS : undefined,
+        minZoom: regional ? FLAT_MIN_ZOOM : 0, maxZoom: canFocusPositions ? REPLAY_POSITION_ZOOM : 8,
+        maxBounds: regional ? CORRIDOR_BOUNDS : undefined,
         renderWorldCopies: false, dragRotate: false, pitchWithRotate: false,
         attributionControl: { compact: true },
       });
@@ -346,7 +367,7 @@ export function MigrationMap({ archive, positions, selected, onSelect, projectio
       mapRef.current = null;
       map.remove();
     };
-  }, [archive, hasMovement, onSelect, region, regional, shared, tracks]);
+  }, [archive, canFocusPositions, hasMovement, onSelect, region, regional, shared, tracks]);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -373,6 +394,17 @@ export function MigrationMap({ archive, positions, selected, onSelect, projectio
       fitRoutes(map, archive, shared ? overlayControls.current : undefined);
     }
   }, [archive, projection, readyMap, regional, shared]);
+
+  useEffect(() => {
+    if (!preferPositions) {
+      positionFit.current = null;
+      return;
+    }
+    if (!readyMap || readyMap !== mapRef.current || !connector) return;
+    if (positionFit.current?.map === readyMap && positionFit.current.projection === projection) return;
+    fitPositions(readyMap, connector, overlayControls.current);
+    positionFit.current = { map: readyMap, projection };
+  }, [connector, preferPositions, projection, readyMap]);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -448,6 +480,7 @@ export function MigrationMap({ archive, positions, selected, onSelect, projectio
       ? Math.min((overlayControls.current?.offsetHeight ?? 0) + 24, clientHeight - 110)
       : 112;
     map.fitBounds(movementRoute.bounds, { padding: { top, bottom: 52, left: 46, right: 46 }, duration: 0, maxZoom: 7 });
+    positionView?.onChange(false);
   }
 
   return (
@@ -474,6 +507,15 @@ export function MigrationMap({ archive, positions, selected, onSelect, projectio
               <span><i className="map-trail later" /> Later in archive</span>
             </div>
           </div>
+          {positionView && <div className="map-overlay-buttons">
+            <button className="map-overlay-toggle" type="button" disabled={!ready || !connector}
+              onClick={() => {
+                if (!readyMap || readyMap !== mapRef.current || !connector) return;
+                fitPositions(readyMap, connector, overlayControls.current);
+                positionFit.current = { map: readyMap, projection };
+                positionView.onChange(true);
+              }}><LocateFixed size={15} aria-hidden="true" /> Fit both positions</button>
+          </div>}
           {(coverage || wind?.available || movement?.onToggle) && <div className="map-overlay-buttons" role="group" aria-label="Map layers">
             {coverage && <button className="map-overlay-toggle" type="button" aria-pressed={coverage.enabled} disabled={!ready}
               onClick={coverage.onToggle}><Layers size={15} aria-hidden="true" /> Track overlap</button>}
@@ -521,7 +563,11 @@ export function MigrationMap({ archive, positions, selected, onSelect, projectio
           </div>}
         </div>
         <button className="map-fit icon-button" type="button" title="Fit all routes" aria-label="Fit all routes" disabled={!ready}
-          onClick={() => { if (mapRef.current) fitRoutes(mapRef.current, archive, shared ? overlayControls.current : undefined); }}><LocateFixed size={17} /></button>
+          onClick={() => {
+            if (!mapRef.current) return;
+            fitRoutes(mapRef.current, archive, shared ? overlayControls.current : undefined);
+            positionView?.onChange(false);
+          }}><LocateFixed size={17} /></button>
         <div className="map-projection" role="group" aria-label="Map projection">
           <button type="button" aria-pressed={projection === 'mercator'} disabled={!ready}
             onClick={() => onProjectionChange('mercator')}><MapIcon size={15} aria-hidden="true" /> Map</button>

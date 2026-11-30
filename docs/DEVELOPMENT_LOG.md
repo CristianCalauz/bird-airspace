@@ -2,6 +2,12 @@
 
 Add the newest dated entry at the top. Record the change or question, what we tried, what the evidence showed, and the next step. Link the relevant commit, demo, screenshot, or benchmark so a future reader can trace the outcome.
 
+## 2026-11-30 — Frame both replay positions
+
+- **Browser.** **Fit both positions** frames the current GPS fixes or estimates on the shared map. The paired map can reach zoom 15, which separates the two markers in the 135 m sample. **Fit all routes** returns to the route overview.
+- **Tour.** The new stop opens Linus B and Redrunner at 14:00 UTC on 8 September 2018 with both positions framed. The thumbnail comes from that rendered map. [Close-up example](../README.md#bird-airspace)
+- **Verification.** Chrome checked the map and globe, the route overview reset, keyboard and 320-pixel touch, a GPS gap, and share links. Both birds kept their Java replay sessions through the camera changes. All 34 Java tests passed.
+
 ## 2026-11-30 — Find the closest sampled positions
 
 - **Java.** The closest mode selects each day’s minimum from the same whole-hour and shared-window boundary points returned by the coverage endpoint. It picks the earlier sample on ties and preserves days with missing coverage as gaps. [Replay API](../README.md#replay-api)

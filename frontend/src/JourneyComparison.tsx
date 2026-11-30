@@ -404,7 +404,9 @@ export function JourneyComparison({ cohorts, replayReady, onReplay }: {
   const showMovement = selection.layer === 'movement';
   const coverageOpen = selection.coverage === 'day';
   const sharedMap = selection.layout === 'shared';
-  const sharedOptions = [view === 'streams' && 'Java stream diagnostics', showMovement && 'daily route highlights'].filter(Boolean);
+  const positionsFocused = sharedMap && selection.focus === 'positions';
+  const sharedOptions = [view === 'streams' && 'Java stream diagnostics', showMovement && 'daily route highlights',
+    positionsFocused && 'both positions framed'].filter(Boolean);
   const selectedDay = selection.day ?? 0;
   const offsetMillis = selection.offsetMillis ?? 0;
   const calendarTime = selection.calendarTime;
@@ -482,7 +484,7 @@ export function JourneyComparison({ cohorts, replayReady, onReplay }: {
           <select id="journey-first" value={leftKey} onChange={event => {
             setFailedKey(undefined);
             setSelection({ ...selection, left: event.target.value, day: undefined, offsetMillis: undefined,
-              calendarTime: undefined, calendarDay: undefined, startAt: undefined });
+              calendarTime: undefined, calendarDay: undefined, startAt: undefined, focus: undefined });
           }}>{options(rightKey)}</select>
         </div>
         <div className="compare-field" style={{ '--series-colour': COLOURS[1] } as CSSProperties}>
@@ -490,7 +492,7 @@ export function JourneyComparison({ cohorts, replayReady, onReplay }: {
           <select id="journey-second" value={rightKey} onChange={event => {
             setFailedKey(undefined);
             setSelection({ ...selection, right: event.target.value, day: undefined, offsetMillis: undefined,
-              calendarTime: undefined, calendarDay: undefined, startAt: undefined });
+              calendarTime: undefined, calendarDay: undefined, startAt: undefined, focus: undefined });
           }}>{options(leftKey)}</select>
         </div>
       </div>
@@ -520,13 +522,15 @@ export function JourneyComparison({ cohorts, replayReady, onReplay }: {
       </div> : <p className="comparison-status" role="status">Loading journey profiles…</p>}
       <SideBySideReplays left={left} right={right} view={view} summaryRef={pairedHeading} shareLink={shareLink}
         showMovement={showMovement}
-        sharedMap={sharedMap}
+        sharedMap={sharedMap} positionView={{ preferred: positionsFocused,
+          onChange: preferred => setSelection(current => ({ ...current, focus: preferred ? 'positions' : undefined })) }}
         day={selectedDay} offsetMillis={offsetMillis} onDayChange={selectDay} startAt={selection.startAt}
         calendar={sharedCalendar && { ...sharedCalendar, time: calendarTime, onChange: selectCalendar }}
         onMovementChange={show => setSelection(current => ({ ...current, layer: show ? 'movement' : undefined }))}
-        onSharedMapChange={shared => setSelection(current => ({ ...current, layout: shared ? 'shared' : undefined }))}
+        onSharedMapChange={shared => setSelection(current => ({ ...current, layout: shared ? 'shared' : undefined,
+          focus: shared ? current.focus : undefined }))}
         onViewChange={next => setSelection(current => next === 'chart'
-          ? { ...current, view: next, day: undefined, offsetMillis: undefined, calendarTime: undefined, startAt: undefined }
+          ? { ...current, view: next, day: undefined, offsetMillis: undefined, calendarTime: undefined, startAt: undefined, focus: undefined }
           : { ...current, view: next })} />
     </section>
   );

@@ -12,6 +12,7 @@ export type ComparisonSelection = {
   view: ComparisonView;
   layer?: 'movement';
   layout?: 'shared';
+  focus?: 'positions';
   sample?: Exclude<SeparationSampling, 'day-start'>;
   coverage?: 'day';
   day?: number;
@@ -69,6 +70,7 @@ export function readComparisonLink(search: string, cohorts: Cohort[]): Compariso
   const sample = query.get('sample');
   const requestedView = query.get('view');
   const view = requestedView === 'paired' || requestedView === 'streams' ? requestedView : 'chart';
+  const layout = view !== 'chart' && query.get('layout') === 'shared' ? 'shared' : undefined;
   const requestedDay = unsignedInteger(query.get('day') ?? '0');
   const lastDay = lastSharedReplayDay(first, second);
   const day = view !== 'chart' && requestedDay > 0 ? Math.min(requestedDay, lastDay) : undefined;
@@ -90,7 +92,8 @@ export function readComparisonLink(search: string, cohorts: Cohort[]): Compariso
     alignment: align === 'calendar' || align === 'elapsed' ? align : undefined,
     view,
     layer: view !== 'chart' && query.get('layer') === 'movement' ? 'movement' : undefined,
-    layout: view !== 'chart' && query.get('layout') === 'shared' ? 'shared' : undefined,
+    layout,
+    focus: layout && query.get('focus') === 'positions' ? 'positions' : undefined,
     sample: metric === 'separation' && (sample === 'first-available' || sample === 'closest') ? sample : undefined,
     coverage: metric === 'separation' && query.get('coverage') === 'day' ? 'day' : undefined,
     day,
@@ -117,6 +120,7 @@ export function comparisonUrl(selection: ComparisonSelection & { alignment: Alig
     url.searchParams.set('view', selection.view);
     if (selection.layer) url.searchParams.set('layer', selection.layer);
     if (selection.layout) url.searchParams.set('layout', selection.layout);
+    if (selection.layout === 'shared' && selection.focus) url.searchParams.set('focus', selection.focus);
     if (selection.day) url.searchParams.set('day', String(selection.day));
     if (selection.offsetMillis) url.searchParams.set('offset', String(selection.offsetMillis));
     if (selection.calendarTime !== undefined) url.searchParams.set('replayAt', new Date(selection.calendarTime).toISOString());
