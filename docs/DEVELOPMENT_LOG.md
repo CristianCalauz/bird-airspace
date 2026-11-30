@@ -2,6 +2,12 @@
 
 Add the newest dated entry at the top. Record the change or question, what we tried, what the evidence showed, and the next step. Link the relevant commit, demo, screenshot, or benchmark so a future reader can trace the outcome.
 
+## 2026-11-30 — Feature the stork matrix in the Atlas tour
+
+- **Browser.** **Find the closest stork pairs** opens the matrix for 7–12 September 2018. The thumbnail comes from that filtered matrix. Of 105 possible pairs, 90 have a shared sample. Mirabell and Redrunner’s closest sampled positions were an estimated 14 m apart at 15:00 UTC on 11 September. [Local Atlas tour](http://localhost:8080/#atlas-tour)
+- **Verification.** Chrome opened the preset by keyboard and in a new tab, then opened the exact top sample on the paired map. Clearing the dates kept the same Java index build time and showed all 105 pairs. The tablet and 320-pixel layouts, 36 Java tests, and packaged checks in both writer modes passed.
+- **Public launch.** The Render Blueprint passed the local schema check. Deployment requires a connected Render workspace with access to the repository. The live smoke guide now includes opening the tour card and clearing the dates to check that Java reuses the index. [Deployment guide](DEPLOYMENT.md#verify-the-deployment)
+
 ## 2026-11-30 — Share a season ranking
 
 - **Browser.** **Share rankings** saves the season, bird, applied UTC dates, and list or matrix view. A shared link opens the panel and makes its first Java request with those filters. Back from a sample restores the shared settings. [Local matrix example](../README.md#bird-airspace)

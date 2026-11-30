@@ -3,6 +3,7 @@ import type { Cohort } from './archive';
 import { birdPhotos } from './birdPhotos';
 import { comparisonUrl, readComparisonLink, type Alignment, type ComparisonSelection } from './comparisonLinks';
 import { GIBRALTAR_JOURNEY, journeyUrl, type JourneySelection } from './JourneyLinks';
+import { readSeasonPairLink, seasonPairRankingUrl, type SeasonPairLink } from './seasonPairLinks';
 
 type TourComparison = ComparisonSelection & { alignment: Alignment };
 
@@ -20,6 +21,10 @@ const CLOSEST_STORK_DEMO = {
   view: 'paired', layout: 'shared', focus: 'positions', sample: 'closest', coverage: 'day',
   calendarDay: 40, calendarTime: Date.parse('2018-09-08T14:00:00.000Z'),
 } satisfies TourComparison;
+
+const STORK_MATRIX_DEMO = {
+  season: 'autumn-2018', bird: '', dates: { from: '2018-09-07', through: '2018-09-12' }, showMatrix: true,
+} satisfies SeasonPairLink;
 
 function plainClick(event: MouseEvent<HTMLAnchorElement>): boolean {
   return event.button === 0 && !event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey;
@@ -39,8 +44,10 @@ export function atlasTourCards(cohorts: Cohort[]) {
   const compare = comparisonUrl(STORK_OSPREY_DEMO);
   const streams = comparisonUrl(JAVA_REPLAY_DEMO);
   const close = comparisonUrl(CLOSEST_STORK_DEMO);
+  const matrix = seasonPairRankingUrl(STORK_MATRIX_DEMO);
   const sharedSample = readComparisonLink(compare.search, cohorts);
   const closeSample = readComparisonLink(close.search, cohorts);
+  const matrixSelection = readSeasonPairLink(matrix.search, cohorts);
   return [
     {
       title: 'Follow a stork across Gibraltar',
@@ -56,6 +63,14 @@ export function atlasTourCards(cohorts: Cohort[]) {
       photo: birdPhotos.osprey,
       url: compare,
       available: sharedSample?.day === STORK_OSPREY_DEMO.day && sharedSample.offsetMillis === STORK_OSPREY_DEMO.offsetMillis,
+    },
+    {
+      title: 'Find the closest stork pairs',
+      description: 'Open the 7–12 September distance matrix and see how Java serves its rankings.',
+      photo: { src: '/stork-season-matrix.jpg', width: 640, height: 360 },
+      url: matrix,
+      available: matrixSelection?.dates.from === STORK_MATRIX_DEMO.dates.from
+        && matrixSelection.dates.through === STORK_MATRIX_DEMO.dates.through,
     },
     {
       title: 'Zoom in on two storks',
