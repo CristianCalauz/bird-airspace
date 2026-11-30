@@ -18,7 +18,7 @@ The workflow runs on pushes and pull requests to `main` and can also run from th
 
 The [Render Blueprint](../render.yaml) defines one free Docker web service named `bird-airspace`. It builds the repository Dockerfile and checks `/api/season`. Use a Render workspace with GitHub access to `CristianCalauz/bird-airspace`, import the Blueprint, and apply it. Copy the HTTPS URL from the service dashboard. Render sets `PORT` to `10000` by default. [Render Blueprints](https://render.com/docs/infrastructure-as-code) · [Web service port](https://render.com/docs/web-services#port-binding) · [Render health checks](https://render.com/docs/health-checks)
 
-Free services can spin down while idle. The smoke script waits up to 90 seconds for the atlas to replace the startup page, then checks the live stream on its usual deadline. [Render free service behavior](https://render.com/docs/free)
+Free services can spin down while idle. The smoke script waits up to 90 seconds for the atlas to replace the startup page and retries connections that close before the homepage responds. Once the homepage is ready, each live stream check has its own deadline. [Render free service behavior](https://render.com/docs/free)
 
 ## Verify the deployment
 

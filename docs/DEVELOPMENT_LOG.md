@@ -5,6 +5,7 @@ Add the newest dated entry at the top. Record the change or question, what we tr
 ## 2026-11-30 — Check the deployment image on Linux
 
 - **Build.** GitHub Actions builds the Render Dockerfile, including the Java test suite. It starts the image on the port Render supplies and runs the featured crane and paired replay checks with virtual and platform writers. Failed checks print the Java logs. [Replay container workflow](../.github/workflows/replay-container.yml)
+- **Startup.** The first Linux build passed all 26 Java tests. Its smoke check connected before Java was listening, and Docker closed the socket. The homepage readiness probe now retries early socket closures within the existing 90-second wait. [First runner log](https://github.com/CristianCalauz/bird-airspace/actions/runs/46475764295)
 - **Hosting.** The container check runs on a GitHub runner. The public release still needs an assigned Render service and a smoke check through its HTTPS endpoint. [Deployment guide](DEPLOYMENT.md)
 
 ## 2026-11-30 — Compare paired trials inside the atlas

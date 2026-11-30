@@ -96,7 +96,9 @@ async function waitForAtlas(path) {
         assert.ok([502, 503, 504].includes(page.status), `atlas home returned ${lastStatus}`);
       }
     } catch (error) {
-      if (error.name !== 'TimeoutError' && !['ECONNREFUSED', 'UND_ERR_CONNECT_TIMEOUT'].includes(error.cause?.code)) throw error;
+      if (error.name !== 'TimeoutError' && !['ECONNREFUSED', 'ECONNRESET', 'UND_ERR_CONNECT_TIMEOUT', 'UND_ERR_SOCKET'].includes(error.cause?.code)) {
+        throw error;
+      }
       lastStatus = 'service did not respond';
     }
     await delay(Math.min(2_000, Math.max(0, deadline - performance.now())));
