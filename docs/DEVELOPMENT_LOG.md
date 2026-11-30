@@ -2,6 +2,12 @@
 
 Add the newest dated entry at the top. Record the change or question, what we tried, what the evidence showed, and the next step. Link the relevant commit, demo, screenshot, or benchmark so a future reader can trace the outcome.
 
+## 2026-11-30 — Replay two birds at the same UTC time
+
+- **Java.** A shared play can start both sessions at the same timestamp and stop both at the end of their overlap. Java validates the requested window for both tracks before applying the command with one monotonic clock sample. [Replay API](../README.md#replay-api)
+- **Browser.** **Same UTC time** gives overlapping tracks a shared slider. The link example puts Linus B and Redrunner 68 km apart near Gibraltar at 14:00:32 UTC on 12 September 2018. Linus B is at a recorded fix and Redrunner’s position is estimated from adjacent fixes. [Gibraltar example](../README.md#bird-airspace)
+- **Verification.** Chrome checked exact link restoration, a zero UTC clock gap after seeking, the common playback cutoff, rejection outside the overlap, session reuse, and touch at 320 pixels. The elapsed-day link check and all 31 Java tests passed.
+
 ## 2026-11-30 — Measure how long Java takes to start a stream
 
 - **Java.** Each stream measures elapsed time from the controller accepting the request to the writer task starting. The measurement stays fixed on that connection’s frames and captures time spent waiting for an executor slot. [Diagnostic method](REPLAY_BENCHMARK.md#browser-diagnostics)

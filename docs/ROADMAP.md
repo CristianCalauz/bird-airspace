@@ -332,6 +332,11 @@ The local build now includes all 15 white storks and 28,249 retained fixes from 
 - Attach Java’s elapsed time from accepting an event request to starting its writer task. Show it alongside the browser’s first-frame recovery time in the paired diagnostics.
 - **Release check.** Compare spare and occupied writer slots, verify the measurement stays fixed across frames on one connection, and delay a browser frame to check that only the browser timing reflects that delay.
 
+## v1.54 — Replay two birds at the same UTC time
+
+- Offer a UTC timeline when the two tracks overlap. Apply shared seeks and playback at one timestamp and stop shared playback at the end of the overlap. Save the selected timestamp in comparison links.
+- **Release check.** Compare two storks near Gibraltar at the same instant, verify the Java cutoff and session continuity, and check exact links, pairs with disjoint dates, and 320-pixel touch. [Gibraltar example](../README.md#bird-airspace)
+
 ## Frontend and deployment
 
 Use **React, TypeScript, Vite, and MapLibre GL JS**. React handles the timeline, filters, and bird inspector. MapLibre handles the basemap, trails, and moving markers with GeoJSON layers. Update the map layers directly between frames so the React interface only renders when its visible state changes. [Vite guide](https://vite.dev/guide/) · [MapLibre route animation example](https://maplibre.org/maplibre-gl-js/docs/examples/animate-a-point-along-a-route/)

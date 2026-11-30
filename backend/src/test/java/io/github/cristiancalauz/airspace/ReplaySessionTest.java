@@ -182,6 +182,35 @@ class ReplaySessionTest {
     }
 
     @Test
+    void pairedPlaybackCanStopAtTheSameUtcTimeAndThenResumeIndependently() throws IOException {
+        var archive = archive();
+        long start = archive.catalogue().start();
+        var now = new AtomicLong();
+        var first = new ReplaySession(archive, null, start, now::get);
+        var second = new ReplaySession(archive, null, start + DAY, now::get);
+        long sharedStart = start + DAY / 2;
+        long sharedEnd = sharedStart + DAY / 2;
+        var play = new ReplaySession.Command("play", sharedStart, null, sharedEnd);
+        ReplaySession.applyTogether(first, play, second, play, now::get);
+        now.set(Duration.ofMillis(250).toNanos());
+        assertThat(first.initialState().time()).isEqualTo(sharedStart + DAY / 4);
+        assertThat(second.initialState().time()).isEqualTo(sharedStart + DAY / 4);
+
+        now.set(Duration.ofSeconds(1).toNanos());
+        var leftEnd = first.initialState();
+        var rightEnd = second.initialState();
+        assertThat(leftEnd.time()).isEqualTo(sharedEnd);
+        assertThat(rightEnd.time()).isEqualTo(sharedEnd);
+        assertThat(leftEnd.playing()).isFalse();
+        assertThat(rightEnd.playing()).isFalse();
+
+        first.apply(command("play"));
+        now.set(Duration.ofMillis(1250).toNanos());
+        assertThat(first.initialState().time()).isEqualTo(sharedEnd + DAY / 4);
+        assertThat(second.initialState().time()).isEqualTo(sharedEnd);
+    }
+
+    @Test
     void aClosedSessionLeavesItsPartnerUntouched() throws IOException {
         var archive = archive();
         long start = archive.catalogue().start();

@@ -16,7 +16,21 @@ export type ComparisonSelection = {
   coverage?: 'day';
   day?: number;
   offsetMillis?: number;
+  calendarTime?: number;
 };
+
+const replayDate = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+
+export function calendarReplayRange(left: Bird, right: Bird) {
+  const start = Math.max(left.start, right.start);
+  const end = Math.min(left.end, right.end);
+  return start <= end ? { start, end } : undefined;
+}
+
+export function calendarReplayLabel(time: number): string {
+  const hours = new Date(time).toISOString().slice(11, 23).replace(/\.000$/, '');
+  return `${replayDate.format(time)}, ${hours} UTC`;
+}
 
 function sharedReplayDuration(left: Bird, right: Bird): number {
   return Math.min(left.end - left.start, right.end - right.start);
@@ -55,6 +69,11 @@ export function readComparisonLink(search: string, cohorts: Cohort[]): Compariso
   const offset = unsignedInteger(query.get('offset') ?? '');
   const offsetMillis = view !== 'chart' && requestedDay <= lastDay && offset > 0 && offset < UTC_DAY_MS
     && requestedDay * UTC_DAY_MS + offset <= sharedReplayDuration(first, second) ? offset : undefined;
+  const replayAt = query.get('replayAt');
+  const time = replayAt === null ? NaN : Date.parse(replayAt);
+  const range = calendarReplayRange(first, second);
+  const calendarTime = view !== 'chart' && range && time >= range.start && time <= range.end
+    && new Date(time).toISOString() === replayAt ? time : undefined;
   return {
     left,
     right,
@@ -67,6 +86,7 @@ export function readComparisonLink(search: string, cohorts: Cohort[]): Compariso
     coverage: metric === 'separation' && query.get('coverage') === 'day' ? 'day' : undefined,
     day,
     offsetMillis,
+    calendarTime,
   };
 }
 
@@ -86,6 +106,7 @@ export function comparisonUrl(selection: ComparisonSelection & { alignment: Alig
     if (selection.layout) url.searchParams.set('layout', selection.layout);
     if (selection.day) url.searchParams.set('day', String(selection.day));
     if (selection.offsetMillis) url.searchParams.set('offset', String(selection.offsetMillis));
+    if (selection.calendarTime !== undefined) url.searchParams.set('replayAt', new Date(selection.calendarTime).toISOString());
   }
   return url;
 }

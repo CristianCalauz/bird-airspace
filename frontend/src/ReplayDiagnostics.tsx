@@ -21,6 +21,7 @@ type StreamMetricsSource = {
 
 export type PairedCommandSample = {
   action: PairedReplayAction; gapMs: number; roundTripMs: number;
+  utcAligned?: boolean;
   leftDeliveryMs?: number | null; rightDeliveryMs?: number | null;
 };
 
@@ -61,13 +62,13 @@ function PairedCommandTimeline({ roundTripMs, leftDeliveryMs, rightDeliveryMs, l
 }
 
 export function PairedCommandMetrics(sample: PairedCommandReadout) {
-  const { action, gapMs, roundTripMs, leftDeliveryMs, rightDeliveryMs, leftName, rightName } = sample;
+  const { action, gapMs, roundTripMs, leftDeliveryMs, rightDeliveryMs, leftName, rightName, utcAligned } = sample;
   const [factor, unit] = CLOCK_UNITS.find(([threshold]) => gapMs >= threshold) ?? [1, 'ms'];
   return (
     <>
       <dl className="replay-metrics paired-command-metrics" aria-label="Shared command diagnostics" aria-live="polite">
         <div><dt>Last shared action</dt><dd>{PAIRED_ACTIONS[action]}</dd></div>
-        <div><dt>Elapsed clock gap</dt><dd>{numbers.format(gapMs / factor)} {unit}</dd></div>
+        <div><dt>{utcAligned ? 'UTC clock gap' : 'Elapsed clock gap'}</dt><dd>{numbers.format(gapMs / factor)} {unit}</dd></div>
         <div><dt>Request round trip</dt><dd>{numbers.format(roundTripMs)} ms</dd></div>
         <div><dt>Stream delivery</dt><dd className="paired-command-delivery">
           <span><span>{leftName}</span> <strong>{deliveryTime(leftDeliveryMs)}</strong></span>

@@ -1,7 +1,7 @@
 import { MapPin } from 'lucide-react';
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { altitudeReferenceLabel, loadAlongTrackWind, loadAltitudeProfile, loadDailyMovement, loadJourney, loadJourneySeparation, loadWindProfile, type AlongTrackWindProfile, type Cohort, type DailyMovementProfile, type DailySeparation, type Journey, type RouteAltitudeProfile, type RouteWindProfile, type SeparationSampling } from './archive';
-import { comparisonUrl, readComparisonLink, withinDayLabel, type Alignment, type ComparisonSelection, type Metric } from './comparisonLinks';
+import { calendarReplayLabel, calendarReplayRange, comparisonUrl, readComparisonLink, withinDayLabel, type Alignment, type ComparisonSelection, type Metric } from './comparisonLinks';
 import type { ReplayTarget } from './JourneyLinks';
 import { ShareLink } from './ShareLink';
 import { SeparationChart } from './SeparationChart';
@@ -285,7 +285,10 @@ type ActiveComparison = ComparisonSelection & { startAt?: ReplayStart };
 function linkedComparison(search: string, cohorts: Cohort[]): ActiveComparison | undefined {
   const linked = readComparisonLink(search, cohorts);
   if (linked && linked.view !== 'chart') {
-    return { ...linked, startAt: { elapsedMillis: (linked.day ?? 0) * DAY_MS + (linked.offsetMillis ?? 0) } };
+    const startAt = linked.calendarTime === undefined
+      ? { elapsedMillis: (linked.day ?? 0) * DAY_MS + (linked.offsetMillis ?? 0) }
+      : { calendarTime: linked.calendarTime };
+    return { ...linked, startAt };
   }
   return linked;
 }
@@ -404,8 +407,10 @@ export function JourneyComparison({ cohorts, replayReady, onReplay }: {
   const sharedOptions = [view === 'streams' && 'Java stream diagnostics', showMovement && 'daily route highlights'].filter(Boolean);
   const selectedDay = selection.day ?? 0;
   const offsetMillis = selection.offsetMillis ?? 0;
+  const calendarTime = selection.calendarTime;
+  const sharedCalendar = calendarReplayRange(left.bird, right.bird);
   const selectDay = (day: number) => setSelection(current => ({ ...current, day, offsetMillis: undefined }));
-  const pausedAt = selectedDay || offsetMillis
+  const pausedAt = calendarTime !== undefined ? calendarReplayLabel(calendarTime) : selectedDay || offsetMillis
     ? `elapsed day ${selectedDay}${offsetMillis ? ` + ${withinDayLabel(offsetMillis)}` : ''}` : 'their first fixes';
   const shareDescription = view === 'chart' ? 'Open the same two birds, chart, and time alignment.'
     : `Open both replays paused at ${pausedAt}${sharedMap ? ' on a shared map' : ''}${sharedOptions.length ? ` with ${sharedOptions.join(' and ')}` : ''}.`;
@@ -417,10 +422,19 @@ export function JourneyComparison({ cohorts, replayReady, onReplay }: {
     <button type="button" onClick={() => setSupplementLoad(current => ({ ...current, [metric]: undefined }))}>Try again</button>
   </> : supplement ? status?.empty : status?.loading}</div>;
 
+  function selectCalendar(time: number | undefined, seek: boolean) {
+    setSelection(current => {
+      const next = { ...current, calendarTime: time };
+      if (seek) next.startAt = time === undefined
+        ? { elapsedMillis: (current.day ?? 0) * DAY_MS + (current.offsetMillis ?? 0) } : { calendarTime: time };
+      return next;
+    });
+  }
+
   function replaySample({ day, leftTime }: Pick<DailySeparation, 'day' | 'leftTime'>) {
     const elapsedMillis = leftTime - left.bird.start;
     setSelection(current => ({
-      ...current, day, offsetMillis: elapsedMillis - day * DAY_MS, startAt: { elapsedMillis },
+      ...current, day, offsetMillis: elapsedMillis - day * DAY_MS, calendarTime: undefined, startAt: { elapsedMillis },
       layout: 'shared', view: current.view === 'chart' ? 'paired' : current.view,
     }));
     pairedHeading.current?.scrollIntoView({ block: 'start' });
@@ -462,14 +476,16 @@ export function JourneyComparison({ cohorts, replayReady, onReplay }: {
           <label htmlFor="journey-first"><i aria-hidden="true" />First bird</label>
           <select id="journey-first" value={leftKey} onChange={event => {
             setFailedKey(undefined);
-            setSelection({ ...selection, left: event.target.value, day: undefined, offsetMillis: undefined, startAt: undefined });
+            setSelection({ ...selection, left: event.target.value, day: undefined, offsetMillis: undefined,
+              calendarTime: undefined, startAt: undefined });
           }}>{options(rightKey)}</select>
         </div>
         <div className="compare-field" style={{ '--series-colour': COLOURS[1] } as CSSProperties}>
           <label htmlFor="journey-second"><i aria-hidden="true" />Second bird</label>
           <select id="journey-second" value={rightKey} onChange={event => {
             setFailedKey(undefined);
-            setSelection({ ...selection, right: event.target.value, day: undefined, offsetMillis: undefined, startAt: undefined });
+            setSelection({ ...selection, right: event.target.value, day: undefined, offsetMillis: undefined,
+              calendarTime: undefined, startAt: undefined });
           }}>{options(leftKey)}</select>
         </div>
       </div>
@@ -499,10 +515,11 @@ export function JourneyComparison({ cohorts, replayReady, onReplay }: {
         showMovement={showMovement}
         sharedMap={sharedMap}
         day={selectedDay} offsetMillis={offsetMillis} onDayChange={selectDay} startAt={selection.startAt}
+        calendar={sharedCalendar && { ...sharedCalendar, time: calendarTime, onChange: selectCalendar }}
         onMovementChange={show => setSelection(current => ({ ...current, layer: show ? 'movement' : undefined }))}
         onSharedMapChange={shared => setSelection(current => ({ ...current, layout: shared ? 'shared' : undefined }))}
         onViewChange={next => setSelection(current => next === 'chart'
-          ? { ...current, view: next, day: undefined, offsetMillis: undefined, startAt: undefined }
+          ? { ...current, view: next, day: undefined, offsetMillis: undefined, calendarTime: undefined, startAt: undefined }
           : { ...current, view: next })} />
     </section>
   );

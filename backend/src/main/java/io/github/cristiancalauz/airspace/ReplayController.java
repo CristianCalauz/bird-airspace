@@ -59,15 +59,20 @@ class ReplayController {
         var leftTarget = request.left();
         var rightTarget = request.right();
         if (leftTarget == null || rightTarget == null || leftTarget.id() == null || rightTarget.id() == null
-                || leftTarget.id().equals(rightTarget.id()) || "speed".equals(request.action())) {
+                || leftTarget.id().equals(rightTarget.id()) || "speed".equals(request.action())
+                || (request.until() != null && (leftTarget.time() == null || !leftTarget.time().equals(rightTarget.time())))) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid paired replay command");
         }
-        var leftCommand = new ReplaySession.Command(request.action(), leftTarget.time(), null);
-        var rightCommand = new ReplaySession.Command(request.action(), rightTarget.time(), null);
+        var leftCommand = new ReplaySession.Command(request.action(), leftTarget.time(), null, request.until());
+        var rightCommand = new ReplaySession.Command(request.action(), rightTarget.time(), null, request.until());
         validate(leftCommand);
         validate(rightCommand);
         var left = replay(leftTarget.id());
         var right = replay(rightTarget.id());
+        if (request.until() != null && (!left.covers(leftTarget.time(), request.until())
+                || !right.covers(rightTarget.time(), request.until()))) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Shared play must fit both replay time spans");
+        }
         var state = ReplaySession.applyTogether(left, leftCommand, right, rightCommand, System::nanoTime);
         if (state == null) throw notFound("Unknown replay");
         return new PairedFrames(left.frame(state.left()), right.frame(state.right()));
@@ -123,6 +128,9 @@ class ReplayController {
     }
 
     private static void validate(ReplaySession.Command command) {
+        if (command.until() != null && (!"play".equals(command.action()) || command.time() == null || command.until() < command.time())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid replay end time");
+        }
         boolean valid = switch (command.action()) {
             case "play", "pause" -> true;
             case "seek" -> command.time() != null;
@@ -134,6 +142,6 @@ class ReplayController {
 
     public record Create(String cohort, Long time, String birdId) {}
     public record PairTarget(UUID id, Long time) {}
-    public record PairedCommand(String action, PairTarget left, PairTarget right) {}
+    public record PairedCommand(String action, PairTarget left, PairTarget right, Long until) {}
     public record PairedFrames(ReplaySession.Frame left, ReplaySession.Frame right) {}
 }

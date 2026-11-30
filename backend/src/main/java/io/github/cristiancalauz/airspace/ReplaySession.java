@@ -20,6 +20,7 @@ final class ReplaySession {
     private long anchorTime;
     private long anchorNanos;
     private long lastActive;
+    private long playbackEnd;
     private long revision;
     private long sequence;
     private double speed = 1;
@@ -34,6 +35,7 @@ final class ReplaySession {
         this.nanoTime = nanoTime;
         start = bird == null ? archive.catalogue().start() : bird.start();
         end = bird == null ? archive.catalogue().end() : bird.end();
+        playbackEnd = end;
         long defaultTime = bird == null ? Math.round(start + (end - start) * 0.53) : start;
         anchorTime = initialTime == null ? defaultTime : clamp(initialTime);
         anchorNanos = nanoTime.getAsLong();
@@ -42,6 +44,10 @@ final class ReplaySession {
 
     UUID id() {
         return id;
+    }
+
+    boolean covers(long from, long to) {
+        return start <= from && to <= end;
     }
 
     synchronized State initialState() {
@@ -70,7 +76,7 @@ final class ReplaySession {
     private State applyAt(Command command, long now) {
         anchorTime = currentTime(now);
         anchorNanos = now;
-        if (anchorTime == end) playing = false;
+        if (anchorTime == playbackEnd) playing = false;
         switch (command.action()) {
             case "play" -> {
                 if (command.time() != null) {
@@ -78,7 +84,8 @@ final class ReplaySession {
                 } else if (anchorTime == end) {
                     anchorTime = start;
                 }
-                playing = anchorTime < end;
+                playbackEnd = command.until() == null ? end : clamp(command.until());
+                playing = anchorTime < playbackEnd;
             }
             case "pause" -> playing = false;
             case "seek" -> {
@@ -150,8 +157,8 @@ final class ReplaySession {
 
     private State snapshot(long now) {
         long time = currentTime(now);
-        if (playing && time == end) {
-            anchorTime = end;
+        if (playing && time == playbackEnd) {
+            anchorTime = playbackEnd;
             anchorNanos = now;
             playing = false;
         }
@@ -161,7 +168,7 @@ final class ReplaySession {
     private long currentTime(long now) {
         if (!playing) return anchorTime;
         double elapsedSeconds = Math.max(0, now - anchorNanos) / 1_000_000_000.0;
-        return Math.min(end, anchorTime + Math.round(elapsedSeconds * speed * REPLAY_MILLIS_PER_SECOND));
+        return Math.min(playbackEnd, anchorTime + Math.round(elapsedSeconds * speed * REPLAY_MILLIS_PER_SECOND));
     }
 
     private long clamp(long time) {
@@ -170,7 +177,11 @@ final class ReplaySession {
 
     record State(long sequence, long revision, long time, boolean playing, double speed) {}
     record PairedState(State left, State right) {}
-    public record Command(String action, Long time, Double speed) {}
+    public record Command(String action, Long time, Double speed, Long until) {
+        Command(String action, Long time, Double speed) {
+            this(action, time, speed, null);
+        }
+    }
     public record Frame(UUID id, long sequence, long revision, long time, boolean playing, double speed,
             long emittedAt, Map<String, MigrationArchive.Position> positions,
             @JsonInclude(JsonInclude.Include.NON_NULL) String writer,
