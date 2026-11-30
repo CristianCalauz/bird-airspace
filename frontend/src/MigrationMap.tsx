@@ -180,7 +180,8 @@ export function MigrationMap({ archive, positions, selected, onSelect, projectio
   const container = useRef<HTMLDivElement>(null);
   const overlayControls = useRef<HTMLDivElement>(null);
   const mapRef = useRef<Map | null>(null);
-  const [ready, setReady] = useState(false);
+  const [readyMap, setReadyMap] = useState<Map | null>(null);
+  const ready = readyMap !== null;
   const [unavailable, setUnavailable] = useState(false);
   const [windResult, setWindResult] = useState<{ day: string; field?: WindField }>();
   const tracks = useMemo(() => archive.tracks.map(({ id, colour, segments }) => ({ id, colour, chunks: chunkRoute(segments) })), [archive]);
@@ -208,7 +209,7 @@ export function MigrationMap({ archive, positions, selected, onSelect, projectio
     && archive.bounds.east <= CORRIDOR_BOUNDS[1][0] && archive.bounds.north <= CORRIDOR_BOUNDS[1][1];
 
   useEffect(() => {
-    setReady(false);
+    setReadyMap(null);
     setUnavailable(false);
     const { west, south, east, north } = archive.bounds;
     let map: Map;
@@ -230,6 +231,7 @@ export function MigrationMap({ archive, positions, selected, onSelect, projectio
     map.on('webglcontextlost', () => setUnavailable(true));
     map.on('webglcontextrestored', () => setUnavailable(false));
     map.on('load', () => {
+      if (mapRef.current !== map) return;
       map.addSource('shaded-relief', {
         type: 'raster', tiles: ['/relief/{z}/{x}/{y}.webp'], tileSize: 512, maxzoom: 3,
       });
@@ -315,7 +317,7 @@ export function MigrationMap({ archive, positions, selected, onSelect, projectio
         marker.getElement().removeAttribute('tabindex');
       }
       fitRoutes(map, archive);
-      setReady(true);
+      setReadyMap(map);
     });
     return () => {
       mapRef.current = null;
@@ -325,7 +327,7 @@ export function MigrationMap({ archive, positions, selected, onSelect, projectio
 
   useEffect(() => {
     const map = mapRef.current;
-    if (!ready || !map || map.getProjection()?.type === projection) return;
+    if (!map || map !== readyMap || map.getProjection()?.type === projection) return;
 
     if (regional) {
       map.getSource<GeoJSONSource>('geography')?.setData(BASEMAPS[projection]);
@@ -347,7 +349,7 @@ export function MigrationMap({ archive, positions, selected, onSelect, projectio
       map.setMaxBounds(regional ? CORRIDOR_BOUNDS : null);
       fitRoutes(map, archive);
     }
-  }, [archive, projection, ready, regional]);
+  }, [archive, projection, readyMap, regional]);
 
   useEffect(() => {
     const map = mapRef.current;

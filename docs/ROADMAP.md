@@ -242,6 +242,11 @@ The local build now includes all 15 white storks and 28,249 retained fixes from 
 - Add a paired control that highlights the GPS segments for each bird’s UTC replay date. Preserve its setting in share links alongside Java diagnostics.
 - **Release check.** Verify both highlights after a shared seek and after moving one clock independently. Check that toggling the layer keeps both Java sessions open, and test sharing and the phone layout.
 
+## v1.36 — Share the selected elapsed day
+
+- Save the shared slider’s position in paired links. Open both clocks paused at that elapsed day with the selected highlights and diagnostics.
+- **Release check.** Verify exact opening times, independent controls, Back navigation, a day beyond the common track range, and older links that start at the first fixes.
+
 ## Frontend and deployment
 
 Use **React, TypeScript, Vite, and MapLibre GL JS**. React handles the timeline, filters, and bird inspector. MapLibre handles the basemap, trails, and moving markers with GeoJSON layers. Update the map layers directly between frames so the React interface only renders when its visible state changes. [Vite guide](https://vite.dev/guide/) · [MapLibre route animation example](https://maplibre.org/maplibre-gl-js/docs/examples/animate-a-point-along-a-route/)

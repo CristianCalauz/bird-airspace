@@ -1,31 +1,41 @@
 import { Pause, Play, RotateCcw } from 'lucide-react';
-import { useCallback, useEffect, useId, useState, type CSSProperties, type ReactNode, type Ref } from 'react';
+import { useCallback, useEffect, useId, useRef, useState, type CSSProperties, type ReactNode, type Ref } from 'react';
 import { AltitudeProfile } from './AltitudeProfile';
 import { loadArchive, positionAt, type Archive, type Bird, type Cohort } from './archive';
 import { MapSummary } from './BirdInspector';
 import { MigrationMap, type MapProjection } from './MigrationMap';
 import { keyboardSeek, UTC_DAY_MS, useReplay, type ReplayCommand } from './replay';
 import { ReplayStreamMetrics } from './ReplayDiagnostics';
-import type { ComparisonView } from './comparisonLinks';
+import { lastSharedReplayDay, type ComparisonView } from './comparisonLinks';
 
 export type JourneyChoice = { cohort: Cohort; bird: Bird; key: string };
+export type ReplayStart = { day: number };
 
 const date = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 type SendCommand = (command: ReplayCommand) => void;
 type RegisterReplay = (choiceKey: string, command?: SendCommand) => void;
 
-function BirdReplay({ archive, cohort, choiceKey, register, showDiagnostics, showMovement }: {
+function BirdReplay({ archive, cohort, choiceKey, register, showDiagnostics, showMovement, startAt }: {
   archive: Archive; cohort: Cohort; choiceKey: string; register: RegisterReplay; showDiagnostics: boolean; showMovement: boolean;
+  startAt?: ReplayStart;
 }) {
   const [bird] = archive.tracks;
   const [projection, setProjection] = useState<MapProjection>('mercator');
   const { start, end } = archive;
-  const { frame, time, playing, status, command, retry, readMetrics } = useReplay(cohort.id, start, end, start, bird.id);
+  const openingTime = start + (startAt?.day ?? 0) * UTC_DAY_MS;
+  const { frame, time, playing, status, command, retry, readMetrics } = useReplay(cohort.id, start, end, openingTime, bird.id);
+  const appliedStart = useRef(startAt);
   const position = (frame?.time === time ? frame.positions[bird.id] : undefined) ?? positionAt(bird, time, archive.maxGapMillis);
   const disabled = !frame || status === 'offline';
   const progress = (time - start) / Math.max(end - start, 1) * 100;
   const elapsedDay = Math.floor((time - start) / UTC_DAY_MS);
   const ready = Boolean(frame) && status === 'connected';
+
+  useEffect(() => {
+    if (appliedStart.current === startAt) return;
+    appliedStart.current = startAt;
+    if (startAt) command({ action: 'seek', time: openingTime });
+  }, [command, openingTime, startAt]);
 
   useEffect(() => {
     if (!ready) return;
@@ -81,8 +91,9 @@ function BirdReplay({ archive, cohort, choiceKey, register, showDiagnostics, sho
   );
 }
 
-function ReplayPane({ choice, colour, register, showDiagnostics, showMovement }: {
+function ReplayPane({ choice, colour, register, showDiagnostics, showMovement, startAt }: {
   choice: JourneyChoice; colour: string; register: RegisterReplay; showDiagnostics: boolean; showMovement: boolean;
+  startAt?: ReplayStart;
 }) {
   const { cohort, bird } = choice;
   const [loaded, setLoaded] = useState<Archive | 'failed'>();
@@ -105,22 +116,20 @@ function ReplayPane({ choice, colour, register, showDiagnostics, showMovement }:
       {loaded === 'failed' ? <p className="comparison-status" role="status">The track couldn’t load.
         <button type="button" onClick={() => { setLoaded(undefined); setAttempt(value => value + 1); }}>Try again</button>
       </p> : loaded ? <BirdReplay archive={loaded} cohort={cohort} choiceKey={choice.key} register={register}
-        showDiagnostics={showDiagnostics} showMovement={showMovement} />
+        showDiagnostics={showDiagnostics} showMovement={showMovement} startAt={startAt} />
         : <p className="comparison-status" role="status">Loading {bird.name}’s track…</p>}
     </article>
   );
 }
 
-function ReplayPair({ left, right, showDiagnostics, onDiagnosticsChange, showMovement, onMovementChange, shareLink }: {
+function ReplayPair({ left, right, showDiagnostics, onDiagnosticsChange, showMovement, onMovementChange, day, onDayChange, startAt, shareLink }: {
   left: JourneyChoice; right: JourneyChoice; showDiagnostics: boolean; showMovement: boolean;
   onDiagnosticsChange: (show: boolean) => void; onMovementChange: (show: boolean) => void; shareLink: ReactNode;
+  day: number; onDayChange: (day: number) => void; startAt?: ReplayStart;
 }) {
   const sliderId = useId();
   const [commands, setCommands] = useState(() => new Map<string, SendCommand>());
-  const [selection, setSelection] = useState<{ pairKey: string; day: number }>();
-  const pairKey = `${left.key}:${right.key}`;
-  const maximum = Math.floor(Math.min(left.bird.end - left.bird.start, right.bird.end - right.bird.start) / UTC_DAY_MS);
-  const day = selection?.pairKey === pairKey ? Math.min(selection.day, maximum) : 0;
+  const maximum = lastSharedReplayDay(left.bird, right.bird);
   const ready = commands.has(left.key) && commands.has(right.key);
 
   const register: RegisterReplay = useCallback((choiceKey, command) => {
@@ -148,7 +157,7 @@ function ReplayPair({ left, right, showDiagnostics, onDiagnosticsChange, showMov
           <input id={sliderId} className="replay-range" type="range" min={0} max={maximum} value={day}
             aria-valuetext={`Day ${day} of ${maximum}`} disabled={maximum === 0}
             style={{ '--progress': `${100 * day / Math.max(maximum, 1)}%` } as CSSProperties}
-            onChange={event => setSelection({ pairKey, day: Number(event.target.value) })} />
+            onChange={event => onDayChange(Number(event.target.value))} />
         </div>
         <div className="paired-shared-actions">
           <button type="button" onClick={() => sendToBoth('seek')}>Seek both</button>
@@ -170,16 +179,19 @@ function ReplayPair({ left, right, showDiagnostics, onDiagnosticsChange, showMov
         {shareLink}
       </div>
       <div className="paired-replay-grid">
-        <ReplayPane key={left.key} choice={left} colour="#86e7b2" register={register} showDiagnostics={showDiagnostics} showMovement={showMovement} />
-        <ReplayPane key={right.key} choice={right} colour="#ffc28a" register={register} showDiagnostics={showDiagnostics} showMovement={showMovement} />
+        <ReplayPane key={left.key} choice={left} colour="#86e7b2" register={register}
+          showDiagnostics={showDiagnostics} showMovement={showMovement} startAt={startAt} />
+        <ReplayPane key={right.key} choice={right} colour="#ffc28a" register={register}
+          showDiagnostics={showDiagnostics} showMovement={showMovement} startAt={startAt} />
       </div>
     </>
   );
 }
 
-export function SideBySideReplays({ left, right, view, onViewChange, showMovement, onMovementChange, summaryRef, shareLink }: {
+export function SideBySideReplays({ left, right, view, onViewChange, showMovement, onMovementChange, day, onDayChange, startAt, summaryRef, shareLink }: {
   left: JourneyChoice; right: JourneyChoice; view: ComparisonView; onViewChange: (view: ComparisonView) => void;
   showMovement: boolean; onMovementChange: (show: boolean) => void;
+  day: number; onDayChange: (day: number) => void; startAt?: ReplayStart;
   summaryRef: Ref<HTMLElement>; shareLink: ReactNode;
 }) {
   const open = view !== 'chart';
@@ -193,10 +205,11 @@ export function SideBySideReplays({ left, right, view, onViewChange, showMovemen
       {open && <>
         <p>{view === 'streams'
           ? 'Play one bird and watch its Java stream’s frame count rise while the other bird stays paused.'
-          : 'Each map has its own Java replay clock and starts paused at the bird’s first GPS fix.'}</p>
+          : 'Each map has its own Java replay clock. Use the shared slider to choose an elapsed day for both.'}</p>
         <ReplayPair left={left} right={right} showDiagnostics={view === 'streams'}
           onDiagnosticsChange={show => onViewChange(show ? 'streams' : 'paired')}
-          showMovement={showMovement} onMovementChange={onMovementChange} shareLink={shareLink} />
+          showMovement={showMovement} onMovementChange={onMovementChange}
+          day={day} onDayChange={onDayChange} startAt={startAt} shareLink={shareLink} />
       </>}
     </details>
   );

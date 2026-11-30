@@ -4,7 +4,7 @@ import { altitudeReferenceLabel, loadAlongTrackWind, loadAltitudeProfile, loadDa
 import { comparisonUrl, readComparisonLink, type Alignment, type ComparisonSelection, type Metric } from './comparisonLinks';
 import type { ReplayTarget } from './JourneyLinks';
 import { ShareLink } from './ShareLink';
-import { SideBySideReplays, type JourneyChoice } from './SideBySideReplays';
+import { SideBySideReplays, type JourneyChoice, type ReplayStart } from './SideBySideReplays';
 import { StopoverWeather } from './StopoverWeather';
 import { formatWind } from './wind';
 
@@ -275,13 +275,21 @@ function linkedAnchor(selection: ComparisonSelection | undefined) {
   if (window.location.hash === '#paired-replay' && selection.view !== 'chart') return 'paired-replay';
 }
 
+type ActiveComparison = ComparisonSelection & { startAt?: ReplayStart };
+
+function linkedComparison(search: string, cohorts: Cohort[]): ActiveComparison | undefined {
+  const linked = readComparisonLink(search, cohorts);
+  if (linked && linked.view !== 'chart') return { ...linked, startAt: { day: linked.day ?? 0 } };
+  return linked;
+}
+
 export function JourneyComparison({ cohorts, replayReady, onReplay }: {
   cohorts: Cohort[];
   replayReady: boolean;
   onReplay: (target: ReplayTarget) => void;
 }) {
   const choices = cohorts.flatMap(cohort => cohort.birds.map(bird => ({ cohort, bird, key: `${cohort.id}/${bird.id}` })));
-  const [selection, setSelection] = useState<ComparisonSelection>(() => readComparisonLink(window.location.search, cohorts) ?? {
+  const [selection, setSelection] = useState<ActiveComparison>(() => linkedComparison(window.location.search, cohorts) ?? {
     left: choices.find(choice => choice.bird.id === 'linus-b')?.key ?? choices[0].key,
     right: choices.find(choice => choice.bird.id === 'redrunner')?.key ?? choices[1].key,
     metric: 'distance',
@@ -316,9 +324,11 @@ export function JourneyComparison({ cohorts, replayReady, onReplay }: {
       window.clearTimeout(restoreTimer);
       // History traversal can restore scroll and form values after popstate.
       restoreTimer = window.setTimeout(() => {
-        const linked = readComparisonLink(window.location.search, cohorts);
-        setPendingAnchor(linkedAnchor(linked));
+        const linked = linkedComparison(window.location.search, cohorts);
+        const anchor = linkedAnchor(linked);
+        setPendingAnchor(anchor);
         if (linked) {
+          if (linked.view !== 'chart' && window.location.hash && anchor !== 'paired-replay') return;
           setSelection(linked);
           setFailedKey(undefined);
         }
@@ -375,8 +385,10 @@ export function JourneyComparison({ cohorts, replayReady, onReplay }: {
   </optgroup>);
   const showMovement = selection.layer === 'movement';
   const sharedOptions = [view === 'streams' && 'Java stream diagnostics', showMovement && 'daily route highlights'].filter(Boolean);
+  const selectedDay = selection.day ?? 0;
+  const pausedAt = selectedDay ? `elapsed day ${selectedDay}` : 'their first fixes';
   const shareDescription = view === 'chart' ? 'Open the same two birds, chart, and time alignment.'
-    : `Open both paused replays${sharedOptions.length ? ` with ${sharedOptions.join(' and ')}` : ''}.`;
+    : `Open both replays paused at ${pausedAt}${sharedOptions.length ? ` with ${sharedOptions.join(' and ')}` : ''}.`;
   const shareLink = <ShareLink title="Share comparison" label="Comparison link" description={shareDescription}
     getUrl={() => comparisonUrl({ ...selection, alignment })} />;
 
@@ -401,11 +413,17 @@ export function JourneyComparison({ cohorts, replayReady, onReplay }: {
       <div className="compare-birds">
         <div className="compare-field" style={{ '--series-colour': COLOURS[0] } as CSSProperties}>
           <label htmlFor="journey-first"><i aria-hidden="true" />First bird</label>
-          <select id="journey-first" value={leftKey} onChange={event => { setFailedKey(undefined); setSelection({ ...selection, left: event.target.value }); }}>{options(rightKey)}</select>
+          <select id="journey-first" value={leftKey} onChange={event => {
+            setFailedKey(undefined);
+            setSelection({ ...selection, left: event.target.value, day: undefined, startAt: undefined });
+          }}>{options(rightKey)}</select>
         </div>
         <div className="compare-field" style={{ '--series-colour': COLOURS[1] } as CSSProperties}>
           <label htmlFor="journey-second"><i aria-hidden="true" />Second bird</label>
-          <select id="journey-second" value={rightKey} onChange={event => { setFailedKey(undefined); setSelection({ ...selection, right: event.target.value }); }}>{options(leftKey)}</select>
+          <select id="journey-second" value={rightKey} onChange={event => {
+            setFailedKey(undefined);
+            setSelection({ ...selection, right: event.target.value, day: undefined, startAt: undefined });
+          }}>{options(leftKey)}</select>
         </div>
       </div>
       {view === 'chart' && <div className="comparison-actions">{shareLink}</div>}
@@ -430,8 +448,11 @@ export function JourneyComparison({ cohorts, replayReady, onReplay }: {
       </div> : <p className="comparison-status" role="status">Loading journey profiles…</p>}
       <SideBySideReplays left={left} right={right} view={view} summaryRef={pairedHeading} shareLink={shareLink}
         showMovement={showMovement}
+        day={selectedDay} onDayChange={day => setSelection(current => ({ ...current, day }))} startAt={selection.startAt}
         onMovementChange={show => setSelection(current => ({ ...current, layer: show ? 'movement' : undefined }))}
-        onViewChange={next => setSelection(current => ({ ...current, view: next }))} />
+        onViewChange={next => setSelection(current => next === 'chart'
+          ? { ...current, view: next, day: undefined, startAt: undefined }
+          : { ...current, view: next })} />
     </section>
   );
 }

@@ -2,6 +2,13 @@
 
 Add the newest dated entry at the top. Record the change or question, what we tried, what the evidence showed, and the next step. Link the relevant commit, demo, screenshot, or benchmark so a future reader can trace the outcome.
 
+## 2026-11-30 — Share the selected elapsed day
+
+- **Browser and Java.** **Share comparison** saves the shared slider’s day. A direct link passes each bird’s own first-fix timestamp plus the saved elapsed days into the Java session creation request. Back can seek existing sessions to the saved day. A paired link without a day starts at the first fixes. [Day 20 example](../README.md#bird-airspace)
+- **Development.** Rapidly returning from a featured journey could replace the main map before its style loaded. The previous map’s readiness could trigger a projection update on the new map. The projection effect now checks that the active map instance has finished loading.
+- **Verification.** Chrome matched both day-20 creation timestamps, opened older links at day zero, and clamped a day beyond the common range to day 61. It restored the saved day after eight rapid Back cycles with a slowed renderer and without replacing the paired sessions. Desktop and 320-pixel browser checks, all 23 Java tests, and packaged smoke checks with virtual and platform writers passed.
+- **Hosting.** Render still returns `no-server` at the expected hostname. [Deployment guide](DEPLOYMENT.md#deploy-on-render)
+
 ## 2026-11-30 — Daily movement in both replay maps
 
 - **Browser.** **Highlight daily movement** applies to both maps, and each map uses its own UTC replay date. **Seek both** compares the routes at the same elapsed day. Each map can fit its highlighted route or switch projection independently.
