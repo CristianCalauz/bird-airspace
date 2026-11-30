@@ -1,4 +1,4 @@
-"""Build local XYZ WebP tiles from the Natural Earth SR_50M.tif raster."""
+"""Build local XYZ WebP tiles from Natural Earth grayscale relief."""
 
 from argparse import ArgumentParser
 from math import atan, degrees, pi, sinh
@@ -8,9 +8,9 @@ from PIL import Image
 
 
 TILE_SIZE = 512
-MAX_ZOOM = 2
 STRIP_HEIGHT = 8
 OCEAN_GRAY = 206
+Image.MAX_IMAGE_PIXELS = 16200 * 8100
 
 
 def mercator_row(row, size, height):
@@ -18,8 +18,7 @@ def mercator_row(row, size, height):
     return (90 - latitude) / 180 * height
 
 
-def project_relief(source):
-    size = TILE_SIZE << MAX_ZOOM
+def project_relief(source, size):
     _, height = source.size
     raster = source.resize((size, height), Image.Resampling.LANCZOS)
     strips = []
@@ -45,27 +44,30 @@ def colour_relief(shading):
     return overlay.convert('RGBA')
 
 
-def build_tiles(source, output):
+def build_tiles(source, output, detail):
+    dimensions = (16200, 8100) if detail else (10800, 5400)
+    min_zoom, max_zoom = (3, 3) if detail else (0, 2)
     with Image.open(source) as raster:
-        if raster.size != (10800, 5400) or raster.mode != 'L':
-            raise ValueError('Expected the 10,800 × 5,400 grayscale Natural Earth SR_50M raster')
-        projected = project_relief(raster)
+        if raster.size != dimensions or raster.mode != 'L':
+            raise ValueError(f'Expected a {dimensions[0]} × {dimensions[1]} grayscale raster')
+        projected = project_relief(raster, TILE_SIZE << max_zoom)
 
-    for zoom in range(MAX_ZOOM + 1):
+    for zoom in range(min_zoom, max_zoom + 1):
         tiles = 1 << zoom
         size = tiles * TILE_SIZE
-        overlay = colour_relief(projected.resize((size, size), Image.Resampling.LANCZOS))
+        shading = projected.resize((size, size), Image.Resampling.LANCZOS)
         for x in range(tiles):
             directory = output / str(zoom) / str(x)
             directory.mkdir(parents=True, exist_ok=True)
             for y in range(tiles):
                 bounds = (x * TILE_SIZE, y * TILE_SIZE, (x + 1) * TILE_SIZE, (y + 1) * TILE_SIZE)
-                overlay.crop(bounds).save(directory / f'{y}.webp', lossless=True)
+                colour_relief(shading.crop(bounds)).save(directory / f'{y}.webp', lossless=True)
 
 
 if __name__ == '__main__':
     parser = ArgumentParser(description=__doc__)
-    parser.add_argument('source', type=Path)
+    parser.add_argument('source', type=Path, help='SR_50M.tif, or SR_LR.tif with --detail')
     parser.add_argument('output', type=Path)
+    parser.add_argument('--detail', action='store_true', help='write zoom 3 from the 1:10m raster')
     args = parser.parse_args()
-    build_tiles(args.source, args.output)
+    build_tiles(args.source, args.output, args.detail)

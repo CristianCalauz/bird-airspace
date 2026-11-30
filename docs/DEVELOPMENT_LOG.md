@@ -2,6 +2,13 @@
 
 Add the newest dated entry at the top. Record the change or question, what we tried, what the evidence showed, and the next step. Link the relevant commit, demo, screenshot, or benchmark so a future reader can trace the outcome.
 
+## 2026-11-30 — Finer terrain along the migration routes
+
+- **Map.** The map, globe, and paired replays use the same relief source. At closer zooms it serves 64 tiles made from Natural Earth’s 1:10m raster. They add 2.57 MiB. The zoom-4 experiment added another 9.1 MiB, so the release tops out at zoom 3. [Source and regeneration](../data/README.md#map-and-photograph)
+- **Mobile measurement.** Opened Linus B at the Gibraltar fix in three cold Chrome contexts per build, with a 320 × 745 viewport, device pixel ratio 2, and software WebGL. Relief bodies totaled 132 KiB on v1.21 and 260 KiB on v1.22. One tap on **Zoom in** reused the loaded tiles. Across 72 animation-frame intervals around each tap, medians were 16.7 ms and p95 ranged from 33.3 to 33.4 ms in both builds.
+- **Verification.** All 21 overview hashes and both regenerations of the 64 detail tiles matched. Chrome showed finer relief in the Pyrenees and Ethiopian Highlands and completed a replay seek with detail requests blocked. The Chrome regression suite, all 20 Java tests, and the packaged smoke check passed.
+- **Next step.** Audit the NOAA wind archive for the autumn 2016 crane routes and check what dates and grid cells are available for comparison. [Historical wind method](../data/README.md#historical-wind)
+
 ## 2026-11-30 — Crane altitude and vertical references
 
 - **Archive.** Added 5,094 mean-sea-level heights. Nine fixes used only three GPS satellites, and one had HDOP above the study's cutoff. Their altitude fields are blank. All 5,104 horizontal fixes match the previous export. Two regenerations matched byte for byte, and an independent check matched every retained height and omission to the source. [Altitude screening and provenance](../data/README.md#gps-altitude)

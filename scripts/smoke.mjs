@@ -66,9 +66,11 @@ const season = await catalogue.json();
 const bird = season.birds[0];
 assert.ok(bird && bird.start <= bird.end, 'catalogue has a tracked bird');
 
-const relief = await request('/relief/0/0/0.webp', { method: 'HEAD' });
-assert.equal(relief.status, 200, 'bundled relief tile');
-assert.match(relief.headers.get('content-type') ?? '', /^image\/webp\b/, 'relief tile media type');
+for (const tile of ['0/0/0', '3/3/3']) {
+  const relief = await request(`/relief/${tile}.webp`, { method: 'HEAD' });
+  assert.equal(relief.status, 200, `bundled relief tile ${tile}`);
+  assert.match(relief.headers.get('content-type') ?? '', /^image\/webp\b/, `relief tile ${tile} media type`);
+}
 
 const created = await send('/api/replays', { time: bird.start }, 201);
 const path = `/api/replays/${created.id}`;

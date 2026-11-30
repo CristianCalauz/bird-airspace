@@ -147,7 +147,7 @@ python data/prepare_eastern_storks.py /path/to/eastern-flyway-gps.csv data/stork
 
 - The display map is derived from Natural Earth 1:50m administrative boundaries, version 5.1.2, in the public domain. The script retains polygons around the migration region and rounds coordinates to keep the local asset small. [Source GeoJSON](https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_50m_admin_0_countries.geojson) · [Natural Earth terms](https://www.naturalearthdata.com/about/terms-of-use/)
 - The globe and eastern flyway map use the coarser Natural Earth 1:110m country polygons from the same release. The generated asset retains worldwide coverage. [World source GeoJSON](https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_110m_admin_0_countries.geojson)
-- Shaded relief uses Natural Earth’s public-domain 1:50m grayscale raster derived from downsampled SRTM Plus data. The bundled tiles use the archive marked `2.0.0` by its embedded version file. They use an earth-toned palette and leave the flat water tint transparent. [Natural Earth shaded relief](https://www.naturalearthdata.com/downloads/50m-raster-data/50m-shaded-relief/) · [Source ZIP](https://naturalearth.s3.amazonaws.com/50m_raster/SR_50M.zip)
+- Shaded relief uses Natural Earth’s public-domain grayscale rasters derived from downsampled SRTM Plus data. The 1:50m raster supplies the overview. The medium-size 1:10m raster supplies the detail tiles. Both archives contain a `VERSION.txt` file marked `2.0.0`. The tiles use an earth-toned palette and leave the flat water tint transparent. [1:50m shaded relief](https://www.naturalearthdata.com/downloads/50m-raster-data/50m-shaded-relief/) · [1:10m shaded relief](https://www.naturalearthdata.com/downloads/10m-shaded-relief/10m-shaded-relief-basic/)
 - Charles J. Sharp photographed the white stork in flight with a transmitter. The app uses the resized Commons image and crops its presentation in the species card. [Photograph](https://commons.wikimedia.org/wiki/File:White_stork_(Ciconia_ciconia)_in_flight_with_transmitter.jpg) · [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
 - NASA/Ken Thornsley photographed the osprey in flight carrying a fish. The app uses the 960-pixel Commons preview, cropped in the species card. [Photograph and public-domain credit](https://commons.wikimedia.org/wiki/File:Osprey_in_low-altitude_flight.jpg)
 - Phadke09 photographed the common crane in flight. The app uses the 960-pixel Commons preview, cropped in the species card. [Photograph](https://commons.wikimedia.org/wiki/File:Common_Crane_in_flight.jpg) · [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
@@ -159,10 +159,11 @@ node data/prepare-map.mjs ne_50m_admin_0_countries.geojson frontend/public/corri
 node data/prepare-map.mjs ne_110m_admin_0_countries.geojson frontend/public/world.geojson --world
 ```
 
-Extract `SR_50M.tif` from the source ZIP with SHA-256 `ff810f5f2747463fd8ffa612b23e5f5e5d593a345218976872b6749610976ab7`. With Python 3 and Pillow 12.2.0, generate the transparent Web Mercator tiles.
+Extract `SR_50M.tif` from the overview ZIP with SHA-256 `ff810f5f2747463fd8ffa612b23e5f5e5d593a345218976872b6749610976ab7`. Extract `SR_LR.tif` from the detail ZIP with SHA-256 `e3aa47b13aff26e1b4b3792a94100d8667d3147046aeac7840be00a15f839d18`. Use Python 3 and Pillow 12.2.0 to generate the transparent Web Mercator tiles. [Overview ZIP](https://naturalearth.s3.amazonaws.com/50m_raster/SR_50M.zip) · [Detail ZIP](https://naturalearth.s3.amazonaws.com/10m_raster/SR_LR.zip)
 
 ```sh
 python data/prepare-relief.py SR_50M.tif frontend/public/relief
+python data/prepare-relief.py SR_LR.tif frontend/public/relief --detail
 ```
 
-The script reprojects the global WGS84 raster and writes 512-pixel XYZ tiles at zooms 0–2. MapLibre enlarges the finest tiles at higher zooms. The coarse shading shows regional landforms and provides geographic context for both migration corridors.
+The script writes 512-pixel XYZ WebP tiles at zooms 0–2 for the overview and zoom 3 for detail. Zoom 3 adds 64 tiles totaling 2.57 MiB. MapLibre requests the tiles visible in the viewport and enlarges the finest tiles at higher zooms. The map and globe use the same bundled files.

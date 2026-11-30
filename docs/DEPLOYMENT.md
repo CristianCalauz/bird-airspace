@@ -16,7 +16,7 @@ Free services can spin down while idle. The smoke script waits up to 90 seconds 
 
 ## Verify the deployment
 
-Run the smoke check once the service responds. It checks the home page, catalogue, and a bundled relief tile. Then it opens a paused event stream, seeks to a known fix, verifies frame order, and removes the test session.
+Run the smoke check once the service responds. It checks the home page, catalogue, and bundled overview and detail relief tiles. Then it opens a paused event stream, seeks to a known fix, verifies frame order, and removes the test session.
 
 ```sh
 node scripts/smoke.mjs http://127.0.0.1:8080

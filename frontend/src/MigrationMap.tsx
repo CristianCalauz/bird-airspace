@@ -213,7 +213,7 @@ export function MigrationMap({ archive, positions, selected, onSelect, projectio
     map.on('webglcontextrestored', () => setUnavailable(false));
     map.on('load', () => {
       map.addSource('shaded-relief', {
-        type: 'raster', tiles: ['/relief/{z}/{x}/{y}.webp'], tileSize: 512, maxzoom: 2,
+        type: 'raster', tiles: ['/relief/{z}/{x}/{y}.webp'], tileSize: 512, maxzoom: 3,
       });
       map.addLayer({
         id: 'shaded-relief', type: 'raster', source: 'shaded-relief', paint: { 'raster-fade-duration': 0 },

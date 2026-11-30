@@ -168,6 +168,11 @@ The local build now includes all 15 white storks and 28,249 retained fixes from 
 - Show the altitude reference for each bird in a mixed comparison. Mark unavailable readings as gaps and keep the existing peak-to-map controls.
 - **Release check.** Match all exported readings and exclusions to the source, preserve signed values, and verify the recorded, unavailable, and peak states on Java’s stream and the phone layout.
 
+## v1.22 — Finer terrain along the migration routes
+
+- Add a higher-resolution Natural Earth relief tier to the existing raster source, with global coverage on the map, globe, and paired replays. Keep terrain requests on the Java service.
+- **Release check.** Regenerate both raster tiers, compare close-up views of both flyways, measure relief transfers and frame timing at 320 pixels, and seek the replay with the detail tiles blocked.
+
 ## Frontend and deployment
 
 Use **React, TypeScript, Vite, and MapLibre GL JS**. React handles the timeline, filters, and bird inspector. MapLibre handles the basemap, trails, and moving markers with GeoJSON layers. Update the map layers directly between frames so the React interface only renders when its visible state changes. [Vite guide](https://vite.dev/guide/) · [MapLibre route animation example](https://maplibre.org/maplibre-gl-js/docs/examples/animate-a-point-along-a-route/)
@@ -178,7 +183,7 @@ Open on a full-width map framed around the selected migration corridor. Put the 
 
 | Expansion | What it adds |
 | --- | --- |
-| Better graphics | Add higher-detail relief in the flight corridors. Explore height above terrain when a dataset supplies a compatible vertical reference. [MapLibre graphics capabilities](https://maplibre.org/projects/gl-js/) |
+| Better graphics | Explore height above terrain when a dataset supplies a compatible vertical reference. [MapLibre graphics capabilities](https://maplibre.org/projects/gl-js/) |
 | More birds | Add study regions or seasons for cranes, storks, and ospreys once suitable GPS archives are available. Keep filters and citations specific to each study. |
 | Environmental context | Explore additional model variables around the archived routes, with sampling rules tied to each variable's resolution. |
 | Larger archives | Add repeatable batch imports and evaluate a spatial database or vector tiles when track density or query measurements justify them. Use profiling to decide which path to optimise. |
