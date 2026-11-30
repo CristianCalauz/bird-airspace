@@ -66,15 +66,19 @@ Download the Movebank GPS CSV (138 MB) and run the exporter with Python 3.11 or 
 python data/prepare_cranes.py "Common Crane Lithuania GPS 2015-2016.csv" data/cranes-2016.csv
 ```
 
-The sampled CSV has SHA-256 `d26b57b2161acdf0a0ec016cc8607e697bffb0504fd55b1c466c48081a99acbd`. All derived tracks carry the source licence and attribution above.
+The sampled CSV with GPS altitude has SHA-256 `93bb49d2a884b9752bf915e15e15a4622f48536921b50d95144c017047220812`. All derived tracks carry the source licence and attribution above.
 
 ## GPS altitude
 
 The osprey CSV retains `Altitude(m)` as `altitude_m`. Of the 6,331 fixes, 6,312 have numeric readings from 0 to 2,047 m, including 33 recorded zeros. The other 19 fixes retain their horizontal coordinates. The study uses tag altitude with atmospheric pressure levels above sea level, and the data dictionary gives metres without specifying a vertical datum. The atlas displays the reported altitude. Deriving height above terrain would require a separate ground elevation and a compatible vertical reference. [Dryad archive and data dictionary](https://doi.org/10.5061/dryad.w6m905qt2) · [Study methods](https://doi.org/10.1111/jav.03016)
 
+The crane CSV uses Movebank’s `height-above-msl` field. For the altitude display, a retained fix needs a finite height, a reported horizontal dilution of precision (HDOP) above zero and below five, and at least four reported satellites. The cutoff follows the published crane study’s HDOP screen. HDOP describes horizontal GPS precision, so the retained altitudes remain tag estimates. [Movebank attribute definitions](https://www.movebank.org/cms/movebank-content/movebank-attribute-dictionary) · [Crane study methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC11474074/#s5) · [GPS measurement geometry](https://www.faa.gov/about/office_org/headquarters_offices/ato/service_units/techops/navservices/gnss/gps/howitworks)
+
+The screen retains 5,094 crane altitude readings, from −182 to 2,371 m. They include nine negative readings and one zero. Nine samples used three satellites and one had HDOP 5.1. Those ten fixes keep their original times and horizontal positions with a blank altitude.
+
 Java returns optional `altitudeM` on the recorded fix, including `lastFix` in a replay frame. On the chart, the cursor follows the Java replay time. Lines connect consecutive readings up to six hours apart and break at any fix with a missing reading. Between recorded positions the readout labels the prior measurement as **Last fix**. The chart jumps to the earliest fix at the highest reported altitude when several readings tie.
 
-In **Compare journeys**, the GPS altitude chart uses the same recorded measurements and gaps. Java returns the measured points and the earliest highest reading for each bird. Elapsed alignment uses the first GPS fix of the track as the origin. A bird without published altitude contributes an empty series.
+In **Compare journeys**, the GPS altitude chart uses the same recorded measurements and gaps. Java returns the measured points and the earliest highest reading for each bird. Elapsed alignment uses the first GPS fix of the track as the origin. Each bird’s card shows its source’s vertical reference. A bird without altitude contributes an empty series.
 
 ## Compare journeys
 

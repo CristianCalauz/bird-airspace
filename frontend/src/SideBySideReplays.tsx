@@ -70,7 +70,8 @@ function BirdReplay({ archive, cohort, choiceKey, register }: {
             status === 'reconnecting' ? 'Reconnecting to the replay…' : 'Connecting to the replay…'}
         </div>}
         <AltitudeProfile track={bird} time={time} position={position} start={start} end={end}
-          maxGapMillis={archive.maxGapMillis} canSeek={!disabled} onSeek={stamp => command({ action: 'seek', time: stamp })} />
+          maxGapMillis={archive.maxGapMillis} reference={cohort.season.altitudeReference}
+          canSeek={!disabled} onSeek={stamp => command({ action: 'seek', time: stamp })} />
       </div>
     </>
   );

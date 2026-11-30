@@ -21,8 +21,10 @@ export type BirdTrack = Bird & { colour: string; points: Observation[]; segments
 export type Archive = Season & { tracks: BirdTrack[] };
 export type Species = { id: string; name: string; plural: string; scientificName: string };
 export type MapRegion = 'western-flyway' | 'eastern-flyway' | 'west-africa' | 'baltic-flyway';
+export type AltitudeReference = 'mean-sea-level' | 'unspecified';
 export type MigrationSeason = {
   id: string; label: string; heading: string; description: string; hasWind: boolean; species: Species; region: MapRegion;
+  altitudeReference?: AltitudeReference;
 };
 export type Cohort = { id: string; label: string; season: MigrationSeason; birds: Bird[] };
 export type TrackCoverage = {
@@ -50,6 +52,10 @@ export type RouteWindProfile = {
 };
 type AltitudeReading = { time: number; altitudeM: number; gapBefore: boolean };
 export type RouteAltitudeProfile = { points: AltitudeReading[]; peak: AltitudeReading | null };
+
+export function altitudeReferenceLabel(reference?: AltitudeReference): string {
+  return reference === 'mean-sea-level' ? 'Metres above mean sea level' : 'Metres with an unspecified vertical reference';
+}
 export type Stopover = {
   from: number;
   to: number;

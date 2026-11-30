@@ -162,6 +162,12 @@ The local build now includes all 15 white storks and 28,249 retained fixes from 
 - Add Baltic map labels and open Crane 15015’s first retained fix in Spain from **Featured journeys**. Reuse the Java replay, track overlap, and side-by-side comparison controls.
 - **Release check.** Verify all retained fixes, the three recorded endpoints, the exact featured link, a crane paired with a stork, and the phone layout.
 
+## v1.21 — Crane altitude and vertical references
+
+- Add the common crane study’s mean-sea-level altitude to the replay and comparison charts. Apply the documented HDOP and satellite-count screen to the altitude field while preserving all horizontal fixes.
+- Show the altitude reference for each bird in a mixed comparison. Mark unavailable readings as gaps and keep the existing peak-to-map controls.
+- **Release check.** Match all exported readings and exclusions to the source, preserve signed values, and verify the recorded, unavailable, and peak states on Java’s stream and the phone layout.
+
 ## Frontend and deployment
 
 Use **React, TypeScript, Vite, and MapLibre GL JS**. React handles the timeline, filters, and bird inspector. MapLibre handles the basemap, trails, and moving markers with GeoJSON layers. Update the map layers directly between frames so the React interface only renders when its visible state changes. [Vite guide](https://vite.dev/guide/) · [MapLibre route animation example](https://maplibre.org/maplibre-gl-js/docs/examples/animate-a-point-along-a-route/)

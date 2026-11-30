@@ -123,7 +123,8 @@ function Replay({ archive, cohort, season, target, projection, onProjectionChang
             <ShareJourney selection={{ cohort, birdId: selectedTrack.id, time }} disabled={!frame} />
           </div>
           <AltitudeProfile track={selectedTrack} time={time} position={position} start={start} end={end}
-            maxGapMillis={archive.maxGapMillis} canSeek={!controlsDisabled} onSeek={stamp => command({ action: 'seek', time: stamp })} />
+            maxGapMillis={archive.maxGapMillis} reference={season.altitudeReference}
+            canSeek={!controlsDisabled} onSeek={stamp => command({ action: 'seek', time: stamp })} />
           <ReplayDiagnostics readMetrics={readMetrics} connected={status === 'connected'} />
         </div>
       </section>

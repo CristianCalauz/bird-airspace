@@ -4,6 +4,7 @@ import argparse
 import csv
 from datetime import datetime, timezone
 from hashlib import file_digest
+from math import isfinite
 from pathlib import Path
 
 
@@ -11,6 +12,21 @@ SOURCE_SHA256 = "2d0847213cc4bbc7e39a5307d361944029ddd9b1e4adb974f1ceaccf1af3793
 INDIVIDUALS = ("15015", "16096", "16121")
 START = "2016-09-01"
 END = "2016-12-01"
+HDOP_LIMIT = 5
+MIN_SATELLITES = 4
+
+
+def altitude_reading(row):
+    source = row["height-above-msl"]
+    try:
+        altitude = float(source)
+        hdop = float(row["gps:hdop"])
+        satellites = int(row["gps:satellite-count"])
+    except (TypeError, ValueError):
+        return ""
+    if isfinite(altitude) and 0 < hdop < HDOP_LIMIT and satellites >= MIN_SATELLITES:
+        return source
+    return ""
 
 
 def load_tracks(archive):
@@ -28,7 +44,7 @@ def load_tracks(archive):
             latitude = float(row["location-lat"])
             if -180 <= longitude <= 180 and -90 <= latitude <= 90:
                 instant = datetime.fromisoformat(stamp).replace(tzinfo=timezone.utc)
-                tracks[individual].setdefault(instant, (longitude, latitude))
+                tracks[individual].setdefault(instant, (longitude, latitude, altitude_reading(row)))
     return tracks
 
 
@@ -55,13 +71,13 @@ def main():
         raise ValueError("The archive must contain autumn GPS fixes for all three selected cranes")
     with args.output.open("w", encoding="utf-8", newline="") as output:
         writer = csv.writer(output, lineterminator="\n")
-        writer.writerow(["bird_id", "name", "timestamp", "longitude", "latitude"])
+        writer.writerow(["bird_id", "name", "timestamp", "longitude", "latitude", "altitude_m"])
         for individual, track in tracks.items():
             retained = sampled_times(track)
             for instant in retained:
-                longitude, latitude = track[instant]
+                longitude, latitude, altitude = track[instant]
                 stamp = instant.isoformat(timespec="milliseconds").replace("+00:00", "Z")
-                writer.writerow([f"crane-{individual}", f"Crane {individual}", stamp, f"{longitude:.6f}", f"{latitude:.6f}"])
+                writer.writerow([f"crane-{individual}", f"Crane {individual}", stamp, f"{longitude:.6f}", f"{latitude:.6f}", altitude])
             print(f"Crane {individual}: {len(retained)} retained GPS fixes")
 
 

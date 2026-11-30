@@ -2,6 +2,13 @@
 
 Add the newest dated entry at the top. Record the change or question, what we tried, what the evidence showed, and the next step. Link the relevant commit, demo, screenshot, or benchmark so a future reader can trace the outcome.
 
+## 2026-11-30 — Crane altitude and vertical references
+
+- **Archive.** Added 5,094 mean-sea-level heights. Nine fixes used only three GPS satellites, and one had HDOP above the study's cutoff. Their altitude fields are blank. All 5,104 horizontal fixes match the previous export. Two regenerations matched byte for byte, and an independent check matched every retained height and omission to the source. [Altitude screening and provenance](../data/README.md#gps-altitude)
+- **Java and browser.** Java includes the vertical reference in the catalogue and streams altitude when the replay's latest fix has a reading. The charts label each bird's reference. The crane and osprey comparison can jump directly to either recorded peak. [Example comparison](../README.md#journey-links)
+- **Verification.** Checked each crane's profile, peak and gap flags. The packaged app streamed the featured 1,222 m reading through a virtual-thread writer. Chrome verified a screened-out altitude, a −182 m reading, the peak seek, the paired replay and the 320-pixel layout. All 20 Java tests and the packaged smoke check passed.
+- **Next step.** Evaluate a higher-detail relief layer for the current flyways, measuring its asset size and mobile rendering cost. [Graphics roadmap](ROADMAP.md#planned-expansions)
+
 ## 2026-11-30 — Common cranes from Lithuania
 
 - **Archive.** Added 5,104 fixes for three common cranes in autumn 2016. Two records reach Spain and one ends in Germany. The atlas now covers 25 birds and 48,176 fixes across four study seasons. Two exports matched byte for byte, and an independent pass matched every retained fix to the published CSV. [Study, licence, and exporter](../data/README.md#common-cranes)

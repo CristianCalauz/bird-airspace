@@ -1,6 +1,6 @@
 import { MapPin } from 'lucide-react';
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
-import { loadAltitudeProfile, loadJourney, loadWindProfile, type Cohort, type Journey, type ReplayTarget, type RouteAltitudeProfile, type RouteWindProfile } from './archive';
+import { altitudeReferenceLabel, loadAltitudeProfile, loadJourney, loadWindProfile, type Cohort, type Journey, type ReplayTarget, type RouteAltitudeProfile, type RouteWindProfile } from './archive';
 import { comparisonUrl, readComparisonLink, type Alignment, type ComparisonSelection, type Metric } from './comparisonLinks';
 import { ShareLink } from './ShareLink';
 import { SideBySideReplays, type JourneyChoice } from './SideBySideReplays';
@@ -176,10 +176,13 @@ function JourneySummary({ choice, profile, wind, altitude, index, onReplay }: {
         </div>
         <span>{total}</span>
       </div>
-      {peak && <button className="atlas-action journey-peak" type="button"
-        onClick={() => onReplay({ cohort: choice.cohort.id, birdId: choice.bird.id, time: peak.time })}>
-        <MapPin size={14} aria-hidden="true" /> Show peak on map
-      </button>}
+      {peak && <>
+        <p className="journey-altitude-reference">{altitudeReferenceLabel(choice.cohort.season.altitudeReference)}</p>
+        <button className="atlas-action journey-peak" type="button"
+          onClick={() => onReplay({ cohort: choice.cohort.id, birdId: choice.bird.id, time: peak.time })}>
+          <MapPin size={14} aria-hidden="true" /> Show peak on map
+        </button>
+      </>}
       {wind && sampledDays > 0 && <details className="route-wind-samples">
         <summary>Daily wind samples</summary>
         <ol className="stopover-weather-scroll" role="list" tabIndex={0} aria-label={`Daily wind samples for ${choice.bird.name}`}>
@@ -345,7 +348,7 @@ export function JourneyComparison({ cohorts, replayReady, onReplay }: {
         </div>
         {metric === 'distance' && <p className="comparison-note">Distance adds up between consecutive fixes up to six hours apart. Marks below the chart show possible stopovers with at least {profiles[0].stopoverMinHours} hours of fixes within {profiles[0].stopoverRadiusKm} km of the first fix.</p>}
         {wind && <p className="comparison-note">Each point is a daily model wind at {wind[0].pressureHpa} hPa, sampled from the nearest {wind[0].gridDegrees}° grid point to that day’s first GPS fix. Breaks mark missing samples.</p>}
-        {altitude && <p className="comparison-note">The chart shows reported GPS altitude in metres. Breaks mark missing readings or GPS gaps.</p>}
+        {altitude && <p className="comparison-note">Each series uses its source’s vertical reference. Breaks mark missing readings or GPS gaps.</p>}
       </> : failedKey === pairKey ? <div className="comparison-status" role="status">The journeys couldn’t load.
         <button type="button" onClick={() => { setFailedKey(undefined); setAttempt(value => value + 1); }}>Try again</button>
       </div> : <p className="comparison-status" role="status">Loading journey profiles…</p>}

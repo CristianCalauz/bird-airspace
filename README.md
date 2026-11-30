@@ -10,7 +10,7 @@ Open **Java replay diagnostics** below the timeline to see the thread serving yo
 
 Open **Side-by-side replay** in **Compare journeys** to run the selected birds on separate maps. Each map starts paused at its bird's first fix and can be played, restarted, or scrubbed independently. Use **Both replays** to seek or start both birds at the same elapsed day, or pause them together. The shared slider covers the days present in both journeys. The comparison panel opens two Java sessions on demand and closes them when you collapse it.
 
-Open **GPS altitude** under an osprey replay to see tag readings in metres and a cursor that follows the replay clock. **Go to peak** pauses the replay at the highest reported reading. [Altitude data and gaps](data/README.md#gps-altitude)
+Open **GPS altitude** under a crane or osprey replay to see tag readings in metres and a cursor that follows the replay clock. **Go to peak** pauses the replay at the highest retained reading. [Altitude sources and gaps](data/README.md#gps-altitude)
 
 ## Run locally
 
@@ -65,11 +65,13 @@ Use **Share comparison** to copy a link to the two selected birds, chart, and ti
 
 In **Compare journeys**, the **GPS altitude** chart overlays two birds’ readings and **Show peak on map** opens the highest fix. Try [Osprey 52029 and Osprey 70107 by days since first fix](http://localhost:8080/?left=osprey-2011%2Fosprey-52029&right=osprey-2011%2Fosprey-70107&chart=altitude&align=elapsed#comparison-title).
 
+In a mixed comparison, each card labels the source’s vertical reference. Try [Crane 15015 and Osprey 52029 by days since first fix](http://localhost:8080/?left=crane-2016%2Fcrane-15015&right=osprey-2011%2Fosprey-52029&chart=altitude&align=elapsed#comparison-title).
+
 ## Replay API
 
 | Endpoint | Response |
 | --- | --- |
-| `GET /api/cohorts` | Track groups, season and species metadata, and birds. |
+| `GET /api/cohorts` | Track groups, season and species metadata, and birds. Seasons with GPS altitude include `altitudeReference`. |
 | `GET /api/track-coverage?season=spring-2016` | Half-degree cell origins and distinct birds with a retained fix in each cell for the selected season. Defaults to `autumn-2018`. |
 | `GET /api/wind?day=2018-09-12` | Regional daily mean wind at 850 hPa on a 2.5° grid. Components are eastward and northward in metres per second. |
 | `GET /api/season?cohort=…` | Season bounds, UTC timestamp range, gap threshold, and the bird catalogue. |

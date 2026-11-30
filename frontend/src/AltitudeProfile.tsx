@@ -1,5 +1,5 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
-import type { BirdTrack, Observation, Position } from './archive';
+import { altitudeReferenceLabel, type AltitudeReference, type BirdTrack, type Observation, type Position } from './archive';
 
 const PLOT = { top: 12, right: 15, bottom: 27, left: 48 };
 const numbers = new Intl.NumberFormat('en-GB', { maximumFractionDigits: 1 });
@@ -37,6 +37,7 @@ type ProfileProps = {
   start: number;
   end: number;
   maxGapMillis: number;
+  reference?: AltitudeReference;
   canSeek: boolean;
   onSeek: (time: number) => void;
 };
@@ -130,7 +131,7 @@ function AltitudePlot({ track, start, end, time, maxGapMillis, minimum, maximum,
   </div>;
 }
 
-export function AltitudeProfile({ track, time, position, start, end, maxGapMillis, canSeek, onSeek }: ProfileProps) {
+export function AltitudeProfile({ track, time, position, start, end, maxGapMillis, reference, canSeek, onSeek }: ProfileProps) {
   const [open, setOpen] = useState(false);
   const description = useId();
   const measurements = useMemo(() => measure(track.points), [track]);
@@ -147,7 +148,7 @@ export function AltitudeProfile({ track, time, position, start, end, maxGapMilli
       </div>
       <AltitudePlot track={track} start={start} end={end} time={time} maxGapMillis={maxGapMillis}
         minimum={minimum} maximum={Math.max(0, peak.altitudeM)} description={description} />
-      <p id={description}>Tag readings are in metres. The vertical line marks replay time. Breaks mark missing altitude readings or GPS gaps.</p>
+      <p id={description}>{altitudeReferenceLabel(reference)}. The vertical line marks replay time. Breaks mark missing altitude readings or GPS gaps.</p>
     </div>}
   </details>;
 }

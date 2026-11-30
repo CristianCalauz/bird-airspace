@@ -1,5 +1,6 @@
 package io.github.cristiancalauz.airspace;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -41,7 +42,7 @@ final class MigrationLibrary {
     public record Species(String id, String name, String plural, String scientificName) {}
 
     public record Season(String id, String label, String heading, String description, boolean hasWind,
-            Species species, String region) {}
+            Species species, String region, @JsonInclude(JsonInclude.Include.NON_NULL) String altitudeReference) {}
 
     public record Cohort(String id, String label, Season season, List<MigrationArchive.Bird> birds) {}
 }

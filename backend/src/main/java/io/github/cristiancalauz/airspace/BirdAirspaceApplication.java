@@ -26,16 +26,16 @@ public class BirdAirspaceApplication {
             "common-crane", "Common crane", "cranes", "Grus grus");
     private static final MigrationLibrary.Season AUTUMN_2018 = new MigrationLibrary.Season(
             MigrationLibrary.DEFAULT_SEASON, "Autumn 2018", "The autumn migration",
-            "Follow GPS-tagged white storks from southern Germany towards North Africa.", true, WHITE_STORK, "western-flyway");
+            "Follow GPS-tagged white storks from southern Germany towards North Africa.", true, WHITE_STORK, "western-flyway", null);
     private static final MigrationLibrary.Season SPRING_2016 = new MigrationLibrary.Season(
             "spring-2016", "Spring 2016", "The spring migration",
-            "Follow GPS-tagged white storks from Africa to Germany along the eastern flyway.", true, WHITE_STORK, "eastern-flyway");
+            "Follow GPS-tagged white storks from Africa to Germany along the eastern flyway.", true, WHITE_STORK, "eastern-flyway", null);
     private static final MigrationLibrary.Season OSPREY_AUTUMN_2011 = new MigrationLibrary.Season(
             "osprey-autumn-2011", "Autumn 2011", "The osprey migration",
-            "Follow four GPS-tagged ospreys from northern Germany to West Africa.", false, OSPREY, "west-africa");
+            "Follow four GPS-tagged ospreys from northern Germany to West Africa.", false, OSPREY, "west-africa", "unspecified");
     private static final MigrationLibrary.Season CRANE_AUTUMN_2016 = new MigrationLibrary.Season(
             "crane-autumn-2016", "Autumn 2016", "The common crane migration",
-            "Follow three GPS-tagged cranes from Lithuania through western Europe.", false, COMMON_CRANE, "baltic-flyway");
+            "Follow three GPS-tagged cranes from Lithuania through western Europe.", false, COMMON_CRANE, "baltic-flyway", "mean-sea-level");
 
     public static void main(String[] args) {
         SpringApplication.run(BirdAirspaceApplication.class, args);
