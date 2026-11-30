@@ -122,9 +122,11 @@ async function checkBrowserAssets() {
 }
 
 async function withReplaySession(selection, check) {
-  const { id } = await send('/api/replays', selection, 201);
+  const created = await send('/api/replays', selection, 201);
+  const { id } = created;
   const path = `/api/replays/${id}`;
   try {
+    assert.equal(created.writerConnection, undefined, 'the creation response is independent of stream attachment');
     await check(path, id);
   } finally {
     const removed = await request(path, { method: 'DELETE' });
@@ -160,16 +162,19 @@ async function checkSingleReplay(expected) {
     const sought = await withReplayStream(path, async next => {
       const start = await next(frame => frame.id === id);
       assertStartingFix(start, bird.id, time, expected);
+      assert.equal(start.writerConnection, 1, 'the first stream starts at connection 1');
       const seek = await send(`${path}/commands`, { action: 'seek', time: bird.end }, 200);
       const frame = await next(update => update.id === id && update.revision >= seek.revision);
       assert.equal(frame.time, bird.end, 'stream reflects a seek');
       assert.ok(frame.sequence > start.sequence, 'frames are ordered');
+      assert.equal(frame.writerConnection, start.writerConnection, 'seeking keeps the same connection');
       return frame;
     });
 
     await withReplayStream(path, async next => {
       const resumed = await next(frame => frame.id === id);
       assert.equal(resumed.writer, sought.writer, 'reconnection uses the configured Java writer');
+      assert.equal(resumed.writerConnection, sought.writerConnection + 1, 'reconnection attaches a new writer');
       assert.equal(resumed.time, sought.time, 'reconnection preserves the sought time');
       assert.equal(resumed.revision, sought.revision, 'reconnection resumes the current revision');
       assert.equal(resumed.playing, false, 'reconnection preserves the paused state');
@@ -178,22 +183,26 @@ async function checkSingleReplay(expected) {
       assert.equal(heartbeat.time, resumed.time, 'paused heartbeat preserves the time');
       assert.equal(heartbeat.revision, resumed.revision, 'paused heartbeat preserves the revision');
       assert.equal(heartbeat.playing, false, 'heartbeat comes from a paused replay');
+      assert.equal(heartbeat.writerConnection, resumed.writerConnection, 'the replacement connection sends the heartbeat');
     });
   });
 }
 
 async function checkPairedReplays() {
-  const streamTimeout = 15_000;
+  // A full platform pool can wait for the paused writer to detect the old transport closing.
+  const streamTimeout = 25_000;
   await withReplaySession({ cohort: linusFirstFix.cohort, birdId: linusFirstFix.birdId }, async (leftPath, leftId) => {
     await withReplaySession({ cohort: craneFirstFix.cohort, birdId: craneFirstFix.birdId }, async (rightPath, rightId) => {
       assert.notEqual(leftId, rightId, 'paired replays have separate sessions');
       await withReplayStream(leftPath, async leftNext => {
-        await withReplayStream(rightPath, async rightNext => {
+        const { left, playing, heartbeat } = await withReplayStream(rightPath, async rightNext => {
           const [left, right] = await Promise.all([leftNext(() => true), rightNext(() => true)]);
           assert.equal(left.id, leftId, 'stork stream matches its session');
           assert.equal(right.id, rightId, 'crane stream matches its session');
           assertStartingFix(left, linusFirstFix.birdId, linusFirstFix.time, linusFirstFix);
           assertStartingFix(right, craneFirstFix.birdId, craneFirstFix.time, craneFirstFix);
+          assert.equal(left.writerConnection, 1, 'stork starts on its first connection');
+          assert.equal(right.writerConnection, 1, 'crane starts on its first connection');
 
           const started = await send(`${leftPath}/commands`, { action: 'play' }, 200);
           const [playing, heartbeat] = await Promise.all([
@@ -207,9 +216,27 @@ async function checkPairedReplays() {
           assert.equal(heartbeat.revision, right.revision, 'crane stays at the original revision alongside the playing stork');
           assert.equal(heartbeat.writer, right.writer, 'crane still uses its configured Java writer');
           assertStartingFix(heartbeat, craneFirstFix.birdId, craneFirstFix.time, craneFirstFix);
+          assert.equal(playing.writerConnection, left.writerConnection, 'playback keeps the stork connection');
+          assert.equal(heartbeat.writerConnection, right.writerConnection, 'the crane heartbeat keeps its connection');
+          return { left, playing, heartbeat };
+        }, streamTimeout);
+
+        const during = await leftNext(frame => frame.emittedAt > heartbeat.emittedAt && frame.time > playing.time);
+        assert.equal(during.id, leftId, 'stork keeps streaming with the crane connection closed');
+        assert.equal(during.playing, true, 'stork keeps playing during the crane disconnect');
+        assert.equal(during.writerConnection, left.writerConnection, 'stork keeps its original connection');
+
+        await withReplayStream(rightPath, async rightNext => {
+          const resumed = await rightNext(() => true);
+          assert.equal(resumed.id, rightId, 'reconnection keeps the crane session');
+          assert.equal(resumed.revision, heartbeat.revision, 'reconnection keeps the crane revision');
+          assert.equal(resumed.writer, heartbeat.writer, 'reconnection keeps the crane writer type');
+          assert.equal(resumed.writerConnection, heartbeat.writerConnection + 1, 'the crane attaches a new writer');
+          assert.ok(resumed.sequence > heartbeat.sequence, 'the crane receives a fresh frame');
+          assertStartingFix(resumed, craneFirstFix.birdId, craneFirstFix.time, craneFirstFix);
 
           const reset = await send('/api/replays/paired-commands', {
-            action: 'seek', left: { id: leftId, time: left.time }, right: { id: rightId, time: right.time },
+            action: 'seek', left: { id: leftId, time: left.time }, right: { id: rightId, time: resumed.time },
           }, 200);
           assert.equal(reset.left.id, leftId, 'paired response retains the stork session');
           assert.equal(reset.right.id, rightId, 'paired response retains the crane session');
@@ -219,6 +246,8 @@ async function checkPairedReplays() {
           ]);
           assertStartingFix(leftReset, linusFirstFix.birdId, linusFirstFix.time, linusFirstFix);
           assertStartingFix(rightReset, craneFirstFix.birdId, craneFirstFix.time, craneFirstFix);
+          assert.equal(leftReset.writerConnection, left.writerConnection, 'the paired command reaches the original stork connection');
+          assert.equal(rightReset.writerConnection, resumed.writerConnection, 'the paired command reaches the replacement crane connection');
         }, streamTimeout);
       }, streamTimeout);
     });
@@ -228,7 +257,7 @@ async function checkPairedReplays() {
 await checkBrowserAssets();
 if (values.paired) {
   await checkPairedReplays();
-  console.log(`Verified independent stork and crane streams for ${new URL(pairedPath, base)}`);
+  console.log(`Verified independent stork and crane streams and same-session crane recovery for ${new URL(pairedPath, base)}`);
 } else {
   await checkSingleReplay(values.crane ? featuredCrane : undefined);
 }

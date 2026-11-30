@@ -107,6 +107,8 @@ export function ReplayStreamMetrics({ readMetrics, connected, active = true, pla
       {reconnect && <div className="replay-stream-recovery">
         <button className="atlas-action" type="button" aria-label={`Reconnect stream for ${reconnect.bird}`}
           disabled={!connected || reconnect.disabled} onClick={reconnect.open}>Reconnect stream</button>
+        {metrics?.writerConnection !== undefined &&
+          <span>Writer connection {numbers.format(metrics.writerConnection)}</span>}
         {connected && metrics?.recoveryFrameMs !== undefined &&
           <span role="status">Fresh frame in {numbers.format(metrics.recoveryFrameMs)} ms</span>}
       </div>}

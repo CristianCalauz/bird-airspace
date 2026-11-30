@@ -26,6 +26,7 @@ final class ReplaySession {
     private boolean playing;
     private boolean closed;
     private Thread writer;
+    private long writerConnection;
 
     ReplaySession(MigrationArchive archive, MigrationArchive.Bird bird, Long initialTime, LongSupplier nanoTime) {
         this.archive = archive;
@@ -93,13 +94,13 @@ final class ReplaySession {
         return snapshot(now);
     }
 
-    synchronized boolean attach(Thread thread) {
-        if (closed) return false;
+    synchronized long attach(Thread thread) {
+        if (closed) return 0;
         if (writer != null) writer.interrupt();
         writer = thread;
         lastActive = nanoTime.getAsLong();
         notifyAll();
-        return true;
+        return ++writerConnection;
     }
 
     synchronized void detach(Thread thread) {
@@ -137,14 +138,14 @@ final class ReplaySession {
     }
 
     Frame frame(State state) {
-        return frame(state, null);
+        return frame(state, null, null);
     }
 
-    Frame frame(State state, String writer) {
+    Frame frame(State state, String writer, Long writerConnection) {
         var positions = bird == null ? archive.positionsAt(state.time())
                 : Map.of(bird.id(), archive.positionAt(bird.id(), state.time()));
         return new Frame(id, state.sequence(), state.revision(), state.time(), state.playing(), state.speed(),
-                System.currentTimeMillis(), positions, writer);
+                System.currentTimeMillis(), positions, writer, writerConnection);
     }
 
     private State snapshot(long now) {
@@ -172,5 +173,6 @@ final class ReplaySession {
     public record Command(String action, Long time, Double speed) {}
     public record Frame(UUID id, long sequence, long revision, long time, boolean playing, double speed,
             long emittedAt, Map<String, MigrationArchive.Position> positions,
-            @JsonInclude(JsonInclude.Include.NON_NULL) String writer) {}
+            @JsonInclude(JsonInclude.Include.NON_NULL) String writer,
+            @JsonInclude(JsonInclude.Include.NON_NULL) Long writerConnection) {}
 }

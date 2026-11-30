@@ -322,6 +322,11 @@ The local build now includes all 15 white storks and 28,249 retained fixes from 
 - Reconnect either bird’s event stream from the paired diagnostics and time the next fresh frame. Keep both Java sessions and their clocks active.
 - **Release check.** Delay the first recovery frame, verify that the other stream continues, and check the paused and playing states, reconnect counters, and phone controls.
 
+## v1.52 — Show which Java writer connection changed
+
+- Number writer attachments within each Java replay session and show that number in the paired diagnostics. Keep the previous number visible until the replacement supplies a fresh frame.
+- **Release check.** In both writer modes, reconnect the crane on its paused replay while the stork advances on its original connection. Verify that a paired seek reaches both streams afterward and that a new replay starts at connection 1.
+
 ## Frontend and deployment
 
 Use **React, TypeScript, Vite, and MapLibre GL JS**. React handles the timeline, filters, and bird inspector. MapLibre handles the basemap, trails, and moving markers with GeoJSON layers. Update the map layers directly between frames so the React interface only renders when its visible state changes. [Vite guide](https://vite.dev/guide/) · [MapLibre route animation example](https://maplibre.org/maplibre-gl-js/docs/examples/animate-a-point-along-a-route/)

@@ -2,6 +2,12 @@
 
 Add the newest dated entry at the top. Record the change or question, what we tried, what the evidence showed, and the next step. Link the relevant commit, demo, screenshot, or benchmark so a future reader can trace the outcome.
 
+## 2026-11-30 — Show which Java writer connection changed
+
+- **Java.** Each event writer captures an attachment number when it takes ownership of a replay. The number increases independently of snapshot sequence and command revision. A late detach from the old writer leaves the replacement in place.
+- **Browser.** **Writer connection** changes when the replacement delivers a fresh frame. Chrome verified that it stayed at 1 through an older injected frame, then advanced to 2 while the other bird stayed on 1. Both writer modes passed at desktop and 320 pixels. [Diagnostic method](REPLAY_BENCHMARK.md#browser-diagnostics)
+- **Verification.** The paired smoke check closes the crane stream while the stork plays, then verifies the paused crane’s new writer and sends a paired seek through both connections. Both writer modes passed through a local proxy. With both slots occupied in a two-thread platform pool, the replacement waited about 10 seconds for a slot, so the paired smoke check now allows 25 seconds for the stream. All 30 Java tests passed. [Deployment checks](DEPLOYMENT.md#verify-the-deployment)
+
 ## 2026-11-30 — Demonstrate Java stream recovery
 
 - **Browser.** **Reconnect stream** replaces one event connection for the existing Java replay. Its first-frame timing and counters stay with the session. **Fresh frame in** measures the wait for an accepted, newer snapshot. [Diagnostic method](REPLAY_BENCHMARK.md#browser-diagnostics)

@@ -14,6 +14,8 @@ In **Side-by-side replay**, turn on **Show Java stream diagnostics** to inspect 
 
 **Reconnect stream** opens a new event connection for that bird’s existing Java session. **Fresh frame in** measures from opening the replacement stream to decoding the first frame newer than the browser’s latest snapshot. For automatic recovery, the clock starts when the browser reports the connection error. The original first-frame time and accumulated counters stay with the replay.
 
+**Writer connection** comes from the Java replay session. Each successful writer attachment increments the number under that session’s lock. A pooled platform thread can serve several attachments over time. Each event frame carries the number captured when its writer attached, and the browser shows a replacement number once it accepts a fresh recovery frame. The other replay keeps its own connection number.
+
 After a shared command, **Elapsed clock gap** shows the absolute difference between the two elapsed replay times returned by Java. Each elapsed time is measured from that bird’s first fix. **Request round trip** measures the browser time from sending the shared request through decoding its response. The readout describes the last successful shared command for those two sessions.
 
 **Stream delivery** measures from sending the shared request to decoding the first event frame with the command’s revision or a later revision on each connection. The **Command delivery timeline** plots both stream arrivals and the decoded HTTP response on the same browser clock. A stream marker can appear to the left of the HTTP marker when its frame arrives first. The readout waits up to 15 seconds for each stream and the plot leaves its lane empty while there is no matching frame.

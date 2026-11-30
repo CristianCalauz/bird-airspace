@@ -56,7 +56,7 @@ class ReplaySessionTest {
         var now = new AtomicLong();
         var session = new ReplaySession(archive(), null, null, now::get);
         Thread writer = Thread.currentThread();
-        assertThat(session.attach(writer)).isTrue();
+        assertThat(session.attach(writer)).isEqualTo(1L);
         now.set(Duration.ofMinutes(3).toNanos());
         long idle = Duration.ofMinutes(2).toNanos();
         assertThat(session.expire(idle)).isFalse();
@@ -64,6 +64,32 @@ class ReplaySessionTest {
         now.addAndGet(idle);
         assertThat(session.expire(idle)).isTrue();
         assertThat(session.apply(command("play"))).isNull();
+        assertThat(session.attach(writer)).isZero();
+    }
+
+    @Test
+    void writerAttachmentsAdvanceIndependentlyOfTheClockAndOtherSessions() throws IOException, InterruptedException {
+        var archive = archive();
+        var session = new ReplaySession(archive, null, null, () -> 0);
+        var partner = new ReplaySession(archive, null, null, () -> 0);
+        var initialWriter = Thread.ofVirtual().unstarted(() -> {});
+        var replacementWriter = Thread.ofVirtual().unstarted(() -> {});
+        var partnerWriter = Thread.ofVirtual().unstarted(() -> {});
+        assertThat(session.attach(initialWriter)).isEqualTo(1L);
+        assertThat(partner.attach(partnerWriter)).isEqualTo(1L);
+        var before = session.next(initialWriter, -1);
+
+        assertThat(session.attach(replacementWriter)).isEqualTo(2L);
+        session.detach(initialWriter);
+        assertThat(session.next(initialWriter, -1)).isNull();
+        var after = session.next(replacementWriter, -1);
+        assertThat(after.revision()).isEqualTo(before.revision());
+        assertThat(after.time()).isEqualTo(before.time());
+        assertThat(after.sequence()).isGreaterThan(before.sequence());
+        assertThat(partner.next(partnerWriter, -1)).isNotNull();
+
+        session.detach(replacementWriter);
+        assertThat(session.attach(replacementWriter)).isEqualTo(3L);
     }
 
     @Test

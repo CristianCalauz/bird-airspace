@@ -15,9 +15,11 @@ type Frame = {
   speed: number;
   positions: Record<string, Position>;
   writer?: Writer;
+  writerConnection?: number;
 };
 export type ReplayMetrics = {
   writer?: Writer;
+  writerConnection?: number;
   firstFrameMs?: number;
   frames: number;
   playingFrames: number;
@@ -186,9 +188,11 @@ export function useReplay(cohort: string, start: number, end: number, initialTim
         const recoveryFrameMs = recoveryStarted !== undefined && (!latest || snapshot.sequence > latest.sequence)
           ? receivedAt - recoveryStarted : undefined;
         const previous = metrics.current;
+        const writerFrame = recoveryStarted === undefined || recoveryFrameMs !== undefined ? snapshot : previous;
         metrics.current = {
           ...previous,
-          writer: snapshot.writer ?? previous.writer,
+          writer: writerFrame.writer ?? previous.writer,
+          writerConnection: writerFrame.writerConnection ?? previous.writerConnection,
           firstFrameMs: previous.firstFrameMs ?? receivedAt - openedAt,
           frames: previous.frames + 1,
           playingFrames: previous.playingFrames + (snapshot.playing ? 1 : 0),
