@@ -1,10 +1,17 @@
 import { useMemo } from 'react';
+import { LngLat } from 'maplibre-gl';
 import type { Archive, MapRegion, Position } from './archive';
 import { MapSummary } from './BirdInspector';
 import { MigrationMap, type MapProjection } from './MigrationMap';
 import { UTC_DAY_MS } from './replay';
 
 export type ReplayMapState = { archive: Archive; position: Position; time: number };
+
+const kilometres = new Intl.NumberFormat('en-GB', { maximumFractionDigits: 0 });
+
+function currentCoordinates(position: Position) {
+  return position.phase === 'recorded' || position.phase === 'estimated' ? position.coordinates : undefined;
+}
 
 export function SharedReplayMap({ left, right, leftRegion, rightRegion, showMovement, projection, onProjectionChange }: {
   left: ReplayMapState; right: ReplayMapState; leftRegion: MapRegion; rightRegion: MapRegion; showMovement: boolean;
@@ -30,12 +37,35 @@ export function SharedReplayMap({ left, right, leftRegion, rightRegion, showMove
   const leftPosition = left.position;
   const rightPosition = right.position;
   const positions = useMemo(() => ({ left: leftPosition, right: rightPosition }), [leftPosition, rightPosition]);
+  const connector = useMemo(() => {
+    const first = currentCoordinates(leftPosition);
+    const second = currentCoordinates(rightPosition);
+    return first && second ? [first, second] as const : undefined;
+  }, [leftPosition, rightPosition]);
+  const distance = connector
+    ? LngLat.convert(connector[0]).distanceTo(LngLat.convert(connector[1])) / 1000
+    : undefined;
+  const gap = leftPosition.phase === 'gap' || rightPosition.phase === 'gap';
+  const basis = distance === undefined ? (gap ? 'A GPS gap leaves a position unknown' : 'Waiting for both replay positions')
+    : leftPosition.phase === 'estimated' || rightPosition.phase === 'estimated' ? 'Includes an estimated position'
+    : 'Both positions are GPS fixes';
   const [first, second] = archive.tracks;
 
   return <div className="shared-replay-map">
     <MigrationMap archive={archive} positions={positions} projection={projection}
       onProjectionChange={onProjectionChange} region={region} movement={{ enabled: showMovement, daysByBird }}
+      connector={connector}
       label={`Shared ${projection === 'globe' ? 'globe' : 'map'} of both migration routes`}
       fallback={<MapSummary tracks={[{ bird: first, position: positions.left }, { bird: second, position: positions.right }]} />} />
+    <dl className="shared-map-distance">
+      <div>
+        <dt>Distance between replay positions</dt>
+        <dd>{distance === undefined ? 'Unavailable' : `${kilometres.format(distance)} km`}</dd>
+      </div>
+      <div>
+        <dt>Position source</dt>
+        <dd>{basis}</dd>
+      </div>
+    </dl>
   </div>;
 }

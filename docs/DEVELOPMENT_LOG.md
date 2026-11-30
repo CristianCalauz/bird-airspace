@@ -2,6 +2,12 @@
 
 Add the newest dated entry at the top. Record the change or question, what we tried, what the evidence showed, and the next step. Link the relevant commit, demo, screenshot, or benchmark so a future reader can trace the outcome.
 
+## 2026-11-30 — Measure the gap between replay markers
+
+- **Browser.** The shared map shows the great-circle distance between the two replay positions to the nearest kilometre. A dotted connector joins those positions. The readout labels estimates and clears the number and line during a GPS gap. The two positions can come from different archive dates. [Distance calculation](https://maplibre.org/maplibre-gl-js/docs/API/classes/LngLat/#distanceto)
+- **Verification.** An independent calculation matched the 1,374 km displayed for Linus B and Crane 15015 at their first fixes. Chrome matched both connector endpoints to Java’s positions, moved the stork alone to an estimated position, then removed the connector during a GPS gap. The distance returned on the globe after seeking back. The readout also passed at 320 pixels and without WebGL.
+- **Hosting.** Render still reports `no-server` at the demo address. [Deployment guide](DEPLOYMENT.md#deploy-on-render)
+
 ## 2026-11-30 — Put both replay clocks on one map
 
 - **Browser.** **Show both birds on one map** combines the two route extents and keeps each bird’s controls and Java session in place. Each coloured line shows progress through its own archive. The same view can switch to a globe, fit all routes, or fit just the highlighted UTC segments. [Shared day-20 example](../README.md#bird-airspace)

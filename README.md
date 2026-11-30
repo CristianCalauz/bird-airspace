@@ -18,6 +18,8 @@ Turn on **Highlight daily movement** to show the qualifying GPS segments on both
 
 Turn on **Show both birds on one map** to overlay the routes and watch both positions while keeping each bird’s replay controls. **Fit all routes** frames both tracks, and daily movement still follows each bird’s own UTC date. **Share comparison** saves the shared map setting. [Open the local shared map at day 20](http://localhost:8080/?left=first%2Flinus-b&right=crane-2016%2Fcrane-15015&chart=movement&align=elapsed&view=streams&layer=movement&layout=shared&day=20#paired-replay)
 
+Below the shared map, **Distance between replay positions** reports the great-circle distance in whole kilometres. A dotted line connects the markers when both positions are available, and the readout labels estimates. Each position follows its own replay date, which can differ from the other bird’s date.
+
 Open **GPS altitude** under a crane or osprey replay to see tag readings in metres and a cursor that follows the replay clock. **Go to peak** pauses the replay at the highest retained reading. [Altitude sources and gaps](data/README.md#gps-altitude)
 
 ## Run locally

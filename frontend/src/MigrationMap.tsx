@@ -176,13 +176,14 @@ type Props = {
   coverage?: CoverageOverlay;
   wind?: WindOverlay;
   movement?: MovementOverlay;
+  connector?: readonly [[number, number], [number, number]];
   label: string;
   region: MapRegion | readonly MapRegion[];
   fallback: ReactNode;
 };
 
 export function MigrationMap({ archive, positions, selected, onSelect, projection, onProjectionChange,
-  coverage, wind, movement, label, region, fallback }: Props) {
+  coverage, wind, movement, connector, label, region, fallback }: Props) {
   const container = useRef<HTMLDivElement>(null);
   const overlayControls = useRef<HTMLDivElement>(null);
   const mapRef = useRef<Map | null>(null);
@@ -269,6 +270,13 @@ export function MigrationMap({ archive, positions, selected, onSelect, projectio
       });
       map.addSource('routes', { type: 'geojson', data: routes(tracks) });
       map.addSource('active-route', { type: 'geojson', data: EMPTY });
+      if (shared) {
+        map.addSource('replay-connector', { type: 'geojson', data: EMPTY });
+        map.addLayer({
+          id: 'replay-connector', type: 'line', source: 'replay-connector',
+          layout: ROUTE_LAYOUT, paint: { 'line-color': '#d1e5ed', 'line-width': 1.5, 'line-dasharray': [1, 3], 'line-opacity': 0.85 },
+        });
+      }
       map.addLayer({
         id: 'route-lines', type: 'line', source: 'routes',
         layout: ROUTE_LAYOUT,
@@ -396,6 +404,11 @@ export function MigrationMap({ archive, positions, selected, onSelect, projectio
     const source = mapRef.current?.getSource<GeoJSONSource>('fixes');
     if (readyMap === mapRef.current && source) source.setData(fixes(archive, positions, selected));
   }, [archive, positions, readyMap, selected]);
+
+  useEffect(() => {
+    if (readyMap !== mapRef.current) return;
+    readyMap?.getSource<GeoJSONSource>('replay-connector')?.setData(connector ? lineFeatures([[...connector]]) : EMPTY);
+  }, [connector, readyMap]);
 
   const grid = coverage?.enabled && coverage.data !== 'failed' ? coverage.data : undefined;
   useEffect(() => {

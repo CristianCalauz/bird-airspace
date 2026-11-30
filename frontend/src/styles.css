@@ -276,6 +276,18 @@ svg { flex-shrink: 0; }
 .paired-replay-toggle input { margin: 0; accent-color: var(--accent); }
 .shared-replay-map { margin-bottom: .8rem; }
 .shared-replay-map .map-frame { border-radius: .65rem; }
+.shared-map-distance {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .48rem 1.35rem;
+  margin: .45rem 0 0;
+  padding: .5rem .7rem;
+  border: 1px solid var(--line);
+  border-radius: .55rem;
+  background: var(--panel);
+}
+.shared-map-distance dt { color: var(--muted); font-size: .83rem; }
+.shared-map-distance dd { margin: .1rem 0 0; font-size: .9rem; font-weight: 650; font-variant-numeric: tabular-nums; }
 .map-bird-key { flex-wrap: wrap; row-gap: .3rem; }
 .map-bird-key .map-dot { border-color: var(--trail-colour); background: var(--trail-colour); }
 .map-bird-key span { white-space: normal; }
