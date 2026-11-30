@@ -10,6 +10,7 @@ WORKDIR /build
 COPY backend/ backend/
 COPY data/storks-*.csv data/
 COPY data/ospreys-*.csv data/
+COPY data/cranes-*.csv data/
 COPY data/wind-*.csv data/
 COPY --from=frontend /build/frontend/dist frontend/dist
 RUN mvn -B -f backend/pom.xml package

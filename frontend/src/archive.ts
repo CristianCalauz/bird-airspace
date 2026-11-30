@@ -20,7 +20,7 @@ type Season = {
 export type BirdTrack = Bird & { colour: string; points: Observation[]; segments: Observation[][] };
 export type Archive = Season & { tracks: BirdTrack[] };
 export type Species = { id: string; name: string; plural: string; scientificName: string };
-export type MapRegion = 'western-flyway' | 'eastern-flyway' | 'west-africa';
+export type MapRegion = 'western-flyway' | 'eastern-flyway' | 'west-africa' | 'baltic-flyway';
 export type MigrationSeason = {
   id: string; label: string; heading: string; description: string; hasWind: boolean; species: Species; region: MapRegion;
 };

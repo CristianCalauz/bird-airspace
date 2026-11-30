@@ -46,11 +46,17 @@ const EASTERN_LABELS: MapLabel[] = [
   ['SUDAN', 29.2, 16.5], ['ETHIOPIA', 39, 8.5], ['KENYA', 37.9, 0.5],
   ['TANZANIA', 35, -6], ['SOUTH AFRICA', 24.2, -29.4], ['Indian Ocean', 48, -13, true],
 ];
+const BALTIC_LABELS: MapLabel[] = [
+  ['LITHUANIA', 25, 55.5], ['POLAND', 19.2, 52], ['GERMANY', 10.8, 51.1],
+  ['DENMARK', 9.6, 56.1], ['FRANCE', 2.1, 46.45], ['SPAIN', -3.7, 40.2],
+  ['Baltic Sea', 19.4, 57.6, true], ['North Sea', 3, 55.6, true], ['Bay of Biscay', -6.1, 45.2, true],
+];
 
 const MAP_LABELS: Record<MapRegion, MapLabel[]> = {
   'western-flyway': WESTERN_LABELS,
   'eastern-flyway': EASTERN_LABELS,
   'west-africa': WEST_AFRICA_LABELS,
+  'baltic-flyway': BALTIC_LABELS,
 };
 
 function graticule(lines: number[][][]): FeatureCollection<LineString> {

@@ -22,6 +22,8 @@ public class BirdAirspaceApplication {
             "white-stork", "White stork", "storks", "Ciconia ciconia");
     private static final MigrationLibrary.Species OSPREY = new MigrationLibrary.Species(
             "osprey", "Osprey", "ospreys", "Pandion haliaetus");
+    private static final MigrationLibrary.Species COMMON_CRANE = new MigrationLibrary.Species(
+            "common-crane", "Common crane", "cranes", "Grus grus");
     private static final MigrationLibrary.Season AUTUMN_2018 = new MigrationLibrary.Season(
             MigrationLibrary.DEFAULT_SEASON, "Autumn 2018", "The autumn migration",
             "Follow GPS-tagged white storks from southern Germany towards North Africa.", true, WHITE_STORK, "western-flyway");
@@ -31,6 +33,9 @@ public class BirdAirspaceApplication {
     private static final MigrationLibrary.Season OSPREY_AUTUMN_2011 = new MigrationLibrary.Season(
             "osprey-autumn-2011", "Autumn 2011", "The osprey migration",
             "Follow four GPS-tagged ospreys from northern Germany to West Africa.", false, OSPREY, "west-africa");
+    private static final MigrationLibrary.Season CRANE_AUTUMN_2016 = new MigrationLibrary.Season(
+            "crane-autumn-2016", "Autumn 2016", "The common crane migration",
+            "Follow three GPS-tagged cranes from Lithuania through western Europe.", false, COMMON_CRANE, "baltic-flyway");
 
     public static void main(String[] args) {
         SpringApplication.run(BirdAirspaceApplication.class, args);
@@ -44,7 +49,8 @@ public class BirdAirspaceApplication {
                 new Source("northern-spain", "Northern Spain", AUTUMN_2018, "data/storks-2018-northern-spain.csv"),
                 new Source("iberia", "Iberia and beyond", AUTUMN_2018, "data/storks-2018-iberia.csv"),
                 new Source("eastern-2016", "Eastern flyway", SPRING_2016, "data/storks-2016-east.csv"),
-                new Source("osprey-2011", "Germany to West Africa", OSPREY_AUTUMN_2011, "data/ospreys-2011.csv"));
+                new Source("osprey-2011", "Germany to West Africa", OSPREY_AUTUMN_2011, "data/ospreys-2011.csv"),
+                new Source("crane-2016", "Lithuania to western Europe", CRANE_AUTUMN_2016, "data/cranes-2016.csv"));
         try (var executor = Executors.newVirtualThreadPerTaskExecutor()) {
             var imports = sources.stream().map(source -> executor.submit(() -> read(source))).toList();
             var datasets = new ArrayList<MigrationLibrary.Dataset>(imports.size());

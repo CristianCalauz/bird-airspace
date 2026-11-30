@@ -1,0 +1,69 @@
+"""Export the autumn 2016 common cranes from the published Lithuanian GPS study."""
+
+import argparse
+import csv
+from datetime import datetime, timezone
+from hashlib import file_digest
+from pathlib import Path
+
+
+SOURCE_SHA256 = "2d0847213cc4bbc7e39a5307d361944029ddd9b1e4adb974f1ceaccf1af37939"
+INDIVIDUALS = ("15015", "16096", "16121")
+START = "2016-09-01"
+END = "2016-12-01"
+
+
+def load_tracks(archive):
+    tracks = {individual: {} for individual in INDIVIDUALS}
+    with archive.open(encoding="utf-8-sig", newline="") as source:
+        for row in csv.DictReader(source):
+            individual = row["individual-local-identifier"]
+            stamp = row["timestamp"]
+            if (individual not in tracks or not START <= stamp[:10] < END or row["visible"] != "true"
+                    or row["sensor-type"] != "gps" or row["individual-taxon-canonical-name"] != "Grus grus"):
+                continue
+            if not row["location-long"] or not row["location-lat"]:
+                continue
+            longitude = float(row["location-long"])
+            latitude = float(row["location-lat"])
+            if -180 <= longitude <= 180 and -90 <= latitude <= 90:
+                instant = datetime.fromisoformat(stamp).replace(tzinfo=timezone.utc)
+                tracks[individual].setdefault(instant, (longitude, latitude))
+    return tracks
+
+
+def sampled_times(track):
+    ordered = sorted(track)
+    buckets = {}
+    for instant in ordered:
+        bucket = int(instant.timestamp()) // 1800
+        buckets.setdefault(bucket, instant)
+    return sorted(set(buckets.values()) | {ordered[-1]})
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("archive", type=Path)
+    parser.add_argument("output", type=Path)
+    args = parser.parse_args()
+    with args.archive.open("rb") as binary:
+        if file_digest(binary, "sha256").hexdigest() != SOURCE_SHA256:
+            parser.error("unexpected archive checksum; use the GPS source in data/README.md")
+
+    tracks = load_tracks(args.archive)
+    if not all(tracks.values()):
+        raise ValueError("The archive must contain autumn GPS fixes for all three selected cranes")
+    with args.output.open("w", encoding="utf-8", newline="") as output:
+        writer = csv.writer(output, lineterminator="\n")
+        writer.writerow(["bird_id", "name", "timestamp", "longitude", "latitude"])
+        for individual, track in tracks.items():
+            retained = sampled_times(track)
+            for instant in retained:
+                longitude, latitude = track[instant]
+                stamp = instant.isoformat(timespec="milliseconds").replace("+00:00", "Z")
+                writer.writerow([f"crane-{individual}", f"Crane {individual}", stamp, f"{longitude:.6f}", f"{latitude:.6f}"])
+            print(f"Crane {individual}: {len(retained)} retained GPS fixes")
+
+
+if __name__ == "__main__":
+    main()

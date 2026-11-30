@@ -2,6 +2,13 @@
 
 Add the newest dated entry at the top. Record the change or question, what we tried, what the evidence showed, and the next step. Link the relevant commit, demo, screenshot, or benchmark so a future reader can trace the outcome.
 
+## 2026-11-30 — Common cranes from Lithuania
+
+- **Archive.** Added 5,104 fixes for three common cranes in autumn 2016. Two records reach Spain and one ends in Germany. The atlas now covers 25 birds and 48,176 fixes across four study seasons. Two exports matched byte for byte, and an independent pass matched every retained fix to the published CSV. [Study, licence, and exporter](../data/README.md#common-cranes)
+- **Java and browser.** The crane group uses the existing virtual-thread import and independent replay clocks. The browser adds Baltic map labels, a credited species photo, and a featured link to Crane 15015’s first retained fix in Spain. [Example links](../README.md#journey-links)
+- **Verification.** Checked all three track endpoints, 190 journey gaps, and 160 overlap cells. Chrome verified the featured fix, a shared day-one seek across a crane and a stork, and the 320-pixel bird drawer. All 20 Java tests and the packaged smoke check passed.
+- **Next step.** Evaluate the archived crane altitude readings and GPS quality fields before adding a crane altitude series. [GPS altitude notes](../data/README.md#gps-altitude)
+
 ## 2026-11-30 — Compare GPS altitude
 
 - **Java.** Added a profile endpoint for recorded GPS altitude. Missing altitudes and intervals over six hours break the series. Tied peaks resolve to the earliest recorded fix.

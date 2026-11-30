@@ -156,6 +156,12 @@ The local build now includes all 15 white storks and 28,249 retained fixes from 
 - Use Java to return measured points, mark gaps and missing readings, and identify each bird’s earliest highest reading. Open those fixes on the replay map from the comparison cards.
 - **Release check.** Verify every measured point and gap, two osprey lines, an osprey paired with a stork, retry after a failed load, shared links, and the 320-pixel layout.
 
+## v1.20 — Common cranes from Lithuania
+
+- Add three historical common crane tracks as a third species. Publish the selection window, source credit, and reproducible 30-minute sampling.
+- Add Baltic map labels and open Crane 15015’s first retained fix in Spain from **Featured journeys**. Reuse the Java replay, track overlap, and side-by-side comparison controls.
+- **Release check.** Verify all retained fixes, the three recorded endpoints, the exact featured link, a crane paired with a stork, and the phone layout.
+
 ## Frontend and deployment
 
 Use **React, TypeScript, Vite, and MapLibre GL JS**. React handles the timeline, filters, and bird inspector. MapLibre handles the basemap, trails, and moving markers with GeoJSON layers. Update the map layers directly between frames so the React interface only renders when its visible state changes. [Vite guide](https://vite.dev/guide/) · [MapLibre route animation example](https://maplibre.org/maplibre-gl-js/docs/examples/animate-a-point-along-a-route/)
@@ -167,7 +173,7 @@ Open on a full-width map framed around the selected migration corridor. Put the 
 | Expansion | What it adds |
 | --- | --- |
 | Better graphics | Add higher-detail relief in the flight corridors. Explore height above terrain when a dataset supplies a compatible vertical reference. [MapLibre graphics capabilities](https://maplibre.org/projects/gl-js/) |
-| More birds | Add common cranes or new stork and osprey study regions once suitable GPS archives are available. Keep filters and citations specific to each study. |
+| More birds | Add study regions or seasons for cranes, storks, and ospreys once suitable GPS archives are available. Keep filters and citations specific to each study. |
 | Environmental context | Explore additional model variables around the archived routes, with sampling rules tied to each variable's resolution. |
 | Larger archives | Add repeatable batch imports and evaluate a spatial database or vector tiles when track density or query measurements justify them. Use profiling to decide which path to optimise. |
 

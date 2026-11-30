@@ -1,6 +1,6 @@
 # Bird Airspace
 
-Bird Airspace replays historical bird migrations in the browser. It follows 18 white storks across the autumn 2018 western flyway and the spring 2016 eastern flyway, plus four ospreys from northern Germany to West Africa in autumn 2011. Choose a group under **Tracks**, scrub the timeline, and use **Compare journeys** to compare distance, available wind speeds, or GPS altitude by calendar date or days since each bird's first fix. Switch between **Map** and **Globe** to see the same replay at corridor or world scale. **Track overlap** shows where birds in the selected season recorded fixes. In the stork archives, turn on **Wind** to see the regional field for the replay date or open **Wind during stay** to see daily wind changes at a possible stopover. **Share journey** copies a link to the current bird and replay time.
+Bird Airspace replays historical bird migrations in the browser. Follow 18 white storks across two flyways, four ospreys from northern Germany to West Africa, and three common cranes from Lithuania through western Europe. Choose a group under **Tracks**, scrub the timeline, and use **Compare journeys** to compare distance, available wind speeds, or GPS altitude by calendar date or days since each bird's first fix. Switch between **Map** and **Globe** to see the same replay at corridor or world scale. **Track overlap** shows where birds in the selected season recorded fixes. In the stork archives, turn on **Wind** to see the regional field for the replay date or open **Wind during stay** to see daily wind changes at a possible stopover. **Share journey** copies a link to the current bird and replay time.
 
 The selected bird's route is solid up to the replay position and dashed for later fixes in the archive. The highlight follows the replay on the map, globe, and side-by-side maps. Lines break where more than six hours separate GPS fixes. Bundled Natural Earth shaded relief gives both flyways geographic context. [Basemap sources](data/README.md#map-and-photograph)
 
@@ -59,6 +59,8 @@ A link uses `cohort`, `bird`, and a UTC timestamp in `at`. The browser restores 
 
 Open [Osprey 52029 over Morocco](http://localhost:8080/?cohort=osprey-2011&bird=osprey-52029&at=2011-10-07T15%3A00%3A00.000Z) or [compare its journey with Linus B by elapsed day](http://localhost:8080/?left=first%2Flinus-b&right=osprey-2011%2Fosprey-52029&chart=distance&align=elapsed#comparison-title).
 
+Open [Crane 15015’s first retained fix in Spain](http://localhost:8080/?cohort=crane-2016&bird=crane-15015&at=2016-11-29T06%3A30%3A34.000Z) or [compare the crane’s distance with Linus B](http://localhost:8080/?left=first%2Flinus-b&right=crane-2016%2Fcrane-15015&chart=distance&align=elapsed#comparison-title).
+
 Use **Share comparison** to copy a link to the two selected birds, chart, and time alignment. The link opens directly at **Compare journeys**. With the local server running, try [Linus B and Gili’s daily wind speeds aligned by days since first fix](http://localhost:8080/?left=first%2Flinus-b&right=eastern-2016%2Fgili&chart=wind&align=elapsed#comparison-title).
 
 In **Compare journeys**, the **GPS altitude** chart overlays two birds’ readings and **Show peak on map** opens the highest fix. Try [Osprey 52029 and Osprey 70107 by days since first fix](http://localhost:8080/?left=osprey-2011%2Fosprey-52029&right=osprey-2011%2Fosprey-70107&chart=altitude&align=elapsed#comparison-title).
@@ -81,7 +83,7 @@ In **Compare journeys**, the **GPS altitude** chart overlays two birds’ readin
 | `GET /api/replays/{id}/events` | Stream `frame` events with the clock, revision, sequence, speed, positions, and the live stream writer type. Each last fix can include `altitudeM`. |
 | `DELETE /api/replays/{id}` | End the session and close its stream. |
 
-The `cohort` parameter defaults to `first` for the original four birds. Other stork groups are `more`, `northern-spain`, `iberia`, and `eastern-2016`. The osprey group is `osprey-2011`. [Stork data](data/README.md#white-storks) · [Osprey data](data/README.md#ospreys)
+The `cohort` parameter defaults to `first` for the original four birds. Other stork groups are `more`, `northern-spain`, `iberia`, and `eastern-2016`. The osprey group is `osprey-2011` and the common crane group is `crane-2016`. [Stork data](data/README.md#white-storks) · [Osprey data](data/README.md#ospreys) · [Crane data](data/README.md#common-cranes)
 
 ## Project notes
 

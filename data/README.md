@@ -47,6 +47,27 @@ python data/prepare_ospreys.py osprey-dryad.zip data/ospreys-2011.csv
 
 Track overlap and journey comparisons include the osprey archive. Bundled NOAA wind data cover the two stork seasons. A comparison with an osprey shows gaps where wind samples are unavailable.
 
+## Common cranes
+
+Dagys M and Žydelis R (2024). *Data from: Study “Common Crane Lithuania GPS, 2015-2016”.* Movebank Data Repository. The source is licensed under CC BY 4.0. [Study DOI](https://doi.org/10.5441/001/1.604) · [Licence](https://creativecommons.org/licenses/by/4.0/)
+
+The **Lithuania to western Europe** group (`crane-2016`) covers 1 September through 30 November 2016 UTC. The exporter selects visible GPS observations for three common cranes and reads their horizontal positions. For each bird it keeps the first fix in every 30-minute UTC bucket containing a fix, plus the final fix in the display window. It rounds positions to six decimal places. The final recorded location for each bird defines the end of its displayed track.
+
+| Source individual | Retained fixes | Last displayed country |
+| --- | ---: | --- |
+| 15015 | 1,378 | Spain |
+| 16096 | 1,293 | Germany |
+| 16121 | 2,433 | Spain |
+| **Total** | **5,104** | |
+
+Download the Movebank GPS CSV (138 MB) and run the exporter with Python 3.11 or newer. It verifies the source SHA-256 `2d0847213cc4bbc7e39a5307d361944029ddd9b1e4adb974f1ceaccf1af37939`. [Source CSV](https://datarepository.movebank.org/server/api/core/bitstreams/1ad86a05-c8bb-428a-b0e8-15ef655d090e/content)
+
+```sh
+python data/prepare_cranes.py "Common Crane Lithuania GPS 2015-2016.csv" data/cranes-2016.csv
+```
+
+The sampled CSV has SHA-256 `d26b57b2161acdf0a0ec016cc8607e697bffb0504fd55b1c466c48081a99acbd`. All derived tracks carry the source licence and attribution above.
+
 ## GPS altitude
 
 The osprey CSV retains `Altitude(m)` as `altitude_m`. Of the 6,331 fixes, 6,312 have numeric readings from 0 to 2,047 m, including 33 recorded zeros. The other 19 fixes retain their horizontal coordinates. The study uses tag altitude with atmospheric pressure levels above sea level, and the data dictionary gives metres without specifying a vertical datum. The atlas displays the reported altitude. Deriving height above terrain would require a separate ground elevation and a compatible vertical reference. [Dryad archive and data dictionary](https://doi.org/10.5061/dryad.w6m905qt2) · [Study methods](https://doi.org/10.1111/jav.03016)
@@ -125,6 +146,7 @@ python data/prepare_eastern_storks.py /path/to/eastern-flyway-gps.csv data/stork
 - Shaded relief uses Natural Earth’s public-domain 1:50m grayscale raster derived from downsampled SRTM Plus data. The bundled tiles use the archive marked `2.0.0` by its embedded version file. They use an earth-toned palette and leave the flat water tint transparent. [Natural Earth shaded relief](https://www.naturalearthdata.com/downloads/50m-raster-data/50m-shaded-relief/) · [Source ZIP](https://naturalearth.s3.amazonaws.com/50m_raster/SR_50M.zip)
 - Charles J. Sharp photographed the white stork in flight with a transmitter. The app uses the resized Commons image and crops its presentation in the species card. [Photograph](https://commons.wikimedia.org/wiki/File:White_stork_(Ciconia_ciconia)_in_flight_with_transmitter.jpg) · [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
 - NASA/Ken Thornsley photographed the osprey in flight carrying a fish. The app uses the 960-pixel Commons preview, cropped in the species card. [Photograph and public-domain credit](https://commons.wikimedia.org/wiki/File:Osprey_in_low-altitude_flight.jpg)
+- Phadke09 photographed the common crane in flight. The app uses the 960-pixel Commons preview, cropped in the species card. [Photograph](https://commons.wikimedia.org/wiki/File:Common_Crane_in_flight.jpg) · [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
 
 Regenerate the basemaps with the corresponding source files.
 

@@ -1,3 +1,4 @@
 data/storks-*.csv text eol=lf
 data/ospreys-*.csv text eol=lf
+data/cranes-*.csv text eol=lf
 data/wind-*.csv text eol=lf
