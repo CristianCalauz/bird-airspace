@@ -2,6 +2,8 @@
 
 Bird Airspace replays historical bird migrations in the browser. Follow 18 white storks across two flyways, four ospreys from northern Germany to West Africa, and three common cranes from Lithuania through western Europe. Choose a group under **Tracks**, scrub the timeline, and use **Compare journeys** to compare cumulative distance, daily movement, regional winds, or GPS altitude by calendar date or days since each bird's first fix. Switch between **Map** and **Globe** to see the same replay at corridor or world scale. **Track overlap** shows where birds in the selected season recorded fixes. Turn on **Wind** to see the regional field for the replay date or open **Wind during stay** to see daily wind changes at a possible stopover. **Share journey** copies a link to the current bird and replay time.
 
+Open **Atlas tour** for three starting points. Follow Linus B at Gibraltar, compare Gili and Osprey 68562 on one map, or watch Linus B’s Java stream advance while the crane stays paused. The shared comparison opens at noon on elapsed day 20 with the matching within-day distance sample selected. [Open the local Atlas tour](http://localhost:8080/#atlas-tour)
+
 The selected bird's route is solid up to the replay position and dashed for later fixes in the archive. The highlight follows the replay on the map, globe, and side-by-side maps. Lines break where more than six hours separate GPS fixes. Zoom in to see finer Natural Earth terrain along the migration routes. [Basemap sources](data/README.md#map-and-photograph)
 
 The project pairs **React, TypeScript, and MapLibre GL JS** with **Java 25 and Spring Boot**. Java imports each group on its own virtual thread, indexes the fixes, calculates the journey analyses, and runs an independent clock for each replay session. A virtual thread handles each event stream by default. The browser renders the map, shows archived positions while connecting and previewing seeks, and respects the system’s reduced-motion setting. The bird inspector opens as a drawer on phones, and the track summary provides position details when WebGL is unavailable.
@@ -27,6 +29,8 @@ Under **Daily sample**, choose **First shared position** to find the earliest ti
 Open **GPS coverage on day** beneath the chart to see the two tracks’ usable windows and their overlap on a 24-hour timeline. A window joins consecutive fixes up to six hours apart. An isolated fix appears as a short mark. Pick a shared window and open its start on the map.
 
 The **Within-day distance** trace samples both positions at each whole hour inside a shared window and at its exact boundaries. Choose a plotted point or use **Sample time** to see the distance and whether it includes an estimate. Open the selected time on the map with **Show sample on shared map**.
+
+**Share comparison** preserves an expanded **GPS coverage on day** panel. When the saved replay time matches a distance sample, opening the link also selects that point on the trace.
 
 Open **GPS altitude** under a crane or osprey replay to see tag readings in metres and a cursor that follows the replay clock. **Go to peak** pauses the replay at the highest retained reading. [Altitude sources and gaps](data/README.md#gps-altitude)
 

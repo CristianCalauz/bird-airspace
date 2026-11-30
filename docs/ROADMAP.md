@@ -312,6 +312,11 @@ The local build now includes all 15 white storks and 28,249 retained fixes from 
 - Sample distance at the start and end of every shared window and at each whole hour inside it. Make those samples selectable on the within-day chart.
 - **Release check.** Verify the samples and position sources against the archive, keep gaps between windows, and open an hourly point and a boundary on the map with exact share links.
 
+## v1.50 — Give portfolio visitors an Atlas tour
+
+- Add three illustrated stops for an archived crossing, a shared map with its distance sample, and the live Java replay diagnostics. Reuse the credited species photos.
+- **Release check.** Open each destination from the tour, verify that the shared link restores both clocks and the coverage sample, and check keyboard, Back navigation, new tabs, and the phone layout.
+
 ## Frontend and deployment
 
 Use **React, TypeScript, Vite, and MapLibre GL JS**. React handles the timeline, filters, and bird inspector. MapLibre handles the basemap, trails, and moving markers with GeoJSON layers. Update the map layers directly between frames so the React interface only renders when its visible state changes. [Vite guide](https://vite.dev/guide/) · [MapLibre route animation example](https://maplibre.org/maplibre-gl-js/docs/examples/animate-a-point-along-a-route/)

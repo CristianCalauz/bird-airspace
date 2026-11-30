@@ -399,6 +399,7 @@ export function JourneyComparison({ cohorts, replayReady, onReplay }: {
     })}
   </optgroup>);
   const showMovement = selection.layer === 'movement';
+  const coverageOpen = selection.coverage === 'day';
   const sharedMap = selection.layout === 'shared';
   const sharedOptions = [view === 'streams' && 'Java stream diagnostics', showMovement && 'daily route highlights'].filter(Boolean);
   const selectedDay = selection.day ?? 0;
@@ -476,7 +477,9 @@ export function JourneyComparison({ cohorts, replayReady, onReplay }: {
       {separationSelected ? (separation
         ? <SeparationChart points={separation.points} day={selectedDay} onDayChange={selectDay} onReplay={replaySample}
             left={{ key: left.key, name: left.bird.name, start: left.bird.start }}
-            right={{ key: right.key, name: right.bird.name }} sampling={sampling} />
+            right={{ key: right.key, name: right.bird.name }} sampling={sampling}
+            coverageOpen={coverageOpen} replayOffset={offsetMillis}
+            onCoverageChange={open => setSelection(current => ({ ...current, coverage: open ? 'day' : undefined }))} />
         : supplementStatus) : profiles ? <>
         {metric === 'distance' || journeySupplement?.profiles.some(profile => profile.points.length > 0)
           ? <JourneyChart profiles={profiles} alignment={alignment} supplement={journeySupplement} /> : supplementStatus}

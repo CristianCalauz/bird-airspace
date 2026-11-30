@@ -2,6 +2,7 @@ import { Activity, Bird, CalendarDays, Database, Pause, Play, RotateCcw } from '
 import { StrictMode, useEffect, useRef, useState, type CSSProperties } from 'react';
 import { createRoot } from 'react-dom/client';
 import { AltitudeProfile } from './AltitudeProfile';
+import { AtlasTour, JAVA_REPLAY_DEMO, atlasTourCards, reopenComparison } from './AtlasTour';
 import { loadArchive, loadCohorts, loadTrackCoverage, positionAt, type Archive, type Cohort, type MigrationSeason, type Position, type TrackCoverage } from './archive';
 import { DesktopBirdInspector, MapSummary, MobileBirdInspector } from './BirdInspector';
 import { comparisonUrl, readComparisonLink } from './comparisonLinks';
@@ -153,10 +154,9 @@ function App() {
   const seasons = [...new Map(cohorts.map(group => [group.season.id, group.season])).values()];
   const coverage = loadedCoverage?.season === season.id ? loadedCoverage.grid : undefined;
   const coverageEnabled = mapLayer === 'coverage';
-  const demoUrl = comparisonUrl({
-    left: 'first/linus-b', right: 'crane-2016/crane-15015', metric: 'distance', alignment: 'elapsed', view: 'streams',
-  });
+  const demoUrl = comparisonUrl(JAVA_REPLAY_DEMO);
   const demoAvailable = readComparisonLink(demoUrl.search, cohorts);
+  const tour = atlasTourCards(cohorts);
 
   useEffect(() => {
     if (!coverageEnabled || coverage !== undefined) return;
@@ -245,6 +245,7 @@ function App() {
         <div className="shell masthead">
           <a className="brand" href="/" aria-label="Bird Airspace home"><span className="brand-icon"><Bird size={22} /></span> Bird Airspace</a>
           <nav className="header-links" aria-label="Atlas">
+            {tour.length > 0 && <a className="credit-link" href="#atlas-tour">Atlas tour</a>}
             {cohorts.length > 0 && <a className="credit-link" href="#comparison-title">Compare journeys</a>}
             <a className="credit-link" href="#data-credits"><Database size={16} /> Data & credits</a>
           </nav>
@@ -255,11 +256,9 @@ function App() {
           <div>
             <h1 id="page-title">{season.heading}</h1>
             <p>{season.description}</p>
-            {demoAvailable && <a className="atlas-action intro-demo" href={demoUrl.href} onClick={event => {
-              if (demoUrl.href !== window.location.href || event.button !== 0 || event.metaKey || event.altKey || event.ctrlKey || event.shiftKey) return;
-              event.preventDefault();
-              window.location.reload();
-            }}><Activity aria-hidden="true" size={16} /> Try the Java replay demo</a>}
+            {demoAvailable && <a className="atlas-action intro-demo" href={demoUrl.href} onClick={reopenComparison}>
+              <Activity aria-hidden="true" size={16} /> Try the Java replay demo
+            </a>}
           </div>
           <div className="archive-controls">
             {archive && <div className="season"><CalendarDays size={19} /><span>{dateLabel.format(archive.start)} – {dateLabel.format(archive.end)} {new Date(archive.end).getUTCFullYear()}</span></div>}
@@ -285,6 +284,7 @@ function App() {
             </section>
           ) : <p className="load-state" role="status">Loading the migration archive…</p>}
         </div>
+        <AtlasTour cards={tour} onJourney={openJourney} />
         {cohorts.length > 0 && <FeaturedJourneys onOpen={openJourney} />}
         {cohorts.length > 0 ? <JourneyComparison cohorts={cohorts} replayReady={Boolean(archive) || failedCohort === cohort}
           onReplay={openJourney} /> : catalogueFailed && archive && (

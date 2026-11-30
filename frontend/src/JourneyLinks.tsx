@@ -3,12 +3,14 @@ import { ShareLink } from './ShareLink';
 export type JourneySelection = { cohort: string; birdId?: string; time?: number; layer?: 'movement' };
 export type ReplayTarget = JourneySelection & { birdId: string; time: number };
 
+export const GIBRALTAR_JOURNEY = {
+  title: 'Across the Strait of Gibraltar',
+  description: 'See where Linus B was recorded between Spain and Morocco.',
+  bird: 'Linus B', cohort: 'first', birdId: 'linus-b', time: Date.parse('2018-09-12T14:00:32.000Z'),
+};
+
 const FEATURED = [
-  {
-    title: 'Across the Strait of Gibraltar',
-    description: 'See where Linus B was recorded between Spain and Morocco.',
-    bird: 'Linus B', cohort: 'first', birdId: 'linus-b', time: Date.parse('2018-09-12T14:00:32.000Z'),
-  },
+  GIBRALTAR_JOURNEY,
   {
     title: 'Hansi’s southernmost fix',
     description: 'Find the point furthest south in Hansi’s archived journey.',

@@ -2,6 +2,13 @@
 
 Add the newest dated entry at the top. Record the change or question, what we tried, what the evidence showed, and the next step. Link the relevant commit, demo, screenshot, or benchmark so a future reader can trace the outcome.
 
+## 2026-11-30 — Give visitors an Atlas tour
+
+- **Browser.** Three photo cards open Linus B’s Gibraltar fix, a shared stork–osprey map, and the live Java stream diagnostics. The tour uses the atlas’s credited photos and checks the catalogue before showing a stop. [Atlas tour](../README.md#bird-airspace)
+- **Comparison.** The stork–osprey stop opens elapsed day 20 at noon, with the coverage panel showing the matching 7,500.8 km distance sample. Comparison links preserve the open panel and select a distance point when it matches the saved time.
+- **Verification.** Chrome checked the live Java counters, exact replay times, keyboard, Back navigation, opening in a new tab, partial catalogues, and the 320-pixel layout. The existing coverage and replay checks passed, along with all 29 Java tests.
+- **Hosting.** Render still reports `no-server` at the demo address. [Deployment guide](DEPLOYMENT.md#deploy-on-render)
+
 ## 2026-11-30 — Plot the distance inside each shared window
 
 - **Java.** The coverage endpoint can include separation at every whole elapsed hour within each shared window and at both endpoints. Each point records its exact offset and whether either position was estimated. An isolated fix contributes one sample. [Replay API](../README.md#replay-api)

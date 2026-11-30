@@ -13,6 +13,7 @@ export type ComparisonSelection = {
   layer?: 'movement';
   layout?: 'shared';
   sample?: 'first-available';
+  coverage?: 'day';
   day?: number;
   offsetMillis?: number;
 };
@@ -63,6 +64,7 @@ export function readComparisonLink(search: string, cohorts: Cohort[]): Compariso
     layer: view !== 'chart' && query.get('layer') === 'movement' ? 'movement' : undefined,
     layout: view !== 'chart' && query.get('layout') === 'shared' ? 'shared' : undefined,
     sample: metric === 'separation' && query.get('sample') === 'first-available' ? 'first-available' : undefined,
+    coverage: metric === 'separation' && query.get('coverage') === 'day' ? 'day' : undefined,
     day,
     offsetMillis,
   };
@@ -77,6 +79,7 @@ export function comparisonUrl(selection: ComparisonSelection & { alignment: Alig
   url.searchParams.set('chart', selection.metric);
   url.searchParams.set('align', selection.alignment);
   if (selection.metric === 'separation' && selection.sample) url.searchParams.set('sample', selection.sample);
+  if (selection.metric === 'separation' && selection.coverage) url.searchParams.set('coverage', selection.coverage);
   if (selection.view !== 'chart') {
     url.searchParams.set('view', selection.view);
     if (selection.layer) url.searchParams.set('layer', selection.layer);

@@ -8,6 +8,7 @@ type Props = {
   day: number;
   left: { key: string; name: string };
   right: { key: string; name: string };
+  replayOffset: number;
   onReplay: (offset: number) => void;
 };
 
@@ -18,12 +19,12 @@ function windowLabel(window: PositionWindow): string {
   return window.from === window.through ? from : `${from} to ${withinDayLabel(window.through)}`;
 }
 
-function CoverageLanes({ day, left, right, onReplay }: Props) {
+function CoverageLanes({ day, left, right, replayOffset, onReplay }: Props) {
   const selectId = useId();
   const sampleId = useId();
   const [result, setResult] = useState<DayCoverage | 'failed'>();
   const [attempt, setAttempt] = useState(0);
-  const [selection, setSelection] = useState({ window: 0, sample: 0 });
+  const [picked, setPicked] = useState<{ window: number; sample: number; replayOffset: number }>();
 
   useEffect(() => {
     const controller = new AbortController();
@@ -45,6 +46,10 @@ function CoverageLanes({ day, left, right, onReplay }: Props) {
     { key: 'right', label: right.name, windows: result.right },
     { key: 'shared', label: 'Both birds', windows: result.shared },
   ];
+  const restoredWindow = Math.max(0, result.distance.findIndex(samples => samples.some(sample => sample.offset === replayOffset)));
+  const restoredSample = result.distance[restoredWindow]?.findIndex(sample => sample.offset === replayOffset) ?? -1;
+  const selection = picked?.replayOffset === replayOffset ? picked : { window: restoredWindow, sample: Math.max(0, restoredSample) };
+  const select = (window: number, sample: number) => setPicked({ window, sample, replayOffset });
   const window = result.shared[selection.window];
   const samples = result.distance[selection.window];
   const point = samples?.[selection.sample];
@@ -65,19 +70,19 @@ function CoverageLanes({ day, left, right, onReplay }: Props) {
     {window && point ? <>
       <p className="intraday-distance-title"><strong>Within-day distance</strong> <span>Hourly samples and window boundaries</span></p>
       <IntradayDistanceChart series={result.distance} selectedWindow={selection.window} selectedSample={selection.sample}
-        onSelect={(window, sample) => setSelection({ window, sample })} />
+        onSelect={select} />
       <div className="separation-coverage-actions">
         <div className="compare-field">
           <label htmlFor={selectId}>Shared window</label>
           <select id={selectId} value={selection.window}
-            onChange={event => setSelection({ window: Number(event.target.value), sample: 0 })}>
+            onChange={event => select(Number(event.target.value), 0)}>
             {result.shared.map((window, index) => <option key={window.from} value={index}>{windowLabel(window)}</option>)}
           </select>
         </div>
         <div className="compare-field">
           <label htmlFor={sampleId}>Sample time</label>
           <select id={sampleId} value={selection.sample}
-            onChange={event => setSelection(current => ({ ...current, sample: Number(event.target.value) }))}>
+            onChange={event => select(selection.window, Number(event.target.value))}>
             {samples.map((sample, index) => <option key={sample.offset} value={index}>{withinDayLabel(sample.offset)}</option>)}
           </select>
         </div>
@@ -91,10 +96,12 @@ function CoverageLanes({ day, left, right, onReplay }: Props) {
   </div>;
 }
 
-export function SeparationCoverage(props: Props) {
-  const [open, setOpen] = useState(false);
-  return <details className="separation-coverage" onToggle={event => setOpen(event.currentTarget.open)}>
-    <summary>GPS coverage on day {props.day}</summary>
+export function SeparationCoverage({ open, onOpenChange, ...props }: Props & { open: boolean; onOpenChange: (open: boolean) => void }) {
+  return <details className="separation-coverage" open={open}>
+    <summary onClick={event => {
+      event.preventDefault();
+      onOpenChange(!open);
+    }}>GPS coverage on day {props.day}</summary>
     {open && <CoverageLanes key={`${props.left.key}:${props.right.key}:${props.day}`} {...props} />}
   </details>;
 }

@@ -15,10 +15,11 @@ const phases: Record<DailySeparation['leftPhase'], string> = {
 const PLOT_LEFT = 65;
 const PLOT_RIGHT = 22;
 
-export function SeparationChart({ points, day, onDayChange, onReplay, left, right, sampling }: {
+export function SeparationChart({ points, day, onDayChange, onReplay, left, right, sampling, coverageOpen, replayOffset, onCoverageChange }: {
   points: DailySeparation[]; day: number; onDayChange: (day: number) => void;
   onReplay: (sample: Pick<DailySeparation, 'day' | 'leftTime'>) => void;
   left: { key: string; name: string; start: number }; right: { key: string; name: string }; sampling: SeparationSampling;
+  coverageOpen: boolean; replayOffset: number; onCoverageChange: (open: boolean) => void;
 }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const slider = useId();
@@ -141,7 +142,8 @@ export function SeparationChart({ points, day, onDayChange, onReplay, left, righ
       {firstAvailable
         ? 'Each sample uses the earliest shared elapsed time within the day. Days without a sample show the day start.'
         : 'Each checkpoint uses the same number of days since each bird’s first GPS fix. Their dates can differ.'}</p>
-    <SeparationCoverage day={sample.day} left={left} right={right}
+    <SeparationCoverage day={sample.day} left={left} right={right} open={coverageOpen} replayOffset={replayOffset}
+      onOpenChange={onCoverageChange}
       onReplay={offset => onReplay({ day: sample.day, leftTime: left.start + sample.day * UTC_DAY_MS + offset })} />
   </section>;
 }
