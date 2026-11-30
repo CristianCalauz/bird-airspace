@@ -76,6 +76,12 @@ export type SeasonPair = { left: string; right: string; time: number; day: numbe
 export type SeasonPairRanking = { birdCount: number; pairCount: number; pairs: SeasonPair[] };
 export type SeasonPairDay = { date: string; sampledPairs: number; within1Km: number; within10Km: number; within100Km: number };
 export type SeasonPairDaySeries = { pairCount: number; days: SeasonPairDay[] };
+export type SeasonPairRecurrence = {
+  withinKm: number;
+  pairCount: number;
+  pairs: { closest: SeasonPair; closeDays: number; sampledDays: number }[];
+};
+export const SEASON_PAIR_THRESHOLDS = { within1Km: 1, within10Km: 10, within100Km: 100 } as const;
 export type SeasonAnalysis = { access: 'built' | 'shared' | 'cached'; buildMs: number; rankMs: number };
 export type SeasonPairResponse = { ranking: SeasonPairRanking; analysis: SeasonAnalysis | undefined };
 
@@ -153,6 +159,13 @@ export async function loadSeasonPairs(season: string, bird: string, dates: { fro
 
 export function loadSeasonPairDays(season: string, bird: string, dates: { from: string; through: string }, signal: AbortSignal) {
   return readJson<SeasonPairDaySeries>(`/api/season-pair-days?${seasonPairQuery(season, bird, dates)}`, signal);
+}
+
+export function loadSeasonPairRecurrence(season: string, bird: string, dates: { from: string; through: string },
+  withinKm: number, signal: AbortSignal) {
+  const query = seasonPairQuery(season, bird, dates);
+  query.set('withinKm', String(withinKm));
+  return readJson<SeasonPairRecurrence>(`/api/season-pair-recurrence?${query}`, signal);
 }
 
 function seasonAnalysis(timing: string): SeasonAnalysis | undefined {

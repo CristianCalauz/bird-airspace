@@ -57,6 +57,20 @@ class MigrationController {
         return pairResponse(library.pairDays(season, bird, from, through), bird, "season-count");
     }
 
+    @GetMapping("/season-pair-recurrence")
+    CompletionStage<ResponseEntity<SeasonPairs.Recurrence>> pairRecurrence(
+            @RequestParam(defaultValue = MigrationLibrary.DEFAULT_SEASON) String season,
+            @RequestParam(required = false) String bird,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate through,
+            @RequestParam(defaultValue = "10") double withinKm) {
+        validateDateRange(from, through);
+        if (!Double.isFinite(withinKm) || withinKm < 0) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "withinKm must be finite and at least zero");
+        }
+        return pairResponse(library.pairRecurrence(season, bird, from, through, withinKm), bird, "season-repeat");
+    }
+
     private static void validateDateRange(LocalDate from, LocalDate through) {
         if (from != null && through != null && from.isAfter(through)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "from must be at or before through");

@@ -2,6 +2,12 @@
 
 Add the newest dated entry at the top. Record the change or question, what we tried, what the evidence showed, and the next step. Link the relevant commit, demo, screenshot, or benchmark so a future reader can trace the outcome.
 
+## 2026-11-30 — Rank pairs by close days
+
+- **Java.** The recurring ranking counts each pair’s closest sample once per UTC date and keeps the number of days with shared samples. It sorts by close days, using closest distance and earliest time for ties. This query shares the existing season `CompletableFuture`. [Replay API](../README.md#replay-api)
+- **Browser.** **Rank pairs by close days** applies the current bird and UTC date filters. From 7 to 12 September 2018, Mirabell and Redrunner met the 10 km threshold on all five days with shared samples. Their row opens the estimated 14 m separation at 15:00 UTC on 11 September.
+- **Verification.** Matched recurring results against 341 daily rankings across all four seasons. Checked inclusive thresholds, empty ranges, retry, and the exact replay link at 320 pixels. All 36 Java tests and packaged smoke checks passed. The ranking, daily counts, and recurring queries shared one index build while both replay streams were open in each writer mode. [Smoke check](DEPLOYMENT.md#verify-the-deployment)
+
 ## 2026-11-30 — Count close samples by UTC date
 
 - **Java.** The daily count and ranking endpoints share the season’s `CompletableFuture`. Each date uses one minimum per pair and counts samples at or below 1, 10, and 100 km. Dates inside the archive with zero shared samples stay in the series. [Replay API](../README.md#replay-api)

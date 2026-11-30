@@ -397,6 +397,11 @@ The local build now includes all 15 white storks and 28,249 retained fixes from 
 - Chart each day’s comparable pairs and the subset within 1, 10, or 100 km. Reuse the season index for both the chart and the rankings. Open any date’s matrix with the same bird filter.
 - **Release check.** Match every daily count to the corresponding ranking across all seasons. Verify date and bird filters, empty days, retry, paired replay links, and touch at 320 pixels. Run the count and rank queries simultaneously while both Java streams are open.
 
+## v1.67 — Rank pairs by close days
+
+- Rank the pairs by how many UTC dates reached the selected sampled separation. Show shared sample days alongside close days. Open each pair’s exact closest sample.
+- **Release check.** Compare the rankings with the daily results across all seasons. Check threshold boundaries, date and bird filters, empty results, and exact replay links at 320 pixels. Verify that the new query shares the same Java index with counts and rankings while both streams are open.
+
 ## Frontend and deployment
 
 Use **React, TypeScript, Vite, and MapLibre GL JS**. React handles the timeline, filters, and bird inspector. MapLibre handles the basemap, trails, and moving markers with GeoJSON layers. Update the map layers directly between frames so the React interface only renders when its visible state changes. [Vite guide](https://vite.dev/guide/) · [MapLibre route animation example](https://maplibre.org/maplibre-gl-js/docs/examples/animate-a-point-along-a-route/)

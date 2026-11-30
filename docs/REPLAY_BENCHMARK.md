@@ -32,7 +32,7 @@ The daily sample index is built once per season and server process. The controll
 
 **Original index build** measures from the analysis worker starting until the index is ready. Later requests report that same duration. **This ranking** corresponds to `season-rank` and measures applying the requested filters and preparing the ranked result for serialization. Both values use the JVM’s monotonic clock and are reported in milliseconds.
 
-Run the paired smoke check against a freshly started atlas to see the season index build while both replay streams are open. It requests rankings and daily counts concurrently, then repeats the bird query to check reuse. The daily endpoint reports its counting time as `season-count`. In the browser, open **Closest pairs by season**, then change the bird or dates to see the finished index reused. [Paired smoke check](DEPLOYMENT.md#verify-the-deployment)
+Run the paired smoke check against a freshly started atlas to see the season index build while both replay streams are open. It requests closest-pair rankings, daily counts, and close-day rankings concurrently, then repeats the bird query to check reuse. The daily endpoint reports its counting time as `season-count` and the close-day ranking reports its processing time as `season-repeat`. In the browser, open **Closest pairs by season**, then change the bird or dates to see the finished index reused. [Paired smoke check](DEPLOYMENT.md#verify-the-deployment)
 
 ## Local results
 

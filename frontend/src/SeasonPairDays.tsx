@@ -1,10 +1,9 @@
 import { useEffect, useId, useState } from 'react';
-import { loadSeasonPairDays, type SeasonPairDaySeries } from './archive';
+import { loadSeasonPairDays, SEASON_PAIR_THRESHOLDS, type SeasonPairDaySeries } from './archive';
 import { reopenComparison } from './AtlasTour';
 import { seasonPairRankingUrl, type SeasonPairDates } from './seasonPairLinks';
 
-const THRESHOLDS = { within1Km: 1, within10Km: 10, within100Km: 100 } as const;
-type Threshold = keyof typeof THRESHOLDS;
+type Threshold = keyof typeof SEASON_PAIR_THRESHOLDS;
 const dayLabel = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
 const dateName = (date: string) => dayLabel.format(Date.parse(date));
 type Query = { season: string; bird: string; dates: SeasonPairDates };
@@ -16,7 +15,7 @@ function DailyPairChart({ season, bird, series }: Omit<Query, 'dates'> & { serie
   const dayId = useId();
   const selected = series.days.find(day => day.date === date) ?? series.days[0];
   const maximum = Math.max(1, series.pairCount);
-  const limit = THRESHOLDS[threshold];
+  const limit = SEASON_PAIR_THRESHOLDS[threshold];
   const matrixUrl = seasonPairRankingUrl({ season, bird, dates: { from: date, through: date }, showMatrix: true });
 
   return <>
@@ -24,7 +23,7 @@ function DailyPairChart({ season, bird, series }: Omit<Query, 'dates'> & { serie
       <div className="compare-field">
         <label htmlFor={thresholdId}>Distance threshold</label>
         <select id={thresholdId} value={threshold} onChange={event => setThreshold(event.target.value as Threshold)}>
-          {Object.entries(THRESHOLDS).map(([key, km]) => <option key={key} value={key}>{km} km or less</option>)}
+          {Object.entries(SEASON_PAIR_THRESHOLDS).map(([key, km]) => <option key={key} value={key}>{km} km or less</option>)}
         </select>
       </div>
       <div className="compare-field">

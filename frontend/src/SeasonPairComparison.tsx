@@ -4,6 +4,7 @@ import { reopenComparison } from './AtlasTour';
 import { calendarReplayLabel, seasonPairUrl } from './comparisonLinks';
 import { SeasonPairMatrix } from './SeasonPairMatrix';
 import { SeasonPairDays } from './SeasonPairDays';
+import { SeasonPairRecurrence } from './SeasonPairRecurrence';
 import { ALL_PAIR_DATES, SEASON_PAIRS_ANCHOR, readSeasonPairLink, seasonPairDateBounds, seasonPairRankingUrl, type SeasonPairDates, type SeasonPairLink } from './seasonPairLinks';
 import { ShareLink } from './ShareLink';
 
@@ -154,6 +155,7 @@ function SeasonPairFilter({ season, cohorts, showMatrix, initial }: {
     {invalid && <p className="comparison-note" role="alert">The end date must be on or after the start date.</p>}
     {dateLabel && <p className="comparison-note" role="status">{dateLabel} UTC</p>}
     <SeasonPairDays season={season} bird={bird} dates={applied} />
+    <SeasonPairRecurrence season={season} bird={bird} dates={applied} tracks={tracks} />
     <SeasonPairResults key={`${bird}:${applied.from}:${applied.through}`} season={season}
       tracks={tracks} bird={bird} dates={applied} showMatrix={showMatrix} />
   </>;

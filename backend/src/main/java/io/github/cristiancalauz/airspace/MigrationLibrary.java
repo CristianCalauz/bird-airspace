@@ -63,6 +63,11 @@ final class MigrationLibrary implements AutoCloseable {
         return analyzePairs(season, bird, index -> index.dailyCounts(bird, from, through));
     }
 
+    Optional<CompletionStage<PairAnalysis<SeasonPairs.Recurrence>>> pairRecurrence(
+            String season, String bird, LocalDate from, LocalDate through, double withinKm) {
+        return analyzePairs(season, bird, index -> index.recurrence(bird, from, through, withinKm));
+    }
+
     private <T> Optional<CompletionStage<PairAnalysis<T>>> analyzePairs(
             String season, String bird, Function<SeasonPairs.Index, T> analyze) {
         if (!coverage.containsKey(season)) return Optional.empty();

@@ -14,6 +14,8 @@ final class SeasonPairs {
             .thenComparingLong(JourneyAnalysis.DailySeparation::leftTime);
     private static final Comparator<Pair> PAIR_ORDER = Comparator.comparingDouble(Pair::km)
             .thenComparingLong(Pair::time).thenComparing(Pair::left).thenComparing(Pair::right);
+    private static final Comparator<RecurringPair> RECURRENCE_ORDER = Comparator.comparingInt(RecurringPair::closeDays)
+            .reversed().thenComparing(RecurringPair::closest, PAIR_ORDER);
 
     private SeasonPairs() {}
 
@@ -106,6 +108,30 @@ final class SeasonPairs {
             return new DailyCounts(possiblePairs(bird), List.copyOf(days));
         }
 
+        Recurrence recurrence(String bird, LocalDate from, LocalDate through, double withinKm) {
+            long start = from == null ? firstDay : from.toEpochDay();
+            long end = through == null ? lastDay : through.toEpochDay();
+            var results = new ArrayList<RecurringPair>();
+            for (var pair : pairs) {
+                if (!pair.matches(bird)) continue;
+                JourneyAnalysis.DailySeparation closest = null;
+                int sampledDays = 0;
+                int closeDays = 0;
+                for (var sample : pair.samples()) {
+                    long date = utcDay(sample.leftTime());
+                    if (date < start || date > end) continue;
+                    sampledDays++;
+                    if (sample.km() <= withinKm) {
+                        closeDays++;
+                        if (closest == null) closest = sample;
+                    }
+                }
+                if (closest != null) results.add(new RecurringPair(pair.result(closest), closeDays, sampledDays));
+            }
+            results.sort(RECURRENCE_ORDER);
+            return new Recurrence(withinKm, possiblePairs(bird), List.copyOf(results));
+        }
+
         private int possiblePairs(String bird) {
             return bird == null ? wholeSeason.pairCount() : wholeSeason.birdCount() - 1;
         }
@@ -130,4 +156,6 @@ final class SeasonPairs {
     public record Ranking(int birdCount, int pairCount, List<Pair> pairs) {}
     public record DayCounts(String date, int sampledPairs, int within1Km, int within10Km, int within100Km) {}
     public record DailyCounts(int pairCount, List<DayCounts> days) {}
+    public record RecurringPair(Pair closest, int closeDays, int sampledDays) {}
+    public record Recurrence(double withinKm, int pairCount, List<RecurringPair> pairs) {}
 }

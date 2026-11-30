@@ -226,7 +226,7 @@ svg { flex-shrink: 0; }
 .comparison-header h2 { margin: 0; font: 400 clamp(1.9rem, 3.3vw, 2.8rem)/1 Georgia, serif; letter-spacing: -.055em; scroll-margin-top: 1.2rem; }
 .comparison-header p { margin: .4rem 0 0; color: var(--muted); }
 .season-pairs { margin-top: .9rem; border: 1px solid var(--line); border-radius: .58rem; background: #f7f9f3; }
-.season-pairs > summary, .season-pair-days > summary { scroll-margin-top: 1rem; padding: .58rem .75rem; color: var(--accent); cursor: pointer; font-size: .9rem; font-weight: 700; }
+:is(.season-pairs, .season-pair-days, .season-pair-recurrence) > summary { scroll-margin-top: 1rem; padding: .58rem .75rem; color: var(--accent); cursor: pointer; font-size: .9rem; font-weight: 700; }
 .season-pairs-body { padding: 0 .75rem .75rem; }
 .season-pairs-body .compare-field { width: fit-content; max-width: 100%; }
 .season-pair-toolbar, .season-pair-view { display: flex; flex-wrap: wrap; align-items: end; gap: .45rem .65rem; }
@@ -266,7 +266,7 @@ svg { flex-shrink: 0; }
 :is(.season-matrix, .season-matrix-key) [data-band="under-10"] { --band-bg: #84b9a3; --band-ink: #123b32; }
 :is(.season-matrix, .season-matrix-key) [data-band="under-100"] { --band-bg: #c1d9ae; }
 :is(.season-matrix, .season-matrix-key) [data-band="from-100"] { --band-bg: #edf1df; }
-.season-pair-days { margin: .65rem 0; border: 1px solid var(--line); border-radius: .45rem; background: var(--panel); }
+.season-pair-days, .season-pair-recurrence { margin: .65rem 0; border: 1px solid var(--line); border-radius: .45rem; background: var(--panel); }
 .season-day-body { padding: 0 .75rem .75rem; }
 .season-day-controls, .season-day-legend { display: flex; flex-wrap: wrap; align-items: center; gap: .38rem .75rem; }
 .season-day-legend { margin: .55rem 0 .3rem; color: var(--muted); font-size: .79rem; }
@@ -283,6 +283,10 @@ svg { flex-shrink: 0; }
 .season-day-sampled { background: #bbd6c6; }
 .season-day-close { background: #256856; }
 .season-day-dates { grid-column: 2; display: flex; justify-content: space-between; }
+.season-close-list a { align-items: baseline; }
+.season-close-count { font-size: .82rem; font-variant-numeric: tabular-nums; }
+.season-close-bar { grid-column: 1 / -1; height: .28rem; overflow: hidden; border-radius: .22rem; background: #e5eee4; }
+.season-close-bar span { display: block; height: 100%; background: #38836a; }
 .compare-birds { display: grid; grid-template-columns: 1fr 1fr; gap: .85rem; margin-top: .98rem; }
 .compare-field { display: grid; min-width: 0; gap: .36rem; color: var(--muted); font-size: .86rem; }
 .compare-field > label { display: flex; align-items: center; gap: .45rem; }

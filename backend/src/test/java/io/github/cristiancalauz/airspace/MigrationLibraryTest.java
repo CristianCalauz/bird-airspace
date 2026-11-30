@@ -50,14 +50,17 @@ class MigrationLibraryTest {
             CompletableFuture<MigrationLibrary.PairAnalysis<SeasonPairs.Ranking>> second;
             CompletableFuture<MigrationLibrary.PairAnalysis<SeasonPairs.Ranking>> bird;
             CompletableFuture<MigrationLibrary.PairAnalysis<SeasonPairs.DailyCounts>> days;
+            CompletableFuture<MigrationLibrary.PairAnalysis<SeasonPairs.Recurrence>> recurrence;
             try {
                 first = library.closestPairs(autumn.id(), null, null, null).orElseThrow().toCompletableFuture();
                 second = library.closestPairs(autumn.id(), null, null, null).orElseThrow().toCompletableFuture();
                 bird = library.closestPairs(autumn.id(), "more/bird-b", null, null).orElseThrow().toCompletableFuture();
                 days = library.pairDays(autumn.id(), null, null, null).orElseThrow().toCompletableFuture();
+                recurrence = library.pairRecurrence(autumn.id(), null, null, null, 10).orElseThrow().toCompletableFuture();
                 assertFalse(first.isDone());
                 assertFalse(bird.isDone());
                 assertFalse(days.isDone());
+                assertFalse(recurrence.isDone());
             } finally {
                 startBuild.complete(null);
             }
@@ -87,6 +90,10 @@ class MigrationLibraryTest {
             assertEquals(List.of("first/bird-a:more/bird-b", "more/bird-b:south/bird-c", "first/bird-a:south/bird-c"),
                     ranking.pairs().stream().map(pair -> pair.left() + ":" + pair.right()).toList());
             var nearest = ranking.pairs().getFirst();
+            var repeated = recurrence.join();
+            assertEquals(MigrationLibrary.IndexAccess.SHARED, repeated.access());
+            assertEquals(built.buildMs(), repeated.buildMs());
+            assertEquals(new SeasonPairs.Recurrence(10, 6, List.of(new SeasonPairs.RecurringPair(nearest, 1, 1))), repeated.data());
             assertEquals(Instant.parse("2018-09-12T14:00:00Z").toEpochMilli(), nearest.time());
             assertEquals(0, nearest.day());
             assertFalse(nearest.estimated());
@@ -134,6 +141,14 @@ class MigrationLibraryTest {
                     .orElseThrow().toCompletableFuture().join().data();
             assertEquals(new SeasonPairs.DailyCounts(1, List.of(
                     new SeasonPairs.DayCounts("2018-09-13", 1, 0, 0, 1))), selectedDay);
+            var closest = first.pairs().getFirst();
+            var atBoundary = library.pairRecurrence(autumn.id(), "first/bird-b", firstDay, secondDay, closest.km())
+                    .orElseThrow().toCompletableFuture().join().data();
+            assertEquals(new SeasonPairs.Recurrence(closest.km(), 1,
+                    List.of(new SeasonPairs.RecurringPair(closest, 1, 2))), atBoundary);
+            var twice = library.pairRecurrence(autumn.id(), null, null, null, 100)
+                    .orElseThrow().toCompletableFuture().join().data();
+            assertEquals(new SeasonPairs.Recurrence(100, 1, List.of(new SeasonPairs.RecurringPair(closest, 2, 2))), twice);
         }
     }
 

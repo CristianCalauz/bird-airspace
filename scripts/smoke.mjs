@@ -193,7 +193,7 @@ async function checkSingleReplay(expected) {
 
 function rankingTiming(response, metric = 'season-rank') {
   const header = response.headers.get('server-timing') ?? '';
-  const timing = /^season-index;desc=(built|shared|cached);dur=(\d+\.\d{3}), (season-rank|season-count);dur=(\d+\.\d{3})$/.exec(header);
+  const timing = /^season-index;desc=(built|shared|cached);dur=(\d+\.\d{3}), (season-rank|season-count|season-repeat);dur=(\d+\.\d{3})$/.exec(header);
   assert.ok(timing, 'season analysis publishes Java timings');
   assert.equal(timing[3], metric);
   assert.equal(response.headers.get('cache-control'), 'no-store', 'each timing belongs to a live request');
@@ -206,11 +206,12 @@ async function checkSeasonRanking() {
   const dateQuery = `season=autumn-2018&from=${date}&through=${date}`;
   const birdQuery = `${dateQuery}&bird=${encodeURIComponent(bird)}`;
   const focusedPath = `/api/season-pairs?${birdQuery}`;
-  const [response, filtered, focused, counts] = await Promise.all([
+  const [response, filtered, focused, counts, recurrence] = await Promise.all([
     request('/api/season-pairs?season=autumn-2018'),
     request(`/api/season-pairs?${dateQuery}`),
     request(focusedPath),
     request(`/api/season-pair-days?${birdQuery}`),
+    request(`/api/season-pair-recurrence?${birdQuery}&withinKm=10`),
   ]);
   assert.equal(response.status, 200, 'season ranking responds while both streams are open');
   const ranking = await response.json();
@@ -237,7 +238,11 @@ async function checkSeasonRanking() {
     within10Km: birdRanking.pairs.filter(pair => pair.km <= 10).length,
     within100Km: birdRanking.pairs.filter(pair => pair.km <= 100).length,
   }] });
-  const timings = [rankingTiming(response), rankingTiming(filtered), rankingTiming(focused), rankingTiming(counts, 'season-count')];
+  assert.equal(recurrence.status, 200, 'close-day rankings respond while both streams are open');
+  assert.deepEqual(await recurrence.json(), { withinKm: 10, pairCount: birdRanking.pairCount,
+    pairs: birdRanking.pairs.filter(pair => pair.km <= 10).map(closest => ({ closest, closeDays: 1, sampledDays: 1 })) });
+  const timings = [rankingTiming(response), rankingTiming(filtered), rankingTiming(focused),
+    rankingTiming(counts, 'season-count'), rankingTiming(recurrence, 'season-repeat')];
   assert.ok(timings.filter(timing => timing.access === 'built').length <= 1, 'concurrent requests schedule at most one build');
   const cached = await request(focusedPath);
   assert.equal(cached.status, 200);
