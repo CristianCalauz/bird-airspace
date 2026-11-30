@@ -2,6 +2,13 @@
 
 Add the newest dated entry at the top. Record the change or question, what we tried, what the evidence showed, and the next step. Link the relevant commit, demo, screenshot, or benchmark so a future reader can trace the outcome.
 
+## 2026-11-30 — Portfolio launch check
+
+- **Browser entry.** Updated the page title and description for the three-species atlas. The smoke check follows the JavaScript entry from the served HTML and verifies its media type before creating a replay.
+- **Featured replay.** The `--crane` preset starts Crane 15015 at the first retained fix in Spain and checks the stream’s bird scope, exact coordinates, and 1,222 m altitude. The optional `--writer` flag checks the writer reported by Java. [Launch commands](DEPLOYMENT.md#verify-the-deployment)
+- **Verification.** Rebuilt the jar and Linux amd64 image and passed all 21 Java tests. The crane preset passed with the image’s application files on local Java through the proxy and with the platform-writer jar. Tests caught a broken JavaScript response and a mismatched writer. Chrome opened and copied the featured link and restored the paused fix at desktop and 320-pixel widths.
+- **Next step.** Render still reports `no-server` for the expected hostname. Apply the Blueprint from a connected Render workspace and run the launch command on the assigned URL. [Render setup](DEPLOYMENT.md#deploy-on-render)
+
 ## 2026-11-30 — Deployment stream verification
 
 - **Package.** All three Dockerfile base image tags resolved for Linux amd64. Jib built a Linux amd64 image with the non-root application user. All 11 CSVs and 93 browser files in the image matched the build inputs. [Container commands](../README.md#run-in-a-container)

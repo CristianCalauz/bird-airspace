@@ -16,13 +16,15 @@ Free services can spin down while idle. The smoke script waits up to 90 seconds 
 
 ## Verify the deployment
 
-Run the smoke check with the exact service URL. It checks the home page, catalogue, and bundled overview and detail relief tiles. It opens a paused event stream, seeks to a known fix, and reconnects on the same session. The next frame must preserve the sought time and paused state, and the stream must deliver a later heartbeat before the check removes the session.
+Run the smoke check with the exact service URL. It checks the home page, the JavaScript entry referenced by that page, the track catalogue, and bundled overview and detail relief tiles. It opens a paused event stream, seeks to a known fix, and reconnects on the same session. The next frame must preserve the sought time and paused state, and the stream must deliver a later heartbeat before the check removes the session.
 
 ```sh
 node scripts/smoke.mjs http://127.0.0.1:8080
-node scripts/smoke.mjs https://your-atlas.example.com
+node scripts/smoke.mjs https://your-atlas.example.com --crane --writer=virtual
 ```
+
+The public launch command starts the featured Crane 15015 replay at `2016-11-29T06:30:34.000Z`. It checks that the first frame contains that crane’s recorded coordinates and 1,222 m altitude. `--writer=virtual` requires the virtual-thread writer in the stream. Omit `--crane` to check the original stork archive, or use `--writer=platform` on a server configured with platform writers.
 
 If the check reports that Render has no service assigned to the hostname, open the service dashboard and use the URL shown there. The smoke check detects this case from Render’s `no-server` routing header.
 
-Open the published atlas on a desktop and a phone. In **Featured journeys**, open **Across the Strait of Gibraltar** and confirm that Linus B is selected at `2018-09-12T14:00:32.000Z`. Copy the journey link, open it in a new tab, and check that it restores the same paused position. Confirm the source citation under **Data & credits**. Reviewers can reproduce the concurrency comparison with the [benchmark commands](REPLAY_BENCHMARK.md#reproduce-the-workload).
+Open the published atlas on a desktop and a phone. In **Featured journeys**, open **A crane reaches Spain** and confirm that Crane 15015 is selected at the same paused fix. Copy the journey link and open it in a new tab to check that it restores the selected bird and time. Confirm the source citation under **Data & credits**. Reviewers can reproduce the concurrency comparison with the [benchmark commands](REPLAY_BENCHMARK.md#reproduce-the-workload).

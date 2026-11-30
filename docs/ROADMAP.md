@@ -202,6 +202,11 @@ The local build now includes all 15 white storks and 28,249 retained fixes from 
 - Extend the deployment smoke check to reconnect to the same replay and wait for a paused heartbeat. Verify the seek and heartbeat through a forwarding proxy.
 - **Hosting check.** Apply the Blueprint in a Render workspace with access to the repository and run the smoke check against the assigned HTTPS URL.
 
+## v1.28 — Portfolio launch check
+
+- Verify the compiled browser entry and provide a smoke preset for the featured crane replay. Check the recorded coordinates, altitude, and Java writer reported by the stream.
+- Update the browser title and description to cover all three species. Verify the featured link and its pause state at desktop and phone widths.
+
 ## Frontend and deployment
 
 Use **React, TypeScript, Vite, and MapLibre GL JS**. React handles the timeline, filters, and bird inspector. MapLibre handles the basemap, trails, and moving markers with GeoJSON layers. Update the map layers directly between frames so the React interface only renders when its visible state changes. [Vite guide](https://vite.dev/guide/) · [MapLibre route animation example](https://maplibre.org/maplibre-gl-js/docs/examples/animate-a-point-along-a-route/)
