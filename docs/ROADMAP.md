@@ -185,6 +185,11 @@ The local build now includes all 15 white storks and 28,249 retained fixes from 
 - Add a signed, shareable **Along-track** wind chart. Open a sampled segment’s first GPS fix from either bird’s list.
 - **Release check.** Verify the sign for opposing, following, and perpendicular winds, confirm gaps across excluded days, compare the API with an independent calculation, and exercise the chart and replay links on desktop and mobile.
 
+## v1.25 — Daily winds along the osprey migration
+
+- Bundle the 2011 NOAA daily fields from northern Germany to West Africa so all three species can use the same wind layer and comparison methods.
+- **Release check.** Regenerate the archive, confirm the nearest model point for every osprey fix, match the daily and along-track samples, and verify the wind map and cross-species comparison in Chrome at desktop and phone widths.
+
 ## Frontend and deployment
 
 Use **React, TypeScript, Vite, and MapLibre GL JS**. React handles the timeline, filters, and bird inspector. MapLibre handles the basemap, trails, and moving markers with GeoJSON layers. Update the map layers directly between frames so the React interface only renders when its visible state changes. [Vite guide](https://vite.dev/guide/) · [MapLibre route animation example](https://maplibre.org/maplibre-gl-js/docs/examples/animate-a-point-along-a-route/)

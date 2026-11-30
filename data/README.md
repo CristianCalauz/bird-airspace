@@ -109,15 +109,17 @@ The **Wind** overlay uses NCEP/NCAR Reanalysis 1 daily means provided by the NOA
 | Autumn 2018 | 30 July–29 September | 27.5°N–52.5°N | 15°W–15°E | 8,866 |
 | Spring 2016 | 21 January–25 April | 32.5°S–55°N | 7.5°E–40°E | 48,384 |
 | Common cranes, autumn 2016 | 1 September–30 November | 35°N–60°N | 12.5°W–32.5°E | 19,019 |
+| Ospreys, autumn 2011 | 1 August–31 October | 2.5°N–57.5°N | 22.5°W–20°E | 38,088 |
 
 The 2.5° grid spacing corresponds to roughly 280 km north to south and 140–280 km east to west across these latitudes. The arrows point in the direction the air is moving and use colour for speed in metres per second. Arrows appear at speeds of at least 0.25 m/s. The overview draws a 5° subset of the same points. Zoom level 3 and above draws the full available grid. Each field averages a full UTC day at a pressure level whose altitude varies with atmospheric conditions. It provides regional context alongside the individual GPS fixes.
 
-Regenerate the 76,269 bundled vectors with Python 3.12. The script downloads the daily zonal (`uwnd`) and meridional (`vwnd`) subsets from NOAA, checks the dates and grid axes, and writes both components to three decimal places.
+Regenerate the 114,357 bundled vectors with Python 3.12. The script downloads the daily zonal (`uwnd`) and meridional (`vwnd`) subsets from NOAA, checks the dates and grid axes, and writes both components to three decimal places.
 
 ```sh
 python data/prepare_wind.py data/wind-2018.csv
 python data/prepare_wind.py data/wind-2016.csv --season spring-2016
 python data/prepare_wind.py data/wind-2016-cranes.csv --season crane-autumn-2016
+python data/prepare_wind.py data/wind-2011-ospreys.csv --season osprey-autumn-2011
 ```
 
 | File | SHA-256 |
@@ -125,6 +127,7 @@ python data/prepare_wind.py data/wind-2016-cranes.csv --season crane-autumn-2016
 | `wind-2018.csv` | `583e66825260e7c146c4cd09216a747048d94e70507cff7158483438a0fa8a0c` |
 | `wind-2016.csv` | `e2067b65cdeff4803cf299a8b457f0ae9d2419e07fa46ffd10455800a838c4ff` |
 | `wind-2016-cranes.csv` | `d84f212c0697b4398079670e1a68fb96e5e240af2e4abb33e127b0fdb7bd44f8` |
+| `wind-2011-ospreys.csv` | `ac613c69971cc75219bc558c5e5fadebbfe231668c08a216704bf5b3e8dc63ab` |
 
 ## Regenerate the archive
 

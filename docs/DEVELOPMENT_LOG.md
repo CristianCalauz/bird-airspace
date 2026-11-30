@@ -2,6 +2,13 @@
 
 Add the newest dated entry at the top. Record the change or question, what we tried, what the evidence showed, and the next step. Link the relevant commit, demo, screenshot, or benchmark so a future reader can trace the outcome.
 
+## 2026-11-30 — Daily winds along the osprey migration
+
+- **Archive.** Bundled 38,088 NOAA vectors at 850 hPa across 92 days. The grid covers the nearest model point for all 6,331 osprey fixes, from Germany to West Africa. The first request returned HTTP 429. A later export and an independent regeneration produced matching hashes. [Grid bounds and regeneration](../data/README.md#historical-wind)
+- **Java and browser.** Java loads the fourth seasonal grid into the same UTC date index. Visitors can overlay wind on the osprey replay and compare either wind speed or the along-track component across species. [Osprey and crane comparison](../README.md#journey-links)
+- **Verification.** Matched 368 daily route readings, 94 along-track samples, and 142 daily readings at 30 possible osprey stopovers. Chrome checked the Morocco replay on two dates in the same session, the osprey–crane chart, the jump to an exact osprey fix, and the 320-pixel layout. All 21 Java tests and the packaged smoke check passed.
+- **Next step.** Include cranes in the sustained Java replay benchmark so the workload covers all three species. [Benchmark method](REPLAY_BENCHMARK.md#reproduce-the-workload)
+
 ## 2026-11-30 — Headwinds and tailwinds along recorded tracks
 
 - **Sampling.** Compared minimum displacements of 5, 10, and 20 km. They yielded 722, 453, and 187 daily samples. We chose 10 km to filter short moves while retaining coverage. Both fixes must be on the same UTC day and within six hours. [Wind projection method](../data/README.md#wind-along-track)

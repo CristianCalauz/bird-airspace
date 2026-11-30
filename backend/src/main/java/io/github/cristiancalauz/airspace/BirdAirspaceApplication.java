@@ -32,7 +32,7 @@ public class BirdAirspaceApplication {
             "Follow GPS-tagged white storks from Africa to Germany along the eastern flyway.", true, WHITE_STORK, "eastern-flyway", null);
     private static final MigrationLibrary.Season OSPREY_AUTUMN_2011 = new MigrationLibrary.Season(
             "osprey-autumn-2011", "Autumn 2011", "The osprey migration",
-            "Follow four GPS-tagged ospreys from northern Germany to West Africa.", false, OSPREY, "west-africa", "unspecified");
+            "Follow four GPS-tagged ospreys from northern Germany to West Africa.", true, OSPREY, "west-africa", "unspecified");
     private static final MigrationLibrary.Season CRANE_AUTUMN_2016 = new MigrationLibrary.Season(
             "crane-autumn-2016", "Autumn 2016", "The common crane migration",
             "Follow three GPS-tagged cranes from Lithuania through western Europe.", true, COMMON_CRANE, "baltic-flyway", "mean-sea-level");
@@ -66,10 +66,12 @@ public class BirdAirspaceApplication {
         var spring = new ClassPathResource("data/wind-2016.csv");
         var autumn = new ClassPathResource("data/wind-2018.csv");
         var cranes = new ClassPathResource("data/wind-2016-cranes.csv");
+        var ospreys = new ClassPathResource("data/wind-2011-ospreys.csv");
         try (var springReader = new InputStreamReader(spring.getInputStream(), StandardCharsets.UTF_8);
                 var autumnReader = new InputStreamReader(autumn.getInputStream(), StandardCharsets.UTF_8);
-                var craneReader = new InputStreamReader(cranes.getInputStream(), StandardCharsets.UTF_8)) {
-            return WindArchive.read(springReader, autumnReader, craneReader);
+                var craneReader = new InputStreamReader(cranes.getInputStream(), StandardCharsets.UTF_8);
+                var ospreyReader = new InputStreamReader(ospreys.getInputStream(), StandardCharsets.UTF_8)) {
+            return WindArchive.read(springReader, autumnReader, craneReader, ospreyReader);
         }
     }
 
