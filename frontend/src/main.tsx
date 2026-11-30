@@ -41,7 +41,7 @@ function Replay({ archive, cohort, season, target, projection, onProjectionChang
   onProjectionChange: (projection: MapProjection) => void;
   coverage: CoverageOverlay;
   wind: Omit<WindOverlay, 'day'>;
-  movement: Omit<MovementOverlay, 'day'>;
+  movement: Pick<MovementOverlay, 'enabled' | 'onToggle'>;
 }) {
   const { start, end, tracks } = archive;
   const { species } = season;
@@ -83,7 +83,7 @@ function Replay({ archive, cohort, season, target, projection, onProjectionChang
           movement={{ ...movement, day: Math.floor(time / UTC_DAY_MS) * UTC_DAY_MS }}
           region={season.region}
           label={`${projection === 'globe' ? 'Globe' : 'Map'} of ${species.name.toLowerCase()} migration routes`}
-          fallback={<MapSummary bird={selectedTrack} position={position} />} />
+          fallback={<MapSummary tracks={[{ bird: selectedTrack, position }]} />} />
         <div className="timeline">
           <div className="timeline-top">
             <div className="transport">

@@ -86,14 +86,18 @@ export function MobileBirdInspector(props: Props) {
   </div>;
 }
 
-export function MapSummary({ bird, position }: { bird: BirdTrack; position: Position }) {
+export function MapSummary({ tracks }: { tracks: { bird: BirdTrack; position: Position }[] }) {
   return <section className="map-message" aria-label="Track summary without a map">
     <p role="status">The interactive map is unavailable on this device.</p>
-    <h2>{bird.name}’s track</h2>
-    <p>{day.format(bird.start)} – {day.format(bird.end)} · {number.format(bird.observations)} archived fixes</p>
-    <dl>
-      <div><dt>Position status</dt><dd>{statusLabels[position.phase]}</dd></div>
-      <FixDetails position={position} />
-    </dl>
+    <div className="map-summary-tracks">
+      {tracks.map(({ bird, position }) => <div key={bird.id}>
+        <h2>{bird.name}’s track</h2>
+        <p>{day.format(bird.start)} – {day.format(bird.end)} · {number.format(bird.observations)} archived fixes</p>
+        <dl>
+          <div><dt>Position status</dt><dd>{statusLabels[position.phase]}</dd></div>
+          <FixDetails position={position} />
+        </dl>
+      </div>)}
+    </div>
   </section>;
 }

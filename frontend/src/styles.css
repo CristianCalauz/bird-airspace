@@ -83,7 +83,8 @@ svg { flex-shrink: 0; }
 .map-projection button:hover { background: #28433f; }
 .map-projection button[aria-pressed="true"] { border-color: #bdcebe; background: #e5efe4; color: var(--ink); }
 .map-projection button:focus-visible { outline-color: #d1f3bd; outline-offset: 1px; }
-.map-message { position: absolute; inset: 0; display: grid; place-content: center; gap: .65rem; padding: 1rem; color: #e5f0e8; }
+.map-message { position: absolute; inset: 0; display: grid; place-content: safe center; gap: .65rem; padding: 1rem; overflow: auto; color: #e5f0e8; }
+.map-summary-tracks { display: grid; gap: .85rem; }
 .map-message h2 { margin: 0; font: 400 1.9rem/1.1 Georgia, serif; }
 .map-message p { margin: 0; color: #c3d3c9; }
 .map-message dl { display: grid; gap: .55rem; margin: .4rem 0 0; }
@@ -273,6 +274,12 @@ svg { flex-shrink: 0; }
 .paired-replay-options { display: flex; flex-wrap: wrap; gap: 0 1rem; }
 .paired-replay-toggle { display: flex; align-items: center; gap: .45rem; width: fit-content; min-height: 2.25rem; color: var(--accent); font-size: .88rem; font-weight: 650; cursor: pointer; }
 .paired-replay-toggle input { margin: 0; accent-color: var(--accent); }
+.shared-replay-map { margin-bottom: .8rem; }
+.shared-replay-map .map-frame { border-radius: .65rem; }
+.map-bird-key { flex-wrap: wrap; row-gap: .3rem; }
+.map-bird-key .map-dot { border-color: var(--trail-colour); background: var(--trail-colour); }
+.map-bird-key span { white-space: normal; }
+.shared-map-status { margin: 0 0 .7rem; color: var(--muted); font-size: .88rem; }
 .paired-command-metrics { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .paired-command-metrics .paired-command-delivery { display: grid; gap: .12rem; font-size: .84rem; font-weight: 500; }
 .paired-command-delivery > span { display: flex; flex-wrap: wrap; justify-content: space-between; column-gap: .4rem; }

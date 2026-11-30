@@ -2,6 +2,13 @@
 
 Add the newest dated entry at the top. Record the change or question, what we tried, what the evidence showed, and the next step. Link the relevant commit, demo, screenshot, or benchmark so a future reader can trace the outcome.
 
+## 2026-11-30 — Put both replay clocks on one map
+
+- **Browser.** **Show both birds on one map** combines the two route extents and keeps each bird’s controls and Java session in place. Each coloured line shows progress through its own archive. The same view can switch to a globe, fit all routes, or fit just the highlighted UTC segments. [Shared day-20 example](../README.md#bird-airspace)
+- **Development.** The first narrow preview put the crane close to the movement legend. Fitting the shared map now reserves space above the routes for that legend on narrow screens.
+- **Verification.** At elapsed day 20, Chrome matched both positions to the Java snapshots and counted 57 movement segments across the two UTC dates. Advancing only Linus B moved its marker and highlight while Crane 15015 stayed at the same time. Layout and projection changes retained both session IDs. Reopening a link restored day 20 and the shared map. Browser checks covered both writer modes, 320-pixel touch, and the two-track summary without WebGL. All 26 Java tests and both paired smoke checks passed.
+- **Hosting.** Render still reports `no-server` at the demo address. [Deployment guide](DEPLOYMENT.md#deploy-on-render)
+
 ## 2026-11-30 — Plot when a shared command reaches the browser
 
 - **Browser.** The paired diagnostics plot the HTTP response and each updated stream frame against the time the browser sent the shared request. Java returns both clock snapshots together and publishes each bird’s next frame independently. The text readout gives the exact values and reports pending or timed-out streams. [Browser diagnostics](REPLAY_BENCHMARK.md#browser-diagnostics)

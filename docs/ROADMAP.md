@@ -282,6 +282,11 @@ The local build now includes all 15 white storks and 28,249 retained fixes from 
 - Plot the HTTP response and both stream arrivals for the latest shared command on the same browser timeline. Keep the elapsed replay clock gap and exact delivery values in the readout.
 - **Release check.** Verify a frame arriving before the HTTP response and another arriving afterward. Exercise an empty lane, timeouts, bird replacement, and touch at 320 pixels.
 
+## v1.44 — Replay two birds on one map
+
+- Overlay both coloured routes on one map or globe while preserving each bird’s Java clock, controls, and UTC movement highlight. Fit the full extent of both tracks and save the layout in comparison links.
+- **Release check.** Match both markers to Java’s snapshots, change one bird’s day and then its selection, and verify session continuity, the phone layout, and the text fallback.
+
 ## Frontend and deployment
 
 Use **React, TypeScript, Vite, and MapLibre GL JS**. React handles the timeline, filters, and bird inspector. MapLibre handles the basemap, trails, and moving markers with GeoJSON layers. Update the map layers directly between frames so the React interface only renders when its visible state changes. [Vite guide](https://vite.dev/guide/) · [MapLibre route animation example](https://maplibre.org/maplibre-gl-js/docs/examples/animate-a-point-along-a-route/)

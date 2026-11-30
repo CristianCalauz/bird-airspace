@@ -16,6 +16,8 @@ With diagnostics on, use **Seek both** to measure a shared command. The **Comman
 
 Turn on **Highlight daily movement** to show the qualifying GPS segments on both maps. Each highlight follows its own bird’s UTC replay date. Use **Seek both** to compare the same elapsed day, then fit either highlighted route independently. **Share comparison** saves the shared slider’s day, highlights, and diagnostics. The link opens with both birds paused at that elapsed day. Day zero opens each bird’s first fix. [Open the local highlighted pair at day 20](http://localhost:8080/?left=first%2Flinus-b&right=crane-2016%2Fcrane-15015&chart=movement&align=elapsed&view=streams&layer=movement&day=20#paired-replay)
 
+Turn on **Show both birds on one map** to overlay the routes and watch both positions while keeping each bird’s replay controls. **Fit all routes** frames both tracks, and daily movement still follows each bird’s own UTC date. **Share comparison** saves the shared map setting. [Open the local shared map at day 20](http://localhost:8080/?left=first%2Flinus-b&right=crane-2016%2Fcrane-15015&chart=movement&align=elapsed&view=streams&layer=movement&layout=shared&day=20#paired-replay)
+
 Open **GPS altitude** under a crane or osprey replay to see tag readings in metres and a cursor that follows the replay clock. **Go to peak** pauses the replay at the highest retained reading. [Altitude sources and gaps](data/README.md#gps-altitude)
 
 ## Run locally

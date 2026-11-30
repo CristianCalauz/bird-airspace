@@ -1,6 +1,6 @@
 import type { FeatureCollection, LineString, Point, Polygon } from 'geojson';
 import { Globe2, Layers, LocateFixed, Map as MapIcon, Route, Wind } from 'lucide-react';
-import { LngLatBounds, Map, Marker, NavigationControl, ScaleControl, type FilterSpecification, type GeoJSONSource, type LineLayerSpecification, type StyleSpecification } from 'maplibre-gl';
+import { LngLatBounds, Map, Marker, NavigationControl, ScaleControl, type ExpressionSpecification, type FilterSpecification, type GeoJSONSource, type LineLayerSpecification, type StyleSpecification } from 'maplibre-gl';
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { loadWind, type Archive, type MapRegion, type Observation, type Position, type TrackCoverage, type WindField } from './archive';
 import { UTC_DAY_MS } from './replay';
@@ -99,6 +99,7 @@ const STYLE: StyleSpecification = {
 };
 
 type MapRoute = { id: string; colour: string; chunks: Observation[][] };
+type MapArchive = Pick<Archive, 'tracks' | 'bounds'>;
 
 function routes(tracks: MapRoute[]): FeatureCollection<LineString> {
   return {
@@ -111,7 +112,7 @@ function routes(tracks: MapRoute[]): FeatureCollection<LineString> {
   };
 }
 
-function fixes(archive: Archive, positions: Record<string, Position>, selected: string): FeatureCollection<Point> {
+function fixes(archive: MapArchive, positions: Record<string, Position>, selected?: string): FeatureCollection<Point> {
   const features: FeatureCollection<Point>['features'] = [];
   for (const track of archive.tracks) {
     const position = positions[track.id];
@@ -119,7 +120,7 @@ function fixes(archive: Archive, positions: Record<string, Position>, selected: 
     features.push({
       type: 'Feature',
       properties: {
-        birdId: track.id, colour: track.colour, selected: track.id === selected,
+        birdId: track.id, colour: track.colour, selected: selected === undefined || track.id === selected,
         outline: position.phase !== 'recorded', stale: position.phase === 'gap' || position.phase === 'ended',
       },
       geometry: { type: 'Point', coordinates: position.coordinates },
@@ -146,9 +147,13 @@ function coveragePolygons(grid: TrackCoverage): FeatureCollection<Polygon, { bir
   };
 }
 
-function fitRoutes(map: Map, archive: Archive) {
+function fitRoutes(map: Map, archive: MapArchive, overlays?: HTMLDivElement | null) {
   const { west, south, east, north } = archive.bounds;
-  map.fitBounds([[west, south], [east, north]], { padding: 46, duration: 0, maxZoom: 6 });
+  const { clientWidth, clientHeight } = map.getContainer();
+  const padding = overlays && clientWidth < 560
+    ? { top: Math.min(overlays.offsetHeight + 24, clientHeight - 110), bottom: 46, left: 46, right: 46 }
+    : 46;
+  map.fitBounds([[west, south], [east, north]], { padding, duration: 0, maxZoom: 6 });
 }
 
 export type MapProjection = keyof typeof BASEMAPS;
@@ -158,12 +163,13 @@ export type CoverageOverlay = {
   onToggle: () => void;
 };
 export type WindOverlay = { available: boolean; enabled: boolean; day: string; onToggle: () => void };
-export type MovementOverlay = { enabled: boolean; day: number; onToggle?: () => void };
+export type MovementOverlay = { enabled: boolean; onToggle?: () => void } &
+  ({ day: number; daysByBird?: never } | { day?: never; daysByBird: Record<string, number> });
 
 type Props = {
-  archive: Archive;
+  archive: MapArchive;
   positions: Record<string, Position>;
-  selected: string;
+  selected?: string;
   onSelect?: (id: string) => void;
   projection: MapProjection;
   onProjectionChange: (projection: MapProjection) => void;
@@ -171,7 +177,7 @@ type Props = {
   wind?: WindOverlay;
   movement?: MovementOverlay;
   label: string;
-  region: MapRegion;
+  region: MapRegion | readonly MapRegion[];
   fallback: ReactNode;
 };
 
@@ -184,28 +190,33 @@ export function MigrationMap({ archive, positions, selected, onSelect, projectio
   const ready = readyMap !== null;
   const [unavailable, setUnavailable] = useState(false);
   const [windResult, setWindResult] = useState<{ day: string; field?: WindField }>();
+  const shared = selected === undefined;
   const tracks = useMemo(() => archive.tracks.map(({ id, colour, segments }) => ({ id, colour, chunks: chunkRoute(segments) })), [archive]);
   const hasMovement = movement !== undefined;
   const movementDay = movement?.enabled ? movement.day : undefined;
+  const movementDays = movement?.enabled ? movement.daysByBird : undefined;
   const movementRoute = useMemo(() => {
-    if (movementDay === undefined) return undefined;
-    const track = archive.tracks.find(bird => bird.id === selected);
-    const segments = routeInWindow(track?.segments ?? [], movementDay, movementDay + UTC_DAY_MS);
+    if (movementDay === undefined && movementDays === undefined) return undefined;
+    const segments = archive.tracks.flatMap(track => {
+      if (selected !== undefined && track.id !== selected) return [];
+      const day = movementDays?.[track.id] ?? movementDay;
+      return day === undefined ? [] : routeInWindow(track.segments, day, day + UTC_DAY_MS);
+    });
     const lines = segments.map(segment => segment.map<[number, number]>(point => [point.longitude, point.latitude]));
     const bounds = new LngLatBounds();
     for (const line of lines) {
       for (const point of line) bounds.extend(point);
     }
     return { bounds, data: lineFeatures(lines), count: lines.reduce((count, line) => count + line.length - 1, 0) };
-  }, [archive, movementDay, selected]);
-  const selectedTrack = tracks.find(track => track.id === selected);
-  const selectedPosition = positions[selected];
-  const lastFixTime = selectedPosition?.phase === 'waiting' ? undefined : selectedPosition?.lastFix.time;
-  const [tipLongitude, tipLatitude] = selectedPosition?.phase === 'estimated' ? selectedPosition.coordinates : [];
-  const { finishedThrough, active } = useMemo(() => routeProgress(selectedTrack?.chunks ?? [], lastFixTime,
-    tipLongitude === undefined || tipLatitude === undefined ? undefined : [tipLongitude, tipLatitude]),
-  [selectedTrack, lastFixTime, tipLongitude, tipLatitude]);
-  const regional = archive.bounds.west >= CORRIDOR_BOUNDS[0][0] && archive.bounds.south >= CORRIDOR_BOUNDS[0][1]
+  }, [archive, movementDay, movementDays, selected]);
+  const progress = useMemo(() => tracks.filter(track => selected === undefined || track.id === selected).map(track => {
+    const position = positions[track.id];
+    const lastFix = position?.phase === 'waiting' ? undefined : position?.lastFix;
+    return { id: track.id, colour: track.colour, ...routeProgress(track.chunks, lastFix?.time,
+      position?.phase === 'estimated' ? position.coordinates : undefined) };
+  }), [positions, selected, tracks]);
+  const regional = !shared
+    && archive.bounds.west >= CORRIDOR_BOUNDS[0][0] && archive.bounds.south >= CORRIDOR_BOUNDS[0][1]
     && archive.bounds.east <= CORRIDOR_BOUNDS[1][0] && archive.bounds.north <= CORRIDOR_BOUNDS[1][1];
 
   useEffect(() => {
@@ -308,7 +319,11 @@ export function MigrationMap({ archive, positions, selected, onSelect, projectio
         map.on('mouseenter', 'fix-markers', () => { map.getCanvas().style.cursor = 'pointer'; });
         map.on('mouseleave', 'fix-markers', () => { map.getCanvas().style.cursor = ''; });
       }
-      for (const [label, longitude, latitude, water] of MAP_LABELS[region]) {
+      const regions = typeof region === 'string' ? [region] : region;
+      const placedLabels = new Set<string>();
+      for (const [label, longitude, latitude, water] of regions.flatMap(value => MAP_LABELS[value])) {
+        if (placedLabels.has(label)) continue;
+        placedLabels.add(label);
         const element = document.createElement('span');
         element.className = water ? 'map-label map-label-water' : 'map-label';
         element.textContent = label;
@@ -316,14 +331,14 @@ export function MigrationMap({ archive, positions, selected, onSelect, projectio
         const marker = new Marker({ element }).setLngLat([longitude, latitude]).addTo(map);
         marker.getElement().removeAttribute('tabindex');
       }
-      fitRoutes(map, archive);
+      fitRoutes(map, archive, shared ? overlayControls.current : undefined);
       setReadyMap(map);
     });
     return () => {
       mapRef.current = null;
       map.remove();
     };
-  }, [archive, hasMovement, onSelect, region, regional, tracks]);
+  }, [archive, hasMovement, onSelect, region, regional, shared, tracks]);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -347,39 +362,40 @@ export function MigrationMap({ archive, positions, selected, onSelect, projectio
     } else {
       map.setMinZoom(regional ? FLAT_MIN_ZOOM : 0);
       map.setMaxBounds(regional ? CORRIDOR_BOUNDS : null);
-      fitRoutes(map, archive);
+      fitRoutes(map, archive, shared ? overlayControls.current : undefined);
     }
-  }, [archive, projection, readyMap, regional]);
+  }, [archive, projection, readyMap, regional, shared]);
 
   useEffect(() => {
     const map = mapRef.current;
-    if (!ready || !map?.getLayer('selected-route')) return;
-    const match: FilterSpecification = ['==', ['get', 'birdId'], selected];
-    map.setFilter('route-lines', ['!=', ['get', 'birdId'], selected]);
+    if (!map || map !== readyMap) return;
+    const match: FilterSpecification | null = selected === undefined ? null : ['==', ['get', 'birdId'], selected];
+    map.setFilter('route-lines', selected === undefined ? NO_TRACK : ['!=', ['get', 'birdId'], selected]);
     map.setFilter('selected-route-casing', match);
     map.setFilter('selected-route', match);
-  }, [ready, selected]);
+  }, [readyMap, selected]);
 
   useEffect(() => {
     const map = mapRef.current;
-    if (!ready || !map?.getLayer('finished-route')) return;
-    map.setFilter('finished-route', finishedThrough === undefined ? NO_TRACK :
-      ['all', ['==', ['get', 'birdId'], selected], ['<=', ['get', 'end'], finishedThrough]]);
-  }, [ready, selected, finishedThrough]);
+    if (!map || map !== readyMap) return;
+    const completed = progress.flatMap<ExpressionSpecification>(({ id, finishedThrough }) =>
+      finishedThrough === undefined ? [] : [['all', ['==', ['get', 'birdId'], id], ['<=', ['get', 'end'], finishedThrough]]]);
+    map.setFilter('finished-route', completed.length > 1 ? ['any', ...completed] : completed[0] ?? NO_TRACK);
+    const activeRoutes: FeatureCollection<LineString> = {
+      type: 'FeatureCollection',
+      features: progress.flatMap(({ colour, active }) => active.length < 2 ? [] : [{
+        type: 'Feature', properties: { colour }, geometry: { type: 'LineString', coordinates: active },
+      }]),
+    };
+    map.getSource<GeoJSONSource>('active-route')?.setData(activeRoutes.features.length === 1 ? activeRoutes.features[0] : activeRoutes);
+  }, [progress, readyMap]);
 
-  const trailColour = selectedTrack?.colour;
-  useEffect(() => {
-    const source = mapRef.current?.getSource<GeoJSONSource>('active-route');
-    if (!ready || !source) return;
-    source.setData(active.length < 2 ? EMPTY : {
-      type: 'Feature', properties: { colour: trailColour }, geometry: { type: 'LineString', coordinates: active },
-    });
-  }, [ready, active, trailColour]);
+  const trailColour = selected === undefined ? undefined : progress[0]?.colour;
 
   useEffect(() => {
     const source = mapRef.current?.getSource<GeoJSONSource>('fixes');
-    if (ready && source) source.setData(fixes(archive, positions, selected));
-  }, [archive, positions, ready, selected]);
+    if (readyMap === mapRef.current && source) source.setData(fixes(archive, positions, selected));
+  }, [archive, positions, readyMap, selected]);
 
   const grid = coverage?.enabled && coverage.data !== 'failed' ? coverage.data : undefined;
   useEffect(() => {
@@ -430,6 +446,11 @@ export function MigrationMap({ archive, positions, selected, onSelect, projectio
       {!unavailable && <>
         <div className="map-overlays" ref={overlayControls}>
           <div className="map-legend" role="group" aria-label="Map legend" style={{ '--trail-colour': trailColour } as CSSProperties}>
+            {shared && <div className="map-legend-row map-bird-key">
+              {archive.tracks.map(track => <span key={track.id} style={{ '--trail-colour': track.colour } as CSSProperties}>
+                <i className="map-dot observed" aria-hidden="true" /> {track.name}
+              </span>)}
+            </div>}
             <div className="map-legend-row">
               <span><i className="map-dot observed" /> GPS fix</span>
               <span><i className="map-dot estimated" /> Estimated</span>
@@ -481,13 +502,13 @@ export function MigrationMap({ archive, positions, selected, onSelect, projectio
                 {movementRoute.count} recorded {movementRoute.count === 1 ? 'segment' : 'segments'}
               </span>
               <button className="map-overlay-toggle" type="button" disabled={!ready} onClick={fitMovementRoute}>
-                <LocateFixed size={15} aria-hidden="true" /> Fit highlighted route
+                <LocateFixed size={15} aria-hidden="true" /> {shared ? 'Fit highlighted routes' : 'Fit highlighted route'}
               </button>
-            </> : <span>No recorded movement segments on this date.</span>}
+            </> : <span>{shared ? 'No recorded movement segments on either date.' : 'No recorded movement segments on this date.'}</span>}
           </div>}
         </div>
         <button className="map-fit icon-button" type="button" title="Fit all routes" aria-label="Fit all routes" disabled={!ready}
-          onClick={() => { if (mapRef.current) fitRoutes(mapRef.current, archive); }}><LocateFixed size={17} /></button>
+          onClick={() => { if (mapRef.current) fitRoutes(mapRef.current, archive, shared ? overlayControls.current : undefined); }}><LocateFixed size={17} /></button>
         <div className="map-projection" role="group" aria-label="Map projection">
           <button type="button" aria-pressed={projection === 'mercator'} disabled={!ready}
             onClick={() => onProjectionChange('mercator')}><MapIcon size={15} aria-hidden="true" /> Map</button>

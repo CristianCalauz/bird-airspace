@@ -384,11 +384,12 @@ export function JourneyComparison({ cohorts, replayReady, onReplay }: {
     })}
   </optgroup>);
   const showMovement = selection.layer === 'movement';
+  const sharedMap = selection.layout === 'shared';
   const sharedOptions = [view === 'streams' && 'Java stream diagnostics', showMovement && 'daily route highlights'].filter(Boolean);
   const selectedDay = selection.day ?? 0;
   const pausedAt = selectedDay ? `elapsed day ${selectedDay}` : 'their first fixes';
   const shareDescription = view === 'chart' ? 'Open the same two birds, chart, and time alignment.'
-    : `Open both replays paused at ${pausedAt}${sharedOptions.length ? ` with ${sharedOptions.join(' and ')}` : ''}.`;
+    : `Open both replays paused at ${pausedAt}${sharedMap ? ' on a shared map' : ''}${sharedOptions.length ? ` with ${sharedOptions.join(' and ')}` : ''}.`;
   const shareLink = <ShareLink title="Share comparison" label="Comparison link" description={shareDescription}
     getUrl={() => comparisonUrl({ ...selection, alignment })} />;
 
@@ -448,8 +449,10 @@ export function JourneyComparison({ cohorts, replayReady, onReplay }: {
       </div> : <p className="comparison-status" role="status">Loading journey profiles…</p>}
       <SideBySideReplays left={left} right={right} view={view} summaryRef={pairedHeading} shareLink={shareLink}
         showMovement={showMovement}
+        sharedMap={sharedMap}
         day={selectedDay} onDayChange={day => setSelection(current => ({ ...current, day }))} startAt={selection.startAt}
         onMovementChange={show => setSelection(current => ({ ...current, layer: show ? 'movement' : undefined }))}
+        onSharedMapChange={shared => setSelection(current => ({ ...current, layout: shared ? 'shared' : undefined }))}
         onViewChange={next => setSelection(current => next === 'chart'
           ? { ...current, view: next, day: undefined, startAt: undefined }
           : { ...current, view: next })} />

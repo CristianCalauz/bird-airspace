@@ -11,6 +11,7 @@ export type ComparisonSelection = {
   alignment?: Alignment;
   view: ComparisonView;
   layer?: 'movement';
+  layout?: 'shared';
   day?: number;
 };
 
@@ -41,6 +42,7 @@ export function readComparisonLink(search: string, cohorts: Cohort[]): Compariso
     alignment: align === 'calendar' || align === 'elapsed' ? align : undefined,
     view,
     layer: view !== 'chart' && query.get('layer') === 'movement' ? 'movement' : undefined,
+    layout: view !== 'chart' && query.get('layout') === 'shared' ? 'shared' : undefined,
     day: view !== 'chart' && Number.isSafeInteger(day) && day > 0
       ? Math.min(day, lastSharedReplayDay(first, second)) : undefined,
   };
@@ -57,6 +59,7 @@ export function comparisonUrl(selection: ComparisonSelection & { alignment: Alig
   if (selection.view !== 'chart') {
     url.searchParams.set('view', selection.view);
     if (selection.layer) url.searchParams.set('layer', selection.layer);
+    if (selection.layout) url.searchParams.set('layout', selection.layout);
     if (selection.day) url.searchParams.set('day', String(selection.day));
   }
   return url;
