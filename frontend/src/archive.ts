@@ -128,8 +128,9 @@ export function loadTrackCoverage(season: string, signal: AbortSignal): Promise<
   return readJson<TrackCoverage>(`/api/track-coverage?${new URLSearchParams({ season })}`, signal);
 }
 
-export function loadSeasonPairs(season: string, dates: { from: string; through: string }, signal: AbortSignal): Promise<SeasonPairRanking> {
+export function loadSeasonPairs(season: string, bird: string, dates: { from: string; through: string }, signal: AbortSignal): Promise<SeasonPairRanking> {
   const query = new URLSearchParams({ season });
+  if (bird) query.set('bird', bird);
   if (dates.from) query.set('from', dates.from);
   if (dates.through) query.set('through', dates.through);
   return readJson<SeasonPairRanking>(`/api/season-pairs?${query}`, signal);

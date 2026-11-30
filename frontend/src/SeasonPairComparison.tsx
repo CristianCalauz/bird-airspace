@@ -1,5 +1,5 @@
 import { useEffect, useId, useState } from 'react';
-import { formatSeparation, loadSeasonPairs, type Cohort, type SeasonPairRanking } from './archive';
+import { formatSeparation, loadSeasonPairs, type Bird, type Cohort, type SeasonPairRanking } from './archive';
 import { reopenComparison } from './AtlasTour';
 import { calendarReplayLabel, comparisonUrl } from './comparisonLinks';
 
@@ -9,20 +9,22 @@ const INITIAL_ROWS = 6;
 const ALL_DATES = { from: '', through: '' };
 type Dates = typeof ALL_DATES;
 
-function SeasonPairResults({ season, cohorts, dates }: { season: string; cohorts: Cohort[]; dates: Dates }) {
+function SeasonPairResults({ season, tracks, bird, dates }: {
+  season: string; tracks: ReadonlyMap<string, Bird>; bird: string; dates: Dates;
+}) {
   const [ranking, setRanking] = useState<SeasonPairRanking | 'failed'>();
   const [attempt, setAttempt] = useState(0);
   const [showAll, setShowAll] = useState(false);
 
   useEffect(() => {
     const controller = new AbortController();
-    loadSeasonPairs(season, dates, controller.signal).then(result => {
+    loadSeasonPairs(season, bird, dates, controller.signal).then(result => {
       if (!controller.signal.aborted) setRanking(result);
     }, () => {
       if (!controller.signal.aborted) setRanking('failed');
     });
     return () => controller.abort();
-  }, [attempt, dates, season]);
+  }, [attempt, bird, dates, season]);
 
   if (ranking === undefined) return <p className="comparison-note" role="status">Checking sampled distances…</p>;
   if (ranking === 'failed') {
@@ -33,12 +35,14 @@ function SeasonPairResults({ season, cohorts, dates }: { season: string; cohorts
       }}>Try again</button>
     </p>;
   }
-  const names = new Map<string, string>(cohorts.filter(group => group.season.id === season).flatMap(group =>
-    group.birds.map(bird => [`${group.id}/${bird.id}`, bird.name] as const)));
-  const pairs = ranking.pairs.filter(pair => names.has(pair.left) && names.has(pair.right));
-  if (pairs.length === 0) return <p className="comparison-note" role="status">{dates.from || dates.through
-    ? 'No pairs have shared GPS samples in the selected dates.' : 'No pairs have shared GPS samples in this season.'}</p>;
-  const pairCount = names.size === ranking.birdCount ? ranking.pairCount : names.size * (names.size - 1) / 2;
+  const pairs = ranking.pairs.filter(pair => tracks.has(pair.left) && tracks.has(pair.right));
+  const selectedName = tracks.get(bird)?.name;
+  if (pairs.length === 0) return <p className="comparison-note" role="status">
+    No pairs{selectedName ? ` with ${selectedName}` : ''} have shared GPS samples {dates.from || dates.through
+      ? 'in the selected dates.' : 'in this season.'}
+  </p>;
+  const pairCount = tracks.size === ranking.birdCount ? ranking.pairCount
+    : bird ? tracks.size - 1 : tracks.size * (tracks.size - 1) / 2;
 
   return <>
     <p className="comparison-note"><strong>{pairs.length} of {pairCount} pairs have a shared sample.</strong>{' '}
@@ -52,7 +56,7 @@ function SeasonPairResults({ season, cohorts, dates }: { season: string; cohorts
         });
         return <li key={pair.left + ':' + pair.right}>
           <a href={link.href} onClick={reopenComparison}>
-            <span className="season-pair-name">{names.get(pair.left)} and {names.get(pair.right)}</span>
+            <span className="season-pair-name">{tracks.get(pair.left)?.name} and {tracks.get(pair.right)?.name}</span>
             <strong className="season-pair-distance">{formatSeparation(pair.km, kilometres)}</strong>
             <span className="season-pair-time">
               <time dateTime={new Date(pair.time).toISOString()}>{calendarReplayLabel(pair.time)}</time>
@@ -68,12 +72,17 @@ function SeasonPairResults({ season, cohorts, dates }: { season: string; cohorts
 }
 
 function SeasonPairFilter({ season, cohorts }: { season: string; cohorts: Cohort[] }) {
+  const birdId = useId();
   const fromId = useId();
   const throughId = useId();
+  const [bird, setBird] = useState('');
   const [draft, setDraft] = useState(ALL_DATES);
   const [applied, setApplied] = useState(ALL_DATES);
   const [invalid, setInvalid] = useState(false);
-  const birds = cohorts.filter(cohort => cohort.season.id === season).flatMap(cohort => cohort.birds);
+  const groups = cohorts.filter(cohort => cohort.season.id === season);
+  const tracks = new Map(groups.flatMap(group =>
+    group.birds.map(track => [`${group.id}/${track.id}`, track] as const)));
+  const birds = [...tracks.values()];
   const start = birds.length ? new Date(Math.min(...birds.map(bird => bird.start))).toISOString().slice(0, 10) : undefined;
   const end = birds.length ? new Date(Math.max(...birds.map(bird => bird.end))).toISOString().slice(0, 10) : undefined;
   const filtered = applied.from || applied.through;
@@ -88,6 +97,15 @@ function SeasonPairFilter({ season, cohorts }: { season: string; cohorts: Cohort
       setInvalid(reversed);
       if (!reversed) setApplied(current => draft.from === current.from && draft.through === current.through ? current : draft);
     }}>
+      <div className="compare-field">
+        <label htmlFor={birdId}>Bird in pair</label>
+        <select id={birdId} value={bird} onChange={event => setBird(event.target.value)}>
+          <option value="">All birds</option>
+          {groups.map(group => <optgroup key={group.id} label={group.label}>
+            {group.birds.map(track => <option key={track.id} value={`${group.id}/${track.id}`}>{track.name}</option>)}
+          </optgroup>)}
+        </select>
+      </div>
       <div className="compare-field">
         <label htmlFor={fromId}>From date (UTC)</label>
         <input id={fromId} type="date" min={start} max={end} value={draft.from} onChange={event => {
@@ -113,7 +131,8 @@ function SeasonPairFilter({ season, cohorts }: { season: string; cohorts: Cohort
     </form>
     {invalid && <p className="comparison-note" role="alert">The end date must be on or after the start date.</p>}
     {dateLabel && <p className="comparison-note" role="status">{dateLabel} UTC</p>}
-    <SeasonPairResults key={`${applied.from}:${applied.through}`} season={season} cohorts={cohorts} dates={applied} />
+    <SeasonPairResults key={`${bird}:${applied.from}:${applied.through}`} season={season}
+      tracks={tracks} bird={bird} dates={applied} />
   </>;
 }
 

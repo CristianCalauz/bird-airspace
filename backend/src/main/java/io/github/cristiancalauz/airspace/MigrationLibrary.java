@@ -47,12 +47,16 @@ final class MigrationLibrary implements AutoCloseable {
         return Optional.ofNullable(datasets.get(id)).map(Dataset::archive);
     }
 
-    Optional<CompletionStage<SeasonPairs.Ranking>> closestPairs(String season, LocalDate from, LocalDate through) {
+    Optional<CompletionStage<SeasonPairs.Ranking>> closestPairs(String season, String bird, LocalDate from, LocalDate through) {
         if (!coverage.containsKey(season)) return Optional.empty();
+        if (bird != null && cohorts.stream().filter(cohort -> cohort.season().id().equals(season))
+                .noneMatch(cohort -> cohort.birds().stream().anyMatch(track -> bird.equals(cohort.id() + "/" + track.id())))) {
+            return Optional.empty();
+        }
         var result = pairIndexes.computeIfAbsent(season, key -> CompletableFuture.supplyAsync(() -> indexSeason(key), rankingWorkers));
         return Optional.of(result.whenComplete((index, error) -> {
             if (error != null) pairIndexes.remove(season, result);
-        }).thenApply(index -> index.rank(from, through)));
+        }).thenApply(index -> index.rank(bird, from, through)));
     }
 
     private SeasonPairs.Index indexSeason(String season) {

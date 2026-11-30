@@ -2,6 +2,12 @@
 
 Add the newest dated entry at the top. Record the change or question, what we tried, what the evidence showed, and the next step. Link the relevant commit, demo, screenshot, or benchmark so a future reader can trace the outcome.
 
+## 2026-11-30 — Find the closest sampled pairs for one bird
+
+- **Java.** Bird and date filters share the same season `CompletableFuture`. The ranking checks the cohort-qualified track key against the season, skips pairs that exclude the chosen bird, and reports how many possible partners it has. [Replay API](../README.md#replay-api)
+- **Browser.** **Bird in pair** keeps the applied UTC dates when you switch birds. For Linus B on 8 September 2018, 12 of 14 possible pairs have a shared sample. The closest was an estimated 15 m from Mirabell at 09:00 UTC. Each row opens both birds on the map at its sample time.
+- **Verification.** Matched 80 bird-filtered responses across four seasons. Chrome checked superseded requests, empty results, season resets, exact map links, and touch at 320 pixels. All 36 Java tests passed. Concurrent whole-season, date, and bird queries also passed with both platform writer slots occupied. [Packaged smoke check](DEPLOYMENT.md#verify-the-deployment)
+
 ## 2026-11-30 — Rank pairs within a UTC date range
 
 - **Java.** The season future now caches each pair’s daily samples. Both inclusive date bounds use that index and retain the selected sample’s day in the full pair chart. The whole-season response stays cached with the index. [Replay API](../README.md#replay-api)

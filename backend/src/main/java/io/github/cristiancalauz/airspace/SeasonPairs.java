@@ -50,12 +50,13 @@ final class SeasonPairs {
                     pairs.stream().map(pair -> pair.result(pair.samples().getFirst())).sorted(PAIR_ORDER).toList());
         }
 
-        Ranking rank(LocalDate from, LocalDate through) {
-            if (from == null && through == null) return wholeSeason;
+        Ranking rank(String bird, LocalDate from, LocalDate through) {
+            if (bird == null && from == null && through == null) return wholeSeason;
             long firstDay = from == null ? Long.MIN_VALUE : from.toEpochDay();
             long lastDay = through == null ? Long.MAX_VALUE : through.toEpochDay();
             var results = new ArrayList<Pair>();
             for (var pair : pairs) {
+                if (bird != null && !bird.equals(pair.left()) && !bird.equals(pair.right())) continue;
                 for (var sample : pair.samples()) {
                     long day = Math.floorDiv(sample.leftTime(), DAY_MILLIS);
                     if (day >= firstDay && day <= lastDay) {
@@ -65,7 +66,8 @@ final class SeasonPairs {
                 }
             }
             results.sort(PAIR_ORDER);
-            return new Ranking(wholeSeason.birdCount(), wholeSeason.pairCount(), List.copyOf(results));
+            int pairCount = bird == null ? wholeSeason.pairCount() : wholeSeason.birdCount() - 1;
+            return new Ranking(wholeSeason.birdCount(), pairCount, List.copyOf(results));
         }
     }
 

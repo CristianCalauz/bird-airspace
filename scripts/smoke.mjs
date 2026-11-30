@@ -192,7 +192,14 @@ async function checkSingleReplay(expected) {
 }
 
 async function checkSeasonRanking() {
-  const response = await request('/api/season-pairs?season=autumn-2018');
+  const date = '2018-09-08';
+  const bird = 'first/linus-b';
+  const dailyPath = `/api/season-pairs?season=autumn-2018&from=${date}&through=${date}`;
+  const [response, filtered, focused] = await Promise.all([
+    request('/api/season-pairs?season=autumn-2018'),
+    request(dailyPath),
+    request(`${dailyPath}&bird=${encodeURIComponent(bird)}`),
+  ]);
   assert.equal(response.status, 200, 'season ranking responds while both streams are open');
   const ranking = await response.json();
   assert.equal(ranking.birdCount, 15, 'season ranking includes all autumn 2018 storks');
@@ -202,12 +209,13 @@ async function checkSeasonRanking() {
   assert.equal(sample.time, Date.parse('2018-09-08T14:00:00.000Z'), 'the ranking keeps the storks’ exact UTC sample');
   assert.equal(Math.round(sample.km * 1000), 135, 'the ranking keeps the storks’ sampled separation');
 
-  const date = '2018-09-08';
-  const filtered = await request(`/api/season-pairs?season=autumn-2018&from=${date}&through=${date}`);
   assert.equal(filtered.status, 200, 'season ranking accepts an inclusive UTC date filter');
   const daily = await filtered.json();
   assert.ok(daily.pairs.every(pair => new Date(pair.time).toISOString().slice(0, 10) === date), 'the ranking stays within the selected date');
   assert.deepEqual(daily.pairs.find(pair => pair.left === sample.left && pair.right === sample.right), sample);
+  assert.equal(focused.status, 200, 'season ranking accepts a cohort-qualified bird filter');
+  assert.deepEqual(await focused.json(), { birdCount: 15, pairCount: 14,
+    pairs: daily.pairs.filter(pair => pair.left === bird || pair.right === bird) });
 }
 
 async function checkPairedReplays() {

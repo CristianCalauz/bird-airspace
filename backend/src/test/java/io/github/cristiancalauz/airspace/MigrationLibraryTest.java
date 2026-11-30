@@ -41,8 +41,9 @@ class MigrationLibraryTest {
                 new MigrationLibrary.Dataset("south", "South", autumn, archive("bird-c", 1.3)),
                 new MigrationLibrary.Dataset("late", "Late", autumn, archive("bird-d", 1.0, "2018-09-14T14:00:00Z")),
                 new MigrationLibrary.Dataset("east", "East", spring, archive("bird-e", 1.0))))) {
-            var first = library.closestPairs(autumn.id(), null, null).orElseThrow().toCompletableFuture();
-            var second = library.closestPairs(autumn.id(), null, null).orElseThrow().toCompletableFuture();
+            var first = library.closestPairs(autumn.id(), null, null, null).orElseThrow().toCompletableFuture();
+            var second = library.closestPairs(autumn.id(), null, null, null).orElseThrow().toCompletableFuture();
+            var bird = library.closestPairs(autumn.id(), "more/bird-b", null, null).orElseThrow().toCompletableFuture();
             var ranking = first.join();
             assertSame(ranking, second.join());
             assertEquals(4, ranking.birdCount());
@@ -53,8 +54,14 @@ class MigrationLibraryTest {
             assertEquals(Instant.parse("2018-09-12T14:00:00Z").toEpochMilli(), nearest.time());
             assertEquals(0, nearest.day());
             assertFalse(nearest.estimated());
-            assertTrue(library.closestPairs("unknown", null, null).isEmpty());
-            assertEquals(List.of(), library.closestPairs(spring.id(), null, null).orElseThrow().toCompletableFuture().join().pairs());
+            assertEquals(new SeasonPairs.Ranking(4, 3, ranking.pairs().subList(0, 2)), bird.join());
+            assertEquals(new SeasonPairs.Ranking(4, 3, List.of()),
+                    library.closestPairs(autumn.id(), "late/bird-d", null, null).orElseThrow().toCompletableFuture().join());
+            assertTrue(library.closestPairs("unknown", null, null, null).isEmpty());
+            assertTrue(library.closestPairs(autumn.id(), "east/bird-e", null, null).isEmpty());
+            assertTrue(library.closestPairs(autumn.id(), "more/bird-c", null, null).isEmpty());
+            assertEquals(new SeasonPairs.Ranking(1, 0, List.of()),
+                    library.closestPairs(spring.id(), "east/bird-e", null, null).orElseThrow().toCompletableFuture().join());
         }
     }
 
@@ -72,20 +79,21 @@ class MigrationLibraryTest {
         try (var library = new MigrationLibrary(List.of(new MigrationLibrary.Dataset("first", "First", autumn, tracks)))) {
             var firstDay = LocalDate.parse("2018-09-12");
             var secondDay = firstDay.plusDays(1);
-            var full = library.closestPairs(autumn.id(), null, null).orElseThrow().toCompletableFuture().join();
-            var first = library.closestPairs(autumn.id(), firstDay, firstDay).orElseThrow().toCompletableFuture().join();
-            var second = library.closestPairs(autumn.id(), secondDay, null).orElseThrow().toCompletableFuture().join();
+            var full = library.closestPairs(autumn.id(), null, null, null).orElseThrow().toCompletableFuture().join();
+            var first = library.closestPairs(autumn.id(), null, firstDay, firstDay).orElseThrow().toCompletableFuture().join();
+            var second = library.closestPairs(autumn.id(), "first/bird-b", secondDay, null).orElseThrow().toCompletableFuture().join();
 
             assertEquals(full.pairs(), first.pairs());
             assertEquals(Instant.parse("2018-09-12T23:59:59.999Z").toEpochMilli(), first.pairs().getFirst().time());
             assertEquals(Instant.parse("2018-09-13T12:00:00Z").toEpochMilli(), second.pairs().getFirst().time());
             assertEquals(1, second.pairs().getFirst().day());
             assertTrue(second.pairs().getFirst().km() > first.pairs().getFirst().km());
-            assertEquals(first, library.closestPairs(autumn.id(), null, firstDay).orElseThrow().toCompletableFuture().join());
-            var empty = library.closestPairs(autumn.id(), null, firstDay.minusDays(1)).orElseThrow().toCompletableFuture().join();
+            assertEquals(first, library.closestPairs(autumn.id(), null, null, firstDay).orElseThrow().toCompletableFuture().join());
+            var empty = library.closestPairs(autumn.id(), "first/bird-b", null, firstDay.minusDays(1))
+                    .orElseThrow().toCompletableFuture().join();
             assertEquals(1, empty.pairCount());
             assertTrue(empty.pairs().isEmpty());
-            assertSame(full, library.closestPairs(autumn.id(), null, null).orElseThrow().toCompletableFuture().join());
+            assertSame(full, library.closestPairs(autumn.id(), null, null, null).orElseThrow().toCompletableFuture().join());
         }
     }
 

@@ -367,6 +367,11 @@ The local build now includes all 15 white storks and 28,249 retained fixes from 
 - Keep daily pair samples in each season’s cache so visitors can change the date range and open exact stops on the map. Support either inclusive UTC date bound and a reset to the full season.
 - **Release check.** Match filtered results from all seasons to the paired charts. Verify single-day and open-ended ranges, empty and invalid requests, season switching, and touch at 320 pixels.
 
+## v1.61 — Find the closest sampled pairs for one bird
+
+- Let visitors select one bird across the groups in a season. Keep the applied UTC date range and show how many of the bird’s possible pairs have a usable sample. Reuse the shared season index and open each result at its exact sample.
+- **Release check.** Match every bird’s results to the season rankings, including empty dates and birds in the wrong season. Verify fast filter changes, exact links, and touch at 320 pixels. Check concurrent season, date, and bird queries while both Java replay writers are streaming.
+
 ## Frontend and deployment
 
 Use **React, TypeScript, Vite, and MapLibre GL JS**. React handles the timeline, filters, and bird inspector. MapLibre handles the basemap, trails, and moving markers with GeoJSON layers. Update the map layers directly between frames so the React interface only renders when its visible state changes. [Vite guide](https://vite.dev/guide/) · [MapLibre route animation example](https://maplibre.org/maplibre-gl-js/docs/examples/animate-a-point-along-a-route/)

@@ -37,13 +37,15 @@ class MigrationController {
 
     @GetMapping("/season-pairs")
     CompletionStage<SeasonPairs.Ranking> closestPairs(@RequestParam(defaultValue = MigrationLibrary.DEFAULT_SEASON) String season,
+            @RequestParam(required = false) String bird,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate through) {
         if (from != null && through != null && from.isAfter(through)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "from must be at or before through");
         }
-        return library.closestPairs(season, from, through)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Unknown season"));
+        return library.closestPairs(season, bird, from, through)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
+                        bird == null ? "Unknown season" : "Unknown season or bird in that season"));
     }
 
     @GetMapping("/wind")
