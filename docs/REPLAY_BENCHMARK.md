@@ -4,6 +4,12 @@ Each browser tab creates a replay with an independent clock. A `POST` changes th
 
 The default executor gives each active stream a virtual thread. The comparison executor uses 32 platform threads and a bounded queue for pending stream requests. The HTTP command handlers, data, serialization, and stream protocol stay identical across runs. This measures two configurations of the same blocking writer. [JDK virtual threads guide](https://docs.oracle.com/en/java/javase/25/core/virtual-threads.html) · [Spring MVC streaming guide](https://docs.spring.io/spring-framework/reference/web/webmvc/mvc-ann-async.html)
 
+## Browser diagnostics
+
+Open **Java replay diagnostics** under the timeline. The writer type comes from `Thread.currentThread().isVirtual()` inside the task that sends the SSE frames. The first-frame timer measures from opening the browser's EventSource to decoding its first replay frame using the browser's monotonic clock. The frame counter includes paused heartbeats, and the reconnect counter advances when the same EventSource opens again. Changing track groups creates a new replay session with its own measurements.
+
+The chart shows the number of clients that received at least one frame in a local eight-second run with 64 offered viewers. A separate browser timing belongs to the current session.
+
 ## Local results
 
 On 30 November 2026, the v0.3 virtual-thread configuration delivered frames to all 64 viewers during the eight-second run. The 32-thread platform pool served 32 of 64 viewers during that window. Both configurations served all 16 viewers in the smaller run. The same replay backend is included in v1.0.
@@ -20,6 +26,15 @@ At 64 viewers the platform pool's latency percentiles cover its 32 served viewer
 Each row is a single loopback sample on Windows with 16 logical processors, Temurin JDK 25.0.5.1+2, and Node 24.22.3. Server working set was sampled every 300 ms while the load client ran. Both writer modes were profiled. The load results describe this machine, workload, and pool size.
 
 Flight Recorder captured 80 `replay-writer-` virtual-thread starts across the two virtual runs. In platform mode it captured 28 new platform writer threads after four were created in warm-up, bringing the pool to 32. Stack traces attributed 5,808 platform writer waits to `ReplaySession.next`, where each stream waits for its next snapshot. The recordings contained zero `jdk.VirtualThreadPinned` events.
+
+### Diagnostics build repeat
+
+The atlas chart uses the 64-viewer result repeated after adding writer metadata. Each mode ran for eight seconds after the same four-viewer warm-up. The benchmark ran on loopback with one process per mode. Both runs logged zero command and stream errors.
+
+| Replay writer | Received a frame | First frame p95 among served viewers | Update delay p95, normal readers |
+| --- | ---: | ---: | ---: |
+| Virtual threads | 64/64 | 40.2 ms | 1 ms |
+| 32 platform threads | 32/64 | 39.4 ms | 1 ms |
 
 ## Reproduce the workload
 

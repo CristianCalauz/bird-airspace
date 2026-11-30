@@ -4,6 +4,8 @@ Bird Airspace replays historical bird migrations in the browser. It follows 15 w
 
 The project pairs **React, TypeScript, and MapLibre GL JS** with **Java 25 and Spring Boot**. Java imports each group on its own virtual thread, indexes the fixes, calculates the journey analyses, and runs an independent replay clock per browser tab. A virtual thread handles each event stream by default. The browser renders the map, shows archived positions while connecting and previewing seeks, and respects the system’s reduced-motion setting. The bird inspector opens as a drawer on phones, and the track summary provides position details when WebGL is unavailable.
 
+Open **Java replay diagnostics** below the timeline to see the thread serving your stream, time to the first frame, frames received, and reconnects. The panel also shows how many viewers received a frame during a local load test of both writer configurations. [Benchmark method and results](docs/REPLAY_BENCHMARK.md)
+
 ## Run locally
 
 With JDK 25, Maven 3.9 or later, and Node 24 on your path, run these commands from the repository root.
@@ -61,7 +63,7 @@ A link uses `cohort`, `bird`, and a UTC timestamp in `at`. The browser restores 
 | `GET /api/birds/{birdId}/journey?cohort=…` | Cumulative distance, observation gaps, and possible stopovers with the nearest daily wind sample when available. |
 | `POST /api/replays` | Create a paused replay for an optional `cohort` and UTC epoch-millisecond `time`. Returns the session ID and its initial snapshot. |
 | `POST /api/replays/{id}/commands` | Apply `play`, `pause`, `seek` with `time`, or `speed` with a multiplier from `0.5` through `4`. Returns the resulting snapshot. |
-| `GET /api/replays/{id}/events` | Stream `frame` events with the clock, revision, sequence, speed, and positions for the selected group. |
+| `GET /api/replays/{id}/events` | Stream `frame` events with the clock, revision, sequence, speed, positions, and the live stream writer type. |
 | `DELETE /api/replays/{id}` | End the session and close its stream. |
 
 The `cohort` parameter defaults to `first` for the original four birds. Other groups are `more`, `northern-spain`, and `iberia`. [Group membership and source](data/README.md#white-storks)

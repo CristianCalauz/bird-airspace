@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Position } from './archive';
 
 export type ReplayCommand = { action: 'play' | 'pause' } | { action: 'seek'; time: number } | { action: 'speed'; speed: number };
+type Writer = 'virtual' | 'platform';
 type Frame = {
   id: string;
   sequence: number;
@@ -10,9 +11,17 @@ type Frame = {
   playing: boolean;
   speed: number;
   positions: Record<string, Position>;
+  writer?: Writer;
+};
+export type ReplayMetrics = {
+  writer?: Writer;
+  firstFrameMs?: number;
+  frames: number;
+  reconnects: number;
 };
 type Status = 'connecting' | 'connected' | 'reconnecting' | 'offline';
 const UTC_DAY_MS = 86_400_000;
+const EMPTY_METRICS: ReplayMetrics = { frames: 0, reconnects: 0 };
 
 async function postFrame(path: string, payload: unknown, signal?: AbortSignal): Promise<Frame> {
   const response = await fetch(path, {
@@ -34,6 +43,7 @@ export function useReplay(cohort: string, start: number, end: number, initialTim
   const [reducedMotion, setReducedMotion] = useState(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   const retryTime = useRef(initialTime);
   const send = useRef<(command: ReplayCommand) => void>(() => {});
+  const metrics = useRef(EMPTY_METRICS);
 
   useEffect(() => {
     const lifetime = new AbortController();
@@ -52,6 +62,7 @@ export function useReplay(cohort: string, start: number, end: number, initialTim
     setStatus('connecting');
     setFrame(undefined);
     setPending([]);
+    metrics.current = EMPTY_METRICS;
 
     function receive(next: Frame, commandResponse = false) {
       if (lifetime.signal.aborted || next.id !== id || (latest && next.sequence <= latest.sequence)) return;
@@ -108,9 +119,27 @@ export function useReplay(cohort: string, start: number, end: number, initialTim
       }
       id = initial.id;
       receive(initial);
+      const openedAt = performance.now();
+      let openedOnce = false;
       source = new EventSource(`/api/replays/${id}/events`);
-      source.addEventListener('frame', event => receive(JSON.parse(event.data) as Frame));
-      source.onopen = () => { if (!lifetime.signal.aborted && !failed) setStatus('connected'); };
+      source.addEventListener('frame', event => {
+        const snapshot = JSON.parse(event.data) as Frame;
+        if (lifetime.signal.aborted || failed || snapshot.id !== id) return;
+        const previous = metrics.current;
+        metrics.current = {
+          writer: snapshot.writer ?? previous.writer,
+          firstFrameMs: previous.firstFrameMs ?? performance.now() - openedAt,
+          frames: previous.frames + 1,
+          reconnects: previous.reconnects,
+        };
+        receive(snapshot);
+      });
+      source.onopen = () => {
+        if (lifetime.signal.aborted || failed) return;
+        if (openedOnce) metrics.current = { ...metrics.current, reconnects: metrics.current.reconnects + 1 };
+        openedOnce = true;
+        setStatus('connected');
+      };
       source.onerror = () => {
         if (source?.readyState === EventSource.CLOSED) fail();
         else if (!lifetime.signal.aborted) setStatus('reconnecting');
@@ -127,6 +156,7 @@ export function useReplay(cohort: string, start: number, end: number, initialTim
   }, [attempt, cohort]);
 
   const command = useCallback((next: ReplayCommand) => send.current(next), []);
+  const readMetrics = useCallback(() => metrics.current, []);
   let time = frame?.time ?? initialTime;
   let playing = frame?.playing ?? false;
   let speed = frame?.speed ?? 1;
@@ -138,7 +168,7 @@ export function useReplay(cohort: string, start: number, end: number, initialTim
       case 'speed': speed = next.speed; break;
     }
   }
-  return { frame, time, playing, speed, status, command, reducedMotion, retry: () => {
+  return { frame, time, playing, speed, status, command, reducedMotion, readMetrics, retry: () => {
     retryTime.current = frame?.time ?? initialTime;
     setAttempt(value => value + 1);
   } };

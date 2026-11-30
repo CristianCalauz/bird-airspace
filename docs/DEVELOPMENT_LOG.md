@@ -2,6 +2,12 @@
 
 Add the newest dated entry at the top. Record the change or question, what we tried, what the evidence showed, and the next step. Link the relevant commit, demo, screenshot, or benchmark so a future reader can trace the outcome.
 
+## 2026-11-30 — Java replay diagnostics
+
+- **Streaming.** The running writer now identifies its thread type on each SSE frame. The browser measures first-frame time on its own clock and counts frames and reconnects for the current replay.
+- **Verification.** Chrome identified both writer modes and preserved the counters after reconnecting to the same session. The diagnostics fit at 320 pixels. Twelve Java tests and the packaged-app smoke check passed.
+- **Benchmark.** Repeated the 64-viewer loopback run against the diagnostics build. Virtual threads sent frames to all 64 viewers within eight seconds, and the fixed 32-thread platform pool sent frames to 32 viewers. The browser shows both results alongside its live diagnostics. [Measurements and workload](REPLAY_BENCHMARK.md)
+
 ## 2026-11-30 — Wind at stopovers
 
 - **Analysis.** Java matches each possible stopover's first GPS fix to the daily wind vector at its nearest grid coordinate. The journey response includes the sampled point, speed, and direction with the existing distance and stopover results. [Sampling method](../data/README.md#compare-journeys)

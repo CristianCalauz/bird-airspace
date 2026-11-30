@@ -1,5 +1,6 @@
 package io.github.cristiancalauz.airspace;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import java.time.Duration;
 import java.util.Map;
 import java.util.UUID;
@@ -112,9 +113,13 @@ final class ReplaySession {
     }
 
     Frame frame(State state) {
+        return frame(state, null);
+    }
+
+    Frame frame(State state, String writer) {
         var positions = archive.positionsAt(state.time());
         return new Frame(id, state.sequence(), state.revision(), state.time(), state.playing(), state.speed(),
-                System.currentTimeMillis(), positions);
+                System.currentTimeMillis(), positions, writer);
     }
 
     private State snapshot(long now) {
@@ -140,5 +145,6 @@ final class ReplaySession {
     record State(long sequence, long revision, long time, boolean playing, double speed) {}
     public record Command(String action, Long time, Double speed) {}
     public record Frame(UUID id, long sequence, long revision, long time, boolean playing, double speed,
-            long emittedAt, Map<String, MigrationArchive.Position> positions) {}
+            long emittedAt, Map<String, MigrationArchive.Position> positions,
+            @JsonInclude(JsonInclude.Include.NON_NULL) String writer) {}
 }

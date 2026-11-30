@@ -72,6 +72,12 @@ The local build now includes all 15 white storks and 28,249 retained fixes from 
 - Show the daily wind at the stopover's first fix in the comparison panel. Jump to that exact observation to see its location and the daily field with Wind enabled.
 - **Release check.** Match stopover samples against the bundled grid, exercise a UTC date boundary, and open the same stopover in the comparison and on the map at phone and desktop widths.
 
+## v1.6 — Java replay diagnostics
+
+- Report the observed writer type on replay stream frames. Show first-frame time, received frames, and reconnects for the current browser session.
+- Put the virtual-thread and fixed-platform-pool load results next to the live measurements in the atlas. [Benchmark method and measurements](REPLAY_BENCHMARK.md)
+- **Release check.** Open the panel against each writer mode, interrupt and reconnect an event stream, and rerun the 64-viewer workload.
+
 ## Frontend and deployment
 
 Use **React, TypeScript, Vite, and MapLibre GL JS**. React handles the timeline, filters, and bird inspector. MapLibre handles the basemap, trails, and moving markers with GeoJSON layers. Update the map layers directly between frames so the React interface only renders when its visible state changes. [Vite guide](https://vite.dev/guide/) · [MapLibre route animation example](https://maplibre.org/maplibre-gl-js/docs/examples/animate-a-point-along-a-route/)

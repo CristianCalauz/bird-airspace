@@ -72,10 +72,11 @@ class ReplayController {
         Thread writer = Thread.currentThread();
         if (!session.attach(writer)) return;
         try {
+            String writerType = writer.isVirtual() ? "virtual" : "platform";
             long revision = -1;
             ReplaySession.State state;
             while ((state = session.next(writer, revision)) != null) {
-                var frame = session.frame(state);
+                var frame = session.frame(state, writerType);
                 String event = "id: " + frame.sequence() + "\nevent: frame\ndata: " + json.writeValueAsString(frame) + "\n\n";
                 output.write(event.getBytes(StandardCharsets.UTF_8));
                 response.flushBuffer();

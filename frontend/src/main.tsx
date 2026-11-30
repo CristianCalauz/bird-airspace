@@ -6,6 +6,7 @@ import { DesktopBirdInspector, MapSummary, MobileBirdInspector } from './BirdIns
 import { JourneyComparison } from './JourneyComparison';
 import { FeaturedJourneys, journeyUrl, readJourneyLink, ShareJourney, type JourneySelection } from './JourneyLinks';
 import { MigrationMap, type CoverageOverlay, type MapProjection, type WindOverlay } from './MigrationMap';
+import { ReplayDiagnostics } from './ReplayDiagnostics';
 import { useReplay } from './replay';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import './styles.css';
@@ -37,7 +38,7 @@ function Replay({ archive, cohort, target, projection, onProjectionChange, cover
   const { start, end, tracks } = archive;
   const [selected, setSelected] = useState(() => defaultBird(archive, target?.birdId));
   const initialTime = useRef(replayTime(archive, target?.time));
-  const { frame, time, playing, speed, status, command, reducedMotion, retry } = useReplay(cohort, start, end, initialTime.current);
+  const { frame, time, playing, speed, status, command, reducedMotion, readMetrics, retry } = useReplay(cohort, start, end, initialTime.current);
   const timeline = useRef<HTMLInputElement>(null);
   const appliedTarget = useRef(target);
   const focusedTarget = useRef<OpenJourney | null>(null);
@@ -113,6 +114,7 @@ function Replay({ archive, cohort, target, projection, onProjectionChange, cover
             <MobileBirdInspector {...inspector} />
             <ShareJourney selection={{ cohort, birdId: selectedTrack.id, time }} disabled={!frame} />
           </div>
+          <ReplayDiagnostics readMetrics={readMetrics} connected={status === 'connected'} />
         </div>
       </section>
       <DesktopBirdInspector {...inspector} />
