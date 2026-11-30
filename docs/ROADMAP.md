@@ -252,6 +252,11 @@ The local build now includes all 15 white storks and 28,249 retained fixes from 
 - Send shared seek, play, and pause as one Java request. Apply both commands at one monotonic timestamp while each replay continues to stream independently.
 - **Release check.** Verify equal elapsed playback, rejection of a missing session, overlapping requests with reversed targets, and the shared controls on desktop and phone.
 
+## v1.38 — Show the result of a shared command
+
+- Show the last shared action, the gap between the elapsed clocks sampled by Java, and browser request round trip in paired diagnostics.
+- **Release check.** Verify a shared seek produces zero gap and that advancing one bird changes the gap on the next shared pause. Check delayed and failed responses, bird replacement, and the phone layout.
+
 ## Frontend and deployment
 
 Use **React, TypeScript, Vite, and MapLibre GL JS**. React handles the timeline, filters, and bird inspector. MapLibre handles the basemap, trails, and moving markers with GeoJSON layers. Update the map layers directly between frames so the React interface only renders when its visible state changes. [Vite guide](https://vite.dev/guide/) · [MapLibre route animation example](https://maplibre.org/maplibre-gl-js/docs/examples/animate-a-point-along-a-route/)

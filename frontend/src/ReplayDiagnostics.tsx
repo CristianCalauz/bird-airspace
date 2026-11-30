@@ -1,7 +1,9 @@
 import { useEffect, useId, useState } from 'react';
-import type { ReplayMetrics } from './replay';
+import { UTC_DAY_MS, type PairedReplayAction, type ReplayMetrics } from './replay';
 
 const numbers = new Intl.NumberFormat('en-GB', { maximumFractionDigits: 1 });
+const PAIRED_ACTIONS = { seek: 'Seek both', play: 'Play both', pause: 'Pause both' };
+const CLOCK_UNITS = [[UTC_DAY_MS, 'd'], [3_600_000, 'h'], [60_000, 'min'], [1000, 's']] as const;
 const WRITERS = ['Virtual threads', '32 platform threads', '64 platform threads'];
 const LOCAL_RESULTS = {
   all: { label: 'All archives', viewers: 64, received: [64, 32, 64] },
@@ -16,6 +18,19 @@ type StreamMetricsSource = {
   readMetrics: () => ReplayMetrics;
   connected: boolean;
 };
+
+export type PairedCommandSample = { action: PairedReplayAction; gapMs: number; roundTripMs: number };
+
+export function PairedCommandMetrics({ action, gapMs, roundTripMs }: PairedCommandSample) {
+  const [factor, unit] = CLOCK_UNITS.find(([threshold]) => gapMs >= threshold) ?? [1, 'ms'];
+  return (
+    <dl className="replay-metrics paired-command-metrics" aria-label="Shared command diagnostics" aria-live="polite">
+      <div><dt>Last shared action</dt><dd>{PAIRED_ACTIONS[action]}</dd></div>
+      <div><dt>Elapsed clock gap</dt><dd>{numbers.format(gapMs / factor)} {unit}</dd></div>
+      <div><dt>Request round trip</dt><dd>{numbers.format(roundTripMs)} ms</dd></div>
+    </dl>
+  );
+}
 
 export function ReplayStreamMetrics({ readMetrics, connected, active = true, playbackOnly = false }: StreamMetricsSource & {
   active?: boolean;

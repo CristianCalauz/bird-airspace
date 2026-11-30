@@ -5,7 +5,7 @@ import { loadArchive, positionAt, type Archive, type Bird, type Cohort } from '.
 import { MapSummary } from './BirdInspector';
 import { MigrationMap, type MapProjection } from './MigrationMap';
 import { commandReplayPair, keyboardSeek, UTC_DAY_MS, useReplay, type PairedReplayAction } from './replay';
-import { ReplayStreamMetrics } from './ReplayDiagnostics';
+import { PairedCommandMetrics, ReplayStreamMetrics, type PairedCommandSample } from './ReplayDiagnostics';
 import { lastSharedReplayDay, type ComparisonView } from './comparisonLinks';
 
 export type JourneyChoice = { cohort: Cohort; bird: Bird; key: string };
@@ -14,6 +14,7 @@ export type ReplayStart = { day: number };
 const date = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 type ActiveReplay = { id: string; busy: boolean };
 type RegisterReplay = (choiceKey: string, replay?: ActiveReplay) => void;
+type SharedCommandResult = { leftId: string; rightId: string; sample?: PairedCommandSample };
 
 function BirdReplay({ archive, cohort, choiceKey, register, showDiagnostics, showMovement, startAt, controlsLocked }: {
   archive: Archive; cohort: Cohort; choiceKey: string; register: RegisterReplay; showDiagnostics: boolean; showMovement: boolean;
@@ -132,12 +133,12 @@ function ReplayPair({ left, right, showDiagnostics, onDiagnosticsChange, showMov
   const sliderId = useId();
   const [sessions, setSessions] = useState(() => new Map<string, ActiveReplay>());
   const [sending, setSending] = useState(false);
-  const [failedPair, setFailedPair] = useState<string>();
+  const [result, setResult] = useState<SharedCommandResult>();
   const maximum = lastSharedReplayDay(left.bird, right.bird);
   const leftReplay = sessions.get(left.key);
   const rightReplay = sessions.get(right.key);
   const ready = !sending && leftReplay && rightReplay && !leftReplay.busy && !rightReplay.busy;
-  const pairKey = `${left.key}:${right.key}`;
+  const lastCommand = result && result.leftId === leftReplay?.id && result.rightId === rightReplay?.id ? result : undefined;
 
   const register: RegisterReplay = useCallback((choiceKey, replay) => {
     setSessions(current => {
@@ -152,12 +153,18 @@ function ReplayPair({ left, right, showDiagnostics, onDiagnosticsChange, showMov
     if (!ready) return;
     const leftTime = action === 'pause' ? undefined : left.bird.start + day * UTC_DAY_MS;
     const rightTime = action === 'pause' ? undefined : right.bird.start + day * UTC_DAY_MS;
+    const pair = { leftId: leftReplay.id, rightId: rightReplay.id };
     setSending(true);
-    setFailedPair(undefined);
+    setResult(undefined);
+    const started = performance.now();
     try {
-      await commandReplayPair(action, { id: leftReplay.id, time: leftTime }, { id: rightReplay.id, time: rightTime });
+      const frames = await commandReplayPair(action, { id: pair.leftId, time: leftTime }, { id: pair.rightId, time: rightTime });
+      const roundTripMs = performance.now() - started;
+      if (frames.left.id !== pair.leftId || frames.right.id !== pair.rightId) throw new Error('Unexpected replay in paired command response');
+      const gapMs = Math.abs((frames.left.time - left.bird.start) - (frames.right.time - right.bird.start));
+      setResult({ ...pair, sample: { action, gapMs, roundTripMs } });
     } catch {
-      setFailedPair(pairKey);
+      setResult(pair);
     } finally {
       setSending(false);
     }
@@ -181,7 +188,7 @@ function ReplayPair({ left, right, showDiagnostics, onDiagnosticsChange, showMov
           <button type="button" onClick={() => sendToBoth('pause')}>Pause both</button>
         </div>
       </fieldset>
-      {failedPair === pairKey && <p className="replay-status" role="status">Couldn’t confirm the command for both replays. Try again.</p>}
+      {lastCommand && !lastCommand.sample && <p className="replay-status" role="status">Couldn’t confirm the command for both replays. Try again.</p>}
       <div className="paired-replay-toolbar">
         <div className="paired-replay-options">
           <label className="paired-replay-toggle">
@@ -195,6 +202,7 @@ function ReplayPair({ left, right, showDiagnostics, onDiagnosticsChange, showMov
         </div>
         {shareLink}
       </div>
+      {showDiagnostics && lastCommand?.sample && <PairedCommandMetrics {...lastCommand.sample} />}
       <div className="paired-replay-grid">
         <ReplayPane key={left.key} choice={left} colour="#86e7b2" register={register}
           showDiagnostics={showDiagnostics} showMovement={showMovement} startAt={startAt} controlsLocked={sending} />

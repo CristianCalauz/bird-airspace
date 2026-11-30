@@ -12,6 +12,8 @@ The chart shows how many loopback clients received a playing frame in the final 
 
 In **Side-by-side replay**, turn on **Show Java stream diagnostics** to inspect the two live sessions in one tab. Each map’s playback counter counts decoded event frames with playback running. Its writer, first-frame time, and reconnect count belong to that map’s replay session. **Share comparison** copies a link that opens directly at the two paused replays with diagnostics enabled.
 
+After a shared command, **Elapsed clock gap** shows the absolute difference between the two elapsed replay times returned by Java. Each elapsed time is measured from that bird’s first fix. **Request round trip** measures the browser time from sending the shared request through decoding its response. The readout describes the last successful shared command for those two sessions.
+
 ## Local results
 
 On 30 November 2026, the v0.3 virtual-thread configuration delivered frames to all 64 viewers during the eight-second run. The 32-thread platform pool served 32 of 64 viewers during that window. Both configurations served all 16 viewers in the smaller run. The same replay backend is included in v1.0.

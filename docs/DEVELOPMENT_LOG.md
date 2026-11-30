@@ -2,6 +2,12 @@
 
 Add the newest dated entry at the top. Record the change or question, what we tried, what the evidence showed, and the next step. Link the relevant commit, demo, screenshot, or benchmark so a future reader can trace the outcome.
 
+## 2026-11-30 — Show the result of a shared command
+
+- **Browser.** Paired diagnostics show the last shared action, the difference in elapsed replay time between the two Java snapshots, and the time the browser took to receive and decode the response. The readout belongs to the two session IDs in that request. [Measurement definitions](REPLAY_BENCHMARK.md#browser-diagnostics)
+- **Verification.** Chrome showed `0 ms` after a shared seek and `1 d` after advancing one bird and pausing both. A delayed response increased the round-trip reading. A failed command and replacing a bird both cleared the readout. Verified the controls at 320 pixels and with both Java writer modes. All 26 Java tests, the existing paired replay regressions, and the packaged smoke checks passed.
+- **Hosting.** The Render hostname still returns `no-server`. [Deployment guide](DEPLOYMENT.md#deploy-on-render)
+
 ## 2026-11-30 — Coordinate both replay clocks in Java
 
 - **Java.** The paired endpoint locks both sessions in UUID order and samples the monotonic clock once. A closed or missing session rejects the request before either replay changes. Each session sends its own updated frames. [Replay API](../README.md#replay-api)
