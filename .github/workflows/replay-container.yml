@@ -1,0 +1,51 @@
+name: Replay container
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  replay:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Build the deployment image and run Java tests
+        run: docker build --tag bird-airspace:ci .
+      - name: Smoke test the packaged atlas and both Java stream writers
+        shell: bash
+        run: |
+          container=
+          cleanup() {
+            if [[ -n "$container" ]]; then
+              docker logs "$container" || true
+              docker rm --force "$container" || true
+            fi
+          }
+          trap cleanup EXIT
+
+          for writer in virtual platform; do
+            container=$(docker run --detach --publish 127.0.0.1::10000 \
+              --env PORT=10000 --env "BIRD_REPLAY_WRITER=$writer" bird-airspace:ci)
+            address=$(docker port "$container" 10000/tcp)
+            node scripts/smoke.mjs "http://$address" --crane --writer="$writer"
+            node scripts/smoke.mjs "http://$address" --paired --writer="$writer"
+            docker rm --force "$container"
+            container=
+          done

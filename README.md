@@ -57,7 +57,7 @@ docker run --rm -p 8080:8080 bird-airspace
 
 The deployment needs a container host that routes HTTP traffic to the application port and passes through server-sent events. Spring Boot uses `PORT` when the host provides it and defaults to 8080. Run one replica for this release because replay sessions live in the server process.
 
-For deployment configuration and a smoke check of the published address, see the [deployment guide](docs/DEPLOYMENT.md).
+GitHub Actions builds the deployment image and checks both Java writer modes. For the workflow and the smoke check of the published address, see the [deployment guide](docs/DEPLOYMENT.md).
 
 ## Journey links
 

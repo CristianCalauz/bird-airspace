@@ -8,6 +8,12 @@ Use the [README build instructions](../README.md#run-locally) to package the jar
 
 Route HTTPS traffic to the service’s `PORT`, which defaults to `8080`. Forward `text/event-stream` responses without buffering on `/api/replays/{id}/events`. The service sends a snapshot immediately, sends a heartbeat while paused, and reconnects with a fresh snapshot. In secure contexts the share dialog can copy links directly to the clipboard. [Clipboard API documentation](https://developer.mozilla.org/en-US/docs/Web/API/Clipboard/writeText)
 
+## Check the container on GitHub
+
+The **Replay container** workflow builds the same Dockerfile as Render on Linux. Maven runs the Java tests during the build. The workflow then starts the image with `PORT=10000` and runs the crane and paired replay smoke checks against each Java writer mode. If a check fails, the job prints the container’s logs before removing it. [Workflow runs](https://github.com/CristianCalauz/bird-airspace/actions/workflows/replay-container.yml)
+
+The workflow runs on pushes and pull requests to `main` and can also run from the Actions tab. The production HTTPS smoke check still runs separately against the service URL once a host is assigned. [Verify the deployment](#verify-the-deployment)
+
 ## Deploy on Render
 
 The [Render Blueprint](../render.yaml) defines one free Docker web service named `bird-airspace`. It builds the repository Dockerfile and checks `/api/season`. Use a Render workspace with GitHub access to `CristianCalauz/bird-airspace`, import the Blueprint, and apply it. Copy the HTTPS URL from the service dashboard. Render sets `PORT` to `10000` by default. [Render Blueprints](https://render.com/docs/infrastructure-as-code) · [Web service port](https://render.com/docs/web-services#port-binding) · [Render health checks](https://render.com/docs/health-checks)

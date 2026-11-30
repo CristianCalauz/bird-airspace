@@ -2,6 +2,11 @@
 
 Add the newest dated entry at the top. Record the change or question, what we tried, what the evidence showed, and the next step. Link the relevant commit, demo, screenshot, or benchmark so a future reader can trace the outcome.
 
+## 2026-11-30 — Check the deployment image on Linux
+
+- **Build.** GitHub Actions builds the Render Dockerfile, including the Java test suite. It starts the image on the port Render supplies and runs the featured crane and paired replay checks with virtual and platform writers. Failed checks print the Java logs. [Replay container workflow](../.github/workflows/replay-container.yml)
+- **Hosting.** The container check runs on a GitHub runner. The public release still needs an assigned Render service and a smoke check through its HTTPS endpoint. [Deployment guide](DEPLOYMENT.md)
+
 ## 2026-11-30 — Compare paired trials inside the atlas
 
 - **Browser.** **Paired command load test** sits under the paired diagnostics. The selector shows either trial or both for each writer configuration. The chart uses the raw run counts at build time and shows delivery to both streams, one stream, or neither. [Recorded trials and method](REPLAY_BENCHMARK.md#paired-command-workload)
