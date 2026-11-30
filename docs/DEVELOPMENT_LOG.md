@@ -2,6 +2,13 @@
 
 Add the newest dated entry at the top. Record the change or question, what we tried, what the evidence showed, and the next step. Link the relevant commit, demo, screenshot, or benchmark so a future reader can trace the outcome.
 
+## 2026-11-30 — Daily winds along the crane migration
+
+- **Archive.** Bundled 19,019 NOAA wind vectors at 850 hPa across 91 UTC days. The 2.5° grid covers the nearest model point for every retained crane fix. Two downloads produced identical exports. [Grid bounds and regeneration](../data/README.md#historical-wind)
+- **Java and browser.** Java loads the autumn 2016 grid alongside the existing stork grids. Visitors can open the daily field on the crane replay or compare Crane 15015 with Linus B by days since the first fix. [Example comparison](../README.md#journey-links)
+- **Verification.** Matched all 224 crane route samples and 30 daily readings across seven possible stopovers to the archived vectors. Chrome verified the wind overlay on 29 and 30 November, reuse of the replay session, the shared comparison, and the touch stopover chart at 320 pixels. All 20 Java tests and the packaged smoke check passed.
+- **Next step.** Evaluate how to compare the regional wind direction with the recorded direction of travel on suitable segments. [Current sampling method](../data/README.md#compare-journeys)
+
 ## 2026-11-30 — Finer terrain along the migration routes
 
 - **Map.** The map, globe, and paired replays use the same relief source. At closer zooms it serves 64 tiles made from Natural Earth’s 1:10m raster. They add 2.57 MiB. The zoom-4 experiment added another 9.1 MiB, so the release tops out at zoom 3. [Source and regeneration](../data/README.md#map-and-photograph)

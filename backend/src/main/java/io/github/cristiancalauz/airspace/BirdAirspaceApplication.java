@@ -35,7 +35,7 @@ public class BirdAirspaceApplication {
             "Follow four GPS-tagged ospreys from northern Germany to West Africa.", false, OSPREY, "west-africa", "unspecified");
     private static final MigrationLibrary.Season CRANE_AUTUMN_2016 = new MigrationLibrary.Season(
             "crane-autumn-2016", "Autumn 2016", "The common crane migration",
-            "Follow three GPS-tagged cranes from Lithuania through western Europe.", false, COMMON_CRANE, "baltic-flyway", "mean-sea-level");
+            "Follow three GPS-tagged cranes from Lithuania through western Europe.", true, COMMON_CRANE, "baltic-flyway", "mean-sea-level");
 
     public static void main(String[] args) {
         SpringApplication.run(BirdAirspaceApplication.class, args);
@@ -65,9 +65,11 @@ public class BirdAirspaceApplication {
     WindArchive windArchive() throws IOException {
         var spring = new ClassPathResource("data/wind-2016.csv");
         var autumn = new ClassPathResource("data/wind-2018.csv");
+        var cranes = new ClassPathResource("data/wind-2016-cranes.csv");
         try (var springReader = new InputStreamReader(spring.getInputStream(), StandardCharsets.UTF_8);
-                var autumnReader = new InputStreamReader(autumn.getInputStream(), StandardCharsets.UTF_8)) {
-            return WindArchive.read(springReader, autumnReader);
+                var autumnReader = new InputStreamReader(autumn.getInputStream(), StandardCharsets.UTF_8);
+                var craneReader = new InputStreamReader(cranes.getInputStream(), StandardCharsets.UTF_8)) {
+            return WindArchive.read(springReader, autumnReader, craneReader);
         }
     }
 

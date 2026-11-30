@@ -173,6 +173,12 @@ The local build now includes all 15 white storks and 28,249 retained fixes from 
 - Add a higher-resolution Natural Earth relief tier to the existing raster source, with global coverage on the map, globe, and paired replays. Keep terrain requests on the Java service.
 - **Release check.** Regenerate both raster tiers, compare close-up views of both flyways, measure relief transfers and frame timing at 320 pixels, and seek the replay with the detail tiles blocked.
 
+## v1.23 — Daily winds along the crane migration
+
+- Bundle a daily 850 hPa wind field for the common crane study window, including every retained fix’s nearest grid point. Use the same NOAA product and sampling rules as the stork archives.
+- Enable the **Wind** map layer and **Wind during stay** for cranes. Compare a crane and a stork by days since the first recorded fix.
+- **Release check.** Regenerate the NOAA archive, match route and stopover samples to the exported vectors, and check two dates, cross-species comparisons, and touch controls at 320 pixels.
+
 ## Frontend and deployment
 
 Use **React, TypeScript, Vite, and MapLibre GL JS**. React handles the timeline, filters, and bird inspector. MapLibre handles the basemap, trails, and moving markers with GeoJSON layers. Update the map layers directly between frames so the React interface only renders when its visible state changes. [Vite guide](https://vite.dev/guide/) · [MapLibre route animation example](https://maplibre.org/maplibre-gl-js/docs/examples/animate-a-point-along-a-route/)
