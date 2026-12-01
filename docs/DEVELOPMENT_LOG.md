@@ -2,6 +2,12 @@
 
 Add the newest dated entry at the top. Record the change or question, what we tried, what the evidence showed, and the next step. Link the relevant commit, demo, screenshot, or benchmark so a future reader can trace the outcome.
 
+## 2026-12-01 — Export changes between selected routes
+
+- **CSV.** The second row gives the signed changes from the first in percentage points, kilometres, milliseconds and gaps. The table and download share one calculation. The CSV writes unrounded values, preserves a measured zero as `0`, and leaves the distance change blank if either route has zero observed time.
+- **Verification.** Desktop and 320-pixel Chrome produced identical CSVs that matched Java for the osprey pair and the 45° N to 50° N northbound stork and crane pair. Checks covered swapping the routes, comparing two birds from one season, and reopening a saved pair. Unit tests covered zero and unavailable changes. All 51 Java tests, 24 frontend tests and six packaged smoke checks passed. [Open the osprey comparison locally](http://localhost:8080/?left=first%2Flinus-b&right=more%2Fredrunner&chart=latitude-crossings&crossingSeason=osprey-autumn-2009&seasonLegMetric=coverage&seasonLegFrom=24.5&seasonLegTo=10&seasonLegCompare=osprey-autumn-2008&seasonLegCompareMap=1&seasonLegCompareTrack=osprey-2008%2Fosprey-74991&seasonLegCompareGap=osprey-2008%2Fosprey-74991%2F1221674400000&seasonLegCompareWith=osprey-2009%2Fosprey-74991#season-crossings)
+- **Next.** Create a printable comparison report with the map and measurements.
+
 ## 2026-12-01 — Show changes between selected routes
 
 - **Change.** The comparison table shows the second route minus the first for GPS coverage, sampled distance, elapsed time and gap count. Swapping routes reverses the signs. Coverage changes use percentage points.

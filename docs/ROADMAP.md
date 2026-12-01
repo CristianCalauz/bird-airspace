@@ -926,6 +926,11 @@ The local build now includes all 15 white storks and 28,249 retained fixes from 
 - Show the signed change in GPS coverage, sampled distance, elapsed time and gap count in the comparison table. Calculate the change from Java’s full-precision readings.
 - **Release check.** Compare the two osprey seasons, swap their order, and verify the signs on desktop and phone. Check a saved pair, a northbound leg, and the distinction between zero and unavailable distance.
 
+## v2.72 — Export changes between selected routes
+
+- Add the four unrounded changes to the second row of the comparison CSV. Use the same second-minus-first calculation as the table. Export a measured zero as `0` and leave the distance change blank when either route has zero observed time.
+- **Release check.** Match the CSV to Java’s readings for the osprey pair and a northbound stork and crane pair. Check swapped routes, same-season routes, and a saved pair.
+
 ## Frontend and deployment
 
 Use **React, TypeScript, Vite, and MapLibre GL JS**. React handles the timeline, filters, and bird inspector. MapLibre handles the basemap, trails, and moving markers with GeoJSON layers. Update the map layers directly between frames so the React interface only renders when its visible state changes. [Vite guide](https://vite.dev/guide/) · [MapLibre route animation example](https://maplibre.org/maplibre-gl-js/docs/examples/animate-a-point-along-a-route/)

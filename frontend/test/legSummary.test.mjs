@@ -66,7 +66,7 @@ test('exports every heatmap cell and preserves known crossings and measured zero
   ].join('\r\n'));
 });
 
-test('exports selected routes in table order with exact readings and season labels', () => {
+test('exports selected routes in table order with season labels and a blank unavailable change', () => {
   const start = { time: 100, longitude: 37.125, estimated: true };
   const finish = { time: 900, longitude: 38.625, estimated: false };
   const older = { id: 'spring-2008', label: 'Spring, "2008"', species: { name: 'White stork' } };
@@ -80,11 +80,33 @@ test('exports selected routes in table order with exact readings and season labe
   const file = seasonRouteComparisonDownload({ from: -2, to: 0 }, routes);
   assert.equal(file.filename, 'bird-airspace-route-comparison-2s-to-equator.csv');
   assert.equal(decodeURIComponent(file.href.split(',')[1]), [
-    '\uFEFFroute_order,season,season_label,species,track,bird,direction,from_latitude_deg,to_latitude_deg,from_utc,to_utc,from_longitude_deg,to_longitude_deg,from_estimated,to_estimated,elapsed_ms,sampled_km,observed_ms,gps_coverage_pct,gps_gap_count',
-    '1,"spring-2009","Spring 2009","White stork","study-2009/a","Åse",northbound,-2,0,1970-01-01T00:00:00.100Z,1970-01-01T00:00:00.900Z,37.125,38.625,true,false,800,,0,0,1',
-    '2,"spring-2008","Spring, ""2008""","White stork","study-2008/a","Åse",northbound,-2,0,1970-01-01T00:00:00.100Z,1970-01-01T00:00:00.900Z,37.125,38.625,true,false,800,123.456789,375,46.875,2',
+    '\uFEFFroute_order,season,season_label,species,track,bird,direction,from_latitude_deg,to_latitude_deg,from_utc,to_utc,from_longitude_deg,to_longitude_deg,from_estimated,to_estimated,elapsed_ms,sampled_km,observed_ms,gps_coverage_pct,gps_gap_count,gps_coverage_change_pp,sampled_distance_change_km,elapsed_change_ms,gps_gap_count_change',
+    '1,"spring-2009","Spring 2009","White stork","study-2009/a","Åse",northbound,-2,0,1970-01-01T00:00:00.100Z,1970-01-01T00:00:00.900Z,37.125,38.625,true,false,800,,0,0,1,,,,',
+    '2,"spring-2008","Spring, ""2008""","White stork","study-2008/a","Åse",northbound,-2,0,1970-01-01T00:00:00.100Z,1970-01-01T00:00:00.900Z,37.125,38.625,true,false,800,123.456789,375,46.875,2,46.875,,0,1',
     '',
   ].join('\r\n'));
+});
+
+test('writes unrounded route differences on the second row, including exact zeroes', () => {
+  const makeRoute = (year, elapsed, km, observedMillis, gapCount) => ({
+    track: `osprey-${year}/osprey-74991`, name: 'Osprey 74991',
+    season: { id: `osprey-autumn-${year}`, label: `Autumn ${year}`, species: { name: 'Osprey' } },
+    reading: { start: { time: 100 }, finish: { time: 100 + elapsed }, elapsed, coverage: observedMillis / elapsed,
+      leg: { km, observedMillis, gapCount } },
+  });
+  const older = makeRoute(2008, 626769029, 2053.316981737194, 302769029, 8);
+  const newer = makeRoute(2009, 523582446, 1890.6447926519352, 253582446, 6);
+  const changes = routes => decodeURIComponent(seasonRouteComparisonDownload({ from: 24.5, to: 10 }, routes).href.split(',')[1])
+    .split('\r\n').slice(1, 3).map(line => line.split(',').slice(-4));
+  assert.deepEqual(changes([older, newer]), [
+    ['', '', '', ''], ['0.12587397958812585', '-162.67218908525888', '-103186583', '-2'],
+  ]);
+  assert.deepEqual(changes([newer, older]), [
+    ['', '', '', ''], ['-0.12587397958812585', '162.67218908525888', '103186583', '2'],
+  ]);
+  assert.deepEqual(changes([older, { ...older, track: 'osprey-2008/another-bird' }]), [
+    ['', '', '', ''], ['0', '0', '0', '0'],
+  ]);
 });
 
 test('exports both route geometries with separate fragments, isolated fixes and crossing points', () => {

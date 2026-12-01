@@ -2,7 +2,7 @@ import type { Feature, FeatureCollection, LineString, Point } from 'geojson';
 import type { CrossingDirection, MigrationSeason, Observation, SeasonCrossingTrack, SeasonLegRoute } from './archive';
 import { csvDataUrl, csvText } from './csv.ts';
 import type { SeasonRankingSelection } from './comparisonLinks';
-import type { CrossingReplay, seasonLegReading } from './crossingSamples';
+import { seasonLegDifferences, type CrossingReplay, type seasonLegReading } from './crossingSamples.ts';
 import { SEASON_HEATMAP_BANDS, seasonLegCoverageChanges, type SeasonHeatmapBand, type seasonLegCoverageCounts } from './seasonLegCoverage.ts';
 
 export type LegSummaryTrack = { key: string; name: string };
@@ -84,11 +84,16 @@ function routeComparisonFilename({ from, to }: LegInterval, extension: 'csv' | '
 }
 
 export function seasonRouteComparisonDownload(interval: LegInterval, routes: readonly [ComparedRoute, ComparedRoute]) {
+  const { coverage, distance, elapsed, gaps } = seasonLegDifferences(routes[0].reading, routes[1].reading);
+  const changes = [coverage, distance, elapsed, gaps];
   const rows = routes.map(({ track, name, season, reading }, index) => [
     index + 1, csvText(season.id), csvText(season.label), csvText(season.species.name),
     ...legCsvFields(interval, { track, name, start: reading.start, finish: reading.finish, leg: reading.leg }, reading.elapsed),
+    ...(index === 1 ? changes : ['', '', '', '']),
   ].join(','));
-  return legCsvDownload(['route_order', 'season', 'season_label', 'species', ...COLUMNS], rows, routeComparisonFilename(interval, 'csv'));
+  const columns = ['route_order', 'season', 'season_label', 'species', ...COLUMNS,
+    'gps_coverage_change_pp', 'sampled_distance_change_km', 'elapsed_change_ms', 'gps_gap_count_change'];
+  return legCsvDownload(columns, rows, routeComparisonFilename(interval, 'csv'));
 }
 
 export function seasonRouteComparisonGeoJson(interval: LegInterval, routes: readonly [ComparedRouteGeometry, ComparedRouteGeometry]) {

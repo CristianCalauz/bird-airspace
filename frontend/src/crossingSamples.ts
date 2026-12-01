@@ -82,14 +82,23 @@ function differenceLabel(value: number, unit: string, formatter: Intl.NumberForm
   return `${formatter.format(value)} ${unit}`;
 }
 
-export function seasonLegDifferenceLabels(first: LegMeasurements, second: LegMeasurements) {
-  const elapsed = second.elapsed - first.elapsed;
+export function seasonLegDifferences(first: LegMeasurements, second: LegMeasurements) {
   return {
-    coverage: differenceLabel(100 * (second.coverage - first.coverage), 'pp', signedPercentagePoints),
+    coverage: 100 * (second.coverage - first.coverage),
     distance: first.leg.observedMillis > 0 && second.leg.observedMillis > 0
-      ? differenceLabel(second.leg.km - first.leg.km, 'km', signedNumbers) : 'Unavailable',
+      ? second.leg.km - first.leg.km : undefined,
+    elapsed: second.elapsed - first.elapsed,
+    gaps: second.leg.gapCount - first.leg.gapCount,
+  };
+}
+
+export function seasonLegDifferenceLabels(first: LegMeasurements, second: LegMeasurements) {
+  const { coverage, distance, elapsed, gaps } = seasonLegDifferences(first, second);
+  return {
+    coverage: differenceLabel(coverage, 'pp', signedPercentagePoints),
+    distance: distance === undefined ? 'Unavailable' : differenceLabel(distance, 'km', signedNumbers),
     elapsed: elapsed === 0 ? '0 min' : `${elapsed < 0 ? '-' : '+'}${elapsedLabel(Math.abs(elapsed))}`,
-    gaps: signedNumbers.format(second.leg.gapCount - first.leg.gapCount),
+    gaps: signedNumbers.format(gaps),
   };
 }
 
