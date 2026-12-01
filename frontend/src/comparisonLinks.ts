@@ -44,6 +44,7 @@ export type ComparisonSelection = {
   legMetric?: CrossingLegMetric;
   customLatitudes?: CrossingReference;
   seasonRanking?: SeasonRankingSelection;
+  seasonReplayOrigin?: SeasonReplayOrigin;
   crossingReference?: CrossingReference;
   matchedLegView?: MatchedLegView;
   coverage?: 'day';
@@ -54,6 +55,8 @@ export type ComparisonSelection = {
   replayTimes?: ReplayTimes;
   replaySpeed?: number;
 };
+export type SeasonReplayOrigin = Pick<ComparisonSelection, 'left' | 'right' | 'alignment' | 'crossingDirection' | 'customLatitudes' | 'legMetric'>
+  & { seasonRanking: SeasonRankingSelection };
 
 const JAVA_REPLAY_DEMO = {
   left: 'first/linus-b', right: 'crane-2016/crane-15015', metric: 'distance', alignment: 'elapsed', view: 'streams',
@@ -190,6 +193,26 @@ export function hasPairedComparisonRequest(search: string): boolean {
   return Boolean(left && right && left !== right && view !== 'chart');
 }
 
+export function matchingSeasonReplayOrigin(selection: ComparisonSelection): SeasonReplayOrigin | undefined {
+  const origin = selection.seasonReplayOrigin;
+  const ranking = origin?.seasonRanking;
+  const inspection = ranking?.comparisonMap?.inspection;
+  const reference = selection.crossingReference;
+  if (selection.view !== 'chart' && selection.metric === 'latitude-crossings' && reference && ranking
+    && inspection?.track === selection.left && inspection.comparedTrack === selection.right
+    && ranking.from === reference.from && ranking.to === reference.to
+    && (origin?.crossingDirection ?? 'southbound') === (selection.crossingDirection ?? 'southbound')) return origin;
+}
+
+function readSeasonReplayOrigin(value: string, cohorts: Cohort[]): SeasonReplayOrigin | undefined {
+  const query = new URLSearchParams(value);
+  if (query.has('view') || query.get('chart') !== 'latitude-crossings') return;
+  const source = readComparisonLink(query.toString(), cohorts);
+  if (!source?.seasonRanking) return;
+  const { left, right, alignment, crossingDirection, customLatitudes, legMetric, seasonRanking } = source;
+  return { left, right, alignment, crossingDirection, customLatitudes, legMetric, seasonRanking };
+}
+
 export function readComparisonLink(search: string, cohorts: Cohort[]): ComparisonSelection | undefined {
   const { query, demo, left, right, view } = requestedComparison(search);
   if (!left || !right || left === right) return;
@@ -232,7 +255,7 @@ export function readComparisonLink(search: string, cohorts: Cohort[]): Compariso
   const requestedCalendarDay = unsignedInteger(query.get('sampleDay') ?? '');
   const calendarDay = metric === 'separation' && align === 'calendar' && range
     && requestedCalendarDay <= utcDayIndex(range.end, range.start) ? requestedCalendarDay : undefined;
-  return {
+  const selection: ComparisonSelection = {
     left,
     right,
     metric: metric === 'movement' || metric === 'ground-speed' || metric === 'wind'
@@ -271,9 +294,15 @@ export function readComparisonLink(search: string, cohorts: Cohort[]): Compariso
     calendarDay,
     replayTimes: leftTime !== undefined && rightTime !== undefined ? { left: leftTime, right: rightTime } : undefined,
   };
+  const seasonSource = query.get('seasonSource');
+  if (reference?.to !== undefined && seasonSource) {
+    selection.seasonReplayOrigin = readSeasonReplayOrigin(seasonSource, cohorts);
+    selection.seasonReplayOrigin = matchingSeasonReplayOrigin(selection);
+  }
+  return selection;
 }
 
-export function comparisonUrl(selection: ComparisonSelection & { alignment: Alignment }): URL {
+export function comparisonUrl(selection: ComparisonSelection): URL {
   const url = new URL(window.location.href);
   const ranking = selection.view === 'chart' && selection.metric === 'latitude-crossings' ? selection.seasonRanking : undefined;
   url.search = '';
@@ -281,7 +310,7 @@ export function comparisonUrl(selection: ComparisonSelection & { alignment: Alig
   url.searchParams.set('left', selection.left);
   url.searchParams.set('right', selection.right);
   url.searchParams.set('chart', selection.metric);
-  url.searchParams.set('align', selection.alignment);
+  if (selection.alignment) url.searchParams.set('align', selection.alignment);
   if (selection.replaySpeed !== undefined && selection.replaySpeed !== DEFAULT_REPLAY_SPEED) {
     url.searchParams.set('speed', String(selection.replaySpeed));
   }
@@ -331,6 +360,11 @@ export function comparisonUrl(selection: ComparisonSelection & { alignment: Alig
   }
   if (selection.view !== 'chart') {
     url.searchParams.set('view', selection.view);
+    const origin = matchingSeasonReplayOrigin(selection);
+    if (origin) {
+      const source = comparisonUrl({ ...origin, metric: 'latitude-crossings', view: 'chart' });
+      url.searchParams.set('seasonSource', source.search.slice(1));
+    }
     if (selection.view === 'streams') {
       if (selection.panels?.length) {
         url.searchParams.set('panels', DIAGNOSTIC_PANELS.filter(panel => selection.panels?.includes(panel)).join(','));

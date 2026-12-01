@@ -2,6 +2,13 @@
 
 Add the newest dated entry at the top. Record the change or question, what we tried, what the evidence showed, and the next step. Link the relevant commit, demo, screenshot, or benchmark so a future reader can trace the outcome.
 
+## 2026-12-01 — Carry the source comparison in shared replays
+
+- **Share links.** Both options in **Share comparison** carry the season ranking that launched the replay. The link opens at the saved replay times, and **Return to compared routes** restores the source leg, table and open GPS gap. [Osprey paired replay with return](http://localhost:8080/?left=osprey-2008%2Fosprey-74991&right=osprey-2009%2Fosprey-74991&chart=latitude-crossings&align=elapsed&view=paired&seasonSource=left%3Dfirst%252Flinus-b%26right%3Dmore%252Fredrunner%26chart%3Dlatitude-crossings%26crossingSeason%3Dosprey-autumn-2008%26seasonLegMetric%3Dcoverage%26seasonLegFrom%3D24.5%26seasonLegTo%3D10%26seasonLegCompare%3Dosprey-autumn-2009%26seasonLegCompareMap%3D1%26seasonLegCompareTrack%3Dosprey-2008%252Fosprey-74991%26seasonLegCompareGap%3Dosprey-2008%252Fosprey-74991%252F1221760800000%26seasonLegCompareWith%3Dosprey-2009%252Fosprey-74991&layout=shared&focus=follow&crossingFrom=24.5&crossingTo=10&leftAt=2008-09-17T09%3A45%3A49.542Z&rightAt=2009-09-10T10%3A57%3A58.891Z#paired-replay)
+- **Validation.** The source must match the replay’s bird order, leg bounds and direction. The replay still opens if the source is missing or invalid.
+- **Verification.** Desktop and 320-pixel Chrome opened both copied links paused and restored Osprey 74991’s route order and selected comparison gap alongside a separate ranking gap. Checks also covered invalid sources and the 45° N to 50° N northbound stork and crane pair. All 51 Java tests, 19 frontend tests and six packaged smoke checks passed.
+- **Next.** Export the selected routes’ leg measurements as a comparison CSV.
+
 ## 2026-12-01 — Return from replay to compared routes
 
 - **Return.** **Return to compared routes** closes both Java sessions and moves focus to **Crossings by season**. It restores the leg, both table columns and the open gap from the moment playback started.

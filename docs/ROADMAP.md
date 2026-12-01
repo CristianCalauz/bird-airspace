@@ -906,6 +906,11 @@ The local build now includes all 15 white storks and 28,249 retained fixes from 
 - Capture the season ranking at launch and restore the selected leg, route order and open GPS gap when returning from paired replay.
 - **Release check.** Change the season and leg while the two clocks run. Return on desktop and phone, verify both sessions close and compare the restored ranking link with the one from before playback.
 
+## v2.68 — Carry the source comparison in shared replays
+
+- Include the source ranking in both paired replay share options. The recipient can return to the same latitude leg, route order and open GPS gap.
+- **Release check.** Copy the start and current-time links and reopen each paused. Return to both selected routes on desktop and phone, check a northbound leg, and check a replay with a mismatched source.
+
 ## Frontend and deployment
 
 Use **React, TypeScript, Vite, and MapLibre GL JS**. React handles the timeline, filters, and bird inspector. MapLibre handles the basemap, trails, and moving markers with GeoJSON layers. Update the map layers directly between frames so the React interface only renders when its visible state changes. [Vite guide](https://vite.dev/guide/) · [MapLibre route animation example](https://maplibre.org/maplibre-gl-js/docs/examples/animate-a-point-along-a-route/)

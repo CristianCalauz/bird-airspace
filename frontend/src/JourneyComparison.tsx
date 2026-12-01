@@ -4,7 +4,8 @@ import { altitudeReferenceLabel, loadAlongTrackWind, loadAltitudeProfile, loadDa
   loadJourneySeparation, loadLatitudeCrossings, loadWindProfile, type AlongTrackWindProfile, type Cohort, type CrossingDirection, type DailyGroundSpeedProfile,
   type DailyMovementProfile, type DailySeparation, type DaylightProfile, type Journey, type LatitudeCrossing, type RouteAltitudeProfile,
   type RouteWindProfile, type SeparationSampling } from './archive';
-import { calendarReplayLabel, calendarReplayRange, comparisonUrl, readComparisonLink, utcDayIndex, withinDayLabel, type Alignment, type ComparisonSelection, type DiagnosticPanel, type Metric, type ReplayTimes, type SeasonRankingSelection } from './comparisonLinks';
+import { calendarReplayLabel, calendarReplayRange, comparisonUrl, matchingSeasonReplayOrigin, readComparisonLink, utcDayIndex, withinDayLabel,
+  type Alignment, type ComparisonSelection, type DiagnosticPanel, type Metric, type ReplayTimes, type SeasonRankingSelection } from './comparisonLinks';
 import { CrossingLatitudeField } from './CrossingLatitudeField';
 import { resolveCrossingReplay, type CrossingReference, type CrossingReplay } from './crossingSamples';
 import { DEFAULT_REPLAY_SPEED, DEFAULT_WRITER_OPTIONS } from './replay';
@@ -342,9 +343,7 @@ function linkedAnchor(selection: ComparisonSelection | undefined) {
   if (window.location.hash === '#paired-replay' && selection.view !== 'chart') return 'paired-replay';
 }
 
-type SeasonReplayOrigin = Pick<ComparisonSelection, 'left' | 'right' | 'alignment' | 'crossingDirection' | 'customLatitudes' | 'legMetric'>
-  & { seasonRanking: SeasonRankingSelection };
-type ActiveComparison = Omit<ComparisonSelection, 'replayTimes'> & { startAt?: ReplayStart; seasonReplayOrigin?: SeasonReplayOrigin };
+type ActiveComparison = Omit<ComparisonSelection, 'replayTimes'> & { startAt?: ReplayStart };
 
 function closePairedReplay(selection: ActiveComparison): ActiveComparison {
   return {
@@ -531,20 +530,23 @@ export function JourneyComparison({ cohorts, replayReady, onReplay, primary = fa
     ? `elapsed day ${selectedDay}${offsetMillis ? ` + ${withinDayLabel(offsetMillis)}` : ''}` : 'their first fixes';
   const writerShare = view === 'streams' && selection.panels?.includes('scheduling')
     ? ' The scheduling panel restores its workload and worker count.' : '';
+  const shareReference = crossingReplay ? reference : undefined;
+  const seasonShare = matchingSeasonReplayOrigin({ ...selection, crossingReference: shareReference })
+    ? ' Use Return to compared routes to open the source season comparison.' : '';
   const crossingTimes = crossingsSelected && selection.startAt && 'replayTimes' in selection.startAt ? selection.startAt.replayTimes : undefined;
   const shareDescription = view === 'chart' ? (crossingsSelected
     ? 'Open the same two birds, chart, and crossing direction.' : 'Open the same two birds, chart, and time alignment.')
     : crossingTimes ? `Open both replays at the saved times${sharedMap ? ' on a shared map' : ''}.`
     : `Open both replays paused at ${pausedAt}${sharedMap ? ' on a shared map' : ''}${sharedOptions.length ? ` with ${sharedOptions.join(' and ')}` : ''}.`;
   const shareUrl = (replayTimes?: ReplayTimes, matchedLegView?: MatchedLegView) => comparisonUrl({ ...selection, alignment, replayTimes,
-    crossingReference: crossingReplay ? reference : undefined, matchedLegView, seasonRanking: undefined });
+    crossingReference: shareReference, matchedLegView, seasonRanking: undefined });
   const rankingUrl = (seasonRanking: SeasonRankingSelection) => comparisonUrl({ ...selection, alignment, view: 'chart', seasonRanking });
   const shareLink = (readTimes?: () => ReplayTimes | undefined, readMatchedView?: () => MatchedLegView | undefined) => <ShareLink
-    title="Share comparison" label="Comparison link" description={shareDescription + writerShare}
+    title="Share comparison" label="Comparison link" description={shareDescription + writerShare + seasonShare}
     getUrl={() => shareUrl(crossingTimes, readMatchedView?.())}
     alternate={readTimes && {
       label: 'Use both current replay times',
-      description: 'Open each bird paused at the last time Java confirmed when this dialog opened.' + writerShare,
+      description: 'Open each bird paused at the last time Java confirmed when this dialog opened.' + writerShare + seasonShare,
       getUrl: () => {
         const replayTimes = readTimes();
         return replayTimes && shareUrl(replayTimes, readMatchedView?.());
