@@ -2,6 +2,13 @@
 
 Add the newest dated entry at the top. Record the change or question, what we tried, what the evidence showed, and the next step. Link the relevant commit, demo, screenshot, or benchmark so a future reader can trace the outcome.
 
+## 2026-12-01 — Inspect birds on the comparison map
+
+- **Inspection.** Pick a route beneath the map or select it on the map. The picker groups birds by season, and nearby routes show their seasons when several pass through the same spot. The inspected route and crossing markers stand out without moving the camera.
+- **Readings.** The inspector uses the ranking’s existing Java measurements for the exact latitude leg. It shows GPS coverage, sampled distance, elapsed time and GPS gap count. Hiding the inspected season or changing legs clears the selection.
+- **Verification.** On the 24.5° N to 10° N leg, Osprey 74991’s sampled distance was 2,053.3 km in 2008 and 1,890.6 km in 2009. Desktop and 320-pixel Chrome matched the four readings to Java and checked clicks, touch, overlapping routes and changing legs. Inspection and visibility changes reused the loaded routes. All 51 Java tests, 19 frontend tests, and six packaged smoke checks passed.
+- **Next.** Inspect GPS gaps for the selected comparison route.
+
 ## 2026-12-01 — Share the comparison map
 
 - **Share links.** **Share season ranking** lists the comparison map when it is open and stores both seasons, the active leg and the direction. The link opens with both sets of routes visible. It can also restore the ranking map, selected GPS gap, coverage heatmap and percentage-point chart. [Osprey comparison map](http://localhost:8080/?left=first%2Flinus-b&right=more%2Fredrunner&chart=latitude-crossings&crossingSeason=osprey-autumn-2009&seasonLegMetric=coverage&seasonLegFrom=24.5&seasonLegTo=10&seasonLegCompare=osprey-autumn-2008&seasonLegCompareMap=1#season-crossings)

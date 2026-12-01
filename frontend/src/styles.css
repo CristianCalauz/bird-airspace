@@ -536,6 +536,8 @@ svg { flex-shrink: 0; }
 .season-leg-inspector dl { display: flex; flex-wrap: wrap; gap: .4rem 1.1rem; margin: 0; font-size: .84rem; }
 .season-leg-inspector dt { color: var(--muted); }
 .season-leg-inspector dd { margin: .18rem 0 0; font-weight: 650; font-variant-numeric: tabular-nums; }
+.season-comparison-route-inspector .compare-field { width: min(17rem, 100%); }
+.season-comparison-route-inspector strong { display: block; margin-bottom: .35rem; color: var(--accent); font-size: .84rem; }
 .season-leg-scatter { margin-block: .65rem; padding: .75rem .85rem; border: 1px solid var(--line); border-radius: .5rem; background: var(--panel); }
 .season-leg-scatter h4 { margin: 0 0 .65rem; font-size: .96rem; color: var(--accent); }
 .season-scatter-chart { display: grid; grid-template-columns: max-content minmax(0, 1fr); column-gap: .6rem; padding-right: 1.3rem; color: var(--muted); font-size: .78rem; }
@@ -581,6 +583,8 @@ svg { flex-shrink: 0; }
 .season-crossing-choices > div { display: flex; justify-content: space-between; align-items: center; gap: .45rem; }
 .season-crossing-choices > div button { display: grid; padding: .22rem; border: 0; color: inherit; background: transparent; }
 .season-crossing-choices > button { min-height: 1.9rem; }
+.season-comparison-map .season-crossing-choices { max-width: 100%; overflow-wrap: anywhere; }
+.season-comparison-map .season-crossing-choices > button { padding-block: .22rem; text-align: left; }
 .journey-summaries { display: grid; grid-template-columns: 1fr 1fr; align-items: start; gap: .85rem; }
 .journey-summary { min-width: 0; padding: .7rem .82rem; border: 1px solid var(--line); border-radius: .6rem; background: #f7f9f3; }
 .journey-totals { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: .3rem .6rem; }

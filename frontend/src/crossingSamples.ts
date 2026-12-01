@@ -57,6 +57,10 @@ export function sampledDistanceLabel({ km, observedMillis }: Pick<CrossingLegMea
   return observedMillis ? `${kilometres.format(km)} km` : 'Distance unavailable';
 }
 
+export function seasonLegIndex(crossings: SeasonCrossingTrack['crossings'] | undefined, from: number, to: number) {
+  return crossings?.findIndex((mark, index) => mark.latitude === from && crossings[index + 1]?.latitude === to) ?? -1;
+}
+
 export function seasonLegReading(crossings: SeasonCrossingTrack['crossings'], index: number) {
   const start = crossings[index]?.crossing;
   const finish = crossings[index + 1]?.crossing;

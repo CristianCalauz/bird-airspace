@@ -871,6 +871,11 @@ The local build now includes all 15 white storks and 28,249 retained fixes from 
 - Save an open comparison map with its seasons, latitude leg and direction. Restore it alongside any saved ranking map, coverage heatmap or percentage-point chart.
 - **Release check.** Copy the osprey comparison map link on desktop and phone. Reopen it, use Back and Forward, and check a custom northbound leg and a link with an unfamiliar season.
 
+## v2.61 — Inspect birds on the comparison map
+
+- Highlight one route from either season and show the matching Java leg measurements. Include the season in the picker and in the choices where routes overlap.
+- **Release check.** Inspect Osprey 74991 in both 2008 and 2009 on desktop and phone. Match the values to Java’s readings and check selection where routes overlap and after hiding a season or switching legs.
+
 ## Frontend and deployment
 
 Use **React, TypeScript, Vite, and MapLibre GL JS**. React handles the timeline, filters, and bird inspector. MapLibre handles the basemap, trails, and moving markers with GeoJSON layers. Update the map layers directly between frames so the React interface only renders when its visible state changes. [Vite guide](https://vite.dev/guide/) · [MapLibre route animation example](https://maplibre.org/maplibre-gl-js/docs/examples/animate-a-point-along-a-route/)

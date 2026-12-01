@@ -1,7 +1,7 @@
 import { Download } from 'lucide-react';
 import { lazy, Suspense, useEffect, useId, useState, type CSSProperties } from 'react';
 import { loadSeasonCrossings, type CrossingDirection, type MigrationSeason, type SeasonCrossingTrack } from './archive';
-import { latitudeLabel, seasonLegReading, type CrossingReference } from './crossingSamples';
+import { latitudeLabel, seasonLegIndex, seasonLegReading, type CrossingReference } from './crossingSamples';
 import { seasonCoverageChangesDownload, seasonCoverageComparisonDownload } from './legSummary';
 import { SeasonCoverageBreakdown } from './SeasonCoverageBreakdown';
 import { SeasonCoverageChanges } from './SeasonCoverageChanges';
@@ -24,8 +24,7 @@ type CoverageComparison = {
 };
 
 function legCoverage(season: MigrationSeason, tracks: SeasonCrossingTrack[], { from, to }: Leg) {
-  const marks = tracks[0]?.crossings;
-  const index = marks?.findIndex((mark, position) => mark.latitude === from && marks[position + 1]?.latitude === to) ?? -1;
+  const index = seasonLegIndex(tracks[0]?.crossings, from, to);
   const total = tracks.length;
   if (index < 0) return { season, total };
   const counts = seasonLegCoverageCounts(tracks.map(track => seasonLegReading(track.crossings, index)?.coverage));
@@ -88,7 +87,8 @@ function ComparisonResults({ primary, comparison, tracks, legs, direction, custo
     {leg && <div id={mapId} hidden={!showMap}>
       {showMap && <Suspense fallback={<p className="comparison-note" role="status">Loading comparison map…</p>}>
         <ComparisonMap key={`${primary.id}:${comparison.id}:${direction}:${leg.from}:${leg.to}`}
-          primary={primary} comparison={comparison} direction={direction} from={leg.from} to={leg.to} />
+          primary={primary} comparison={comparison} primaryTracks={tracks} comparisonTracks={comparedTracks}
+          direction={direction} from={leg.from} to={leg.to} />
       </Suspense>}
     </div>}
     {showChanges ? <div className="season-coverage-changes" role="region" aria-label="Coverage change by latitude leg">
