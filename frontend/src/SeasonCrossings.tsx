@@ -1,18 +1,33 @@
-import { useEffect, useId, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useId, useMemo, useState } from 'react';
 import { loadSeasonCrossings, type Cohort, type CrossingDirection, type SeasonCrossingTrack } from './archive';
 import { calendarReplayLabel, type ReplayTimes } from './comparisonLinks';
-import { latitudeLabel, longitudeLabel } from './crossingSamples';
+import { latitudeLabel, longitudeLabel, type SeasonCrossingSample } from './crossingSamples';
 
 const dayLabel = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
 type CompareCrossings = (latitude: number, times: ReplayTimes, keys: { left: string; right: string }) => void;
+const CrossingMap = lazy(() => import('./SeasonCrossingMap').then(
+  module => ({ default: module.SeasonCrossingMap }),
+  () => ({ default: () => <p className="comparison-note" role="status">The crossing map couldn’t load. Use the timeline to select birds.</p> }),
+));
 
 function SeasonCrossingResults({ season, direction, latitude, onLatitude, onCompare }: {
   season: string; direction: CrossingDirection; latitude: number; onLatitude: (latitude: number) => void; onCompare: CompareCrossings;
 }) {
   const latitudeId = useId();
+  const mapId = useId();
   const [tracks, setTracks] = useState<SeasonCrossingTrack[] | 'failed'>();
   const [attempt, setAttempt] = useState(0);
   const [selected, setSelected] = useState<string[]>([]);
+  const [showMap, setShowMap] = useState(false);
+
+  const toggleTrack = useCallback((track: string) => {
+    setSelected(current => current.includes(track) ? current.filter(key => key !== track)
+      : current.length < 2 ? [...current, track] : current);
+  }, []);
+  const samples = useMemo<SeasonCrossingSample[]>(() => !tracks || tracks === 'failed' ? [] : tracks.flatMap(({ track, name, crossings }) => {
+    const sample = crossings.find(mark => mark.latitude === latitude)?.crossing;
+    return sample ? [{ track, name, ...sample }] : [];
+  }).sort((first, second) => first.time - second.time), [latitude, tracks]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -32,10 +47,6 @@ function SeasonCrossingResults({ season, direction, latitude, onLatitude, onComp
     }}>Try again</button>
   </p>;
 
-  const samples = tracks.flatMap(({ track, name, crossings }) => {
-    const sample = crossings.find(mark => mark.latitude === latitude)?.crossing;
-    return sample ? [{ track, name, ...sample }] : [];
-  }).sort((first, second) => first.time - second.time);
   const start = samples[0]?.time ?? 0;
   const duration = (samples.at(-1)?.time ?? start) - start;
   const left = samples.find(sample => sample.track === selected[0]);
@@ -52,12 +63,19 @@ function SeasonCrossingResults({ season, direction, latitude, onLatitude, onComp
           {tracks[0]?.crossings.map(mark => <option value={mark.latitude} key={mark.latitude}>{latitudeLabel(mark.latitude)}</option>)}
         </select>
       </div>
+      {samples.length > 0 && <button className="atlas-action" type="button" aria-expanded={showMap} aria-controls={mapId}
+        onClick={() => setShowMap(current => !current)}>{showMap ? 'Hide crossing map' : 'Show crossing map'}</button>}
       {samples.length > 1 && <button type="button" className="atlas-action" disabled={!left || !right} onClick={() => {
         if (left && right) onCompare(latitude, { left: left.time, right: right.time }, { left: left.track, right: right.track });
       }}>Replay selected crossings</button>}
     </div>
     <p className="comparison-note" role="status"><strong>{samples.length} of {tracks.length} birds have a sampled {direction} crossing.</strong>
-      {samples.length > 1 && ' Select two birds to replay together.'}</p>
+      {samples.length > 1 && (showMap ? ' Select two birds on the map or timeline.' : ' Select two birds to replay together.')}</p>
+    {samples.length > 0 && <div id={mapId}>
+      {showMap && <Suspense fallback={<p className="comparison-note" role="status">Loading the crossing map…</p>}>
+        <CrossingMap key={latitude} latitude={latitude} samples={samples} selected={selected} onToggle={toggleTrack} />
+      </Suspense>}
+    </div>}
     {samples.length > 0 && <>
       <div className="season-crossing-axis" aria-hidden="true">
         <span>{dayLabel.format(start)}</span><span>UTC date</span><span>{dayLabel.format(start + duration)}</span>
@@ -68,7 +86,7 @@ function SeasonCrossingResults({ season, direction, latitude, onLatitude, onComp
           return <li key={track}>
             <div className="season-crossing-reading">
               {samples.length > 1 ? <label><input type="checkbox" checked={checked} disabled={selected.length === 2 && !checked}
-                onChange={event => setSelected(current => event.target.checked ? [...current, track] : current.filter(key => key !== track))} />
+                onChange={() => toggleTrack(track)} />
                 {name}</label> : <strong>{name}</strong>}
               <span><strong>{longitudeLabel(longitude)}</strong> · {estimated ? 'Estimated' : 'GPS fix'}</span>
               <time dateTime={new Date(time).toISOString()}>{calendarReplayLabel(time)}</time>

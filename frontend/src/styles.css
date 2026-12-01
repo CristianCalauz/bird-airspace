@@ -427,6 +427,11 @@ svg { flex-shrink: 0; }
 .season-crossing-reading time { margin-left: auto; color: var(--muted); }
 .season-crossing-list .crossing-track { height: .75rem; margin-block: .05rem .1rem; }
 .season-crossing-list .crossing-track i { top: 50%; background: var(--accent); }
+.season-crossing-map { height: clamp(280px, 39vh, 415px); margin-block: .55rem .65rem; border-radius: .55rem; }
+.season-crossing-choices { max-height: 12rem; overflow: auto; }
+.season-crossing-choices > div { display: flex; justify-content: space-between; align-items: center; gap: .45rem; }
+.season-crossing-choices > div button { display: grid; padding: .22rem; border: 0; color: inherit; background: transparent; }
+.season-crossing-choices > button { min-height: 1.9rem; }
 .journey-summaries { display: grid; grid-template-columns: 1fr 1fr; align-items: start; gap: .85rem; }
 .journey-summary { min-width: 0; padding: .7rem .82rem; border: 1px solid var(--line); border-radius: .6rem; background: #f7f9f3; }
 .journey-totals { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: .3rem .6rem; }

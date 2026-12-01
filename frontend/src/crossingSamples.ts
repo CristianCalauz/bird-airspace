@@ -5,6 +5,7 @@ export type CrossingReference = { from: number; to?: number };
 type CrossingProfiles = [LatitudeCrossing[], LatitudeCrossing[]];
 type PairedCrossing = { latitude: number; times: ReplayTimes };
 export type CrossingReplay = { from: PairedCrossing; to?: PairedCrossing };
+export type SeasonCrossingSample = NonNullable<LatitudeCrossing['crossing']> & { track: string; name: string };
 
 const degrees = new Intl.NumberFormat('en-GB', { maximumFractionDigits: 2 });
 

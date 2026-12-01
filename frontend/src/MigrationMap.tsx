@@ -81,7 +81,7 @@ const MAP_LABELS: Record<MapRegion, MapLabel[]> = {
   'baltic-flyway': BALTIC_LABELS,
 };
 
-function lineFeatures(lines: number[][][]): FeatureCollection<LineString> {
+export function lineFeatures(lines: number[][][]): FeatureCollection<LineString> {
   return {
     type: 'FeatureCollection',
     features: lines.map(coordinates => ({ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates } })),
@@ -117,6 +117,19 @@ const STYLE: StyleSpecification = {
     { id: 'boundaries', type: 'line', source: 'geography', paint: { 'line-color': '#65867c', 'line-width': 0.75, 'line-opacity': 0.64 } },
   ],
 };
+
+export function migrationMapStyle(regional: boolean): StyleSpecification {
+  return { ...STYLE, sources: basemapSources(regional) };
+}
+
+export function addShadedRelief(map: Map) {
+  map.addSource('shaded-relief', {
+    type: 'raster', tiles: ['/relief/{z}/{x}/{y}.webp'], tileSize: 512, maxzoom: 3,
+  });
+  map.addLayer({
+    id: 'shaded-relief', type: 'raster', source: 'shaded-relief', paint: { 'raster-fade-duration': 0 },
+  }, 'grid');
+}
 
 type MapRoute = { id: string; colour: string; chunks: Observation[][] };
 type MapArchive = Pick<Archive, 'tracks' | 'bounds'>;
@@ -481,7 +494,7 @@ export function MigrationMap({ archive, positions, selected, onSelect, projectio
     let map: Map;
     try {
       map = new Map({
-        container: container.current!, style: { ...STYLE, sources: basemapSources(regional) },
+        container: container.current!, style: migrationMapStyle(regional),
         center: [(west + east) / 2, (south + north) / 2], zoom: regional ? 3.5 : 1.5,
         minZoom: regional ? FLAT_MIN_ZOOM : 0, maxZoom: canFocusPositions ? REPLAY_POSITION_ZOOM : 8,
         maxBounds: regional ? CORRIDOR_BOUNDS : undefined,
@@ -499,12 +512,7 @@ export function MigrationMap({ archive, positions, selected, onSelect, projectio
     map.on('webglcontextrestored', () => setUnavailable(false));
     map.on('load', () => {
       if (mapRef.current !== map) return;
-      map.addSource('shaded-relief', {
-        type: 'raster', tiles: ['/relief/{z}/{x}/{y}.webp'], tileSize: 512, maxzoom: 3,
-      });
-      map.addLayer({
-        id: 'shaded-relief', type: 'raster', source: 'shaded-relief', paint: { 'raster-fade-duration': 0 },
-      }, 'grid');
+      addShadedRelief(map);
       if (hasDaylight) {
         map.addSource('replay-night', { type: 'geojson', data: EMPTY, tolerance: 0.125 });
         map.addLayer({

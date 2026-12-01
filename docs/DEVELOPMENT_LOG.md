@@ -2,6 +2,12 @@
 
 Add the newest dated entry at the top. Record the change or question, what we tried, what the evidence showed, and the next step. Link the relevant commit, demo, screenshot, or benchmark so a future reader can trace the outcome.
 
+## 2026-12-01 — Map a whole season’s crossing positions
+
+- **Map.** The season timeline can open a basemap with all sampled positions at its selected latitude. The points use Java’s crossing longitudes and share the timeline’s pair selection. A click or tap near several points opens the birds’ names so closely spaced crossings can be selected at the same zoom. [Autumn stork example](../README.md#bird-airspace)
+- **Rendering.** The first screenshots showed the legend updating ahead of the point colours. MapLibre now uses the track key from each point’s properties as its feature ID, so the rendered points keep the timeline’s selection state.
+- **Verification.** Chrome at 1,440 and 320 pixels matched the eight points at 38° N to Java’s coordinates, selected the overlapping Mirabell and Redrunner points, and restored both saved replay times. The timeline could still open the pair when the map download failed. All 46 Java tests, two solar geometry tests and six packaged smoke checks passed.
+
 ## 2026-12-01 — Compare latitude crossings across a whole season
 
 - **White storks.** Eight of the 15 autumn 2018 tracks have sampled southbound crossings at 38° N. Mirabell and Redrunner’s estimated times differ by 3 min 44 s. The season timeline puts both on one UTC scale and opens their exact times on the shared map. [Local example](../README.md#bird-airspace) · [Sampling method](../data/README.md#latitude-crossings)
