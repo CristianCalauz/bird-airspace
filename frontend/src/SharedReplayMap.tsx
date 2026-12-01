@@ -11,6 +11,7 @@ import { UTC_DAY_MS } from './replay';
 
 export type ReplayMapState = {
   archive: Archive; position: Position; time: number; confirmedTime?: number; groundSpeed?: GroundSpeedReading; seek?: (time: number) => void;
+  confirmedRevision?: number;
   windFrame?: ReplayWindReading['frame'];
 };
 export type SharedReplayClock = {
@@ -41,7 +42,7 @@ function distanceKm([firstLongitude, firstLatitude]: readonly [number, number],
 }
 
 export function SharedReplayMap({ left, right, leftRegion, rightRegion, layer, projection, onProjectionChange, positionView,
-  altitudeReferences, controlsLocked, crossing, crossingNames, gapFix, onInspectGapFix, wind, daylight }: {
+  altitudeReferences, controlsLocked, crossing, crossingNames, gapFix, onInspectGapFix, onResumeLegs, wind, daylight }: {
   left: ReplayMapState; right: ReplayMapState; leftRegion: MapRegion; rightRegion: MapRegion; layer?: ComparisonLayer;
   projection: MapProjection; onProjectionChange: (projection: MapProjection) => void;
   positionView: PositionView;
@@ -51,6 +52,7 @@ export function SharedReplayMap({ left, right, leftRegion, rightRegion, layer, p
   crossingNames: Record<ReplaySide, string>;
   gapFix?: GapFixSelection;
   onInspectGapFix?: (side: ReplaySide, time: number) => void;
+  onResumeLegs?: () => void;
   wind?: SharedWindSettings & {
     leftAvailable: boolean; rightAvailable: boolean; dateLabels?: Record<ReplaySide, string>;
   };
@@ -164,6 +166,7 @@ export function SharedReplayMap({ left, right, leftRegion, rightRegion, layer, p
     </dl>
     {crossing && <CrossingLegProgress crossing={crossing} names={crossingNames}
       times={{ left: left.confirmedTime, right: right.confirmedTime }} onInspect={onInspectGapFix}
+      onResume={onResumeLegs}
       gapFix={focusFix ? selectedGapFix : undefined} />}
   </div>;
 }

@@ -2,6 +2,13 @@
 
 Add the newest dated entry at the top. Record the change or question, what we tried, what the evidence showed, and the next step. Link the relevant commit, demo, screenshot, or benchmark so a future reader can trace the outcome.
 
+## 2026-12-01 — Continue migration legs from paused fixes
+
+- **Replay.** **Resume legs** continues from the two confirmed paused times, including times opened from a share link. The paired Java play command carries each bird’s own finish crossing. If the 2009 osprey has already finished, its clock stays there while the 2008 clock advances. [Saved near-finish comparison](../README.md#bird-airspace)
+- **Stream delivery.** The control waits for the revision from the last paired command on both streams. In the browser check, releasing the 2009 seek frame left the control disabled until the 2008 frame arrived. [Replay API](../README.md#replay-api)
+- **Verification.** Chrome at 1,440 and 320 pixels checked both stream revisions, pause and resume, the saved clocks, and both exact finish times. All 51 Java tests, two solar geometry tests, and six packaged smoke checks passed.
+- **Next.** Show how much recorded route distance each bird has covered within the leg alongside elapsed progress.
+
 ## 2026-12-01 — Open the GPS fixes on either side of a gap
 
 - **Gap controls.** **Before gap** and **After gap** use the exact UTC fixes already returned by Java. One paired seek pauses both clocks at the same leg elapsed time, with the shorter leg capped at its finish. The first 2008 osprey fix can be inspected while the 2009 replay is inside a gap. [Saved osprey comparison](../README.md#bird-airspace)

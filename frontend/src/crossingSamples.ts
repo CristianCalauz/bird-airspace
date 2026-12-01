@@ -56,6 +56,13 @@ export function gapFixTimes({ from, to }: CrossingReplay, side: ReplaySide, time
   };
 }
 
+export function remainingLeg({ from, to }: CrossingReplay, times: ReplayTimes) {
+  if (!to || times.left < from.times.left || times.left > to.times.left
+    || times.right < from.times.right || times.right > to.times.right
+    || (times.left === to.times.left && times.right === to.times.right)) return;
+  return { replayTimes: times, until: to.times };
+}
+
 export function resolveCrossingReplay(profiles: CrossingProfiles, reference: CrossingReference): CrossingReplay | undefined {
   const index = profiles[0].findIndex(mark => mark.latitude === reference.from);
   const from = pairedCrossing(profiles, index);

@@ -1,3 +1,4 @@
+import { Play } from 'lucide-react';
 import { memo } from 'react';
 import type { CrossingGap } from './archive';
 import { calendarReplayLabel, type ReplaySide } from './comparisonLinks';
@@ -33,11 +34,12 @@ const LegGapTimes = memo(function LegGapTimes({ name, side, gaps, onInspect, sel
   </div>;
 });
 
-export function CrossingLegProgress({ crossing, names, times, onInspect, gapFix }: {
+export function CrossingLegProgress({ crossing, names, times, onInspect, onResume, gapFix }: {
   crossing: CrossingReplay;
   names: Record<ReplaySide, string>;
   times: Record<ReplaySide, number | undefined>;
   onInspect?: InspectGapFix;
+  onResume?: () => void;
   gapFix?: GapFixSelection;
 }) {
   const { from, to, gaps } = crossing;
@@ -47,7 +49,12 @@ export function CrossingLegProgress({ crossing, names, times, onInspect, gapFix 
   const coverageKnown = SIDES.every(side => gaps?.[side] !== undefined);
 
   return <section className="shared-leg" aria-label="Leg progress">
-    <h3>{latitudeLabel(from.latitude)} to {latitudeLabel(to.latitude)} leg</h3>
+    <div className="shared-leg-heading">
+      <h3>{latitudeLabel(from.latitude)} to {latitudeLabel(to.latitude)} leg</h3>
+      <button className="atlas-action" type="button" disabled={!onResume} onClick={onResume}>
+        <Play size={14} aria-hidden="true" /> Resume legs
+      </button>
+    </div>
     <div className="shared-leg-timeline-key">
       <span>Elapsed since each start crossing</span>
       <span><i className="shared-leg-key-cursor" aria-hidden="true" /> Confirmed replay time</span>

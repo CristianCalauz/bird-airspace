@@ -40,6 +40,8 @@ The shared map and globe draw guides at the selected crossing or at both ends of
 
 Choose **Before gap** or **After gap** to frame that GPS fix on the map. One Java command pauses both replays at the matching elapsed time from each start crossing. If one leg has already ended at that elapsed time, it pauses at its finish crossing. In **Share comparison**, select **Use both current replay times** to save the two paused positions.
 
+Choose **Resume legs** beside the progress timelines to continue from the two confirmed paused times. Java plays each bird through its own finish crossing. A completed leg stays at its finish. [Resume the 2008 osprey after the 2009 leg has finished](http://localhost:8080/?left=osprey-2008%2Fosprey-74991&right=osprey-2009%2Fosprey-74991&chart=latitude-crossings&latitude=24.5&toLatitude=10&view=paired&layout=shared&crossingFrom=24.5&crossingTo=10&leftAt=2008-09-24T07%3A00%3A00.000Z&rightAt=2009-09-16T12%3A24%3A21.337Z&speed=0.125#paired-replay)
+
 Open **Crossings by season** in the latitude comparison to see when a whole season’s birds crossed the same latitude. Eight of the 15 autumn 2018 storks have a sampled southbound crossing at 38° N. Select Mirabell and Redrunner to replay crossings that Java estimates were less than four minutes apart. [Open the autumn stork comparison](http://localhost:8080/?left=first%2Flinus-b&right=more%2Fredrunner&chart=latitude-crossings#comparison-title)
 
 Choose **Show crossing map** to see where those crossings sit along the selected latitude. Select a bird on the map or timeline, then choose **Replay selected crossings** once you have two. Clicking overlapping points opens a list of the birds at that location.
