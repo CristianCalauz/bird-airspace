@@ -449,8 +449,13 @@ svg { flex-shrink: 0; }
 .season-coverage-comparison-table .season-coverage-breakdown { padding-inline: .08rem; }
 .season-coverage-change-scale { display: flex; justify-content: space-between; margin: .55rem 5rem .22rem 8.3rem; color: var(--muted); font-size: .7rem; }
 .season-coverage-change-leg { margin-top: .35rem; padding: .48rem .55rem; border: 1px solid var(--line); border-radius: .45rem; }
-.season-coverage-change-leg h4 { margin: 0 0 .35rem; font-size: .83rem; color: var(--ink); }
+.season-coverage-change-leg[data-current="true"] { border-color: #8fb39d; }
+.season-coverage-change-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .25rem .55rem; margin-bottom: .35rem; }
+.season-coverage-change-heading h4 { margin: 0; font-size: .83rem; color: var(--ink); }
+.season-coverage-change-heading .atlas-action { min-height: 1.95rem; padding: .18rem .45rem; font-size: .76rem; }
+.season-coverage-change-heading [aria-current="true"] { background: #e7f0e5; }
 .season-coverage-change-leg .comparison-note { margin: 0; }
+.season-leg-ranking-heading { margin: .65rem 0 .26rem; scroll-margin-top: .9rem; font-size: .91rem; color: var(--accent); }
 .season-coverage-change-bands { display: grid; gap: .32rem; margin: 0; padding: 0; list-style: none; font-size: .78rem; }
 .season-coverage-change-bands li { display: grid; grid-template-columns: 7.3rem minmax(0, 1fr) 4rem; align-items: center; gap: .45rem; }
 .season-coverage-change-bands strong { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }

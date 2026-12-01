@@ -856,6 +856,11 @@ The local build now includes all 15 white storks and 28,249 retained fixes from 
 - Save the percentage-point view with an open season coverage comparison. Restore its chart and changes CSV alongside any saved heatmap and leg map.
 - **Release check.** Copy chart and count links, use Back and Forward, and check an unfamiliar view value. Reopen a combined map and heatmap link and a custom northbound chart on desktop and phone.
 
+## v2.58 — Open ranked legs from the change chart
+
+- Link each percentage-point chart card to the primary season’s ranking and open the route map for measured legs. Move keyboard focus to the destination and mark the active chart card.
+- **Release check.** Open a different leg from the chart on desktop and phone, verify the map bounds and shared link, and check a leg with zero measured routes.
+
 ## Frontend and deployment
 
 Use **React, TypeScript, Vite, and MapLibre GL JS**. React handles the timeline, filters, and bird inspector. MapLibre handles the basemap, trails, and moving markers with GeoJSON layers. Update the map layers directly between frames so the React interface only renders when its visible state changes. [Vite guide](https://vite.dev/guide/) · [MapLibre route animation example](https://maplibre.org/maplibre-gl-js/docs/examples/animate-a-point-along-a-route/)

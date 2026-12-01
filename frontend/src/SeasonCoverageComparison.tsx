@@ -14,6 +14,8 @@ type CoverageComparison = {
   legs: Leg[];
   direction: CrossingDirection;
   customLatitudes?: CrossingReference;
+  activeLeg: number;
+  onViewLeg: (position: number, hasMap: boolean) => void;
 };
 
 function legCoverage(season: MigrationSeason, tracks: SeasonCrossingTrack[], { from, to }: Leg) {
@@ -25,7 +27,7 @@ function legCoverage(season: MigrationSeason, tracks: SeasonCrossingTrack[], { f
   return { season, total, summary: { measured: total - counts[seasonLegCoverageBandIndex(undefined)].count, counts } };
 }
 
-function ComparisonResults({ primary, comparison, tracks, legs, direction, customLatitudes, showChanges, onChangeView }:
+function ComparisonResults({ primary, comparison, tracks, legs, direction, customLatitudes, showChanges, onChangeView, activeLeg, onViewLeg }:
   CoverageComparison & { comparison: MigrationSeason; showChanges: boolean; onChangeView: (show: boolean) => void }) {
   const [comparedTracks, setComparedTracks] = useState<SeasonCrossingTrack[] | 'failed'>();
   const [attempt, setAttempt] = useState(0);
@@ -75,9 +77,11 @@ function ComparisonResults({ primary, comparison, tracks, legs, direction, custo
       <div className="season-coverage-change-scale" aria-hidden="true">
         <span>−100 pp</span><span>0</span><span>+100 pp</span>
       </div>
-      {rows.map(({ from, to, seasons: [left, right] }) => {
+      {rows.map(({ from, to, seasons: [left, right] }, position) => {
         const label = `${latitudeLabel(from)} to ${latitudeLabel(to)}`;
-        return <SeasonCoverageChanges key={label} label={label} changes={seasonLegCoverageChanges(left, right)} />;
+        const hasMap = (left.summary?.measured ?? 0) > 0;
+        return <SeasonCoverageChanges key={label} label={label} changes={seasonLegCoverageChanges(left, right)}
+          current={position === activeLeg} hasMap={hasMap} onView={() => onViewLeg(position, hasMap)} />;
       })}
     </div> : <>
       <ul className="season-matrix-key" aria-label="Coverage comparison legend">

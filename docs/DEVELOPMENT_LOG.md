@@ -2,6 +2,13 @@
 
 Add the newest dated entry at the top. Record the change or question, what we tried, what the evidence showed, and the next step. Link the relevant commit, demo, screenshot, or benchmark so a future reader can trace the outcome.
 
+## 2026-12-01 — Open ranked legs from the change chart
+
+- **Navigation.** **View leg** selects the primary season’s latitude interval and moves focus to its ranking heading. The measured leg opens its route map, and the chart marks the active interval.
+- **Selection.** Choosing the active leg keeps its selected birds and inspected gap. Choosing a different leg starts a fresh route selection for that interval.
+- **Verification.** Desktop and phone-width Chrome opened the 24.5° N to 10° N osprey ranking and map from the chart. Checks covered keyboard focus, exact map bounds, an empty primary leg, an unavailable comparison interval, and reopening the chart and map from a shared link. All 51 Java tests, 19 frontend tests, and six packaged smoke checks passed.
+- **Next.** Compare both seasons’ routes for the same leg on a shared map.
+
 ## 2026-12-01 — Share the percentage-point chart
 
 - **Share links.** **Share season ranking** captures an open comparison’s percentage-point view. The copied link restores both seasons, the selected latitude settings, and the changes CSV control.

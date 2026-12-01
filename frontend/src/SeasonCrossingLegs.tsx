@@ -28,6 +28,7 @@ export function SeasonCrossingLegs({ tracks, season, seasons, direction, customL
   const mapId = useId();
   const cutoffId = useId();
   const cutoffControl = useRef<HTMLInputElement>(null);
+  const rankingHeading = useRef<HTMLHeadingElement>(null);
   const [chosenIndex, setChosenIndex] = useState<number>();
   const marks = tracks[0]?.crossings;
   const legs = useMemo(() => marks
@@ -94,6 +95,15 @@ export function SeasonCrossingLegs({ tracks, season, seasons, direction, customL
     setGapId(undefined);
   }
 
+  function viewChartLeg(position: number, hasMap: boolean) {
+    chooseLeg(position);
+    if (hasMap) setShowMap(true);
+    requestAnimationFrame(() => {
+      rankingHeading.current?.scrollIntoView({ block: 'start' });
+      rankingHeading.current?.focus({ preventScroll: true });
+    });
+  }
+
   function legLabel(position: number) {
     const { from, to } = legs[position];
     return `${latitudeLabel(from)} to ${latitudeLabel(to)}`;
@@ -143,7 +153,8 @@ export function SeasonCrossingLegs({ tracks, season, seasons, direction, customL
     {primary && legs.length > 0 && <SeasonCoverageComparison primary={primary} tracks={tracks} legs={legs} seasons={seasons}
       direction={direction} customLatitudes={customLatitudes} open={showComparison} seasonId={comparisonSeason}
       onOpenChange={setShowComparison} onSeasonChange={setComparisonSeason}
-      showChanges={showChanges} onChangeView={setShowChanges} />}
+      showChanges={showChanges} onChangeView={setShowChanges} activeLeg={index} onViewLeg={viewChartLeg} />}
+    {ranking && <h4 ref={rankingHeading} tabIndex={-1} className="season-leg-ranking-heading">{legLabel(index)} ranking</h4>}
     <p className="comparison-note" role="status"><strong>{rows.length} of {tracks.length} birds have a measured {direction} leg.</strong>
       {rows.length > 1 && ' Select two birds to replay their legs.'}
       {rows.length === 0 && (legs.length > 1 ? ' Choose another leg or season.' : ' Choose another season or change the latitudes.')}</p>

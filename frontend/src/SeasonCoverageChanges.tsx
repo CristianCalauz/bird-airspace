@@ -4,12 +4,21 @@ const points = new Intl.NumberFormat('en-GB', {
   minimumFractionDigits: 1, maximumFractionDigits: 1, signDisplay: 'exceptZero',
 });
 
-export function SeasonCoverageChanges({ label, changes }: {
+export function SeasonCoverageChanges({ label, changes, current, hasMap, onView }: {
   label: string;
   changes: ReturnType<typeof seasonLegCoverageChanges>;
+  current: boolean;
+  hasMap: boolean;
+  onView: () => void;
 }) {
-  return <section className="season-coverage-change-leg" aria-label={label}>
-    <h4>{label}</h4>
+  return <section className="season-coverage-change-leg" aria-label={label} data-current={current}>
+    <div className="season-coverage-change-heading">
+      <h4>{label}</h4>
+      <button className="atlas-action" type="button" aria-current={current ? 'true' : undefined}
+        aria-label={`View ${label} ranking${hasMap ? ' and map' : ''}`} onClick={onView}>
+        View leg
+      </button>
+    </div>
     {changes ? <ul className="season-coverage-change-bands" role="list">
       {changes.map(({ id, label, colour, percentagePoints }) => <li key={id}>
         <span>{label}</span>
