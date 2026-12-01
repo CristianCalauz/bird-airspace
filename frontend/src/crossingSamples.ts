@@ -9,8 +9,12 @@ export type SeasonCrossingSample = NonNullable<LatitudeCrossing['crossing']> & {
 
 const degrees = new Intl.NumberFormat('en-GB', { maximumFractionDigits: 2 });
 
+export function isCrossingLatitude(latitude: number) {
+  return Math.abs(latitude) <= 90 && Number(latitude.toFixed(2)) === latitude;
+}
+
 export function latitudeLabel(latitude: number) {
-  return `${degrees.format(latitude)}° N`;
+  return latitude === 0 ? '0° (equator)' : `${degrees.format(Math.abs(latitude))}° ${latitude < 0 ? 'S' : 'N'}`;
 }
 
 export function longitudeLabel(longitude: number) {

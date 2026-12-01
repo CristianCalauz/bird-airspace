@@ -121,8 +121,10 @@ final class JourneyAnalysis {
         return new DaylightProfile(List.copyOf(points));
     }
 
-    static List<LatitudeCrossing> latitudeCrossings(Iterable<Observation> observations, long gapLimitMillis, boolean northbound) {
-        var latitudes = northbound ? CROSSING_LATITUDES.reversed() : CROSSING_LATITUDES;
+    static List<LatitudeCrossing> latitudeCrossings(Iterable<Observation> observations, long gapLimitMillis,
+            boolean northbound, Double requestedLatitude) {
+        var latitudes = requestedLatitude != null ? List.of(requestedLatitude)
+                : northbound ? CROSSING_LATITUDES.reversed() : CROSSING_LATITUDES;
         return latitudes.stream()
                 .map(latitude -> new LatitudeCrossing(latitude, firstCrossing(observations, gapLimitMillis, latitude, northbound)))
                 .toList();

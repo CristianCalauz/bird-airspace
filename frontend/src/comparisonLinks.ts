@@ -1,5 +1,5 @@
 import type { Bird, Cohort, CrossingDirection, SeasonPair, SeparationSampling } from './archive';
-import type { CrossingReference } from './crossingSamples';
+import { isCrossingLatitude, type CrossingReference } from './crossingSamples';
 import { DEFAULT_WRITER_OPTIONS, UTC_DAY_MS, type WriterComparisonOptions } from './replay';
 
 export type Alignment = 'calendar' | 'elapsed';
@@ -27,6 +27,7 @@ export type ComparisonSelection = {
   replayWindDates?: boolean;
   sample?: Exclude<SeparationSampling, 'day-start'>;
   crossingDirection?: CrossingDirection;
+  crossingLatitude?: number;
   crossingReference?: CrossingReference;
   coverage?: 'day';
   day?: number;
@@ -90,7 +91,7 @@ function boundedReplayTime(value: string | null, range?: { start: number; end: n
 
 function crossingLatitude(value: string | null) {
   const degrees = Number(value);
-  return degrees > 0 && degrees <= 90 && String(degrees) === value ? degrees : undefined;
+  return String(degrees) === value && isCrossingLatitude(degrees) ? degrees : undefined;
 }
 
 function crossingReference(query: URLSearchParams): CrossingReference | undefined {
@@ -170,6 +171,7 @@ export function readComparisonLink(search: string, cohorts: Cohort[]): Compariso
     replayWindDates: layout === 'shared' && layer === 'wind' && query.get('windReadings') === 'replays',
     sample: metric === 'separation' && (sample === 'first-available' || sample === 'closest') ? sample : undefined,
     crossingDirection: metric === 'latitude-crossings' && query.get('direction') === 'northbound' ? 'northbound' : undefined,
+    crossingLatitude: metric === 'latitude-crossings' ? crossingLatitude(query.get('latitude')) : undefined,
     crossingReference: layout === 'shared' && metric === 'latitude-crossings' ? crossingReference(query) : undefined,
     coverage: metric === 'separation' && query.get('coverage') === 'day' ? 'day' : undefined,
     day,
@@ -190,6 +192,9 @@ export function comparisonUrl(selection: ComparisonSelection & { alignment: Alig
   url.searchParams.set('align', selection.alignment);
   if (selection.metric === 'separation' && selection.sample) url.searchParams.set('sample', selection.sample);
   if (selection.metric === 'latitude-crossings' && selection.crossingDirection === 'northbound') url.searchParams.set('direction', 'northbound');
+  if (selection.metric === 'latitude-crossings' && selection.crossingLatitude !== undefined) {
+    url.searchParams.set('latitude', String(selection.crossingLatitude));
+  }
   if (selection.metric === 'separation' && selection.coverage) url.searchParams.set('coverage', selection.coverage);
   if (selection.metric === 'separation' && selection.alignment === 'calendar' && selection.calendarDay !== undefined) {
     url.searchParams.set('sampleDay', String(selection.calendarDay));

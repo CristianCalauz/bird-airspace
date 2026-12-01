@@ -400,6 +400,10 @@ svg { flex-shrink: 0; }
 .compare-field i, .journey-totals i { width: .62rem; height: .62rem; border-radius: 50%; background: var(--series-colour); }
 .journey-chart { display: block; width: 100%; height: clamp(230px, 33vw, 320px); margin-block: .6rem .55rem; }
 .latitude-crossings { margin-top: .65rem; }
+.crossing-latitude-form { margin-top: .75rem; }
+.crossing-latitude-controls { display: flex; flex-wrap: wrap; align-items: end; gap: .4rem .65rem; }
+.crossing-latitude-controls input { width: 8rem; min-height: 2.55rem; padding: .35rem .5rem; border: 1px solid var(--line); border-radius: .5rem; color: var(--ink); background: var(--panel); }
+.crossing-latitude-form p { margin: .35rem 0 0; }
 .crossing-axis { display: flex; justify-content: space-between; gap: .35rem; margin: .65rem .55rem .2rem; color: var(--muted); font-size: .83rem; }
 .crossing-list, .crossing-legs ul { display: grid; gap: .45rem; margin: 0; padding: 0; list-style: none; }
 .crossing-list > li, .crossing-legs li { padding: .55rem .65rem; border: 1px solid var(--line); border-radius: .45rem; background: #f7f9f3; }

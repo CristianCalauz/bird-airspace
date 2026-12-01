@@ -54,9 +54,10 @@ final class MigrationLibrary implements AutoCloseable {
         return Optional.ofNullable(datasets.get(id)).map(Dataset::archive);
     }
 
-    Optional<CompletionStage<List<CrossingTrack>>> seasonCrossings(String season, boolean northbound) {
+    Optional<CompletionStage<List<CrossingTrack>>> seasonCrossings(String season, boolean northbound, Double latitude) {
         if (!coverage.containsKey(season)) return Optional.empty();
-        var key = new CrossingRequest(season, northbound);
+        var key = new CrossingRequest(season, northbound, latitude);
+        if (latitude != null) return Optional.of(crossingsForSeason(key));
         var result = crossingIndexes.computeIfAbsent(key, this::crossingsForSeason);
         return Optional.of(result.whenComplete((crossings, error) -> {
             if (error != null) crossingIndexes.remove(key, result);
@@ -68,7 +69,7 @@ final class MigrationLibrary implements AutoCloseable {
                 .map(cohort -> CompletableFuture.supplyAsync(() -> {
                     var archive = datasets.get(cohort.id()).archive();
                     return cohort.birds().stream().map(bird -> new CrossingTrack(cohort.id() + "/" + bird.id(), bird.name(),
-                            archive.latitudeCrossings(bird.id(), request.northbound()).orElseThrow())).toList();
+                            archive.latitudeCrossings(bird.id(), request.northbound(), request.latitude()).orElseThrow())).toList();
                 }, rankingWorkers)).toList();
         return CompletableFuture.allOf(tasks.toArray(CompletableFuture<?>[]::new))
                 .thenApply(ignored -> tasks.stream().flatMap(task -> task.join().stream()).toList());
@@ -143,7 +144,7 @@ final class MigrationLibrary implements AutoCloseable {
     }
 
     private record IndexedSeason(SeasonPairs.Index data, double buildMs) {}
-    private record CrossingRequest(String season, boolean northbound) {}
+    private record CrossingRequest(String season, boolean northbound, Double latitude) {}
     enum IndexAccess { BUILT, SHARED, CACHED }
     record PairAnalysis<T>(T data, IndexAccess access, double buildMs, double analysisMs) {}
     record Dataset(String id, String label, Season season, MigrationArchive archive) {}

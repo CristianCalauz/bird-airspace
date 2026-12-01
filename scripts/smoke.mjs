@@ -593,6 +593,13 @@ async function checkAutumnStorkCrossings() {
   assert.equal(samples[0].track, 'iberia/linus-a');
   assert.equal(samples.at(-1).track, 'more/redrunner');
   assert.equal(samples.at(-1).time, Date.parse('2018-09-11T16:47:04.499Z'));
+
+  const custom = await request('/api/birds/ana/latitude-crossings?cohort=kosova-2017&latitude=0');
+  assert.equal(custom.status, 200);
+  const [equator] = await custom.json();
+  assert.equal(equator.latitude, 0);
+  assert.equal(equator.crossing.time, Date.parse('2017-12-26T09:40:04.143Z'));
+  assert.equal((await request('/api/season-crossings?latitude=91')).status, 400);
 }
 
 async function checkPairedReplays(cohorts) {

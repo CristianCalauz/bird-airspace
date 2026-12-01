@@ -1,5 +1,6 @@
 package io.github.cristiancalauz.airspace;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
@@ -243,18 +244,29 @@ class MigrationController {
     @GetMapping("/birds/{birdId}/latitude-crossings")
     List<JourneyAnalysis.LatitudeCrossing> latitudeCrossings(@PathVariable String birdId,
             @RequestParam(defaultValue = MigrationLibrary.DEFAULT_COHORT) String cohort,
-            @RequestParam(defaultValue = "southbound") String direction) {
+            @RequestParam(defaultValue = "southbound") String direction,
+            @RequestParam(required = false) Double latitude) {
         boolean northbound = northboundCrossings(direction);
-        return archive(cohort).latitudeCrossings(birdId, northbound)
+        Double requested = checkedLatitude(latitude);
+        return archive(cohort).latitudeCrossings(birdId, northbound, requested)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Unknown bird"));
     }
 
     @GetMapping("/season-crossings")
     CompletionStage<List<MigrationLibrary.CrossingTrack>> seasonCrossings(
             @RequestParam(defaultValue = MigrationLibrary.DEFAULT_SEASON) String season,
-            @RequestParam(defaultValue = "southbound") String direction) {
-        return library.seasonCrossings(season, northboundCrossings(direction))
+            @RequestParam(defaultValue = "southbound") String direction,
+            @RequestParam(required = false) Double latitude) {
+        return library.seasonCrossings(season, northboundCrossings(direction), checkedLatitude(latitude))
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Unknown season"));
+    }
+
+    private static Double checkedLatitude(Double latitude) {
+        if (latitude == null) return null;
+        if (!Double.isFinite(latitude) || Math.abs(latitude) > 90 || BigDecimal.valueOf(latitude).stripTrailingZeros().scale() > 2) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Latitude must be between -90 and 90 with up to two decimal places");
+        }
+        return latitude == 0 ? 0.0 : latitude;
     }
 
     private static boolean northboundCrossings(String direction) {

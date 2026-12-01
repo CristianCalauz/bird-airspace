@@ -271,13 +271,18 @@ export function loadDailyGroundSpeed(cohort: string, birdId: string, signal: Abo
   return readJson<DailyGroundSpeedProfile>(`/api/birds/${encodeURIComponent(birdId)}/daily-ground-speed?${query}`, signal);
 }
 
-export function loadLatitudeCrossings(cohort: string, birdId: string, direction: CrossingDirection, signal: AbortSignal): Promise<LatitudeCrossing[]> {
+export function loadLatitudeCrossings(cohort: string, birdId: string, direction: CrossingDirection, latitude: number | undefined,
+  signal: AbortSignal): Promise<LatitudeCrossing[]> {
   const query = new URLSearchParams({ cohort, direction });
+  if (latitude !== undefined) query.set('latitude', String(latitude));
   return readJson<LatitudeCrossing[]>(`/api/birds/${encodeURIComponent(birdId)}/latitude-crossings?${query}`, signal);
 }
 
-export function loadSeasonCrossings(season: string, direction: CrossingDirection, signal: AbortSignal): Promise<SeasonCrossingTrack[]> {
-  return readJson<SeasonCrossingTrack[]>(`/api/season-crossings?${new URLSearchParams({ season, direction })}`, signal);
+export function loadSeasonCrossings(season: string, direction: CrossingDirection, latitude: number | undefined,
+  signal: AbortSignal): Promise<SeasonCrossingTrack[]> {
+  const query = new URLSearchParams({ season, direction });
+  if (latitude !== undefined) query.set('latitude', String(latitude));
+  return readJson<SeasonCrossingTrack[]>(`/api/season-crossings?${query}`, signal);
 }
 
 export function loadJourneySeparation(left: string, right: string, sample: SeparationSampling, calendar: boolean, signal: AbortSignal): Promise<DailySeparation[]> {

@@ -2,6 +2,12 @@
 
 Add the newest dated entry at the top. Record the change or question, what we tried, what the evidence showed, and the next step. Link the relevant commit, demo, screenshot, or benchmark so a future reader can trace the outcome.
 
+## 2026-12-01 — Compare crossings at custom latitudes
+
+- **Java.** The pair and season endpoints accept a single latitude from −90 to 90 at up to two decimal places. The existing sampling rule finds the first crossing in the chosen direction. Custom season requests run a fresh group analysis batch, and reference profiles use the existing cache. [Replay API](../README.md#replay-api)
+- **Browser.** The custom field applies to both crossing views. Ana and Paqe’s equator positions are 37.20° E and 38.41° E. Links can restore a signed latitude, its map guide, and both replay times. [Local example](../README.md#bird-airspace)
+- **Verification.** Checked Java’s results against the archived fixes at 0°, 2° S and 15.25° N in both directions. Chrome at 1,440 and 320 pixels checked validation, season map coordinates, signed guides, saved clocks, and restoration of the reference chart. All 47 Java tests, two solar geometry tests and six packaged smoke checks passed.
+
 ## 2026-12-01 — Map a whole season’s crossing positions
 
 - **Map.** The season timeline can open a basemap with all sampled positions at its selected latitude. The points use Java’s crossing longitudes and share the timeline’s pair selection. A click or tap near several points opens the birds’ names so closely spaced crossings can be selected at the same zoom. [Autumn stork example](../README.md#bird-airspace)

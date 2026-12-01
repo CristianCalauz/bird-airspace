@@ -678,6 +678,11 @@ The local build now includes all 15 white storks and 28,249 retained fixes from 
 - Show the selected season and latitude on the atlas basemap using the crossing longitudes returned by Java. Keep the map and timeline selections in sync, and offer a list when points overlap.
 - **Release check.** Match all eight autumn 2018 points at 38° N to Java’s samples. Select overlapping points by mouse and touch and reopen the resulting pair at its saved times. Check map refitting, latitude changes, and timeline selection when the map is unavailable.
 
+## v2.23 — Compare crossings at custom latitudes
+
+- Use a custom latitude in the pair chart and season map, including the equator and southern latitudes. Java applies the existing sampling rule. A paired link saves the custom latitude, map guide, and both replay times.
+- **Release check.** Match Ana and Paqe’s equator and 2° S samples to their GPS fixes. Compare directional results, exercise invalid and empty selections, and verify saved map guides and the reference charts on desktop and phone.
+
 ## Frontend and deployment
 
 Use **React, TypeScript, Vite, and MapLibre GL JS**. React handles the timeline, filters, and bird inspector. MapLibre handles the basemap, trails, and moving markers with GeoJSON layers. Update the map layers directly between frames so the React interface only renders when its visible state changes. [Vite guide](https://vite.dev/guide/) · [MapLibre route animation example](https://maplibre.org/maplibre-gl-js/docs/examples/animate-a-point-along-a-route/)

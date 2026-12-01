@@ -131,23 +131,26 @@ class MigrationLibraryTest {
             CompletableFuture<List<MigrationLibrary.CrossingTrack>> first;
             CompletableFuture<List<MigrationLibrary.CrossingTrack>> second;
             try {
-                first = library.seasonCrossings(autumn.id(), false).orElseThrow().toCompletableFuture();
-                second = library.seasonCrossings(autumn.id(), false).orElseThrow().toCompletableFuture();
+                first = library.seasonCrossings(autumn.id(), false, null).orElseThrow().toCompletableFuture();
+                second = library.seasonCrossings(autumn.id(), false, null).orElseThrow().toCompletableFuture();
                 assertFalse(first.isDone());
                 assertEquals(2, workers.getQueue().size());
-                assertTrue(library.seasonCrossings("unknown", false).isEmpty());
+                assertTrue(library.seasonCrossings("unknown", false, null).isEmpty());
             } finally {
                 startBuild.complete(null);
             }
             var built = first.join();
             assertSame(built, second.join());
-            assertSame(built, library.seasonCrossings(autumn.id(), false).orElseThrow().toCompletableFuture().join());
+            assertSame(built, library.seasonCrossings(autumn.id(), false, null).orElseThrow().toCompletableFuture().join());
             assertEquals(List.of("first/bird-a", "more/bird-a"), built.stream().map(MigrationLibrary.CrossingTrack::track).toList());
             assertEquals(new JourneyAnalysis.Crossing(Instant.parse("2018-09-12T15:00:00Z").toEpochMilli(), -3, false),
                     built.getFirst().crossings().get(1).crossing());
             assertNull(built.getLast().crossings().get(1).crossing());
-            var north = library.seasonCrossings(autumn.id(), true).orElseThrow().toCompletableFuture().join();
+            var north = library.seasonCrossings(autumn.id(), true, null).orElseThrow().toCompletableFuture().join();
             assertNull(north.getFirst().crossings().get(2).crossing());
+            var custom = library.seasonCrossings(autumn.id(), false, 38.0).orElseThrow().toCompletableFuture().join();
+            assertEquals(List.of(built.getFirst().crossings().get(1)), custom.getFirst().crossings());
+            assertEquals(List.of(new JourneyAnalysis.LatitudeCrossing(38, null)), custom.getLast().crossings());
         }
     }
 

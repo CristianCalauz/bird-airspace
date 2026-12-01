@@ -10,8 +10,9 @@ const CrossingMap = lazy(() => import('./SeasonCrossingMap').then(
   () => ({ default: () => <p className="comparison-note" role="status">The crossing map couldn’t load. Use the timeline to select birds.</p> }),
 ));
 
-function SeasonCrossingResults({ season, direction, latitude, onLatitude, onCompare }: {
-  season: string; direction: CrossingDirection; latitude: number; onLatitude: (latitude: number) => void; onCompare: CompareCrossings;
+function SeasonCrossingResults({ season, direction, latitude, customLatitude, onLatitude, onCompare }: {
+  season: string; direction: CrossingDirection; latitude: number; customLatitude?: number;
+  onLatitude: (latitude: number) => void; onCompare: CompareCrossings;
 }) {
   const latitudeId = useId();
   const mapId = useId();
@@ -19,25 +20,26 @@ function SeasonCrossingResults({ season, direction, latitude, onLatitude, onComp
   const [attempt, setAttempt] = useState(0);
   const [selected, setSelected] = useState<string[]>([]);
   const [showMap, setShowMap] = useState(false);
+  const activeLatitude = customLatitude ?? latitude;
 
   const toggleTrack = useCallback((track: string) => {
     setSelected(current => current.includes(track) ? current.filter(key => key !== track)
       : current.length < 2 ? [...current, track] : current);
   }, []);
   const samples = useMemo<SeasonCrossingSample[]>(() => !tracks || tracks === 'failed' ? [] : tracks.flatMap(({ track, name, crossings }) => {
-    const sample = crossings.find(mark => mark.latitude === latitude)?.crossing;
+    const sample = crossings.find(mark => mark.latitude === activeLatitude)?.crossing;
     return sample ? [{ track, name, ...sample }] : [];
-  }).sort((first, second) => first.time - second.time), [latitude, tracks]);
+  }).sort((first, second) => first.time - second.time), [activeLatitude, tracks]);
 
   useEffect(() => {
     const controller = new AbortController();
-    loadSeasonCrossings(season, direction, controller.signal).then(result => {
+    loadSeasonCrossings(season, direction, customLatitude, controller.signal).then(result => {
       if (!controller.signal.aborted) setTracks(result);
     }, () => {
       if (!controller.signal.aborted) setTracks('failed');
     });
     return () => controller.abort();
-  }, [attempt, direction, season]);
+  }, [attempt, customLatitude, direction, season]);
 
   if (tracks === undefined) return <p className="comparison-note" role="status">Loading season crossings…</p>;
   if (tracks === 'failed') return <p className="comparison-note" role="status">Season crossings couldn’t load.{' '}
@@ -54,7 +56,7 @@ function SeasonCrossingResults({ season, direction, latitude, onLatitude, onComp
 
   return <>
     <div className="season-crossing-controls">
-      <div className="compare-field">
+      {customLatitude === undefined ? <div className="compare-field">
         <label htmlFor={latitudeId}>Season crossing latitude</label>
         <select id={latitudeId} value={latitude} onChange={event => {
           onLatitude(Number(event.target.value));
@@ -62,18 +64,18 @@ function SeasonCrossingResults({ season, direction, latitude, onLatitude, onComp
         }}>
           {tracks[0]?.crossings.map(mark => <option value={mark.latitude} key={mark.latitude}>{latitudeLabel(mark.latitude)}</option>)}
         </select>
-      </div>
+      </div> : <strong>{latitudeLabel(activeLatitude)}</strong>}
       {samples.length > 0 && <button className="atlas-action" type="button" aria-expanded={showMap} aria-controls={mapId}
         onClick={() => setShowMap(current => !current)}>{showMap ? 'Hide crossing map' : 'Show crossing map'}</button>}
       {samples.length > 1 && <button type="button" className="atlas-action" disabled={!left || !right} onClick={() => {
-        if (left && right) onCompare(latitude, { left: left.time, right: right.time }, { left: left.track, right: right.track });
+        if (left && right) onCompare(activeLatitude, { left: left.time, right: right.time }, { left: left.track, right: right.track });
       }}>Replay selected crossings</button>}
     </div>
     <p className="comparison-note" role="status"><strong>{samples.length} of {tracks.length} birds have a sampled {direction} crossing.</strong>
       {samples.length > 1 && (showMap ? ' Select two birds on the map or timeline.' : ' Select two birds to replay together.')}</p>
     {samples.length > 0 && <div id={mapId}>
       {showMap && <Suspense fallback={<p className="comparison-note" role="status">Loading the crossing map…</p>}>
-        <CrossingMap key={latitude} latitude={latitude} samples={samples} selected={selected} onToggle={toggleTrack} />
+        <CrossingMap key={activeLatitude} latitude={activeLatitude} samples={samples} selected={selected} onToggle={toggleTrack} />
       </Suspense>}
     </div>}
     {samples.length > 0 && <>
@@ -99,8 +101,8 @@ function SeasonCrossingResults({ season, direction, latitude, onLatitude, onComp
   </>;
 }
 
-export function SeasonCrossings({ cohorts, defaultSeason, direction, onCompare }: {
-  cohorts: Cohort[]; defaultSeason: string; direction: CrossingDirection; onCompare: CompareCrossings;
+export function SeasonCrossings({ cohorts, defaultSeason, direction, customLatitude, onCompare }: {
+  cohorts: Cohort[]; defaultSeason: string; direction: CrossingDirection; customLatitude?: number; onCompare: CompareCrossings;
 }) {
   const seasonId = useId();
   const [open, setOpen] = useState(false);
@@ -119,8 +121,8 @@ export function SeasonCrossings({ cohorts, defaultSeason, direction, onCompare }
           {seasons.map(period => <option key={period.id} value={period.id}>{period.species.name} · {period.label}</option>)}
         </select>
       </div>
-      <SeasonCrossingResults key={`${season}:${direction}`} season={season} direction={direction}
-        latitude={latitude} onLatitude={setLatitude} onCompare={onCompare} />
+      <SeasonCrossingResults key={`${season}:${direction}:${customLatitude ?? 'references'}`} season={season} direction={direction}
+        latitude={latitude} customLatitude={customLatitude} onLatitude={setLatitude} onCompare={onCompare} />
     </div>}
   </details>;
 }

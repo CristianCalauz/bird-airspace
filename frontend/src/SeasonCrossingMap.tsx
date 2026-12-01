@@ -22,8 +22,8 @@ export function SeasonCrossingMap({ latitude, samples, selected, onToggle }: {
   const [nearby, setNearby] = useState<string[]>([]);
   const bounds = useMemo<LngLatBoundsLike>(() => {
     const longitudes = samples.map(sample => sample.longitude);
-    return [[Math.max(-180, Math.min(...longitudes) - 0.2), latitude - 0.2],
-      [Math.min(180, Math.max(...longitudes) + 0.2), latitude + 0.2]];
+    return [[Math.max(-180, Math.min(...longitudes) - 0.2), Math.max(-90, latitude - 0.2)],
+      [Math.min(180, Math.max(...longitudes) + 0.2), Math.min(90, latitude + 0.2)]];
   }, [latitude, samples]);
 
   useEffect(() => {
