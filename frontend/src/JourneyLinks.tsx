@@ -46,6 +46,12 @@ const FEATURED = [
     description: 'Open the first retained fix in Spain for a crane tracked from Lithuania.',
     bird: 'Crane 15015', cohort: 'crane-2016', birdId: 'crane-15015', time: Date.parse('2016-11-29T06:30:34.000Z'),
   },
+  {
+    title: 'A crane crosses Germany northbound',
+    description: 'Follow Crane 15015 on the spring journey from Spain to Lithuania.',
+    bird: 'Crane 15015', cohort: 'crane-spring-2017', birdId: 'crane-15015', time: Date.parse('2017-03-01T12:00:35.000Z'),
+    layer: 'direction' as const,
+  },
 ];
 
 const ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -87,7 +93,7 @@ export function FeaturedJourneys({ onOpen }: { onOpen: (selection: JourneySelect
       <h2 id="featured-title">Featured journeys</h2>
       <ul>
         {FEATURED.map(journey => (
-          <li key={journey.birdId}>
+          <li key={`${journey.cohort}/${journey.birdId}`}>
             <a href={journeyUrl(journey).href} onClick={event => {
               if (event.button !== 0 || event.metaKey || event.altKey || event.ctrlKey || event.shiftKey) return;
               event.preventDefault();

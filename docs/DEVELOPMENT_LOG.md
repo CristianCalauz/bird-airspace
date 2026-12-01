@@ -2,11 +2,18 @@
 
 Add the newest dated entry at the top. Record the change or question, what we tried, what the evidence showed, and the next step. Link the relevant commit, demo, screenshot, or benchmark so a future reader can trace the outcome.
 
+## 2026-12-01 — Follow two cranes back to Lithuania
+
+- **Archive.** Exported 3,874 spring 2017 fixes for Cranes 15015 and 16121. Rebuilt both crane CSVs byte for byte and matched every retained spring time, position, and altitude to the pinned Movebank file. [Source and reproduction](../data/README.md#spring-2017)
+- **Java.** The spring cohort gets its own virtual-thread import and season analysis. The atlas now holds 76,515 fixes across 34 seasonal tracks from 32 birds.
+- **Browser.** Featured Crane 15015’s 1 March fix over Germany. Crane 16121 was still in Spain at a fix less than three minutes later. Comparisons between the same tag’s tracks show the season in the map legend, replay controls, and diagnostics. [Local comparison links](../README.md#journey-links)
+- **Verification.** Matched all 3,874 fixes in the packaged Java responses, plus the new import report, coverage, and pair ranking. Chrome checked map and globe, the two same-tag sessions, an independent seek, and share restoration at desktop and 320-pixel widths. All 39 Java tests and six packaged replay smoke checks passed.
+
 ## 2026-12-01 — Download a frozen Java frame trace
 
 - **Capture.** Added a browser CSV download for the displayed ten-second window. It includes Java’s writer mode, connection, wait, and elapsed time, alongside the historical replay time and browser arrival. [Trace columns](REPLAY_BENCHMARK.md#frame-trace-csv)
 - **Intervals.** The chart and CSV use the same pairing logic. The download sorts both lanes by arrival and keeps blank interval cells where a playing pair crosses a pause, writer change, or command boundary.
-- **Verification.** Matched all 50 desktop rows and 51 phone rows to decoded Java events and plotted marks. A second download matched byte for byte during playback. Replacing one bird removed its lane from the export and kept the other lane’s rows. All 39 Java tests and six packaged replay smoke checks passed.
+- **Verification.** Matched all 50 desktop rows and 51 phone rows to decoded Java events and plotted marks. A second download matched byte for byte during playback. Replacing one bird removed its lane from the export and kept the other lane’s rows. All 39 Java tests and six packaged replay smoke checks passed. [GitHub Actions run](https://github.com/CristianCalauz/bird-airspace/actions/runs/46581813294)
 
 ## 2026-12-01 — Compare Java and browser frame spacing
 

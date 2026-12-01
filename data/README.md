@@ -94,6 +94,8 @@ Daily NOAA winds cover both routes and all 122 UTC dates in the archive. [Histor
 
 Dagys M and Žydelis R (2024). *Data from: Study “Common Crane Lithuania GPS, 2015-2016”.* Movebank Data Repository. The source is licensed under CC BY 4.0. [Study DOI](https://doi.org/10.5441/001/1.604) · [Licence](https://creativecommons.org/licenses/by/4.0/)
 
+### Autumn 2016
+
 The **Lithuania to western Europe** group (`crane-2016`) covers 1 September through 30 November 2016 UTC. The exporter selects visible GPS observations for three common cranes and reads their horizontal positions. For each bird it keeps the first fix in every 30-minute UTC bucket containing a fix, plus the final fix in the display window. It rounds positions to six decimal places. The final recorded location for each bird defines the end of its displayed track.
 
 | Source individual | Retained fixes | Last displayed country |
@@ -111,13 +113,29 @@ python data/prepare_cranes.py "Common Crane Lithuania GPS 2015-2016.csv" data/cr
 
 The sampled CSV with GPS altitude has SHA-256 `93bb49d2a884b9752bf915e15e15a4622f48536921b50d95144c017047220812`. All derived tracks carry the source licence and attribution above.
 
+### Spring 2017
+
+The **Spain to Lithuania** group (`crane-spring-2017`) covers 1 February through 31 March 2017 UTC. It follows two of the same tags from their Spanish wintering areas to Lithuania. The exporter applies the same half-hour sampling, coordinate rounding, and altitude screen. The February and March limits define the display window.
+
+| Source individual | Retained fixes |
+| --- | ---: |
+| 15015 | 1,066 |
+| 16121 | 2,808 |
+| **Total** | **3,874** |
+
+Use the same checksum-pinned Movebank CSV. The exported spring tracks have SHA-256 `39e9d976942598e46117e87d2156f6c00245dd26cdd136327489cd37073b7065`.
+
+```sh
+python data/prepare_cranes.py "Common Crane Lithuania GPS 2015-2016.csv" data/cranes-spring-2017.csv --cohort crane-spring-2017
+```
+
 ## GPS altitude
 
 Both osprey CSVs retain `Altitude(m)` as `altitude_m`. In autumn 2011, 6,312 of 6,331 fixes have numeric readings from 0 to 2,047 m, including 33 recorded zeros. In autumn 2008, 6,837 of 6,905 fixes have readings from 2 to 2,044 m. The other fixes retain their horizontal coordinates. The study uses tag altitude with atmospheric pressure levels above sea level, and the data dictionary gives metres without specifying a vertical datum. The atlas displays the reported altitude. Deriving height above terrain would require a separate ground elevation and a compatible vertical reference. [Dryad archive and data dictionary](https://doi.org/10.5061/dryad.w6m905qt2) · [Study methods](https://doi.org/10.1111/jav.03016)
 
-The crane CSV uses Movebank’s `height-above-msl` field. For the altitude display, a retained fix needs a finite height, a reported horizontal dilution of precision (HDOP) above zero and below five, and at least four reported satellites. The cutoff follows the published crane study’s HDOP screen. HDOP describes horizontal GPS precision, so the retained altitudes remain tag estimates. [Movebank attribute definitions](https://www.movebank.org/cms/movebank-content/movebank-attribute-dictionary) · [Crane study methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC11474074/#s5) · [GPS measurement geometry](https://www.faa.gov/about/office_org/headquarters_offices/ato/service_units/techops/navservices/gnss/gps/howitworks)
+Both crane CSVs use Movebank’s `height-above-msl` field. For the altitude display, a retained fix needs a finite height, a reported horizontal dilution of precision (HDOP) above zero and below five, and at least four reported satellites. The cutoff follows the published crane study’s HDOP screen. HDOP describes horizontal GPS precision, so the retained altitudes remain tag estimates. [Movebank attribute definitions](https://www.movebank.org/cms/movebank-content/movebank-attribute-dictionary) · [Crane study methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC11474074/#s5) · [GPS measurement geometry](https://www.faa.gov/about/office_org/headquarters_offices/ato/service_units/techops/navservices/gnss/gps/howitworks)
 
-The screen retains 5,094 crane altitude readings, from −182 to 2,371 m. They include nine negative readings and one zero. Nine samples used three satellites and one had HDOP 5.1. Those ten fixes keep their original times and horizontal positions with a blank altitude.
+In autumn 2016 the screen retains 5,094 readings, from −182 to 2,371 m. They include nine negative readings and one zero. Nine samples used three satellites and one had HDOP 5.1. Those ten fixes keep their original times and horizontal positions with a blank altitude. All 3,874 spring fixes pass the screen. Reported readings range from −736 to 2,444 m, with 14 below zero.
 
 Java returns optional `altitudeM` on the recorded fix, including `lastFix` in a replay frame. On the chart, the cursor follows the Java replay time. Lines connect consecutive readings up to six hours apart and break at any fix with a missing reading. Between recorded positions the readout labels the prior measurement as **Last fix**. The chart jumps to the earliest fix at the highest reported altitude when several readings tie.
 

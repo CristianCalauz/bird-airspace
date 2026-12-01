@@ -214,7 +214,7 @@ function JourneySummary({ choice, profile, movement, groundSpeed, wind, alongTra
     <article className="journey-summary" style={{ '--series-colour': COLOURS[index] } as CSSProperties}>
       <div className="journey-totals">
         <div className="journey-name">
-          <h3><i aria-hidden="true" />{choice.bird.name}</h3>
+          <h3><i aria-hidden="true" />{choice.name}</h3>
           <span className="journey-season">{choice.cohort.season.species.name} · {choice.cohort.season.label}</span>
         </div>
         <span>{total}</span>
@@ -228,7 +228,7 @@ function JourneySummary({ choice, profile, movement, groundSpeed, wind, alongTra
       </>}
       {wind && sampledDays > 0 && <details className="route-wind-samples">
         <summary>Daily wind samples</summary>
-        <ol className="stopover-weather-scroll" role="list" tabIndex={0} aria-label={`Daily wind samples for ${choice.bird.name}`}>
+        <ol className="stopover-weather-scroll" role="list" tabIndex={0} aria-label={`Daily wind samples for ${choice.name}`}>
           {wind.points.map(point => <li key={point.time}>
             <time dateTime={new Date(point.time).toISOString().slice(0, 10)}>{ticks.format(point.time)}</time>
             <span>{measuredNumbers.format(point.speedMs)} m/s</span>
@@ -237,7 +237,7 @@ function JourneySummary({ choice, profile, movement, groundSpeed, wind, alongTra
       </details>}
       {alongTrack && alongTrack.points.length > 0 && <details className="route-wind-samples along-track-samples">
         <summary>Along-track wind samples</summary>
-        <ol className="stopover-weather-scroll" role="list" tabIndex={0} aria-label={`Along-track wind samples for ${choice.bird.name}`}>
+        <ol className="stopover-weather-scroll" role="list" tabIndex={0} aria-label={`Along-track wind samples for ${choice.name}`}>
           {alongTrack.points.map(point => <li key={point.time}>
             <time dateTime={new Date(point.time).toISOString()}>{ticks.format(point.time)}</time>
             <span>{signedNumbers.format(point.alongTrackMs)} m/s</span>
@@ -250,7 +250,7 @@ function JourneySummary({ choice, profile, movement, groundSpeed, wind, alongTra
       </details>}
       {daily && daily.points.length > 0 && <details className="movement-samples">
         <summary>{dailyLabel} samples</summary>
-        <ol className="stopover-weather-scroll" role="list" tabIndex={0} aria-label={`${dailyLabel} samples for ${choice.bird.name}`}>
+        <ol className="stopover-weather-scroll" role="list" tabIndex={0} aria-label={`${dailyLabel} samples for ${choice.name}`}>
           {daily.points.map(point => {
             const day = ticks.format(point.time);
             const speed = 'kmPerHour' in point;
@@ -318,7 +318,7 @@ export function JourneyComparison({ cohorts, replayReady, onReplay }: {
   replayReady: boolean;
   onReplay: (target: ReplayTarget) => void;
 }) {
-  const choices = cohorts.flatMap(cohort => cohort.birds.map(bird => ({ cohort, bird, key: `${cohort.id}/${bird.id}` })));
+  const choices = cohorts.flatMap(cohort => cohort.birds.map(bird => ({ cohort, bird, key: `${cohort.id}/${bird.id}`, name: bird.name })));
   const [selection, setSelection] = useState<ActiveComparison>(() => linkedComparison(window.location.search, cohorts) ?? {
     left: choices.find(choice => choice.bird.id === 'linus-b')?.key ?? choices[0].key,
     right: choices.find(choice => choice.bird.id === 'redrunner')?.key ?? choices[1].key,
@@ -334,8 +334,14 @@ export function JourneyComparison({ cohorts, replayReady, onReplay }: {
   const [failedKey, setFailedKey] = useState<string>();
   const [attempt, setAttempt] = useState(0);
   const pairKey = `${leftKey}:${rightKey}`;
-  const left = choices.find(choice => choice.key === leftKey)!;
-  const right = choices.find(choice => choice.key === rightKey)!;
+  const firstChoice = choices.find(choice => choice.key === leftKey)!;
+  const secondChoice = choices.find(choice => choice.key === rightKey)!;
+  const sameSeason = firstChoice.cohort.season.id === secondChoice.cohort.season.id;
+  const [left, right] = [firstChoice, secondChoice].map(choice => {
+    if (firstChoice.name !== secondChoice.name) return choice;
+    const label = sameSeason ? choice.cohort.label : choice.cohort.season.label;
+    return { ...choice, name: `${choice.name} · ${label}` };
+  });
   const separationSelected = metric === 'separation';
   const sampling = separationSelected ? selection.sample ?? 'day-start' : 'day-start';
   const alignment = selectedAlignment ?? (!separationSelected && left.cohort.season.id === right.cohort.season.id ? 'calendar' : 'elapsed');
@@ -537,8 +543,8 @@ export function JourneyComparison({ cohorts, replayReady, onReplay }: {
         ? <SeparationChart points={separation.points} calendar={calendarSeparation}
             day={calendarSeparation ? selectedCalendarDay : selectedDay}
             onDayChange={calendarSeparation ? selectCalendarDay : selectDay} onReplay={replaySample}
-            left={{ key: left.key, name: left.bird.name, start: left.bird.start }}
-            right={{ key: right.key, name: right.bird.name }} sampling={sampling}
+            left={{ key: left.key, name: left.name, start: left.bird.start }}
+            right={{ key: right.key, name: right.name }} sampling={sampling}
             coverageOpen={coverageOpen} replayOffset={offsetMillis} calendarTime={calendarTime}
             onCoverageChange={open => setSelection(current => ({ ...current, coverage: open ? 'day' : undefined }))} />
         : supplementStatus) : profiles ? <>

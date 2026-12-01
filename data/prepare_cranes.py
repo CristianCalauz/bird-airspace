@@ -1,4 +1,4 @@
-"""Export the autumn 2016 common cranes from the published Lithuanian GPS study."""
+"""Export common crane tracks from the published Lithuanian GPS study."""
 
 import argparse
 import csv
@@ -9,9 +9,10 @@ from pathlib import Path
 
 
 SOURCE_SHA256 = "2d0847213cc4bbc7e39a5307d361944029ddd9b1e4adb974f1ceaccf1af37939"
-INDIVIDUALS = ("15015", "16096", "16121")
-START = "2016-09-01"
-END = "2016-12-01"
+COHORTS = {
+    "crane-2016": (("15015", "16096", "16121"), "2016-09-01", "2016-12-01"),
+    "crane-spring-2017": (("15015", "16121"), "2017-02-01", "2017-04-01"),
+}
 HDOP_LIMIT = 5
 MIN_SATELLITES = 4
 
@@ -29,13 +30,13 @@ def altitude_reading(row):
     return ""
 
 
-def load_tracks(archive):
-    tracks = {individual: {} for individual in INDIVIDUALS}
+def load_tracks(archive, individuals, start, end):
+    tracks = {individual: {} for individual in individuals}
     with archive.open(encoding="utf-8-sig", newline="") as source:
         for row in csv.DictReader(source):
             individual = row["individual-local-identifier"]
             stamp = row["timestamp"]
-            if (individual not in tracks or not START <= stamp[:10] < END or row["visible"] != "true"
+            if (individual not in tracks or not start <= stamp[:10] < end or row["visible"] != "true"
                     or row["sensor-type"] != "gps" or row["individual-taxon-canonical-name"] != "Grus grus"):
                 continue
             if not row["location-long"] or not row["location-lat"]:
@@ -61,14 +62,15 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("archive", type=Path)
     parser.add_argument("output", type=Path)
+    parser.add_argument("--cohort", choices=COHORTS, default="crane-2016")
     args = parser.parse_args()
     with args.archive.open("rb") as binary:
         if file_digest(binary, "sha256").hexdigest() != SOURCE_SHA256:
             parser.error("unexpected archive checksum; use the GPS source in data/README.md")
 
-    tracks = load_tracks(args.archive)
+    tracks = load_tracks(args.archive, *COHORTS[args.cohort])
     if not all(tracks.values()):
-        raise ValueError("The archive must contain autumn GPS fixes for all three selected cranes")
+        raise ValueError("The archive must contain GPS fixes for all cranes in the selected cohort")
     with args.output.open("w", encoding="utf-8", newline="") as output:
         writer = csv.writer(output, lineterminator="\n")
         writer.writerow(["bird_id", "name", "timestamp", "longitude", "latitude", "altitude_m"])

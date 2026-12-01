@@ -552,6 +552,11 @@ The local build now includes all 15 white storks and 28,249 retained fixes from 
 - Export both visible lanes as one CSV with replay timestamps, writer metadata, and the same playback intervals used in the charts.
 - **Release check.** Match the rows to the frozen marks and decoded frames, including a writer change. Download twice during live playback, replace one bird, and check keyboard and touch at 320 pixels.
 
+## v1.98 — Follow two cranes back to Lithuania
+
+- Add the spring 2017 tracks of Cranes 15015 and 16121 from the pinned Lithuanian study. Reuse the autumn sampling rules and import the spring cohort on its own virtual thread. Label both seasons where the same tag appears in a comparison.
+- **Release check.** Reproduce both crane exports and match the spring fixes and altitude to Java’s responses. Open the northbound feature and compare seasons on a shared map and globe at desktop and phone widths.
+
 ## Frontend and deployment
 
 Use **React, TypeScript, Vite, and MapLibre GL JS**. React handles the timeline, filters, and bird inspector. MapLibre handles the basemap, trails, and moving markers with GeoJSON layers. Update the map layers directly between frames so the React interface only renders when its visible state changes. [Vite guide](https://vite.dev/guide/) · [MapLibre route animation example](https://maplibre.org/maplibre-gl-js/docs/examples/animate-a-point-along-a-route/)

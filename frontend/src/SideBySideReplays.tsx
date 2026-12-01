@@ -16,7 +16,7 @@ import { ReplayWriterPool } from './ReplayWriterPool';
 import { SharedReplayMap, type ReplayMapState, type SharedWindSettings } from './SharedReplayMap';
 import { calendarReplayLabel, lastSharedReplayDay, withinDayLabel, type ComparisonLayer, type ComparisonView, type ReplayTimes } from './comparisonLinks';
 
-export type JourneyChoice = { cohort: Cohort; bird: Bird; key: string };
+export type JourneyChoice = { cohort: Cohort; bird: Bird; key: string; name: string };
 export type ReplayStart = { elapsedMillis: number } | { calendarTime: number } | { replayTimes: ReplayTimes };
 type CalendarReplay = { start: number; end: number; time?: number; onChange: (time: number | undefined, seek: boolean) => void };
 
@@ -157,12 +157,17 @@ function ReplayPane({ choice, colour, register, reportMap, showDiagnostics, laye
     return () => controller.abort();
   }, [attempt, bird.id, cohort.id, colour]);
 
+  const namedArchive = useMemo(() => {
+    if (!loaded || loaded === 'failed' || loaded.tracks[0].name === choice.name) return loaded;
+    return { ...loaded, tracks: loaded.tracks.map(track => ({ ...track, name: choice.name })) };
+  }, [choice.name, loaded]);
+
   return (
-    <article className="paired-replay" aria-label={`${bird.name} replay`}>
+    <article className="paired-replay" aria-label={`${choice.name} replay`}>
       <header><h3>{bird.name}</h3><span>{cohort.season.species.name} · {cohort.season.label}</span></header>
-      {loaded === 'failed' ? <p className="comparison-status" role="status">The track couldn’t load.
+      {namedArchive === 'failed' ? <p className="comparison-status" role="status">The track couldn’t load.
         <button type="button" onClick={() => { setLoaded(undefined); setAttempt(value => value + 1); }}>Try again</button>
-      </p> : loaded ? <BirdReplay archive={loaded} cohort={cohort} choiceKey={choice.key} register={register} reportMap={reportMap}
+      </p> : namedArchive ? <BirdReplay archive={namedArchive} cohort={cohort} choiceKey={choice.key} register={register} reportMap={reportMap}
         showDiagnostics={showDiagnostics} layer={layer} showUtc={showUtc} openingTime={openingTime} controlsLocked={controlsLocked} />
         : <p className="comparison-status" role="status">Loading {bird.name}’s track…</p>}
     </article>
@@ -353,9 +358,9 @@ function ReplayPair({ left, right, showDiagnostics, onDiagnosticsChange, layer, 
         {shareLink(readTimes)}
       </div>
       {showDiagnostics && lastCommand?.sample && <PairedCommandMetrics {...lastCommand.sample}
-        leftName={left.bird.name} rightName={right.bird.name} />}
+        leftName={left.name} rightName={right.name} />}
       {showDiagnostics && <>
-        <ReplayFrameTimeline left={leftSession} right={rightSession} leftName={left.bird.name} rightName={right.bird.name} />
+        <ReplayFrameTimeline left={leftSession} right={rightSession} leftName={left.name} rightName={right.name} />
         <ReplayWriterPool /><ReplayWriterComparison /><PairedBenchmark />
       </>}
       {sharedMap && (leftMap && rightMap

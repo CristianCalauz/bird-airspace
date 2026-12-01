@@ -44,6 +44,9 @@ public class BirdAirspaceApplication {
     private static final MigrationLibrary.Season CRANE_AUTUMN_2016 = new MigrationLibrary.Season(
             "crane-autumn-2016", "Autumn 2016", "The common crane migration",
             "Follow three GPS-tagged cranes from Lithuania through western Europe.", true, COMMON_CRANE, "baltic-flyway", "mean-sea-level");
+    private static final MigrationLibrary.Season CRANE_SPRING_2017 = new MigrationLibrary.Season(
+            "crane-spring-2017", "Spring 2017", "The cranes return north",
+            "Follow two GPS-tagged cranes from Spain back to Lithuania.", false, COMMON_CRANE, "baltic-flyway", "mean-sea-level");
 
     public static void main(String[] args) {
         SpringApplication.run(BirdAirspaceApplication.class, args);
@@ -60,7 +63,8 @@ public class BirdAirspaceApplication {
                 new Source("kosova-2017", "Kosovo to Tanzania", KOSOVA_AUTUMN_2017, "data/storks-2017-kosova.csv"),
                 new Source("osprey-2011", "Germany to West Africa", OSPREY_AUTUMN_2011, "data/ospreys-2011.csv"),
                 new Source("osprey-2008", "Germany to West and Central Africa", OSPREY_AUTUMN_2008, "data/ospreys-2008.csv"),
-                new Source("crane-2016", "Lithuania to western Europe", CRANE_AUTUMN_2016, "data/cranes-2016.csv"));
+                new Source("crane-2016", "Lithuania to western Europe", CRANE_AUTUMN_2016, "data/cranes-2016.csv"),
+                new Source("crane-spring-2017", "Spain to Lithuania", CRANE_SPRING_2017, "data/cranes-spring-2017.csv"));
         try (var executor = Executors.newVirtualThreadPerTaskExecutor()) {
             long submittedAt = System.nanoTime();
             var imports = sources.stream().map(source -> executor.submit(() -> read(source, submittedAt))).toList();

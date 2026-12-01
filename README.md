@@ -161,6 +161,8 @@ Open [Osprey 52029 over Morocco](http://localhost:8080/?cohort=osprey-2011&bird=
 
 Open [Crane 15015’s first retained fix in Spain](http://localhost:8080/?cohort=crane-2016&bird=crane-15015&at=2016-11-29T06%3A30%3A34.000Z) or [compare the crane’s distance with Linus B](http://localhost:8080/?left=first%2Flinus-b&right=crane-2016%2Fcrane-15015&chart=distance&align=elapsed#comparison-title).
 
+The **Spain to Lithuania** group follows Cranes 15015 and 16121 on their spring 2017 returns. On 1 March, the two cranes were recorded minutes apart in Germany and Spain. The spring and autumn views of Crane 15015 can also run side by side, with the season in each legend and replay control. [Compare the two spring tracks](http://localhost:8080/?left=crane-spring-2017%2Fcrane-15015&right=crane-spring-2017%2Fcrane-16121&chart=movement&align=calendar&view=streams&layer=direction&layout=shared&leftAt=2017-03-01T12%3A00%3A35.000Z&rightAt=2017-03-01T12%3A03%3A23.000Z#paired-replay) · [Compare Crane 15015 across both seasons](http://localhost:8080/?left=crane-2016%2Fcrane-15015&right=crane-spring-2017%2Fcrane-15015&chart=distance&align=elapsed&view=streams&layer=direction&layout=shared&leftAt=2016-11-29T06%3A30%3A34.000Z&rightAt=2017-03-01T12%3A00%3A35.000Z#paired-replay)
+
 Use **Share comparison** to copy a link to the two selected birds, chart, and time alignment. The link opens directly at **Compare journeys**. With the local server running, try [Linus B and Gili’s daily wind speeds aligned by days since first fix](http://localhost:8080/?left=first%2Flinus-b&right=eastern-2016%2Fgili&chart=wind&align=elapsed#comparison-title).
 
 A paired replay link can include UTC timestamps in both `leftAt` and `rightAt`. Each must fall within its bird’s archived recording. If either timestamp is missing or invalid, both replays use the shared target from the link.
@@ -210,7 +212,7 @@ Choose **Along-track** in the **Chart** menu to see when regional wind points wi
 | `DELETE /api/replays/{id}/events/{connection}` | Release the specified writer connection and keep the replay session. A repeat for an older connection leaves the current writer attached. |
 | `DELETE /api/replays/{id}` | End the session and close its stream. |
 
-The `cohort` parameter defaults to `first` for the original four birds. Other stork groups are `more`, `northern-spain`, `iberia`, and `eastern-2016`. The osprey group is `osprey-2011` and the common crane group is `crane-2016`. [Stork data](data/README.md#white-storks) · [Osprey data](data/README.md#ospreys) · [Crane data](data/README.md#common-cranes)
+The `cohort` parameter defaults to `first` for the original four birds. Other stork groups are `more`, `northern-spain`, `iberia`, `eastern-2016`, and `kosova-2017`. The osprey groups are `osprey-2011` and `osprey-2008`. The common crane groups are `crane-2016` and `crane-spring-2017`. [Stork data](data/README.md#white-storks) · [Osprey data](data/README.md#ospreys) · [Crane data](data/README.md#common-cranes)
 
 ## Project notes
 

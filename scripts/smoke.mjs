@@ -15,6 +15,10 @@ const featuredCrane = {
   cohort: 'crane-2016', birdId: 'crane-15015', time: Date.parse('2016-11-29T06:30:34.000Z'),
   coordinates: [-1.341053, 43.039597], altitudeM: 1222,
 };
+const featuredSpringCrane = {
+  cohort: 'crane-spring-2017', birdId: 'crane-15015', time: Date.parse('2017-03-01T12:00:35.000Z'),
+  coordinates: [9.821363, 50.766823], altitudeM: 524,
+};
 const linusFirstFix = {
   cohort: 'first', birdId: 'linus-b', time: Date.parse('2018-07-30T02:00:41.000Z'),
   coordinates: [8.572756, 47.910852],
@@ -337,6 +341,26 @@ function assertWindSample(sample, day, vector) {
   assert.ok(Math.abs(sample.towardDegrees - bearing) < 1e-9);
 }
 
+async function checkSpringCranes() {
+  const { cohort, birdId, time } = featuredSpringCrane;
+  const response = await request(`/api/season?cohort=${cohort}`);
+  assert.equal(response.status, 200, 'the spring crane archive ships in the atlas');
+  const { birds, observations } = await response.json();
+  assert.deepEqual(birds.map(({ id, observations }) => [id, observations]), [
+    ['crane-15015', 1066], ['crane-16121', 2808],
+  ]);
+  assert.equal(observations, 3874);
+  await withReplaySession({ cohort, birdId, time }, async (path, id) => {
+    await withReplayStream(path, async next => {
+      assertStartingFix(await next(frame => frame.id === id), birdId, time, featuredSpringCrane);
+      const finalSeek = await send(`${path}/commands`, { action: 'seek', time: birds[0].end }, 200);
+      const frame = await next(update => update.revision === finalSeek.revision);
+      assertStartingFix(frame, birdId, Date.parse('2017-03-31T18:28:01.000Z'),
+        { coordinates: [25.126953, 54.819389], altitudeM: 150 });
+    });
+  });
+}
+
 async function checkWriterComparison(platformWorkers) {
   const query = platformWorkers === undefined ? '' : `?platformWorkers=${platformWorkers}`;
   const response = await request('/api/replays/writer-comparison' + query, { method: 'POST' });
@@ -537,6 +561,7 @@ await checkArchiveImports();
 if (values.paired) {
   await checkKosovaReplay();
   await checkAutumn2008Ospreys();
+  await checkSpringCranes();
   await checkPairedReplays();
   console.log(`Verified independent stork and crane streams and same-session crane recovery for ${new URL(pairedPath, base)}`);
 } else {
