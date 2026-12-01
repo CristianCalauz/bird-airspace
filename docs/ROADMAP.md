@@ -542,6 +542,11 @@ The local build now includes all 15 white storks and 28,249 retained fixes from 
 - Plot browser arrival times for both Java event streams on a rolling ten-second window. Mark playback frames, paused frames, and writer changes, and let visitors freeze the view while the streams run.
 - **Release check.** Match both lanes to the live event streams, and verify that paused frames, writer changes, and shared command timings appear together. Check freeze, resume, bird replacement, and touch at 320 pixels.
 
+## v1.96 — Compare Java and browser frame spacing
+
+- Add a writer-relative timestamp to streamed Java frames. Plot playback intervals from the writer and browser on one scale for both replays. Keep the current plot available in a frozen timeline.
+- **Release check.** Match the bars to decoded frames and hold one stream’s browser delivery to confirm that only its browser intervals change. Verify commands, reconnects, and 320-pixel touch controls.
+
 ## Frontend and deployment
 
 Use **React, TypeScript, Vite, and MapLibre GL JS**. React handles the timeline, filters, and bird inspector. MapLibre handles the basemap, trails, and moving markers with GeoJSON layers. Update the map layers directly between frames so the React interface only renders when its visible state changes. [Vite guide](https://vite.dev/guide/) · [MapLibre route animation example](https://maplibre.org/maplibre-gl-js/docs/examples/animate-a-point-along-a-route/)

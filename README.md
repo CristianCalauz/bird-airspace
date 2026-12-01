@@ -46,6 +46,8 @@ Choose **Try the Java replay demo** above the main map to open Linus B and Crane
 
 Open **Live Java frame timeline** in the paired diagnostics to see when the browser received each stream’s frames over the last ten seconds. Play both birds, then pause and reconnect one to see the other lane keep moving. **Freeze timeline** holds the current view for inspection while the replays continue.
 
+Turn on **Compare frame spacing** to see the interval between consecutive Java playback frames beside the interval between their browser arrivals. Both charts use the same scale. [Measurement method](docs/REPLAY_BENCHMARK.md#browser-diagnostics)
+
 Use **Reconnect stream** on either bird to open a fresh event connection for its existing Java replay. Its clock keeps running according to its current play or pause setting. **Writer connection** is the attachment number assigned by Java for that replay. It advances for the reconnected bird while the other bird keeps its number. **Java writer wait** measures the time from Java accepting the stream request to its writer task starting. **Fresh frame in** measures the browser’s wait for a newer frame.
 
 With a bird paused, use **Release stream** to free its Java writer. **Resume stream** requests a new writer at the same paused position. In a local two-worker platform pool you can use this to pass a worker between the two birds while **Live Java writer pool** shows the queue. [Try the writer handoff](docs/REPLAY_BENCHMARK.md#live-writer-pool)
@@ -202,7 +204,7 @@ Choose **Along-track** in the **Chart** menu to see when regional wind points wi
 | `POST /api/replays` | Create a paused replay for an optional `cohort`, `birdId`, and UTC epoch-millisecond `time`. Returns the session ID and initial snapshot. A bird replay starts at its first fix by default and publishes only that bird's positions. With `birdId` and `includeWind: true`, snapshots and streamed frames also carry a `wind` sample when a usable position and daily vector are available. |
 | `POST /api/replays/{id}/commands` | Apply `play` with an optional start `time`, `pause`, `seek` with `time`, or `speed` with a multiplier from `0.5` through `4`. A `play` with an explicit start can include an `until` time. Times are UTC epoch milliseconds. Returns the resulting snapshot. |
 | `POST /api/replays/paired-commands` | Apply one `seek`, `play`, or `pause` to `left` and `right` session targets and return both snapshots. A shared UTC `play` can include an `until` timestamp in epoch milliseconds. Both targets must supply the same start time, and both times must fit the two tracks. Java rejects the whole request if either session is closed or missing. |
-| `GET /api/replays/{id}/events` | Stream `frame` events with the clock, revision, sequence, speed, positions, writer type, per-session `writerConnection` number, and `writerWaitMs` measured when that connection starts. Each last fix can include `altitudeM`. |
+| `GET /api/replays/{id}/events` | Stream `frame` events with the clock, revision, sequence, speed, positions, writer type, and per-session `writerConnection` number. `writerWaitMs` measures the wait to start that writer. `writerElapsedMs` measures from its start to the beginning of frame assembly. Each last fix can include `altitudeM`. |
 | `DELETE /api/replays/{id}/events/{connection}` | Release the specified writer connection and keep the replay session. A repeat for an older connection leaves the current writer attached. |
 | `DELETE /api/replays/{id}` | End the session and close its stream. |
 

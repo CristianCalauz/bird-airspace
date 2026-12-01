@@ -162,6 +162,7 @@ async function withReplaySession(selection, check) {
   try {
     assert.equal(created.writerConnection, undefined, 'the creation response is independent of stream attachment');
     assert.equal(created.writerWaitMs, undefined, 'the creation response has no writer wait');
+    assert.equal(created.writerElapsedMs, undefined, 'the writer clock is scoped to the event stream');
     await check(path, id, created);
   } finally {
     const removed = await request(path, { method: 'DELETE' });
@@ -176,6 +177,7 @@ function assertStartingFix(frame, birdId, time, expected) {
   assert.equal(position?.phase, 'recorded', `${birdId} starts at an observed fix`);
   assert.ok(['virtual', 'platform'].includes(frame.writer), `${birdId} stream identifies its Java writer`);
   assert.ok(Number.isFinite(frame.writerWaitMs) && frame.writerWaitMs >= 0, `${birdId} stream reports Java writer wait`);
+  assert.ok(Number.isFinite(frame.writerElapsedMs) && frame.writerElapsedMs >= 0, `${birdId} stream reports writer elapsed time`);
   if (values.writer !== undefined) assert.equal(frame.writer, values.writer, `${birdId} configured Java writer`);
   if (expected) {
     assert.deepEqual(Object.keys(frame.positions), [birdId], `${birdId} stream is bird-scoped`);
@@ -201,10 +203,12 @@ async function checkSingleReplay(expected) {
       assert.equal(start.wind, undefined, 'existing replay requests leave wind samples off');
       assert.equal(start.writerConnection, 1, 'the first stream starts at connection 1');
       const seek = await send(`${path}/commands`, { action: 'seek', time: bird.end }, 200);
+      assert.equal(seek.writerElapsedMs, undefined, 'the command response does not use the writer clock');
       const frame = await next(update => update.id === id && update.revision >= seek.revision);
       assert.equal(frame.time, bird.end, 'stream reflects a seek');
       assert.ok(frame.sequence > start.sequence, 'frames are ordered');
       assert.equal(frame.writerConnection, start.writerConnection, 'seeking keeps the same connection');
+      assert.ok(frame.writerElapsedMs > start.writerElapsedMs, 'the writer clock advances across a seek');
       const released = await request(`${path}/events/${frame.writerConnection}`, { method: 'DELETE' });
       assert.equal(released.status, 204, 'release a writer without deleting the replay');
       await assert.rejects(next(() => false), /replay stream closed before a matching frame/);
@@ -227,6 +231,7 @@ async function checkSingleReplay(expected) {
       assert.equal(heartbeat.playing, false, 'heartbeat comes from a paused replay');
       assert.equal(heartbeat.writerConnection, resumed.writerConnection, 'the replacement connection sends the heartbeat');
       assert.equal(heartbeat.writerWaitMs, resumed.writerWaitMs, 'the writer wait belongs to the connection');
+      assert.ok(heartbeat.writerElapsedMs > resumed.writerElapsedMs, 'the replacement writer clock advances while paused');
     });
   });
 }
@@ -487,6 +492,7 @@ async function checkPairedReplays() {
           assertStartingFix(heartbeat, craneFirstFix.birdId, craneFirstFix.time, craneFirstFix);
           assert.equal(playing.writerConnection, left.writerConnection, 'playback keeps the stork connection');
           assert.equal(heartbeat.writerConnection, right.writerConnection, 'the crane heartbeat keeps its connection');
+          assert.ok(playing.writerElapsedMs > left.writerElapsedMs, 'the stork reports advancing writer time');
           return { left, playing, heartbeat };
         }, streamTimeout);
 

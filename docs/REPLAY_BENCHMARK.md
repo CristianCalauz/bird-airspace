@@ -24,6 +24,8 @@ After a shared command, **Elapsed clock gap** shows the absolute difference betw
 
 **Stream delivery** measures from sending the shared request to decoding the first event frame with the command’s revision or a later revision on each connection. The **Command delivery timeline** plots both stream arrivals and the decoded HTTP response on the same browser clock. A stream marker can appear to the left of the HTTP marker when its frame arrives first. The readout waits up to 15 seconds for each stream and the plot leaves its lane empty while there is no matching frame.
 
+In **Live Java frame timeline**, **Compare frame spacing** plots consecutive playing frames in the displayed ten-second window. Java records monotonic elapsed time from each writer's start to the beginning of frame assembly. The browser records its own monotonic time after decoding the event. Each bar is a difference between two readings from the same clock, and both bars are placed at the later frame's browser arrival. Pairs share a writer connection and command revision. Both birds use one interval scale, and freezing the timeline keeps the bars and scale together.
+
 Open **Paired command load test** to compare the recorded delivery counts across writer configurations. The trial selector shows either repeat or the sum of both repeats for each configuration. The atlas builds the chart from the same JSON linked below. [Paired command workload](#paired-command-workload)
 
 ## Live writer pool

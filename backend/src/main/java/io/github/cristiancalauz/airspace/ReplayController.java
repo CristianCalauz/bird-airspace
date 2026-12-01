@@ -140,7 +140,8 @@ class ReplayController {
     }
 
     private void stream(ReplaySession session, OutputStream output, HttpServletResponse response, long acceptedAt) {
-        double writerWaitMs = (System.nanoTime() - acceptedAt) / 1_000_000.0;
+        long startedAt = System.nanoTime();
+        double writerWaitMs = (startedAt - acceptedAt) / 1_000_000.0;
         Thread writer = Thread.currentThread();
         long writerConnection = session.attach(writer);
         if (writerConnection == 0) return;
@@ -149,7 +150,8 @@ class ReplayController {
             long revision = -1;
             ReplaySession.State state;
             while ((state = session.next(writer, revision)) != null) {
-                var frame = session.frame(state, writerType, writerConnection, writerWaitMs);
+                double writerElapsedMs = (System.nanoTime() - startedAt) / 1_000_000.0;
+                var frame = session.frame(state, writerType, writerConnection, writerWaitMs, writerElapsedMs);
                 String event = "id: " + frame.sequence() + "\nevent: frame\ndata: " + json.writeValueAsString(frame) + "\n\n";
                 output.write(event.getBytes(StandardCharsets.UTF_8));
                 response.flushBuffer();

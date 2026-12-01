@@ -157,10 +157,10 @@ final class ReplaySession {
     }
 
     Frame frame(State state) {
-        return frame(state, null, null, null);
+        return frame(state, null, null, null, null);
     }
 
-    Frame frame(State state, String writer, Long writerConnection, Double writerWaitMs) {
+    Frame frame(State state, String writer, Long writerConnection, Double writerWaitMs, Double writerElapsedMs) {
         var positions = bird == null ? archive.positionsAt(state.time())
                 : Map.of(bird.id(), archive.positionAt(bird.id(), state.time()));
         WindArchive.Sample sample = null;
@@ -172,7 +172,7 @@ final class ReplaySession {
             }
         }
         return new Frame(id, state.sequence(), state.revision(), state.time(), state.playing(), state.speed(),
-                System.currentTimeMillis(), positions, writer, writerConnection, writerWaitMs, sample);
+                System.currentTimeMillis(), positions, writer, writerConnection, writerWaitMs, writerElapsedMs, sample);
     }
 
     private State snapshot(long now) {
@@ -207,5 +207,6 @@ final class ReplaySession {
             @JsonInclude(JsonInclude.Include.NON_NULL) String writer,
             @JsonInclude(JsonInclude.Include.NON_NULL) Long writerConnection,
             @JsonInclude(JsonInclude.Include.NON_NULL) Double writerWaitMs,
+            @JsonInclude(JsonInclude.Include.NON_NULL) Double writerElapsedMs,
             @JsonInclude(JsonInclude.Include.NON_NULL) WindArchive.Sample wind) {}
 }

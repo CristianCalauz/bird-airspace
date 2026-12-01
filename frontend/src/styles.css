@@ -579,7 +579,7 @@ svg { flex-shrink: 0; }
 .paired-command-timeline-left { background: #36775d; }
 .paired-command-timeline-right { background: #9b592b; }
 .frame-timeline-body { display: grid; gap: .45rem; padding: 0 .68rem .7rem; font-size: .85rem; }
-.frame-timeline-heading, .frame-timeline-legend, .frame-timeline-lane-label { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .65rem; }
+.frame-timeline-heading, .frame-timeline-controls, .frame-timeline-legend, .frame-timeline-lane-label, .frame-spacing-label { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .65rem; }
 .frame-timeline-heading, .frame-timeline-lane-label { justify-content: space-between; }
 .frame-timeline-heading p { margin: 0; color: var(--muted); }
 .frame-timeline-legend { color: var(--muted); }
@@ -599,6 +599,15 @@ svg { flex-shrink: 0; }
 .frame-timeline-mark[data-writer-change]::after, .frame-timeline-legend i[data-writer-change] {
   width: 7px; height: 7px; border: 1.5px solid #f7f9f3; background: #304a59; transform: rotate(45deg); }
 .frame-timeline-mark[data-writer-change]::after { content: ''; position: absolute; top: -4px; left: 50%; translate: -50% 0; }
+.frame-spacing { display: grid; gap: .28rem; margin-bottom: .25rem; }
+.frame-spacing-note, .frame-spacing p { margin: 0; color: var(--muted); font-size: .8rem; }
+.frame-spacing-row { display: grid; gap: .15rem; }
+.frame-spacing-label { justify-content: space-between; color: var(--muted); font-size: .8rem; }
+.frame-spacing-label span { font-variant-numeric: tabular-nums; }
+.frame-spacing-track { position: relative; height: 1.45rem; overflow: hidden; border-radius: .22rem;
+  background: linear-gradient(#ccd9ce, #ccd9ce) center / 1px 100% no-repeat, #edf1e9; }
+.frame-spacing-track i { position: absolute; bottom: 0; width: 2px; min-height: 1px; transform: translateX(-50%); background: var(--frame-colour); }
+.frame-spacing-track[data-series="browserMs"] i { background: #497289; }
 .paired-benchmark { margin-bottom: .75rem; }
 .paired-benchmark-body { padding: 0 .68rem .7rem; color: var(--muted); font-size: .85rem; }
 .paired-benchmark-body p { margin: 0; }
@@ -676,7 +685,7 @@ svg { flex-shrink: 0; }
 }
 
 @media (max-width: 460px) {
-  .frame-timeline-track i[data-kind="playing"] { width: 1px; }
+  .frame-timeline-track i[data-kind="playing"], .frame-spacing-track i { width: 1px; }
   .archive-import-axis { margin-left: 0; }
   .archive-import-timeline li { grid-template-columns: minmax(0, 1fr); }
   .season-close-row { grid-template-columns: minmax(0, 1fr); }

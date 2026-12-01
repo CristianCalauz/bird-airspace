@@ -27,6 +27,7 @@ type Frame = {
   writer?: Writer;
   writerConnection?: number;
   writerWaitMs?: number;
+  writerElapsedMs?: number;
 };
 export type ReplayMetrics = {
   writer?: Writer;
@@ -45,6 +46,7 @@ export type StreamReceipt = Readonly<{
   receivedAt: number;
   playing: boolean;
   writerConnection?: number;
+  writerElapsedMs?: number;
 }>;
 export type ObserveReplayFrames = (listener: (receipt: StreamReceipt) => void) => () => void;
 type Status = 'connecting' | 'connected' | 'reconnecting' | 'released' | 'offline';
@@ -239,7 +241,7 @@ export function useReplay(cohort: string, start: number, end: number, initialTim
         receive(snapshot, recoveryFrameMs !== undefined);
         if (streamObservers.current.size > 0) {
           const receipt: StreamReceipt = { id: snapshot.id, revision: snapshot.revision, sequence: snapshot.sequence,
-            receivedAt, playing: snapshot.playing, writerConnection: snapshot.writerConnection };
+            receivedAt, playing: snapshot.playing, writerConnection: snapshot.writerConnection, writerElapsedMs: snapshot.writerElapsedMs };
           for (const observe of streamObservers.current) observe(receipt);
         }
       });

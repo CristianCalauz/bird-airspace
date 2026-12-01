@@ -2,12 +2,18 @@
 
 Add the newest dated entry at the top. Record the change or question, what we tried, what the evidence showed, and the next step. Link the relevant commit, demo, screenshot, or benchmark so a future reader can trace the outcome.
 
+## 2026-12-01 — Compare Java and browser frame spacing
+
+- **Java.** Each event frame now carries the elapsed time from writer start to frame assembly. The monotonic clock starts again with each writer connection. Creation and command responses keep their existing format.
+- **Browser.** The live timeline can plot intervals between consecutive playback frames in the same writer and revision. Java and browser intervals share a scale, and freezing the timeline holds both series. [Measurement method](REPLAY_BENCHMARK.md#browser-diagnostics)
+- **Verification.** Held a batch of crane events in the browser before delivering them together. The largest desktop intervals for that bird were 110.9 ms in Java and 612.7 ms in the browser. At 320 pixels they were 76.3 ms and 633.4 ms. Matched the bars to the decoded events and checked that the first frame on a new writer draws no interval. All 39 Java tests and six packaged replay smoke checks passed.
+
 ## 2026-12-01 — Watch two Java streams on one timeline
 
 - **Diagnostics.** Added one arrival timeline for both Java event streams. It uses the browser’s monotonic clock, with a tick for a playback frame, a circle for a paused frame, and a diamond when the observed writer connection changes. [Local Java demo](../README.md#bird-airspace)
 - **Capture.** The timeline and shared-command timing both subscribe to the same decoded events. The timeline collects only while its panel is open and retains at most 256 receipts per bird. Freezing holds the displayed ten-second window while new events continue into the buffer.
 - **Platform pool.** With two workers, the atlas and one paired bird occupied both slots. The queued bird’s lane stayed empty until the first paired writer was released. Releasing the second writer then let the first session resume with a new writer marker.
-- **Verification.** Compared plotted arrivals with decoded Java events at desktop and 320-pixel widths. Held a paired command’s HTTP response until both lanes showed frames, then verified that both command delivery timings still resolved. Checked freeze, continued playback, replacement of one bird, and reopening the panel. All 39 Java tests and six packaged replay smoke checks passed.
+- **Verification.** Compared plotted arrivals with decoded Java events at desktop and 320-pixel widths. Held a paired command’s HTTP response until both lanes showed frames, then verified that both command delivery timings still resolved. Checked freeze, continued playback, replacement of one bird, and reopening the panel. All 39 Java tests and six packaged replay smoke checks passed. [GitHub Actions run](https://github.com/CristianCalauz/bird-airspace/actions/runs/46578972000)
 
 ## 2026-12-01 — Compare winds from two Java replay dates
 
