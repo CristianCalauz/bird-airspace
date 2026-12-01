@@ -13,7 +13,13 @@ export type WriterPool = {
   workerLimit: number | null;
   queueLimit: number | null;
 };
-export type WriterTask = { bird: string; startedMs: number; finishedMs: number };
+export type WriterTask = {
+  bird: string;
+  startedMs: number;
+  finishedMs: number;
+  threadId: number;
+  frames: { elapsedMs: number; replayTime: number }[];
+};
 export type WriterComparisonReport = { framesPerBird: number; platformWorkers: number; virtual: WriterTask[]; platform: WriterTask[] };
 type Frame = {
   id: string;

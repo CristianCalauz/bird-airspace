@@ -9,13 +9,18 @@ function Timeline({ label, tasks, limit, kind }: { label: string; tasks: WriterT
   const countsAtStart = tasks.map(({ startedMs }) => tasks.filter(task =>
     task.startedMs <= startedMs && startedMs < task.finishedMs).length);
   const peak = Math.max(0, ...countsAtStart);
+  const threads = new Set(tasks.map(task => task.threadId)).size;
   return <section className="writer-comparison-mode" data-writer={kind} aria-label={label}>
-    <h4>{label} <span>{peak} at once · {millis(elapsed)} to finish</span></h4>
+    <h4>{label} <span>{peak} at once · {threads} {threads === 1 ? 'thread' : 'threads'} used · {millis(elapsed)} to finish</span></h4>
     <ul>
       {tasks.map(task => <li key={task.bird}>
-        <div><strong>{task.bird}</strong><span>{times.format(task.startedMs)}–{millis(task.finishedMs)}</span></div>
-        <div className="writer-comparison-track" aria-hidden="true">
+        <div><strong>{task.bird}</strong><span>Thread {task.threadId} · {times.format(task.startedMs)}–{millis(task.finishedMs)}</span></div>
+        <div className="writer-comparison-track" role="img"
+          aria-label={`Frame generation at ${task.frames.map(frame => times.format(frame.elapsedMs)).join(', ')} milliseconds`}>
           <i style={{ left: `${100 * task.startedMs / limit}%`, width: `${100 * (task.finishedMs - task.startedMs) / limit}%` }} />
+          {task.frames.map((frame, index) => <span key={frame.elapsedMs} className="writer-comparison-frame"
+            title={`Frame ${index + 1} · ${millis(frame.elapsedMs)} · ${new Date(frame.replayTime).toISOString()}`}
+            style={{ left: `${100 * frame.elapsedMs / limit}%` }} />)}
         </div>
       </li>)}
     </ul>
@@ -26,7 +31,7 @@ function ComparisonResults({ framesPerBird, platformWorkers, virtual, platform }
   const limit = 100 * Math.ceil(Math.max(1, ...virtual.map(task => task.finishedMs), ...platform.map(task => task.finishedMs)) / 100);
   const platformLabel = `${platformWorkers} platform ${platformWorkers === 1 ? 'worker' : 'workers'}`;
   return <figure className="writer-comparison-results">
-    <figcaption>{framesPerBird} frames per bird · Time since Java submitted the work</figcaption>
+    <figcaption>Each dot is one of {framesPerBird} frames generated per bird. Times start when Java submits the work.</figcaption>
     <div className="writer-comparison-axis" aria-hidden="true">
       <span>0 ms</span><span>{millis(limit / 2)}</span><span>{millis(limit)}</span>
     </div>

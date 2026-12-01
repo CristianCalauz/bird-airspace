@@ -389,15 +389,34 @@ async function checkWriterComparison(platformWorkers) {
     'both executors receive the same storks');
   assert.ok(report.virtual.every(task => task.virtual === true), 'virtual tasks observed virtual threads');
   assert.ok(report.platform.every(task => task.virtual === false), 'platform tasks observed platform threads');
+  assert.equal(new Set(report.virtual.map(task => task.threadId)).size, report.virtual.length,
+    'virtual replay tasks each run on a distinct thread');
+  const platformThreads = new Set(report.platform.map(task => task.threadId));
+  assert.ok(platformThreads.size <= report.platformWorkers, 'the fixed executor reuses workers within its capacity');
   for (const task of [...report.virtual, ...report.platform]) {
     assert.ok(task.startedMs >= 0 && task.finishedMs > task.startedMs, 'each task reports its elapsed interval');
     assert.ok(task.lastTime > task.firstTime, 'each task reads an advancing replay');
+    assert.ok(Number.isSafeInteger(task.threadId) && task.threadId > 0, 'each task identifies its Java thread');
+    assert.equal(task.frames.length, report.framesPerBird);
+    assert.equal(task.frames[0].replayTime, task.firstTime);
+    assert.equal(task.frames.at(-1).replayTime, task.lastTime);
+    for (const [index, frame] of task.frames.entries()) {
+      assert.ok(frame.elapsedMs >= task.startedMs && frame.elapsedMs <= task.finishedMs,
+        'frame generation is recorded inside the task interval');
+      if (index > 0) {
+        const previous = task.frames[index - 1];
+        assert.ok(frame.elapsedMs > previous.elapsedMs && frame.replayTime > previous.replayTime,
+          'generation time and replay time advance together');
+      }
+    }
   }
   for (const { startedMs } of report.platform) {
     const active = report.platform.filter(task => task.startedMs <= startedMs && startedMs < task.finishedMs);
     assert.ok(active.length <= report.platformWorkers, 'platform task overlap stays within the selected worker count');
+    assert.equal(new Set(active.map(task => task.threadId)).size, active.length, 'one platform thread runs one task at a time');
   }
   if (report.platformWorkers === 1) {
+    assert.equal(platformThreads.size, 1, 'one worker uses the same thread for all three birds');
     assert.ok(report.platform.every((task, index) => index === 0 || task.startedMs >= report.platform[index - 1].finishedMs),
       'one platform worker runs the tasks in order');
   }

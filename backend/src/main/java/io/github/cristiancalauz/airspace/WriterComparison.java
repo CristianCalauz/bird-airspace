@@ -79,25 +79,34 @@ final class WriterComparison {
 
     private static Task sample(MigrationArchive archive, MigrationArchive.Bird bird, long submittedAt)
             throws InterruptedException {
-        long startedAt = System.nanoTime();
+        double startedMs = millisSince(submittedAt);
         var replay = new ReplaySession(archive, bird, bird.start(), System::nanoTime);
         var thread = Thread.currentThread();
         replay.attach(thread);
         try {
             replay.apply(new ReplaySession.Command("play", null, null));
-            var frame = replay.frame(replay.next(thread, -1));
-            long firstTime = frame.time();
-            for (int index = 1; index < FRAME_COUNT; index++) {
-                frame = replay.frame(replay.next(thread, frame.revision()));
+            var frames = new ArrayList<FrameTiming>(FRAME_COUNT);
+            long revision = -1;
+            for (int index = 0; index < FRAME_COUNT; index++) {
+                var frame = replay.frame(replay.next(thread, revision));
+                frames.add(new FrameTiming(millisSince(submittedAt), frame.time()));
+                revision = frame.revision();
             }
-            return new Task(bird.name(), thread.isVirtual(), (startedAt - submittedAt) / 1_000_000.0,
-                    (System.nanoTime() - submittedAt) / 1_000_000.0, firstTime, frame.time());
+            return new Task(bird.name(), thread.isVirtual(), startedMs, millisSince(submittedAt),
+                    frames.getFirst().replayTime(), frames.getLast().replayTime(), thread.threadId(), List.copyOf(frames));
         } finally {
             replay.detach(thread);
         }
     }
 
+    private static double millisSince(long origin) {
+        return (System.nanoTime() - origin) / 1_000_000.0;
+    }
+
     public record Report(int framesPerBird, int platformWorkers, List<Task> virtual, List<Task> platform) {}
 
-    public record Task(String bird, boolean virtual, double startedMs, double finishedMs, long firstTime, long lastTime) {}
+    public record Task(String bird, boolean virtual, double startedMs, double finishedMs, long firstTime, long lastTime,
+            long threadId, List<FrameTiming> frames) {}
+
+    public record FrameTiming(double elapsedMs, long replayTime) {}
 }

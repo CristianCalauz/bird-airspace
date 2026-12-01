@@ -189,6 +189,7 @@ svg { flex-shrink: 0; }
 .writer-comparison-track { position: relative; height: .65rem; margin-top: .15rem; border-radius: .18rem; background: #e1eae1; }
 .writer-comparison-track i { position: absolute; inset-block: 0; border-radius: inherit; background: #36775d; }
 .writer-comparison-mode[data-writer="platform"] i { background: #a47156; }
+.writer-comparison-frame { position: absolute; top: 50%; width: .42rem; height: .42rem; transform: translate(-50%, -50%); border: 1px solid #263e34; border-radius: 50%; background: #fff; }
 .archive-imports { margin-bottom: .75rem; background: var(--panel); }
 .archive-import-body { padding: 0 .68rem .7rem; }
 .archive-import-timeline { --import-name-width: clamp(10rem, 26%, 16rem); margin: 0; }

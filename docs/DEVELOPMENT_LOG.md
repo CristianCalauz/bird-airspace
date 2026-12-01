@@ -2,10 +2,16 @@
 
 Add the newest dated entry at the top. Record the change or question, what we tried, what the evidence showed, and the next step. Link the relevant commit, demo, screenshot, or benchmark so a future reader can trace the outcome.
 
+## 2026-12-01 — Trace Java threads and frames in the scheduling experiment
+
+- **Java.** The existing three-stork experiment now reports the JVM thread ID for each task. It records the monotonic generation time and archived replay time for each of the five frames, using the same timing origin for both executors. [Measurement method](REPLAY_BENCHMARK.md#live-writer-comparison)
+- **Browser.** Labelled each bar with its Java thread ID and placed a dot at every frame generation time. The charts show which storks shared a platform thread and how long each waited to start. [Local scheduling demo](../README.md#bird-airspace)
+- **Verification.** One platform worker reused its thread for all three storks. The virtual executor used three distinct threads. At 1,440 and 320 pixels, Chrome matched each displayed thread ID, dot position, and replay timestamp to the Java response for all three pool sizes. All 39 Java tests and six packaged replay smoke checks passed.
+
 ## 2026-12-01 — Play each bird from its live frame timeline
 
 - **Browser.** Put each bird’s play and pause controls beside its frame arrivals. The controls send commands to the map’s Java replay session and reflect its playback and writer state. The controls also work while the timeline holds a frozen capture. [Local demo](../README.md#bird-airspace)
-- **Verification.** The first browser run caught the release status reaching the map before the timeline. Both controls now update before the browser paints. Chrome verified individual and shared playback, frozen captures, writer release and resume, and saved replay times at 1,440 and 320 pixels. All 39 Java tests and six packaged replay smoke checks passed.
+- **Verification.** The first browser run caught the release status reaching the map before the timeline. Both controls now update before the browser paints. Chrome verified individual and shared playback, frozen captures, writer release and resume, and saved replay times at 1,440 and 320 pixels. All 39 Java tests and six packaged replay smoke checks passed. [GitHub Actions run](https://github.com/CristianCalauz/bird-airspace/actions/runs/46588489022)
 - **Deployment.** Checked the previous Render hostname and received HTTP 404 with `no-server`. The published checks still need a service URL assigned by the host. [Deployment checks](DEPLOYMENT.md#verify-the-deployment)
 
 ## 2026-12-01 — Open the live Java demo from a portfolio link
