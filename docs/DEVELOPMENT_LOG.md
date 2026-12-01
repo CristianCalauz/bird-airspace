@@ -2,6 +2,13 @@
 
 Add the newest dated entry at the top. Record the change or question, what we tried, what the evidence showed, and the next step. Link the relevant commit, demo, screenshot, or benchmark so a future reader can trace the outcome.
 
+## 2026-12-01 — Export the selected route geometry
+
+- **GeoJSON.** **Download route GeoJSON** uses the two routes Java already supplied for the active leg. The file keeps their table order, season labels, longitude and latitude coordinates, and UTC times.
+- **GPS gaps.** Each continuous segment is a separate feature. A segment with one fix becomes a point. The start and finish points retain their estimated-position flags.
+- **Verification.** Desktop and 320-pixel Chrome downloaded identical files for the osprey pair and the 45° N to 50° N northbound stork and crane pair. All 16 osprey fragments and four crossing points matched Java. Checks covered swapped columns, same-season routes, a saved pair, and an isolated fix. All 51 Java tests, 21 frontend tests and six packaged smoke checks passed.
+- **Next.** Show the differences between the selected routes’ measurements in the comparison table.
+
 ## 2026-12-01 — Export the selected routes’ measurements
 
 - **CSV.** **Download route comparison CSV** writes both selected routes in table order with the season, bird, direction, exact crossing fixes and unrounded Java measurements. The route order column preserves the original order for spreadsheet use.

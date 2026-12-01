@@ -3,7 +3,7 @@ import { LngLatBounds, Map, NavigationControl, ScaleControl, type ExpressionSpec
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type CSSProperties } from 'react';
 import type { CrossingDirection, MigrationSeason, SeasonCrossingTrack, SeasonLegRoute } from './archive';
 import { coverageLabel, elapsedLabel, latitudeLabel, pairedCrossingLeg, sampledDistanceLabel, seasonLegIndex, seasonLegReading } from './crossingSamples';
-import { seasonRouteComparisonDownload } from './legSummary';
+import { seasonRouteComparisonDownload, seasonRouteComparisonGeoJson } from './legSummary';
 import { addShadedRelief, migrationMapStyle } from './MigrationMap';
 import type { ComparisonInspectionProps } from './SeasonCoverageComparison';
 import type { CompareSeasonCrossings } from './SeasonCrossingLegs';
@@ -50,9 +50,9 @@ function ComparisonCanvas({ groups, from, to, inspection, onInspect, onCompare, 
       const reading = seasonLegReading(crossings, legIndex);
       return reading ? [[track, { reading, marks: crossings.slice(legIndex, legIndex + 2) }] as const] : [];
     }));
-    const inspectable = routes.flatMap(({ track, name }) => {
-      const leg = readings.get(track);
-      return leg ? [{ track, name, season, ...leg }] : [];
+    const inspectable = routes.flatMap(route => {
+      const leg = readings.get(route.track);
+      return leg ? [{ ...route, season, ...leg }] : [];
     }).sort((first, second) => first.name.localeCompare(second.name));
     return [{ ...routeStyles[index], season, routes, data: seasonLegMapData(routes), inspectable }];
   }), [groups, from, to]);
@@ -233,6 +233,19 @@ function ComparisonCanvas({ groups, from, to, inspection, onInspect, onCompare, 
     onInspect({ track: inspectedTrack, gapId: activeGap?.id, comparedTrack: track || undefined });
   }
 
+  function downloadGeoJson() {
+    if (!comparisonColumns) return;
+    const { data, filename } = seasonRouteComparisonGeoJson({ from, to }, comparisonColumns);
+    const url = URL.createObjectURL(new Blob([JSON.stringify(data)], { type: 'application/geo+json' }));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = filename;
+    document.body.append(link);
+    link.click();
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 10_000);
+  }
+
   return <>
     <div className="season-comparison-map-controls" role="group" aria-label="Seasons on comparison map">
       {layers.map(({ id, season, routes, colour, dashed }) => <button key={id} type="button" className="atlas-action"
@@ -326,6 +339,9 @@ function ComparisonCanvas({ groups, from, to, inspection, onInspect, onCompare, 
       {download && <a className="atlas-action" href={download.href} download={download.filename}>
         <Download size={14} aria-hidden="true" /> Download route comparison CSV
       </a>}
+      {comparisonColumns && <button type="button" className="atlas-action" onClick={downloadGeoJson}>
+        <Download size={14} aria-hidden="true" /> Download route GeoJSON
+      </button>}
     </section>}
     <SeasonLegGapInspector gaps={gaps} activeGap={activeGap} onSelect={inspectGap} label="Comparison GPS gap details"
       onFit={map && !unavailable ? gap => fitSeasonLegGap(map, gap) : undefined} />

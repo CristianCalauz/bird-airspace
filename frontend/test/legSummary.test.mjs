@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { seasonLegReading } from '../src/crossingSamples.ts';
-import { legSummaryDownload, seasonCoverageChangesDownload, seasonCoverageComparisonDownload, seasonCoverageDownload, seasonLegSummaryDownload, seasonRouteComparisonDownload } from '../src/legSummary.ts';
+import { legSummaryDownload, seasonCoverageChangesDownload, seasonCoverageComparisonDownload, seasonCoverageDownload,
+  seasonLegSummaryDownload, seasonRouteComparisonDownload, seasonRouteComparisonGeoJson } from '../src/legSummary.ts';
 import { seasonLegCoverageCounts } from '../src/seasonLegCoverage.ts';
 
 test('exports a northbound leg and distinguishes missing measurements from known zeroes', () => {
@@ -84,6 +85,45 @@ test('exports selected routes in table order with exact readings and season labe
     '2,"spring-2008","Spring, ""2008""","White stork","study-2008/a","Åse",northbound,-2,0,1970-01-01T00:00:00.100Z,1970-01-01T00:00:00.900Z,37.125,38.625,true,false,800,123.456789,375,46.875,2',
     '',
   ].join('\r\n'));
+});
+
+test('exports both route geometries with separate fragments, isolated fixes and crossing points', () => {
+  const from = { time: 100, longitude: 37.125, latitude: -2 };
+  const first = { time: 200, longitude: 37.25, latitude: -1.75 };
+  const isolated = { time: 400, longitude: 37.5, latitude: -1 };
+  const after = { time: 600, longitude: 38, latitude: -.25 };
+  const to = { time: 800, longitude: 38.25, latitude: 0 };
+  const firstRoute = { from, to, segments: [[from, first], [isolated], [after, to]] };
+  const secondRoute = { from, to, segments: [[from], [to]] };
+  const routes = [firstRoute, secondRoute].map((route, index) => ({
+    track: `study-${2008 + index}/a`, name: 'Åse',
+    season: { id: `spring-${2008 + index}`, label: `Spring ${2008 + index}`, species: { name: 'White stork' } },
+    reading: { start: { ...from, estimated: true }, finish: { ...to, estimated: false },
+      elapsed: 700, coverage: index === 0 ? 300 / 700 : 0, leg: { km: index === 0 ? 52 : 0, observedMillis: index === 0 ? 300 : 0,
+        gapCount: route.segments.length - 1 } },
+    route,
+  }));
+  const { data, filename } = seasonRouteComparisonGeoJson({ from: -2, to: 0 }, routes);
+  assert.equal(filename, 'bird-airspace-route-comparison-2s-to-equator.geojson');
+  assert.equal(data.type, 'FeatureCollection');
+  assert.deepEqual(data.features.map(feature => [feature.properties.route_order, feature.properties.kind, feature.geometry.type]), [
+    [1, 'start', 'Point'], [1, 'segment', 'LineString'], [1, 'segment', 'Point'], [1, 'segment', 'LineString'], [1, 'finish', 'Point'],
+    [2, 'start', 'Point'], [2, 'segment', 'Point'], [2, 'segment', 'Point'], [2, 'finish', 'Point'],
+  ]);
+  assert.deepEqual(data.features.slice(1, 4).map(feature => feature.geometry.coordinates), [
+    [[37.125, -2], [37.25, -1.75]], [37.5, -1], [[38, -.25], [38.25, 0]],
+  ]);
+  assert.deepEqual(data.features[0].properties, {
+    route_order: 1, track: 'study-2008/a', bird: 'Åse', season: 'spring-2008', season_label: 'Spring 2008', species: 'White stork',
+    direction: 'northbound', from_latitude_deg: -2, to_latitude_deg: 0, kind: 'start',
+    time_utc: '1970-01-01T00:00:00.100Z', estimated: true,
+  });
+  assert.equal(data.features[2].properties.segment_index, 2);
+  assert.equal(data.features[2].properties.from_utc, '1970-01-01T00:00:00.400Z');
+  assert.equal(data.features[2].properties.to_utc, '1970-01-01T00:00:00.400Z');
+  assert.deepEqual(data.features[8].geometry.coordinates, [38.25, 0]);
+  assert.equal(data.features[8].properties.estimated, false);
+  assert.equal(data.features[8].properties.time_utc, '1970-01-01T00:00:00.800Z');
 });
 
 test('exports both seasons per leg with exact counts and unavailable intervals', () => {

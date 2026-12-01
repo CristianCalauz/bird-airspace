@@ -1,4 +1,5 @@
-import type { CrossingDirection, MigrationSeason, SeasonCrossingTrack } from './archive';
+import type { Feature, FeatureCollection, LineString, Point } from 'geojson';
+import type { CrossingDirection, MigrationSeason, Observation, SeasonCrossingTrack, SeasonLegRoute } from './archive';
 import { csvDataUrl, csvText } from './csv.ts';
 import type { SeasonRankingSelection } from './comparisonLinks';
 import type { CrossingReplay, seasonLegReading } from './crossingSamples';
@@ -76,14 +77,52 @@ type ComparedRoute = {
   season: Pick<MigrationSeason, 'id' | 'label' | 'species'>;
   reading: NonNullable<ReturnType<typeof seasonLegReading>>;
 };
+type ComparedRouteGeometry = ComparedRoute & Pick<SeasonLegRoute, 'route'>;
+
+function routeComparisonFilename({ from, to }: LegInterval, extension: 'csv' | 'geojson') {
+  return `bird-airspace-route-comparison-${latitudeSlug(from)}-to-${latitudeSlug(to)}.${extension}`;
+}
 
 export function seasonRouteComparisonDownload(interval: LegInterval, routes: readonly [ComparedRoute, ComparedRoute]) {
   const rows = routes.map(({ track, name, season, reading }, index) => [
     index + 1, csvText(season.id), csvText(season.label), csvText(season.species.name),
     ...legCsvFields(interval, { track, name, start: reading.start, finish: reading.finish, leg: reading.leg }, reading.elapsed),
   ].join(','));
-  return legCsvDownload(['route_order', 'season', 'season_label', 'species', ...COLUMNS], rows,
-    `bird-airspace-route-comparison-${latitudeSlug(interval.from)}-to-${latitudeSlug(interval.to)}.csv`);
+  return legCsvDownload(['route_order', 'season', 'season_label', 'species', ...COLUMNS], rows, routeComparisonFilename(interval, 'csv'));
+}
+
+export function seasonRouteComparisonGeoJson(interval: LegInterval, routes: readonly [ComparedRouteGeometry, ComparedRouteGeometry]) {
+  const coordinates = ({ longitude, latitude }: Observation): [number, number] => [longitude, latitude];
+  const direction = interval.to > interval.from ? 'northbound' : 'southbound';
+  const features = routes.flatMap(({ track, name, season, reading, route }, index) => {
+    const properties = {
+      route_order: index + 1, track, bird: name, season: season.id, season_label: season.label, species: season.species.name,
+      direction, from_latitude_deg: interval.from, to_latitude_deg: interval.to,
+    };
+    const crossing = (kind: 'start' | 'finish', fix: Observation, estimated: boolean): Feature<Point> => ({
+      type: 'Feature',
+      geometry: { type: 'Point', coordinates: coordinates(fix) },
+      properties: { ...properties, kind, time_utc: new Date(fix.time).toISOString(), estimated },
+    });
+    const segments = route.segments.flatMap<Feature<LineString | Point>>((segment, segmentIndex) => {
+      if (!segment.length) return [];
+      const first = segment[0];
+      const last = segment[segment.length - 1];
+      return [{
+        type: 'Feature',
+        geometry: segment.length === 1
+          ? { type: 'Point', coordinates: coordinates(first) }
+          : { type: 'LineString', coordinates: segment.map(coordinates) },
+        properties: {
+          ...properties, kind: 'segment', segment_index: segmentIndex + 1,
+          from_utc: new Date(first.time).toISOString(), to_utc: new Date(last.time).toISOString(),
+        },
+      }];
+    });
+    return [crossing('start', route.from, reading.start.estimated), ...segments, crossing('finish', route.to, reading.finish.estimated)];
+  });
+  const data: FeatureCollection<LineString | Point> = { type: 'FeatureCollection', features };
+  return { data, filename: routeComparisonFilename(interval, 'geojson') };
 }
 
 export function seasonCoverageDownload(season: string, legs: readonly LegInterval[], birds: readonly (
