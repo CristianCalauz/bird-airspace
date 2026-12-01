@@ -825,6 +825,12 @@ The local build now includes all 15 white storks and 28,249 retained fixes from 
 - Capture the open heatmap in **Share season ranking**, including the highlighted band when selected. Restore the heatmap alongside saved map selections, GPS gap details, and the coverage cutoff.
 - **Release check.** Reopen links for a highlighted band and for the full-colour heatmap. Check that the saved leg is visible on a phone. Traverse browser history, check links with older or invalid values, and reopen an all-missing northbound custom leg.
 
+## v2.52 — Compare coverage distributions between seasons
+
+- Compare two seasons on the same reference or custom latitude legs. Show proportional bars, exact counts, and the measured birds out of each season’s total.
+- Load the second season on demand through Java’s season analysis. Match the exact latitude endpoints in the returned profiles, and retry a failed comparison independently.
+- **Release check.** Compare autumn 2009 and 2008 ospreys, switch to a season with missing measurements, and check a custom northbound interval on desktop and phone.
+
 ## Frontend and deployment
 
 Use **React, TypeScript, Vite, and MapLibre GL JS**. React handles the timeline, filters, and bird inspector. MapLibre handles the basemap, trails, and moving markers with GeoJSON layers. Update the map layers directly between frames so the React interface only renders when its visible state changes. [Vite guide](https://vite.dev/guide/) · [MapLibre route animation example](https://maplibre.org/maplibre-gl-js/docs/examples/animate-a-point-along-a-route/)

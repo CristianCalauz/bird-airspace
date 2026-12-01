@@ -12,10 +12,7 @@ test('uses the same coverage boundaries for the map and its key', () => {
 });
 
 test('counts all heatmap bands using unrounded coverage and includes missing birds', () => {
-  const { bands, missing } = seasonLegCoverageCounts([undefined, 0, 0.49999, 0.5, 0.74999, 0.75, 0.89999, 0.9, 1, undefined]);
-  assert.deepEqual(bands.map(({ count }) => count), [2, 2, 2, 2]);
-  assert.equal(missing, 2);
-  assert.deepEqual(seasonLegCoverageCounts([undefined, undefined]), {
-    bands: SEASON_LEG_COVERAGE_BANDS.map(band => ({ ...band, count: 0 })), missing: 2,
-  });
+  const bands = seasonLegCoverageCounts([undefined, 0, 0.49999, 0.5, 0.74999, 0.75, 0.89999, 0.9, 1, undefined]);
+  assert.deepEqual(bands.map(({ count }) => count), [2, 2, 2, 2, 2]);
+  assert.deepEqual(seasonLegCoverageCounts([undefined, undefined]).map(({ count }) => count), [0, 0, 0, 0, 2]);
 });

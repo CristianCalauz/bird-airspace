@@ -5,7 +5,7 @@ export const SEASON_LEG_COVERAGE_BANDS = [
   { id: '90-to-100', below: Infinity, label: '90–100%', colour: '#f8e28a' },
 ] as const;
 
-export const MISSING_SEASON_LEG_BAND = { id: 'missing', label: 'No measured leg', colour: 'var(--heatmap-missing)' } as const;
+const MISSING_SEASON_LEG_BAND = { id: 'missing', label: 'No measured leg', colour: 'var(--heatmap-missing)' } as const;
 export const SEASON_HEATMAP_BANDS = [...SEASON_LEG_COVERAGE_BANDS, MISSING_SEASON_LEG_BAND] as const;
 export type SeasonHeatmapBand = typeof SEASON_HEATMAP_BANDS[number]['id'];
 
@@ -19,10 +19,7 @@ export function seasonLegCoverageColour(coverage: number) {
 }
 
 export function seasonLegCoverageCounts(coverages: readonly (number | undefined)[]) {
-  const counts = [...SEASON_LEG_COVERAGE_BANDS.map(() => 0), 0];
+  const counts = SEASON_HEATMAP_BANDS.map(() => 0);
   for (const coverage of coverages) counts[seasonLegCoverageBandIndex(coverage)]++;
-  return {
-    bands: SEASON_LEG_COVERAGE_BANDS.map((band, index) => ({ ...band, count: counts[index] })),
-    missing: counts[SEASON_LEG_COVERAGE_BANDS.length],
-  };
+  return SEASON_HEATMAP_BANDS.map((band, index) => ({ ...band, count: counts[index] }));
 }

@@ -431,7 +431,20 @@ svg { flex-shrink: 0; }
 .season-crossing-controls { margin-top: .55rem; }
 .season-crossing-controls .atlas-action[aria-pressed="true"] { border-color: #a1beab; background: #dfeee2; }
 .season-leg-heatmap { --heatmap-missing: #edf1ec; width: fit-content; max-width: 100%; margin-block: .65rem; border: 1px solid var(--line); border-radius: .45rem; background: var(--panel); }
-.season-leg-heatmap > summary { padding: .55rem .68rem; color: var(--accent); font-size: .88rem; font-weight: 700; cursor: pointer; }
+:is(.season-leg-heatmap, .season-coverage-comparison) > summary { padding: .55rem .68rem; color: var(--accent); font-size: .88rem; font-weight: 700; cursor: pointer; }
+.season-coverage-comparison { --heatmap-missing: #edf1ec; width: fit-content; max-width: 100%; margin-block: .65rem; border: 1px solid var(--line); border-radius: .45rem; background: var(--panel); }
+.season-coverage-comparison[open] { width: min(100%, 36rem); }
+.season-coverage-comparison-body { padding: .1rem .65rem .65rem; min-width: 0; }
+.season-coverage-comparison-body .compare-field { width: min(16rem, 100%); grid-template-columns: minmax(0, 1fr); }
+.season-coverage-comparison-body select { width: 100%; min-width: 0; }
+.season-coverage-comparison-table { width: 100%; table-layout: fixed; border: 1px solid var(--line); border-radius: .45rem; border-spacing: 0; text-align: center; overflow-wrap: anywhere; font-size: .82rem; }
+.season-coverage-comparison-table :is(th, td) { padding: .38rem .32rem; }
+.season-coverage-comparison-table thead th { background: #e5efe4; }
+.season-coverage-comparison-table thead small { display: block; color: var(--muted); font-size: .77rem; font-weight: 400; }
+.season-coverage-comparison-table tbody th { border-block: 1px solid var(--line); background: #f0f4ed; }
+.season-coverage-comparison-table :is(th, td) + :is(th, td) { border-inline-start: 1px solid var(--line); }
+.season-coverage-comparison-measured { margin-bottom: .3rem; color: var(--muted); font-size: .75rem; }
+.season-coverage-comparison-table .season-coverage-breakdown { padding-inline: .08rem; }
 .season-leg-heatmap-body { padding: 0 .65rem .65rem; }
 .season-heatmap-download { margin: .12rem 0 .38rem; }
 .season-leg-heatmap .season-heatmap-key { gap: .25rem; margin-top: .2rem; }

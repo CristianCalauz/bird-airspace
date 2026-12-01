@@ -2,6 +2,13 @@
 
 Add the newest dated entry at the top. Record the change or question, what we tried, what the evidence showed, and the next step. Link the relevant commit, demo, screenshot, or benchmark so a future reader can trace the outcome.
 
+## 2026-12-01 — Compare coverage distributions between seasons
+
+- **Comparison.** **Compare season coverage** shows two seasons side by side for each latitude leg with the same direction. Each bar divides its coverage counts by the total birds in that season.
+- **Loading.** The comparison uses the primary season’s loaded readings and requests the second season through Java’s asynchronous season endpoint. Changing the comparison season cancels the previous browser request. The table matches the returned latitude endpoints before displaying the counts.
+- **Verification.** Desktop and phone-width Chrome matched the bars to Java’s readings. On the 38° N to 24.5° N leg, four of six autumn 2009 ospreys and three of five autumn 2008 ospreys had measurements. Checks covered a failed request and retry, rapid season changes, a missing interval, and a custom northbound leg. All 51 Java tests, 16 frontend tests, and six packaged smoke checks passed.
+- **Next.** Save the comparison season in shared coverage links.
+
 ## 2026-12-01 — Share an open heatmap and highlighted band
 
 - **Share links.** **Share season ranking** saves the open heatmap and its chosen band. A link can restore an open heatmap alongside the leg map, selected routes, GPS gap, and coverage cutoff.

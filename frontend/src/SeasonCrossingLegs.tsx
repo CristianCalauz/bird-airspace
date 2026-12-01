@@ -1,12 +1,13 @@
 import { Download, Map, Palette, Play } from 'lucide-react';
 import { lazy, Suspense, useCallback, useId, useMemo, useRef, useState } from 'react';
-import type { CrossingDirection, SeasonCrossingTrack } from './archive';
+import type { CrossingDirection, MigrationSeason, SeasonCrossingTrack } from './archive';
 import type { SeasonRankingSelection } from './comparisonLinks';
-import { coverageLabel, elapsedLabel, latitudeLabel, pairedCrossingLeg, sampledDistanceLabel, seasonLegReading, type CrossingReplay } from './crossingSamples';
+import { coverageLabel, elapsedLabel, latitudeLabel, pairedCrossingLeg, sampledDistanceLabel, seasonLegReading, type CrossingReference, type CrossingReplay } from './crossingSamples';
 import { seasonLegSummaryDownload } from './legSummary';
 import { SEASON_LEG_COVERAGE_BANDS, seasonLegCoverageColour, type SeasonHeatmapBand } from './seasonLegCoverage';
 import { SeasonLegHeatmap } from './SeasonLegHeatmap';
 import { SeasonLegScatter } from './SeasonLegScatter';
+import { SeasonCoverageComparison } from './SeasonCoverageComparison';
 import { ShareLink } from './ShareLink';
 
 export type SeasonLegMetric = SeasonRankingSelection['metric'];
@@ -16,8 +17,9 @@ const LegMap = lazy(() => import('./SeasonLegMap').then(
   () => ({ default: () => <p className="comparison-note" role="status">The leg map couldn’t load.</p> }),
 ));
 
-export function SeasonCrossingLegs({ tracks, season, direction, latitude, metric, initialRanking, rankingUrl, onCompare }: {
-  tracks: SeasonCrossingTrack[]; season: string; direction: CrossingDirection; latitude: number;
+export function SeasonCrossingLegs({ tracks, season, seasons, direction, customLatitudes, latitude, metric, initialRanking, rankingUrl, onCompare }: {
+  tracks: SeasonCrossingTrack[]; season: string; seasons: MigrationSeason[]; direction: CrossingDirection;
+  customLatitudes?: CrossingReference; latitude: number;
   metric: SeasonLegMetric; initialRanking?: SeasonRankingSelection; rankingUrl: (ranking: SeasonRankingSelection) => URL;
   onCompare: CompareSeasonCrossings;
 }) {
@@ -65,6 +67,7 @@ export function SeasonCrossingLegs({ tracks, season, direction, latitude, metric
   const maximum = distanceMetric ? rows[0]?.value || 1 : 1;
   const left = rows.find(row => row.track === selection[0]);
   const right = rows.find(row => row.track === selection[1]);
+  const primary = seasons.find(period => period.id === season);
 
   function chooseLeg(position: number, track?: string) {
     if (position === index) {
@@ -121,6 +124,8 @@ export function SeasonCrossingLegs({ tracks, season, direction, latitude, metric
       <SeasonLegHeatmap season={season} tracks={tracks} legs={legs} activeLeg={index} selected={selection} onChoose={chooseLeg}
         highlightedBand={highlightedBand} onHighlight={setHighlightedBand} linkedLeg={linkedHeatmap ? linkedIndex : undefined} />
     </details>}
+    {primary && legs.length > 0 && <SeasonCoverageComparison primary={primary} tracks={tracks} legs={legs} seasons={seasons}
+      direction={direction} customLatitudes={customLatitudes} />}
     <p className="comparison-note" role="status"><strong>{rows.length} of {tracks.length} birds have a measured {direction} leg.</strong>
       {rows.length > 1 && ' Select two birds to replay their legs.'}
       {rows.length === 0 && (legs.length > 1 ? ' Choose another leg or season.' : ' Choose another season or change the latitudes.')}</p>

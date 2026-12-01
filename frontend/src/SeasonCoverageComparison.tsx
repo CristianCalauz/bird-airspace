@@ -1,0 +1,102 @@
+import { useEffect, useId, useState, type CSSProperties } from 'react';
+import { loadSeasonCrossings, type CrossingDirection, type MigrationSeason, type SeasonCrossingTrack } from './archive';
+import { latitudeLabel, seasonLegReading, type CrossingReference } from './crossingSamples';
+import { SeasonCoverageBreakdown } from './SeasonCoverageBreakdown';
+import { SEASON_HEATMAP_BANDS, seasonLegCoverageBandIndex, seasonLegCoverageCounts } from './seasonLegCoverage';
+
+type Leg = { from: number; to: number };
+type CoverageComparison = {
+  primary: MigrationSeason;
+  tracks: SeasonCrossingTrack[];
+  legs: Leg[];
+  direction: CrossingDirection;
+  customLatitudes?: CrossingReference;
+};
+
+function legCounts(tracks: SeasonCrossingTrack[], { from, to }: Leg) {
+  const marks = tracks[0]?.crossings;
+  const index = marks?.findIndex((mark, position) => mark.latitude === from && marks[position + 1]?.latitude === to) ?? -1;
+  if (index < 0) return;
+  return seasonLegCoverageCounts(tracks.map(track => seasonLegReading(track.crossings, index)?.coverage));
+}
+
+function ComparisonResults({ primary, comparison, tracks, legs, direction, customLatitudes }:
+  CoverageComparison & { comparison: MigrationSeason }) {
+  const [comparedTracks, setComparedTracks] = useState<SeasonCrossingTrack[] | 'failed'>();
+  const [attempt, setAttempt] = useState(0);
+  const seasonId = comparison.id;
+  useEffect(() => {
+    const controller = new AbortController();
+    loadSeasonCrossings(seasonId, direction, customLatitudes, true, controller.signal).then(result => {
+      if (!controller.signal.aborted) setComparedTracks(result);
+    }, () => {
+      if (!controller.signal.aborted) setComparedTracks('failed');
+    });
+    return () => controller.abort();
+  }, [attempt, customLatitudes, direction, seasonId]);
+
+  if (comparedTracks === undefined) return <p role="status" className="comparison-note">Loading comparison measurements…</p>;
+  if (comparedTracks === 'failed') return <p role="status" className="comparison-note">
+    Comparison measurements couldn’t load.{' '}
+    <button className="atlas-action" type="button" onClick={() => {
+      setComparedTracks(undefined);
+      setAttempt(current => current + 1);
+    }}>Retry comparison</button>
+  </p>;
+
+  const seasons = [{ season: primary, tracks }, { season: comparison, tracks: comparedTracks }];
+  return <>
+    <ul className="season-matrix-key" aria-label="Coverage comparison legend">
+      {SEASON_HEATMAP_BANDS.map(({ id, label, colour }) => <li key={id}>
+        <span className="season-matrix-swatch" style={{ '--band-bg': colour } as CSSProperties} aria-hidden="true" />{label}
+      </li>)}
+    </ul>
+    <table className="season-coverage-comparison-table" aria-label="Coverage by season and latitude leg">
+      <thead>
+        <tr>{seasons.map(({ season }) => <th scope="col" key={season.id}>
+          <small>{season.species.name}</small>{season.label}
+        </th>)}</tr>
+      </thead>
+      {legs.map(leg => {
+        const label = `${latitudeLabel(leg.from)} to ${latitudeLabel(leg.to)}`;
+        return <tbody key={label}>
+          <tr><th colSpan={2} scope="rowgroup">{label}</th></tr>
+          <tr>{seasons.map(({ season, tracks: seasonTracks }) => {
+            const counts = legCounts(seasonTracks, leg);
+            return <td key={season.id}>
+              {counts ? <>
+                <div className="season-coverage-comparison-measured">
+                  {seasonTracks.length - counts[seasonLegCoverageBandIndex(undefined)].count} of {seasonTracks.length} measured
+                </div>
+                <SeasonCoverageBreakdown label={`${season.species.name} · ${season.label}. ${label}`} counts={counts} />
+              </> : <span className="season-coverage-comparison-measured">No matching latitude leg</span>}
+            </td>;
+          })}</tr>
+        </tbody>;
+      })}
+    </table>
+  </>;
+}
+
+export function SeasonCoverageComparison({ seasons, ...props }: CoverageComparison & { seasons: MigrationSeason[] }) {
+  const [open, setOpen] = useState(false);
+  const [seasonId, setSeasonId] = useState('');
+  const field = useId();
+  const options = seasons.filter(season => season.id !== props.primary.id);
+  const comparison = options.find(season => season.id === seasonId);
+  if (!options.length) return null;
+
+  return <details className="season-coverage-comparison" open={open} onToggle={event => setOpen(event.currentTarget.open)}>
+    <summary>Compare season coverage</summary>
+    {open && <div className="season-coverage-comparison-body">
+      <div className="compare-field">
+        <label htmlFor={field}>Comparison season</label>
+        <select id={field} value={seasonId} onChange={event => setSeasonId(event.target.value)}>
+          <option value="">Choose a season</option>
+          {options.map(season => <option key={season.id} value={season.id}>{season.species.name} · {season.label}</option>)}
+        </select>
+      </div>
+      {comparison && <ComparisonResults key={comparison.id} {...props} comparison={comparison} />}
+    </div>}
+  </details>;
+}

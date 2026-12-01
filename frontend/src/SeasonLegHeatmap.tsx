@@ -3,7 +3,8 @@ import { useEffect, useMemo, useRef, type CSSProperties } from 'react';
 import type { SeasonCrossingTrack } from './archive';
 import { coverageLabel, latitudeLabel, sampledDistanceLabel, seasonLegReading } from './crossingSamples';
 import { seasonCoverageDownload } from './legSummary';
-import { MISSING_SEASON_LEG_BAND, SEASON_HEATMAP_BANDS, seasonLegCoverageBandIndex, seasonLegCoverageCounts, type SeasonHeatmapBand } from './seasonLegCoverage';
+import { SEASON_HEATMAP_BANDS, seasonLegCoverageBandIndex, seasonLegCoverageCounts, type SeasonHeatmapBand } from './seasonLegCoverage';
+import { SeasonCoverageBreakdown } from './SeasonCoverageBreakdown';
 
 const alphabet = new Intl.Collator('en-GB', { numeric: true });
 
@@ -23,11 +24,11 @@ export function SeasonLegHeatmap({ season, tracks, legs, activeLeg, selected, on
     .map(bird => ({ ...bird, readings: legs.map((_, index) => seasonLegReading(bird.crossings, index)) })), [tracks, legs]);
   const download = useMemo(() => seasonCoverageDownload(season, legs, birds), [season, legs, birds]);
   const columns = useMemo(() => legs.map(({ from, to }, index) => {
-    const { bands, missing } = seasonLegCoverageCounts(birds.map(bird => bird.readings[index]?.coverage));
+    const counts = seasonLegCoverageCounts(birds.map(bird => bird.readings[index]?.coverage));
     return {
       label: `${latitudeLabel(from)} to ${latitudeLabel(to)}`,
-      measured: birds.length - missing,
-      counts: [...bands, { ...MISSING_SEASON_LEG_BAND, count: missing }],
+      measured: birds.length - counts[seasonLegCoverageBandIndex(undefined)].count,
+      counts,
     };
   }), [birds, legs]);
   const highlightedIndex = SEASON_HEATMAP_BANDS.findIndex(band => band.id === highlightedBand);
@@ -65,24 +66,13 @@ export function SeasonLegHeatmap({ season, tracks, legs, activeLeg, selected, on
         <thead>
           <tr>
             <th scope="col">Bird</th>
-            {columns.map(({ label, measured, counts }, index) => {
-              const breakdown = counts.map(band => `${band.label}, ${band.count}`).join('. ');
-              return <th key={label} scope="col" aria-label={label} data-current={index === activeLeg}>
+            {columns.map(({ label, measured, counts }, index) =>
+              <th key={label} scope="col" aria-label={label} data-current={index === activeLeg}>
                 <button type="button" aria-current={index === activeLeg ? 'true' : undefined} onClick={() => onChoose(index)}>
                   {label}<small>{measured} of {birds.length} measured</small>
                 </button>
-                <div className="season-coverage-breakdown" role="img" aria-label={`${label}. Birds in each coverage band. ${breakdown}.`} title={breakdown}>
-                  <div className="season-coverage-stack" aria-hidden="true">
-                    {counts.filter(band => band.count > 0).map(band =>
-                      <span key={band.label} style={{ backgroundColor: band.colour, flexGrow: band.count }} />)}
-                  </div>
-                  <div className="season-coverage-counts" aria-hidden="true">
-                    {counts.map(band => <span key={band.id} data-highlighted={band.id === highlightedBand}
-                      style={{ backgroundColor: band.colour }}>{band.count}</span>)}
-                  </div>
-                </div>
-              </th>;
-            })}
+                <SeasonCoverageBreakdown label={label} counts={counts} highlightedBand={highlightedBand} />
+              </th>)}
           </tr>
         </thead>
         <tbody>
