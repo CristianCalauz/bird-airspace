@@ -71,6 +71,11 @@ svg { flex-shrink: 0; }
 .altitude-key { display: grid; }
 .altitude-key-scale { display: flex; flex-wrap: wrap; align-items: center; gap: .28rem .8rem; }
 :is(.wind-key, .daylight-key) > span { color: var(--muted); }
+.daylight-readings { flex: 1 0 100%; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); gap: .35rem; margin: 0; }
+.daylight-readings > div { padding: .35rem .48rem; border: 1px solid var(--line); border-radius: .35rem; background: var(--panel); }
+.daylight-readings dt { font-weight: 650; }
+.daylight-readings dd { display: flex; flex-wrap: wrap; align-items: baseline; gap: .18rem .6rem; margin: .13rem 0 0; }
+.daylight-readings time { color: var(--muted); font-size: .8rem; }
 .wind-position-readings { flex: 1 0 100%; min-width: 0; margin-top: .2rem; padding-top: .45rem; border-top: 1px solid var(--line); }
 .wind-position-heading { display: flex; flex-wrap: wrap; gap: .15rem .6rem; align-items: baseline; }
 .wind-position-heading span, .wind-position-reading dd span { color: var(--muted); font-size: .8rem; }
@@ -532,7 +537,8 @@ svg { flex-shrink: 0; }
 .paired-replay-toggle input { margin: 0; accent-color: var(--accent); }
 .shared-replay-map { margin-bottom: .8rem; }
 .shared-wind-controls { display: flex; align-items: center; flex-wrap: wrap; gap: .35rem 1rem; margin-bottom: .45rem; }
-.shared-wind-source { display: flex; align-items: center; flex-wrap: wrap; gap: .4rem .6rem; }
+:is(.shared-wind-source, .shared-daylight-source) { display: flex; align-items: center; flex-wrap: wrap; gap: .4rem .6rem; }
+.shared-daylight-source { margin-bottom: .45rem; }
 .shared-replay-map .map-frame { border-radius: .65rem; }
 .shared-map-distance {
   display: flex;

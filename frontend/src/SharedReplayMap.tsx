@@ -1,7 +1,7 @@
 import { useId, useMemo } from 'react';
 import { formatSeparation, type Archive, type MapRegion, type Position } from './archive';
 import { MapSummary } from './BirdInspector';
-import type { ComparisonLayer, WindReference } from './comparisonLinks';
+import type { ComparisonLayer, ReplaySide } from './comparisonLinks';
 import type { GroundSpeedReading } from './groundSpeed';
 import type { AltitudeOverlay, MapProjection, PositionView, ReplayWindReading } from './MigrationMap';
 import { ReplayMap } from './ReplayMap';
@@ -11,9 +11,11 @@ export type ReplayMapState = {
   archive: Archive; position: Position; time: number; groundSpeed?: GroundSpeedReading; seek?: (time: number) => void;
   windFrame?: ReplayWindReading['frame'];
 };
-export type SharedWindSettings = {
-  from?: WindReference;
-  onChange: (reference: WindReference) => void;
+export type SharedReplayClock = {
+  from?: ReplaySide;
+  onChange: (reference: ReplaySide) => void;
+};
+export type SharedWindSettings = SharedReplayClock & {
   replayDates?: boolean;
   onReplayDatesChange: (enabled: boolean) => void;
 };
@@ -37,17 +39,22 @@ function distanceKm([firstLongitude, firstLatitude]: readonly [number, number],
 }
 
 export function SharedReplayMap({ left, right, leftRegion, rightRegion, layer, projection, onProjectionChange, positionView,
-  altitudeReferences, controlsLocked, wind }: {
+  altitudeReferences, controlsLocked, wind, daylight }: {
   left: ReplayMapState; right: ReplayMapState; leftRegion: MapRegion; rightRegion: MapRegion; layer?: ComparisonLayer;
   projection: MapProjection; onProjectionChange: (projection: MapProjection) => void;
   positionView: PositionView;
   altitudeReferences: AltitudeOverlay['references'];
   controlsLocked: boolean;
   wind?: SharedWindSettings & {
-    leftAvailable: boolean; rightAvailable: boolean; dateLabels?: Record<WindReference, string>;
+    leftAvailable: boolean; rightAvailable: boolean; dateLabels?: Record<ReplaySide, string>;
+  };
+  daylight?: SharedReplayClock & {
+    names: Record<ReplaySide, string>;
+    clockLabels?: Record<ReplaySide, string>;
   };
 }) {
   const windSelect = useId();
+  const daylightSelect = useId();
   const leftArchive = left.archive;
   const rightArchive = right.archive;
   const archive = useMemo(() => {
@@ -91,6 +98,12 @@ export function SharedReplayMap({ left, right, leftRegion, rightRegion, layer, p
   const mapDates = windDates.filter(date => date.available);
   const windDate = mapDates.find(date => date.reference === wind?.from) ?? mapDates[0];
   const replayReadings = wind?.replayDates ? Object.fromEntries(windDates.map(date => [date.reference, date])) : undefined;
+  const daylightFrom = daylight?.from ?? 'left';
+  const shadingTime = daylightFrom === 'right' ? right.time : left.time;
+  const daylightReadings = daylight && {
+    left: { name: daylight.names.left, time: left.time },
+    right: { name: daylight.names.right, time: right.time },
+  };
 
   return <div className="shared-replay-map">
     {wind && windDate && <div className="shared-wind-controls">
@@ -106,6 +119,14 @@ export function SharedReplayMap({ left, right, leftRegion, rightRegion, layer, p
         Use each bird’s UTC date for readings
       </label>
     </div>}
+    {daylight && <div className="compare-field shared-daylight-source">
+      <label htmlFor={daylightSelect}>Night shading follows</label>
+      <select id={daylightSelect} value={daylightFrom}
+        onChange={event => daylight.onChange(event.target.value === 'right' ? 'right' : 'left')}>
+        <option value="left">{daylight.clockLabels?.left ?? daylight.names.left}</option>
+        <option value="right">{daylight.clockLabels?.right ?? daylight.names.right}</option>
+      </select>
+    </div>}
     <ReplayMap archive={archive} positions={positions} projection={projection}
       onProjectionChange={onProjectionChange} region={region} movement={{ enabled: layer === 'movement', daysByBird }}
       groundSpeed={{ enabled: layer === 'speed', tracks: speedTracks }}
@@ -113,6 +134,7 @@ export function SharedReplayMap({ left, right, leftRegion, rightRegion, layer, p
       altitude={layer === 'altitude' ? { enabled: true, references: altitudeReferences,
         seekByBird: controlsLocked ? undefined : { left: left.seek, right: right.seek } } : undefined}
       wind={windDate && { enabled: true, available: true, day: windDate.day, replayReadings }}
+      daylight={{ enabled: Boolean(daylight), time: shadingTime, readings: daylightReadings }}
       connector={connector} positionView={positionView}
       label={`Shared ${projection === 'globe' ? 'globe' : 'map'} of both migration routes`}
       fallback={<MapSummary tracks={[{ bird: first, position: positions.left }, { bird: second, position: positions.right }]} />} />

@@ -8,7 +8,7 @@ import type { PositionFocus } from './comparisonLinks';
 import { GROUND_SPEED_BANDS, type GroundSpeedReading } from './groundSpeed';
 import { UTC_DAY_MS } from './replay';
 import { chunkRoute, routeInWindow, routeProgress } from './routeProgress';
-import { isSunlit, nightPolygons, sunPosition } from './sunlight';
+import { isSunlit, nightPolygons, sunPosition, type SunPosition } from './sunlight';
 import { formatWind, formatWindVector, WIND_BANDS, windArrows, windGrid } from './wind';
 import 'maplibre-gl/dist/maplibre-gl.css';
 
@@ -292,7 +292,12 @@ export type GroundSpeedOverlay = {
   onToggle?: () => void;
 };
 export type RouteDirectionOverlay = { enabled: boolean; onToggle?: () => void };
-export type DaylightOverlay = { enabled: boolean; time: number; onToggle: () => void };
+export type DaylightOverlay = {
+  enabled: boolean;
+  time: number;
+  onToggle?: () => void;
+  readings?: Readonly<Record<string, { name: string; time: number }>>;
+};
 export type AltitudeOverlay = {
   enabled: boolean;
   references: Readonly<Record<string, AltitudeReference | undefined>>;
@@ -303,6 +308,35 @@ export type AltitudeOverlay = {
 type ReplayConnector = readonly [[number, number], [number, number]];
 export type PositionView = { focus?: PositionFocus; onChange: (focus?: PositionFocus) => void };
 type FollowView = { enabled: boolean; onChange: (enabled: boolean) => void };
+
+const replayMinute = (time: number) => Math.floor(time / 60_000) * 60_000;
+const dateAndMinute = (stamp: string) => stamp.slice(0, 16).replace('T', ' ');
+
+function lightAtPosition(sun: SunPosition, position: Position | undefined) {
+  if (position?.phase !== 'recorded' && position?.phase !== 'estimated') return;
+  return isSunlit(sun, position.coordinates) ? 'Daylight' : 'Night';
+}
+
+function DaylightKey({ stamp, sun, selected, readings, positions }: {
+  stamp: string; sun: SunPosition; selected?: string;
+  readings: DaylightOverlay['readings']; positions: Record<string, Position>;
+}) {
+  const light = selected === undefined ? undefined : lightAtPosition(sun, positions[selected]);
+  return <div className="daylight-key" role="group" aria-label={readings ? 'Daylight at replay times' : 'Daylight at replay time'}>
+    {!readings && <strong>{light ? `${light} at replay position` : 'Position unavailable'}</strong>}
+    <span>Night shaded · <time dateTime={stamp}>{readings ? dateAndMinute(stamp) : stamp.slice(11, 16)} UTC</time></span>
+    {readings && <dl className="daylight-readings">
+      {Object.entries(readings).map(([id, { name, time }]) => {
+        const minute = replayMinute(time);
+        const positionLight = lightAtPosition(sunPosition(minute), positions[id]);
+        const text = new Date(minute).toISOString();
+        return <div key={id}><dt>{name}</dt><dd>
+          <strong>{positionLight ?? 'Position unavailable'}</strong><time dateTime={text}>{dateAndMinute(text)} UTC</time>
+        </dd></div>;
+      })}
+    </dl>}
+  </div>;
+}
 
 function positionPadding(map: Map, overlays: HTMLDivElement | null) {
   const { clientHeight } = map.getContainer();
@@ -380,11 +414,10 @@ export function MigrationMap({ archive, positions, selected, onSelect, projectio
   const hasMovement = movement !== undefined;
   const hasGroundSpeed = groundSpeed !== undefined;
   const hasDaylight = daylight !== undefined;
-  const daylightTime = daylight?.enabled ? Math.floor(daylight.time / 60_000) * 60_000 : undefined;
+  const daylightTime = daylight?.enabled ? replayMinute(daylight.time) : undefined;
   const daylightStamp = daylightTime === undefined ? undefined : new Date(daylightTime).toISOString();
   const sunlight = useMemo(() => daylightTime === undefined ? undefined : sunPosition(daylightTime), [daylightTime]);
   const night = useMemo(() => sunlight ? nightPolygons(sunlight) : EMPTY, [sunlight]);
-  const illuminated = sunlight && usablePosition ? isSunlit(sunlight, usablePosition.coordinates) : undefined;
   const showDirection = direction?.enabled ?? false;
   const showAltitude = altitude?.enabled ?? false;
   const altitudeLayer = useMemo(() => showAltitude ? recordedAltitudes(archive.tracks, selected) : undefined,
@@ -888,7 +921,7 @@ export function MigrationMap({ archive, positions, selected, onSelect, projectio
           </div>}
           {followView && <button className="map-overlay-toggle" type="button" aria-pressed={following} disabled={!ready}
             onClick={() => changeFollow?.(!following)}><Navigation size={15} aria-hidden="true" /> Follow bird</button>}
-          {(coverage || (wind?.available && wind.onToggle) || movement?.onToggle || groundSpeed?.onToggle || direction?.onToggle || altitude?.onToggle || daylight)
+          {(coverage || (wind?.available && wind.onToggle) || movement?.onToggle || groundSpeed?.onToggle || direction?.onToggle || altitude?.onToggle || daylight?.onToggle)
             && <div className="map-overlay-buttons" role="group" aria-label="Map layers">
             {coverage && <button className="map-overlay-toggle" type="button" aria-pressed={coverage.enabled} disabled={!ready}
               onClick={coverage.onToggle}><Layers size={15} aria-hidden="true" /> Track overlap</button>}
@@ -905,7 +938,7 @@ export function MigrationMap({ archive, positions, selected, onSelect, projectio
               onClick={direction.onToggle}><ChevronsRight size={15} aria-hidden="true" /> Route direction</button>}
             {altitude?.onToggle && <button className="map-overlay-toggle" type="button" aria-pressed={showAltitude} disabled={!ready}
               onClick={altitude.onToggle}><Mountain size={15} aria-hidden="true" /> GPS altitude</button>}
-            {daylight && <button className="map-overlay-toggle" type="button" aria-pressed={daylight.enabled} disabled={!ready}
+            {daylight?.onToggle && <button className="map-overlay-toggle" type="button" aria-pressed={daylight.enabled} disabled={!ready}
               onClick={daylight.onToggle}><SunMoon size={15} aria-hidden="true" /> Day and night</button>}
           </div>}
           {coverage?.enabled && <div className="map-overlay-key" role="status">
@@ -946,10 +979,8 @@ export function MigrationMap({ archive, positions, selected, onSelect, projectio
         </div>
       </>}
     </div>
-    {!unavailable && daylightStamp && <div className="daylight-key" role="group" aria-label="Daylight at replay time">
-      <strong>{illuminated === undefined ? 'Position unavailable' : illuminated ? 'Daylight at replay position' : 'Night at replay position'}</strong>
-      <span>Night shaded · <time dateTime={daylightStamp}>{daylightStamp.slice(11, 16)} UTC</time></span>
-    </div>}
+    {!unavailable && daylightStamp && sunlight && <DaylightKey stamp={daylightStamp} sun={sunlight} selected={selected}
+      readings={daylight?.readings} positions={positions} />}
     {!unavailable && altitudeLayer && <div className="altitude-key" role="group" aria-label="GPS altitude legend">
       {altitudeLayer.data.features.length > 0 && <div className="altitude-key-scale">
         <strong>Recorded GPS altitude · m</strong>

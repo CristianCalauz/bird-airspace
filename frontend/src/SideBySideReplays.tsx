@@ -13,7 +13,7 @@ import { ReplayFrameTimeline, type ReplayFrameSource } from './ReplayFrameTimeli
 import { ReplayMap } from './ReplayMap';
 import { ReplayWriterComparison } from './ReplayWriterComparison';
 import { ReplayWriterPool } from './ReplayWriterPool';
-import { SharedReplayMap, type ReplayMapState, type SharedWindSettings } from './SharedReplayMap';
+import { SharedReplayMap, type ReplayMapState, type SharedReplayClock, type SharedWindSettings } from './SharedReplayMap';
 import { calendarReplayLabel, lastSharedReplayDay, withinDayLabel, type ComparisonLayer, type ComparisonView, type DiagnosticPanel, type ReplayTimes } from './comparisonLinks';
 
 export type JourneyChoice = { cohort: Cohort; bird: Bird; key: string; name: string };
@@ -93,6 +93,7 @@ function BirdReplay({ archive, cohort, choiceKey, register, reportMap, showDiagn
         movement={{ enabled: layer === 'movement', day: Math.floor(time / UTC_DAY_MS) * UTC_DAY_MS }}
         groundSpeed={{ enabled: showGroundSpeed, tracks: speedTracks }}
         direction={{ enabled: layer === 'direction' }}
+        daylight={{ enabled: layer === 'daylight', time }}
         altitude={layer === 'altitude' ? { enabled: true, references: { [bird.id]: cohort.season.altitudeReference },
           seekByBird: { [bird.id]: disabled ? undefined : seek } } : undefined}
         wind={layer === 'wind' && cohort.season.hasWind
@@ -183,13 +184,14 @@ function ReplayPane({ choice, colour, register, reportMap, showDiagnostics, laye
 }
 
 function ReplayPair({ left, right, showDiagnostics, onDiagnosticsChange, layer, onLayerChange, sharedMap, onSharedMapChange,
-  positionView, windSettings, day, offsetMillis, onDayChange, calendar, startAt, shareLink, panels, onPanelChange,
+  positionView, windSettings, daylightSettings, day, offsetMillis, onDayChange, calendar, startAt, shareLink, panels, onPanelChange,
   writerOptions, onWriterOptionsChange }: DiagnosticPanels & {
   left: JourneyChoice; right: JourneyChoice; showDiagnostics: boolean; layer?: ComparisonLayer;
   onDiagnosticsChange: (show: boolean) => void; onLayerChange: (layer?: ComparisonLayer) => void; shareLink: RenderShareLink;
   sharedMap: boolean; onSharedMapChange: (shared: boolean) => void;
   positionView: PositionView;
   windSettings: SharedWindSettings;
+  daylightSettings: SharedReplayClock;
   day: number; offsetMillis: number; onDayChange: (day: number) => void; calendar?: CalendarReplay; startAt?: ReplayStart;
 }) {
   const sliderId = useId();
@@ -361,6 +363,10 @@ function ReplayPair({ left, right, showDiagnostics, onDiagnosticsChange, layer, 
             Show historical winds
           </label>}
           <label className="paired-replay-toggle">
+            <input type="checkbox" checked={layer === 'daylight'} onChange={event => onLayerChange(event.target.checked ? 'daylight' : undefined)} />
+            Show day and night
+          </label>
+          <label className="paired-replay-toggle">
             <input type="checkbox" checked={sharedMap} onChange={event => onSharedMapChange(event.target.checked)} />
             Show both birds on one map
           </label>
@@ -386,6 +392,9 @@ function ReplayPair({ left, right, showDiagnostics, onDiagnosticsChange, layer, 
               rightAvailable: right.cohort.season.hasWind,
               dateLabels: sameTagAcrossSeasons ? { left: left.cohort.season.label, right: right.cohort.season.label } : undefined,
             } : undefined}
+            daylight={layer === 'daylight' ? { ...daylightSettings, names: { left: left.name, right: right.name },
+              clockLabels: sameTagAcrossSeasons ? { left: left.cohort.season.label, right: right.cohort.season.label } : undefined,
+            } : undefined}
             onProjectionChange={setSharedProjection} positionView={positionView} />
         : <p className="shared-map-status" role="status">The shared map needs both tracks.</p>)}
       <div className="paired-replay-grid">
@@ -402,13 +411,14 @@ function ReplayPair({ left, right, showDiagnostics, onDiagnosticsChange, layer, 
 }
 
 export function SideBySideReplays({ left, right, view, onViewChange, layer, onLayerChange, sharedMap, onSharedMapChange, positionView,
-  windSettings, day, offsetMillis, onDayChange, calendar, startAt, summaryRef, shareLink, panels, onPanelChange,
+  windSettings, daylightSettings, day, offsetMillis, onDayChange, calendar, startAt, summaryRef, shareLink, panels, onPanelChange,
   writerOptions, onWriterOptionsChange }: DiagnosticPanels & {
   left: JourneyChoice; right: JourneyChoice; view: ComparisonView; onViewChange: (view: ComparisonView) => void;
   layer?: ComparisonLayer; onLayerChange: (layer?: ComparisonLayer) => void;
   sharedMap: boolean; onSharedMapChange: (shared: boolean) => void;
   positionView: PositionView;
   windSettings: SharedWindSettings;
+  daylightSettings: SharedReplayClock;
   day: number; offsetMillis: number; onDayChange: (day: number) => void; calendar?: CalendarReplay; startAt?: ReplayStart;
   summaryRef: Ref<HTMLElement>; shareLink: RenderShareLink;
 }) {
@@ -433,6 +443,7 @@ export function SideBySideReplays({ left, right, view, onViewChange, layer, onLa
           layer={layer} onLayerChange={onLayerChange}
           sharedMap={sharedMap} onSharedMapChange={onSharedMapChange} positionView={positionView}
           windSettings={windSettings}
+          daylightSettings={daylightSettings}
           day={day} offsetMillis={offsetMillis} onDayChange={onDayChange} calendar={calendar} startAt={startAt} shareLink={shareLink} />
       </>}
     </details>

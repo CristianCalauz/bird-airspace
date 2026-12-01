@@ -446,6 +446,7 @@ export function JourneyComparison({ cohorts, replayReady, onReplay }: {
     selection.layer === 'movement' && 'daily route highlights', selection.layer === 'speed' && 'ground speed shown',
     selection.layer === 'wind' && 'historical winds', selection.layer === 'direction' && 'route direction shown',
     selection.layer === 'altitude' && 'GPS altitude fixes shown',
+    selection.layer === 'daylight' && 'night shading',
     positionFocus === 'positions' && 'both positions framed', positionFocus === 'follow' && 'the camera following both birds'].filter(Boolean);
   const selectedDay = selection.day ?? 0;
   const offsetMillis = selection.offsetMillis ?? 0;
@@ -584,6 +585,7 @@ export function JourneyComparison({ cohorts, replayReady, onReplay }: {
         windSettings={{ from: selection.windFrom, onChange: windFrom => setSelection(current => ({ ...current, windFrom })),
           replayDates: selection.replayWindDates,
           onReplayDatesChange: replayWindDates => setSelection(current => ({ ...current, replayWindDates })) }}
+        daylightSettings={{ from: selection.daylightFrom, onChange: daylightFrom => setSelection(current => ({ ...current, daylightFrom })) }}
         day={selectedDay} offsetMillis={offsetMillis} onDayChange={selectDay} startAt={selection.startAt}
         calendar={sharedCalendar && { ...sharedCalendar, time: calendarTime, onChange: selectCalendar }}
         onLayerChange={layer => setSelection(current => ({ ...current, layer }))}

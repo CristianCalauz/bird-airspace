@@ -2,11 +2,17 @@
 
 Add the newest dated entry at the top. Record the change or question, what we tried, what the evidence showed, and the next step. Link the relevant commit, demo, screenshot, or benchmark so a future reader can trace the outcome.
 
+## 2026-12-01 — Compare daylight across two replay clocks
+
+- **Maps.** Each separate map shades night at its own replay minute. On the shared map, **Night shading follows** selects the background clock, and the two readings use each bird’s own timestamp and position. Switching the layer preserves the map’s current view.
+- **Sharing.** Comparison links save the daylight layer, the shared shading clock, and both independently saved replay times. A comparison of the same crane across two seasons uses the season names in the shading selector. [Local comparison](../README.md#bird-airspace)
+- **Verification.** Chrome verified the separate maps and shared globe at 1,440 and 320 pixels. Switching the shared shading clock visibly changed the map, seeking Linus B left the crane's shading time in place, and a fresh tab restored the shared settings and both times. The two solar geometry tests, 39 Java tests, and six packaged smoke checks passed across the virtual and platform writer runs.
+
 ## 2026-12-01 — See day and night on a journey replay
 
 - **Map.** Added a night layer over terrain and beneath labels and routes in the single-journey map and globe. It follows the replay minute. The readout sits below the map to give the flight path more room on a phone and labels light at the bird’s usable position. The map uses the solar zenith at the geometric horizon. [NOAA solar position equations](https://www.gml.noaa.gov/grad/solcalc/solareqns.PDF)
 - **Sharing.** Journey links preserve the layer alongside the archived time. The examples show Linus B at a nighttime fix in Germany and in daylight at Gibraltar. [Local journey links](../README.md#bird-airspace)
-- **Verification.** Checked the night geometry against the solar horizon at 80,238 locations and added equinox and date-line cases to CI. Chrome verified that the map darkens at Linus B’s nighttime fix, a Java seek updates the daylight label, the shared link restores the layer, and the layer shows an unavailable position through a GPS gap. Map and globe checks passed at 1,440 and 320 pixels. All 39 Java tests and six packaged smoke checks passed.
+- **Verification.** Checked the night geometry against the solar horizon at 80,238 locations and added equinox and date-line cases to CI. Chrome verified that the map darkens at Linus B’s nighttime fix, a Java seek updates the daylight label, the shared link restores the layer, and the layer shows an unavailable position through a GPS gap. Map and globe checks passed at 1,440 and 320 pixels. All 39 Java tests and six packaged smoke checks passed. [GitHub Actions run](https://github.com/CristianCalauz/bird-airspace/actions/runs/46599591443)
 
 ## 2026-12-01 — Download the tested scheduling report from GitHub Actions
 
