@@ -2,6 +2,12 @@
 
 Add the newest dated entry at the top. Record the change or question, what we tried, what the evidence showed, and the next step. Link the relevant commit, demo, screenshot, or benchmark so a future reader can trace the outcome.
 
+## 2026-12-01 — Show selected crossings and leg progress on the map
+
+- **Map and globe.** A single crossing draws one latitude guide. Playing a leg draws distinct start and finish guides, and a shared link restores them alongside the two paused times. The comparison checks saved latitudes against the sampled crossings for the selected birds and direction. [Local example](../README.md#bird-airspace)
+- **Java clocks.** Each bar uses its confirmed replay time as a fraction of the elapsed leg. The 2009 osprey leg reached 100% while the 2008 leg was still running. Delaying a seek verified that the bar holds until Java confirms the new time. [Sampling method](../data/README.md#latitude-crossings)
+- **Verification.** Chrome at 1,440 and 320 pixels verified both rendered projections, independent finishes, restored guides, and invalid or unavailable saved latitudes. The phone check exposed long season labels wrapping across four lines. Stacking the bars kept each osprey label on one line. All 45 Java tests, two solar geometry tests and six packaged smoke checks passed.
+
 ## 2026-12-01 — Compare and replay the time between crossings
 
 - **Comparison.** Adjacent sampled crossings give elapsed times on a shared scale. From 24.5° N to 10° N, Osprey 74991 took 7 d 6 h 6 min in 2008 and 6 d 1 h 26 min in 2009, rounded to the minute. **Play both legs** follows both birds, and the default share link opens them paused at their leg starts. [Local comparison](../README.md#bird-airspace) · [Sampling method](../data/README.md#latitude-crossings)

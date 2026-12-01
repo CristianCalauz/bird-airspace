@@ -3,6 +3,7 @@ import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useSta
 import { AltitudeProfile } from './AltitudeProfile';
 import { loadArchive, positionAt, type Archive, type Bird, type Cohort } from './archive';
 import { MapSummary } from './BirdInspector';
+import type { CrossingReplay } from './crossingSamples';
 import { useGroundSpeed } from './groundSpeed';
 import type { MapProjection, PositionView } from './MigrationMap';
 import { commandReplayPair, keyboardSeek, UTC_DAY_MS, useReplay, watchReplayDelivery, type PairedReplayAction, type WriterComparisonOptions } from './replay';
@@ -81,8 +82,8 @@ function BirdReplay({ archive, cohort, choiceKey, register, reportMap, showDiagn
   }, [busy, choiceKey, connected, observeFrames, playbackDisabled, playing, readTime, register, sessionId, togglePlayback]);
 
   useEffect(() => {
-    reportMap?.(choiceKey, { archive, position, time, groundSpeed, windFrame, seek: disabled ? undefined : seek });
-  }, [archive, choiceKey, disabled, groundSpeed, position, reportMap, seek, time, windFrame]);
+    reportMap?.(choiceKey, { archive, position, time, confirmedTime, groundSpeed, windFrame, seek: disabled ? undefined : seek });
+  }, [archive, choiceKey, confirmedTime, disabled, groundSpeed, position, reportMap, seek, time, windFrame]);
 
   useEffect(() => () => reportMap?.(choiceKey), [choiceKey, reportMap]);
 
@@ -184,12 +185,13 @@ function ReplayPane({ choice, colour, register, reportMap, showDiagnostics, laye
 }
 
 function ReplayPair({ left, right, showDiagnostics, onDiagnosticsChange, layer, onLayerChange, sharedMap, onSharedMapChange,
-  positionView, windSettings, daylightSettings, day, offsetMillis, onDayChange, calendar, startAt, shareLink, panels, onPanelChange,
+  positionView, crossingReplay, windSettings, daylightSettings, day, offsetMillis, onDayChange, calendar, startAt, shareLink, panels, onPanelChange,
   writerOptions, onWriterOptionsChange }: DiagnosticPanels & {
   left: JourneyChoice; right: JourneyChoice; showDiagnostics: boolean; layer?: ComparisonLayer;
   onDiagnosticsChange: (show: boolean) => void; onLayerChange: (layer?: ComparisonLayer) => void; shareLink: RenderShareLink;
   sharedMap: boolean; onSharedMapChange: (shared: boolean) => void;
   positionView: PositionView;
+  crossingReplay?: CrossingReplay;
   windSettings: SharedWindSettings;
   daylightSettings: SharedReplayClock;
   day: number; offsetMillis: number; onDayChange: (day: number) => void; calendar?: CalendarReplay; startAt?: ReplayStart;
@@ -392,7 +394,7 @@ function ReplayPair({ left, right, showDiagnostics, onDiagnosticsChange, layer, 
         ? <SharedReplayMap left={leftMap} right={rightMap} leftRegion={left.cohort.season.region}
             rightRegion={right.cohort.season.region} layer={layer} projection={sharedProjection}
             altitudeReferences={{ left: left.cohort.season.altitudeReference, right: right.cohort.season.altitudeReference }}
-            controlsLocked={sending}
+            controlsLocked={sending} crossing={crossingReplay}
             wind={layer === 'wind' ? { ...windSettings, leftAvailable: left.cohort.season.hasWind,
               rightAvailable: right.cohort.season.hasWind,
               dateLabels: sameTagAcrossSeasons ? { left: left.cohort.season.label, right: right.cohort.season.label } : undefined,
@@ -415,13 +417,14 @@ function ReplayPair({ left, right, showDiagnostics, onDiagnosticsChange, layer, 
   );
 }
 
-export function SideBySideReplays({ left, right, view, onViewChange, layer, onLayerChange, sharedMap, onSharedMapChange, positionView,
+export function SideBySideReplays({ left, right, view, onViewChange, layer, onLayerChange, sharedMap, onSharedMapChange, positionView, crossingReplay,
   windSettings, daylightSettings, day, offsetMillis, onDayChange, calendar, startAt, summaryRef, shareLink, panels, onPanelChange,
   writerOptions, onWriterOptionsChange }: DiagnosticPanels & {
   left: JourneyChoice; right: JourneyChoice; view: ComparisonView; onViewChange: (view: ComparisonView) => void;
   layer?: ComparisonLayer; onLayerChange: (layer?: ComparisonLayer) => void;
   sharedMap: boolean; onSharedMapChange: (shared: boolean) => void;
   positionView: PositionView;
+  crossingReplay?: CrossingReplay;
   windSettings: SharedWindSettings;
   daylightSettings: SharedReplayClock;
   day: number; offsetMillis: number; onDayChange: (day: number) => void; calendar?: CalendarReplay; startAt?: ReplayStart;
@@ -447,7 +450,7 @@ export function SideBySideReplays({ left, right, view, onViewChange, layer, onLa
           panels={panels} onPanelChange={onPanelChange}
           writerOptions={writerOptions} onWriterOptionsChange={onWriterOptionsChange}
           layer={layer} onLayerChange={onLayerChange}
-          sharedMap={sharedMap} onSharedMapChange={onSharedMapChange} positionView={positionView}
+          sharedMap={sharedMap} onSharedMapChange={onSharedMapChange} positionView={positionView} crossingReplay={crossingReplay}
           windSettings={windSettings}
           daylightSettings={daylightSettings}
           day={day} offsetMillis={offsetMillis} onDayChange={onDayChange} calendar={calendar} startAt={startAt} shareLink={shareLink} />

@@ -201,6 +201,8 @@ The chart uses the four reference latitudes from the osprey study. Java scans th
 
 **Time between crossings** compares adjacent reference latitudes when both birds have sampled crossings in chronological order. The elapsed interval includes any time spent stopped and any GPS gaps within the leg. Playback uses the two crossing times as the limits for each Java session.
 
+The map and globe draw latitude guides at those limits. Each progress bar shows how much of that bird’s elapsed UTC interval has passed at its confirmed replay time.
+
 ### Wind along track
 
 Java selects the first pair of consecutive fixes each UTC day that are at least 10 km apart and at most six hours apart. Both fixes must fall on the same UTC date. The 10 km threshold is an atlas choice to filter short changes in position. Java uses the initial great-circle bearing of the pair and looks up the daily 850 hPa wind at the grid point nearest the first fix. [Great-circle course formula](https://ntrs.nasa.gov/api/citations/20050186557/downloads/20050186557.pdf) · [NOAA wind source](#historical-wind)

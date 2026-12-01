@@ -1,0 +1,34 @@
+import type { LatitudeCrossing } from './archive';
+import type { ReplayTimes } from './comparisonLinks';
+
+export type CrossingReference = { from: number; to?: number };
+type CrossingProfiles = [LatitudeCrossing[], LatitudeCrossing[]];
+type PairedCrossing = { latitude: number; times: ReplayTimes };
+export type CrossingReplay = { from: PairedCrossing; to?: PairedCrossing };
+
+const degrees = new Intl.NumberFormat('en-GB', { maximumFractionDigits: 2 });
+
+export function latitudeLabel(latitude: number) {
+  return `${degrees.format(latitude)}° N`;
+}
+
+export function pairedCrossing([first, second]: CrossingProfiles, index: number): PairedCrossing | undefined {
+  const left = first[index];
+  const right = second[index];
+  if (!left?.crossing || !right?.crossing || left.latitude !== right.latitude) return;
+  return { latitude: left.latitude, times: { left: left.crossing.time, right: right.crossing.time } };
+}
+
+export function crossingLeg(from: PairedCrossing, to: PairedCrossing) {
+  if (to.times.left <= from.times.left || to.times.right <= from.times.right) return;
+  return { from, to };
+}
+
+export function resolveCrossingReplay(profiles: CrossingProfiles, reference: CrossingReference): CrossingReplay | undefined {
+  const index = profiles[0].findIndex(mark => mark.latitude === reference.from);
+  const from = pairedCrossing(profiles, index);
+  if (!from) return;
+  if (reference.to === undefined) return { from };
+  const to = pairedCrossing(profiles, index + 1);
+  if (to?.latitude === reference.to) return crossingLeg(from, to);
+}

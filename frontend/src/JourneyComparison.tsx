@@ -1,10 +1,11 @@
 import { MapPin } from 'lucide-react';
-import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { altitudeReferenceLabel, loadAlongTrackWind, loadAltitudeProfile, loadDailyDaylight, loadDailyGroundSpeed, loadDailyMovement, loadJourney,
   loadJourneySeparation, loadLatitudeCrossings, loadWindProfile, type AlongTrackWindProfile, type Cohort, type CrossingDirection, type DailyGroundSpeedProfile,
   type DailyMovementProfile, type DailySeparation, type DaylightProfile, type Journey, type LatitudeCrossing, type RouteAltitudeProfile,
   type RouteWindProfile, type SeparationSampling } from './archive';
 import { calendarReplayLabel, calendarReplayRange, comparisonUrl, readComparisonLink, utcDayIndex, withinDayLabel, type Alignment, type ComparisonSelection, type DiagnosticPanel, type Metric, type ReplayTimes } from './comparisonLinks';
+import { resolveCrossingReplay, type CrossingReplay } from './crossingSamples';
 import { DEFAULT_WRITER_OPTIONS } from './replay';
 import type { ReplayTarget } from './JourneyLinks';
 import { LatitudeCrossings } from './LatitudeCrossings';
@@ -474,6 +475,8 @@ export function JourneyComparison({ cohorts, replayReady, onReplay, primary = fa
   </optgroup>);
   const coverageOpen = selection.coverage === 'day';
   const sharedMap = selection.layout === 'shared';
+  const reference = sharedMap ? selection.crossingReference : undefined;
+  const crossingReplay = useMemo(() => crossings && reference ? resolveCrossingReplay(crossings, reference) : undefined, [crossings, reference]);
   const positionFocus = sharedMap ? selection.focus : undefined;
   const changePositionFocus = useCallback((focus: ComparisonSelection['focus']) => {
     setSelection(current => current.focus === focus ? current : { ...current, focus });
@@ -508,14 +511,16 @@ export function JourneyComparison({ cohorts, replayReady, onReplay, primary = fa
     ? 'Open the same two birds, chart, and crossing direction.' : 'Open the same two birds, chart, and time alignment.')
     : crossingTimes ? `Open both replays at the saved times${sharedMap ? ' on a shared map' : ''}.`
     : `Open both replays paused at ${pausedAt}${sharedMap ? ' on a shared map' : ''}${sharedOptions.length ? ` with ${sharedOptions.join(' and ')}` : ''}.`;
+  const shareUrl = (replayTimes?: ReplayTimes) => comparisonUrl({ ...selection, alignment, replayTimes,
+    crossingReference: crossingReplay ? reference : undefined });
   const shareLink = (readTimes?: () => ReplayTimes | undefined) => <ShareLink title="Share comparison" label="Comparison link"
-    description={shareDescription + writerShare} getUrl={() => comparisonUrl({ ...selection, alignment, replayTimes: crossingTimes })}
+    description={shareDescription + writerShare} getUrl={() => shareUrl(crossingTimes)}
     alternate={readTimes && {
       label: 'Use both current replay times',
       description: 'Open each bird paused at the last time Java confirmed when this dialog opened.' + writerShare,
       getUrl: () => {
         const replayTimes = readTimes();
-        return replayTimes && comparisonUrl({ ...selection, alignment, replayTimes });
+        return replayTimes && shareUrl(replayTimes);
       },
     }} />;
   const failedSupplement = supplementResult === 'failed';
@@ -544,10 +549,11 @@ export function JourneyComparison({ cohorts, replayReady, onReplay, primary = fa
     pairedHeading.current?.focus({ preventScroll: true });
   }
 
-  function replayCrossing(replayTimes: ReplayTimes, until?: ReplayTimes) {
+  function replayCrossing({ from, to }: CrossingReplay) {
     setSelection(current => ({
-      ...current, layout: 'shared', view: current.view === 'chart' ? 'paired' : current.view, focus: until ? 'follow' : 'positions',
-      calendarTime: undefined, day: undefined, offsetMillis: undefined, startAt: { replayTimes, until },
+      ...current, layout: 'shared', view: current.view === 'chart' ? 'paired' : current.view, focus: to ? 'follow' : 'positions',
+      calendarTime: undefined, day: undefined, offsetMillis: undefined, startAt: { replayTimes: from.times, until: to?.times },
+      crossingReference: { from: from.latitude, to: to?.latitude },
     }));
     pairedHeading.current?.scrollIntoView({ block: 'start' });
     pairedHeading.current?.focus({ preventScroll: true });
@@ -561,7 +567,8 @@ export function JourneyComparison({ cohorts, replayReady, onReplay, primary = fa
         <div><Heading id="comparison-title" ref={heading} tabIndex={-1}>Compare journeys</Heading><p>Compare routes, movement, regional winds, GPS altitude, and night fixes.</p></div>
         <div className="comparison-controls">
           <div className="compare-field"><label htmlFor="journey-metric">Chart</label>
-            <select id="journey-metric" value={metric} onChange={event => setSelection({ ...selection, metric: event.target.value as Metric })}>
+            <select id="journey-metric" value={metric} onChange={event => setSelection({ ...selection, metric: event.target.value as Metric,
+              crossingReference: undefined })}>
               <option value="distance">Distance</option><option value="movement">Daily movement</option>
               <option value="ground-speed">Ground speed</option><option value="wind">Wind speed</option>
               <option value="along-track-wind">Along-track</option><option value="altitude">GPS altitude</option>
@@ -572,7 +579,7 @@ export function JourneyComparison({ cohorts, replayReady, onReplay, primary = fa
           {crossingsSelected ? <div className="compare-field"><label htmlFor="crossing-direction">Direction</label>
             <select id="crossing-direction" value={crossingDirection}
               onChange={event => setSelection(current => ({ ...current,
-                crossingDirection: event.target.value === 'northbound' ? 'northbound' : undefined }))}>
+                crossingDirection: event.target.value === 'northbound' ? 'northbound' : undefined, crossingReference: undefined }))}>
               <option value="southbound">Southbound</option><option value="northbound">Northbound</option>
             </select>
           </div> : <div className="compare-field"><label htmlFor="journey-alignment">Align by</label>
@@ -601,7 +608,7 @@ export function JourneyComparison({ cohorts, replayReady, onReplay, primary = fa
           <select id="journey-first" value={leftKey} onChange={event => {
             setFailedKey(undefined);
             setSelection({ ...selection, left: event.target.value, day: undefined, offsetMillis: undefined,
-              calendarTime: undefined, calendarDay: undefined, startAt: undefined, focus: undefined });
+              calendarTime: undefined, calendarDay: undefined, startAt: undefined, focus: undefined, crossingReference: undefined });
           }}>{options(rightKey)}</select>
         </div>
         <div className="compare-field" style={{ '--series-colour': COLOURS[1] } as CSSProperties}>
@@ -609,7 +616,7 @@ export function JourneyComparison({ cohorts, replayReady, onReplay, primary = fa
           <select id="journey-second" value={rightKey} onChange={event => {
             setFailedKey(undefined);
             setSelection({ ...selection, right: event.target.value, day: undefined, offsetMillis: undefined,
-              calendarTime: undefined, calendarDay: undefined, startAt: undefined, focus: undefined });
+              calendarTime: undefined, calendarDay: undefined, startAt: undefined, focus: undefined, crossingReference: undefined });
           }}>{options(leftKey)}</select>
         </div>
       </div>
@@ -645,7 +652,7 @@ export function JourneyComparison({ cohorts, replayReady, onReplay, primary = fa
         <button type="button" onClick={() => { setFailedKey(undefined); setAttempt(value => value + 1); }}>Try again</button>
       </div> : <p className="comparison-status" role="status">Loading journey profiles…</p>}
       <SideBySideReplays left={left} right={right} view={view} summaryRef={pairedHeading} shareLink={shareLink}
-        layer={selection.layer}
+        layer={selection.layer} crossingReplay={crossingReplay}
         panels={selection.panels ?? []} onPanelChange={changeDiagnosticPanel}
         writerOptions={selection.writerOptions ?? DEFAULT_WRITER_OPTIONS}
         onWriterOptionsChange={writerOptions => setSelection(current => ({ ...current, writerOptions }))}
@@ -661,7 +668,7 @@ export function JourneyComparison({ cohorts, replayReady, onReplay, primary = fa
           focus: shared ? current.focus : undefined }))}
         onViewChange={next => setSelection(current => next === 'chart'
           ? { ...current, view: next, day: undefined, offsetMillis: undefined, calendarTime: undefined, startAt: undefined,
-              focus: undefined, panels: undefined, writerOptions: undefined }
+              focus: undefined, panels: undefined, writerOptions: undefined, crossingReference: undefined }
           : { ...current, view: next })} />
     </section>
   );

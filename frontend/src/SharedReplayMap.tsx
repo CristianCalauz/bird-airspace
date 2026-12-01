@@ -2,13 +2,14 @@ import { useId, useMemo } from 'react';
 import { formatSeparation, type Archive, type MapRegion, type Position } from './archive';
 import { MapSummary } from './BirdInspector';
 import type { ComparisonLayer, ReplaySide } from './comparisonLinks';
+import { latitudeLabel, type CrossingReplay } from './crossingSamples';
 import type { GroundSpeedReading } from './groundSpeed';
 import type { AltitudeOverlay, MapProjection, PositionView, ReplayWindReading } from './MigrationMap';
 import { ReplayMap } from './ReplayMap';
 import { UTC_DAY_MS } from './replay';
 
 export type ReplayMapState = {
-  archive: Archive; position: Position; time: number; groundSpeed?: GroundSpeedReading; seek?: (time: number) => void;
+  archive: Archive; position: Position; time: number; confirmedTime?: number; groundSpeed?: GroundSpeedReading; seek?: (time: number) => void;
   windFrame?: ReplayWindReading['frame'];
 };
 export type SharedReplayClock = {
@@ -39,12 +40,13 @@ function distanceKm([firstLongitude, firstLatitude]: readonly [number, number],
 }
 
 export function SharedReplayMap({ left, right, leftRegion, rightRegion, layer, projection, onProjectionChange, positionView,
-  altitudeReferences, controlsLocked, wind, daylight }: {
+  altitudeReferences, controlsLocked, crossing, wind, daylight }: {
   left: ReplayMapState; right: ReplayMapState; leftRegion: MapRegion; rightRegion: MapRegion; layer?: ComparisonLayer;
   projection: MapProjection; onProjectionChange: (projection: MapProjection) => void;
   positionView: PositionView;
   altitudeReferences: AltitudeOverlay['references'];
   controlsLocked: boolean;
+  crossing?: CrossingReplay;
   wind?: SharedWindSettings & {
     leftAvailable: boolean; rightAvailable: boolean; dateLabels?: Record<ReplaySide, string>;
   };
@@ -104,6 +106,7 @@ export function SharedReplayMap({ left, right, leftRegion, rightRegion, layer, p
     left: { name: daylight.names.left, time: left.time },
     right: { name: daylight.names.right, time: right.time },
   };
+  const legEnd = crossing?.to;
 
   return <div className="shared-replay-map">
     {wind && windDate && <div className="shared-wind-controls">
@@ -136,6 +139,7 @@ export function SharedReplayMap({ left, right, leftRegion, rightRegion, layer, p
       wind={windDate && { enabled: true, available: true, day: windDate.day, replayReadings }}
       daylight={{ enabled: Boolean(daylight), time: shadingTime, readings: daylightReadings }}
       connector={connector} positionView={positionView}
+      latitudeGuides={crossing && { from: crossing.from.latitude, to: crossing.to?.latitude }}
       label={`Shared ${projection === 'globe' ? 'globe' : 'map'} of both migration routes`}
       fallback={<MapSummary tracks={[{ bird: first, position: positions.left }, { bird: second, position: positions.right }]} />} />
     <dl className="shared-map-distance">
@@ -148,5 +152,22 @@ export function SharedReplayMap({ left, right, leftRegion, rightRegion, layer, p
         <dd>{basis}</dd>
       </div>
     </dl>
+    {crossing && legEnd && <section className="shared-leg" aria-label="Leg progress">
+      <h3>{latitudeLabel(crossing.from.latitude)} to {latitudeLabel(legEnd.latitude)} leg</h3>
+      <div className="shared-leg-progress">
+        {(['left', 'right'] as const).map(side => {
+          const replay = side === 'left' ? left : right;
+          const name = replay.archive.tracks[0].name;
+          const from = crossing.from.times[side];
+          const to = legEnd.times[side];
+          const time = replay.confirmedTime;
+          const progress = time === undefined ? undefined : Math.max(0, Math.min(1, (time - from) / (to - from)));
+          return <div key={side}>
+            <span>{name}</span><strong aria-hidden="true">{progress === undefined ? '—' : `${Math.floor(progress * 100)}%`}</strong>
+            <progress aria-label={`${name} leg progress`} max={1} value={progress} />
+          </div>;
+        })}
+      </div>
+    </section>}
   </div>;
 }

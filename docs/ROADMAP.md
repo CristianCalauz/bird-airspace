@@ -663,6 +663,11 @@ The local build now includes all 15 white storks and 28,249 retained fixes from 
 - Compare elapsed time between adjacent, chronologically ordered crossings for both birds. Plot the durations on one scale. **Play both legs** opens the shared map and follows both birds while Java runs each clock to its own next crossing.
 - **Release check.** Match the 24.5° N to 10° N durations to both osprey archives. Check each final Java frame, a second leg play in the same sessions, saved opening times, and rejected out-of-range playback windows. Verify both writer modes on desktop and phone.
 
+## v2.20 — Show selected crossings and leg progress on the map
+
+- Draw latitude guides at the selected crossing or both ends of a leg. Show each bird’s elapsed progress from its own Java clock and save the guides in comparison links.
+- **Release check.** Match the guide geometry on the map and globe to the selected latitudes. Confirm that each progress bar reaches 100% at its own end frame, and that a shared link restores the guides and paused times. Check phone width, changed selections, and invalid saved latitudes.
+
 ## Frontend and deployment
 
 Use **React, TypeScript, Vite, and MapLibre GL JS**. React handles the timeline, filters, and bird inspector. MapLibre handles the basemap, trails, and moving markers with GeoJSON layers. Update the map layers directly between frames so the React interface only renders when its visible state changes. [Vite guide](https://vite.dev/guide/) · [MapLibre route animation example](https://maplibre.org/maplibre-gl-js/docs/examples/animate-a-point-along-a-route/)

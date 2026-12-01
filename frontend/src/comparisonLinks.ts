@@ -1,4 +1,5 @@
 import type { Bird, Cohort, CrossingDirection, SeasonPair, SeparationSampling } from './archive';
+import type { CrossingReference } from './crossingSamples';
 import { DEFAULT_WRITER_OPTIONS, UTC_DAY_MS, type WriterComparisonOptions } from './replay';
 
 export type Alignment = 'calendar' | 'elapsed';
@@ -26,6 +27,7 @@ export type ComparisonSelection = {
   replayWindDates?: boolean;
   sample?: Exclude<SeparationSampling, 'day-start'>;
   crossingDirection?: CrossingDirection;
+  crossingReference?: CrossingReference;
   coverage?: 'day';
   day?: number;
   offsetMillis?: number;
@@ -84,6 +86,19 @@ function boundedReplayTime(value: string | null, range?: { start: number; end: n
   if (value === null || !range) return undefined;
   const time = Date.parse(value);
   return time >= range.start && time <= range.end && new Date(time).toISOString() === value ? time : undefined;
+}
+
+function crossingLatitude(value: string | null) {
+  const degrees = Number(value);
+  return degrees > 0 && degrees <= 90 && String(degrees) === value ? degrees : undefined;
+}
+
+function crossingReference(query: URLSearchParams): CrossingReference | undefined {
+  const from = crossingLatitude(query.get('crossingFrom'));
+  const requestedEnd = query.get('crossingTo');
+  const to = crossingLatitude(requestedEnd);
+  if (from === undefined || (requestedEnd !== null && to === undefined)) return;
+  return { from, to };
 }
 
 function requestedComparison(search: string) {
@@ -155,6 +170,7 @@ export function readComparisonLink(search: string, cohorts: Cohort[]): Compariso
     replayWindDates: layout === 'shared' && layer === 'wind' && query.get('windReadings') === 'replays',
     sample: metric === 'separation' && (sample === 'first-available' || sample === 'closest') ? sample : undefined,
     crossingDirection: metric === 'latitude-crossings' && query.get('direction') === 'northbound' ? 'northbound' : undefined,
+    crossingReference: layout === 'shared' && metric === 'latitude-crossings' ? crossingReference(query) : undefined,
     coverage: metric === 'separation' && query.get('coverage') === 'day' ? 'day' : undefined,
     day,
     offsetMillis,
@@ -192,6 +208,11 @@ export function comparisonUrl(selection: ComparisonSelection & { alignment: Alig
     if (selection.layer) url.searchParams.set('layer', selection.layer);
     if (selection.layout) url.searchParams.set('layout', selection.layout);
     if (selection.layout === 'shared' && selection.focus) url.searchParams.set('focus', selection.focus);
+    if (selection.layout === 'shared' && selection.metric === 'latitude-crossings' && selection.crossingReference) {
+      const { from, to } = selection.crossingReference;
+      url.searchParams.set('crossingFrom', String(from));
+      if (to !== undefined) url.searchParams.set('crossingTo', String(to));
+    }
     if (selection.layout === 'shared' && selection.layer === 'wind') {
       if (selection.windFrom) url.searchParams.set('windFrom', selection.windFrom);
       if (selection.replayWindDates) url.searchParams.set('windReadings', 'replays');

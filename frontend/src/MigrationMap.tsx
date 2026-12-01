@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNod
 import { altitudeReferenceLabel, loadWind, type AltitudeReference, type Archive, type MapRegion, type Observation, type Position, type TrackCoverage, type WindField, type WindSample } from './archive';
 import { AltitudeFixInspector } from './AltitudeFixInspector';
 import type { PositionFocus } from './comparisonLinks';
+import { latitudeLabel, type CrossingReference } from './crossingSamples';
 import { GROUND_SPEED_BANDS, type GroundSpeedReading } from './groundSpeed';
 import { UTC_DAY_MS } from './replay';
 import { chunkRoute, routeInWindow, routeProgress } from './routeProgress';
@@ -20,6 +21,7 @@ const REPLAY_POSITION_ZOOM = 15;
 const WIND_DETAIL_ZOOM = 3;
 const speedNumbers = new Intl.NumberFormat('en-GB', { maximumFractionDigits: 1 });
 const MOVEMENT_COLOUR = '#deb0ff';
+const GUIDE_COLOURS = { start: '#9edcff', finish: '#e0beff' };
 const ROUTE_LAYOUT = { 'line-cap': 'round', 'line-join': 'round' } satisfies LineLayerSpecification['layout'];
 const PROGRESS_PAINT = { 'line-color': ['get', 'colour'], 'line-width': 3.5 } satisfies LineLayerSpecification['paint'];
 const NO_TRACK: FilterSpecification = ['==', ['get', 'birdId'], ''];
@@ -400,6 +402,7 @@ type Props = {
   altitude?: AltitudeOverlay;
   daylight?: DaylightOverlay;
   connector?: ReplayConnector;
+  latitudeGuides?: CrossingReference;
   positionView?: PositionView;
   followView?: FollowView;
   label: string;
@@ -408,7 +411,7 @@ type Props = {
 };
 
 export function MigrationMap({ archive, positions, selected, onSelect, projection, onProjectionChange,
-  coverage, wind, movement, groundSpeed, direction, altitude, daylight, connector, positionView, followView, label, region, fallback }: Props) {
+  coverage, wind, movement, groundSpeed, direction, altitude, daylight, connector, latitudeGuides, positionView, followView, label, region, fallback }: Props) {
   const container = useRef<HTMLDivElement>(null);
   const overlayControls = useRef<HTMLDivElement>(null);
   const mapRef = useRef<Map | null>(null);
@@ -422,6 +425,8 @@ export function MigrationMap({ archive, positions, selected, onSelect, projectio
   const [windResult, setWindResult] = useState<{ day: string; field?: WindField }>();
   const [inspected, setInspected] = useState<AltitudeInspection>();
   const shared = selected === undefined;
+  const startLatitude = latitudeGuides?.from;
+  const finishLatitude = latitudeGuides?.to;
   const directionLayers = shared ? SHARED_DIRECTION_LAYERS : SOLO_DIRECTION_LAYERS;
   const selectedPosition = selected === undefined ? undefined : positions[selected];
   const usablePosition = selectedPosition?.phase === 'recorded' || selectedPosition?.phase === 'estimated' ? selectedPosition : undefined;
@@ -528,6 +533,12 @@ export function MigrationMap({ archive, positions, selected, onSelect, projectio
       map.addSource('routes', { type: 'geojson', data: routes(tracks) });
       map.addSource('active-route', { type: 'geojson', data: EMPTY });
       if (shared) {
+        map.addSource('latitude-guides', { type: 'geojson', data: EMPTY, tolerance: 0 });
+        map.addLayer({
+          id: 'latitude-guides', type: 'line', source: 'latitude-guides',
+          paint: { 'line-color': ['match', ['get', 'boundary'], 'finish', GUIDE_COLOURS.finish, GUIDE_COLOURS.start],
+            'line-width': 1.8, 'line-dasharray': [3, 2] },
+        });
         map.addSource('replay-connector', { type: 'geojson', data: EMPTY });
         map.addLayer({
           id: 'replay-connector', type: 'line', source: 'replay-connector',
@@ -829,6 +840,17 @@ export function MigrationMap({ archive, positions, selected, onSelect, projectio
     readyMap?.getSource<GeoJSONSource>('replay-connector')?.setData(connector ? lineFeatures([[...connector]]) : EMPTY);
   }, [connector, readyMap]);
 
+  useEffect(() => {
+    if (readyMap !== mapRef.current) return;
+    const source = readyMap?.getSource<GeoJSONSource>('latitude-guides');
+    if (!source) return;
+    const features = [startLatitude, finishLatitude].flatMap((latitude, index): Feature<LineString>[] => latitude === undefined ? [] : [{
+      type: 'Feature', properties: { boundary: index === 0 ? 'start' : 'finish' },
+      geometry: { type: 'LineString', coordinates: Array.from({ length: 73 }, (_, point) => [point * 5 - 180, latitude]) },
+    }]);
+    source.setData({ type: 'FeatureCollection', features });
+  }, [readyMap, startLatitude, finishLatitude]);
+
   const grid = coverage?.enabled && coverage.data !== 'failed' ? coverage.data : undefined;
   useEffect(() => {
     const source = mapRef.current?.getSource<GeoJSONSource>('track-coverage');
@@ -945,6 +967,15 @@ export function MigrationMap({ archive, positions, selected, onSelect, projectio
             {!speedData.features.length && <div className="map-legend-row">
               <span><i className="map-trail" /> To replay time</span>
               <span><i className="map-trail later" /> Later in archive</span>
+            </div>}
+            {startLatitude !== undefined && <div className="map-legend-row latitude-guide-key">
+              <span style={{ '--trail-colour': GUIDE_COLOURS.start } as CSSProperties}>
+                <i className="map-trail later" aria-hidden="true" />
+                {finishLatitude === undefined ? `${latitudeLabel(startLatitude)} crossing` : `Start ${latitudeLabel(startLatitude)}`}
+              </span>
+              {finishLatitude !== undefined && <span style={{ '--trail-colour': GUIDE_COLOURS.finish } as CSSProperties}>
+                <i className="map-trail later" aria-hidden="true" /> Finish {latitudeLabel(finishLatitude)}
+              </span>}
             </div>}
           </div>
           {positionView && <div className="map-overlay-buttons">

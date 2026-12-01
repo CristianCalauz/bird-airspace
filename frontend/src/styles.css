@@ -57,6 +57,7 @@ svg { flex-shrink: 0; }
 .map-legend { display: grid; gap: .36rem; padding: .56rem .7rem; font-size: .78rem; }
 .map-legend-row { display: flex; align-items: center; gap: .85rem; color: #edf6ec; }
 .map-legend span { display: flex; gap: .36rem; align-items: center; white-space: nowrap; }
+.latitude-guide-key { flex-wrap: wrap; gap: .22rem .7rem; }
 .map-trail { display: inline-block; width: 1.05rem; border-top: 3px solid var(--trail-colour, #a8e2bb); }
 .map-trail.later { border-top: 2px dashed var(--trail-colour, #a8e2bb); }
 .map-overlay-toggle { display: inline-flex; align-items: center; gap: .4rem; min-height: 2.4rem; padding: 0 .65rem; font-size: .875rem; font-weight: 650; }
@@ -578,6 +579,13 @@ svg { flex-shrink: 0; }
 }
 .shared-map-distance dt { color: var(--muted); font-size: .83rem; }
 .shared-map-distance dd { margin: .1rem 0 0; font-size: .9rem; font-weight: 650; font-variant-numeric: tabular-nums; }
+.shared-leg { margin-top: .45rem; padding: .5rem .7rem; border: 1px solid var(--line); border-radius: .55rem; background: var(--panel); }
+.shared-leg h3 { margin: 0 0 .35rem; color: var(--accent); font-size: .9rem; }
+.shared-leg-progress { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .65rem; font-size: .82rem; }
+.shared-leg-progress > div { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: .15rem .35rem; }
+.shared-leg-progress strong { font-variant-numeric: tabular-nums; }
+.shared-leg-progress progress { grid-column: 1 / -1; width: 100%; height: .7rem; accent-color: var(--accent); }
+.shared-leg-progress > div + div progress { accent-color: #a65a43; }
 .map-bird-key { flex-wrap: wrap; row-gap: .3rem; }
 .map-bird-key .map-dot { border-color: var(--trail-colour); background: var(--trail-colour); }
 .map-bird-key span { white-space: normal; }
@@ -762,6 +770,7 @@ svg { flex-shrink: 0; }
   .map-frame .maplibregl-ctrl-top-right .maplibregl-ctrl { margin: .55rem .55rem 0 0; }
   .map-fit { top: 4.85rem; right: .55rem; }
   .map-projection { right: .55rem; }
+  .shared-leg-progress { grid-template-columns: 1fr; }
   .timeline { padding: .7rem; }
   .timeline-top { grid-template-columns: auto minmax(0, 1fr) auto; gap: .42rem; }
   .transport { gap: .29rem; }
