@@ -1,5 +1,5 @@
 import { Download, Map, Play } from 'lucide-react';
-import { lazy, Suspense, useId, useState } from 'react';
+import { lazy, Suspense, useCallback, useId, useState } from 'react';
 import type { CrossingDirection, SeasonCrossingTrack } from './archive';
 import type { SeasonRankingSelection } from './comparisonLinks';
 import { coverageLabel, elapsedLabel, latitudeLabel, pairedCrossingLeg, type CrossingReplay } from './crossingSamples';
@@ -24,6 +24,10 @@ export function SeasonCrossingLegs({ tracks, season, direction, latitude, metric
   const [chosenIndex, setChosenIndex] = useState<number>();
   const [selection, setSelection] = useState<string[]>([]);
   const [showMap, setShowMap] = useState(false);
+  const toggleTrack = useCallback((track: string) => {
+    setSelection(current => current.includes(track) ? current.filter(key => key !== track)
+      : current.length < 2 ? [...current, track] : current);
+  }, []);
   const marks = tracks[0]?.crossings ?? [];
   const options = marks.slice(0, -1);
   const reference = marks.findIndex(mark => mark.latitude === latitude);
@@ -81,11 +85,12 @@ export function SeasonCrossingLegs({ tracks, season, direction, latitude, metric
       </button>}
     </div>
     <p className="comparison-note" role="status"><strong>{rows.length} of {tracks.length} birds have a measured {direction} leg.</strong>
-      {rows.length > 1 && ' Select two birds to replay their legs.'}
+      {rows.length > 1 && (showMap ? ' Select up to two routes on the map or in the ranking.' : ' Select two birds to replay their legs.')}
       {rows.length === 0 && ' Choose another season or change the latitudes.'}</p>
     {rows.length > 0 && <div id={mapId}>
       {showMap && ranking && <Suspense fallback={<p className="comparison-note" role="status">Loading the leg map…</p>}>
-        <LegMap key={index} season={season} direction={direction} from={ranking.from} to={ranking.to} selected={selection} />
+        <LegMap key={index} season={season} direction={direction} from={ranking.from} to={ranking.to}
+          selected={selection} onToggle={toggleTrack} />
       </Suspense>}
     </div>}
     {rows.length > 0 && <>
@@ -98,10 +103,9 @@ export function SeasonCrossingLegs({ tracks, season, direction, latitude, metric
           const percentage = coverageLabel(coverage);
           return <li key={track}>
             <div className="season-crossing-reading season-leg-reading">
-              {rows.length > 1 ? <label>
+              {rows.length > 1 || showMap ? <label>
                 <input type="checkbox" checked={checked} disabled={selection.length === 2 && !checked}
-                  onChange={() => setSelection(current => current.includes(track) ? current.filter(key => key !== track)
-                    : current.length < 2 ? [...current, track] : current)} />
+                  onChange={() => toggleTrack(track)} />
                 {name}
               </label> : <strong>{name}</strong>}
               <strong>{distanceMetric ? distance : percentage}</strong>

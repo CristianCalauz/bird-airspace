@@ -2,6 +2,14 @@
 
 Add the newest dated entry at the top. Record the change or question, what we tried, what the evidence showed, and the next step. Link the relevant commit, demo, screenshot, or benchmark so a future reader can trace the outcome.
 
+## 2026-12-01 — Select season routes and inspect GPS gaps
+
+- **Selection.** The map and ranking use the same two-bird selection. Clicking an overlapping route opens a chooser, and the selected birds are available for paired replay. [Map instructions](../README.md#bird-airspace)
+- **Inspection.** Gap details use the last and first fixes on either side of a break in Java’s route segments. The panel shows both UTC times and the duration, enlarges the two markers, and offers a camera fit. A gap picker also supports keyboard access. [Sampling method](../data/README.md#latitude-crossings)
+- **Touch.** Double-tap zoom intercepted quick route and gap taps. The season map uses pinch and the zoom buttons, and the gap picker fits within the phone-width panel.
+- **Verification.** Chrome at 1,440 and 320 pixels checked route taps, overlap choices, the two-bird limit, keyboard opening, and the exact 11-hour osprey gap. The camera fit and existing Java route rendering passed, along with all 51 Java tests, 13 frontend tests, and six packaged smoke checks.
+- **Next.** Let a shared season link reopen the map with the selected routes and inspected gap.
+
 ## 2026-12-01 — Map the measured legs across a season
 
 - **Java.** An on-demand endpoint uses the existing cohort workers and measured-leg distance points to split each route at the recorded gap boundaries. Interpolated start and finish fixes use the same coordinates as the ranking and paired replay. [Sampling method](../data/README.md#latitude-crossings)

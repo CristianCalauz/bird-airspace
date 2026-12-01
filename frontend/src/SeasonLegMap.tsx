@@ -1,10 +1,11 @@
 import type { FeatureCollection, LineString, Point } from 'geojson';
-import { LocateFixed } from 'lucide-react';
-import { LngLatBounds, Map, NavigationControl, ScaleControl } from 'maplibre-gl';
+import { LocateFixed, X } from 'lucide-react';
+import { LngLatBounds, Map, NavigationControl, ScaleControl, type MapMouseEvent } from 'maplibre-gl';
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { loadSeasonLegRoutes, type CrossingDirection, type Observation, type SeasonLegRoute } from './archive';
 import { latitudeLabel } from './crossingSamples';
 import { addShadedRelief, lineFeatures, migrationMapStyle } from './MigrationMap';
+import { SeasonLegGapInspector, type SeasonMapGap } from './SeasonLegGapInspector';
 
 const ROUTES = 'season-leg-routes';
 const POINTS = 'season-leg-points';
@@ -17,16 +18,20 @@ const ROUTE_COLOUR = '#a8c5d0';
 const GAP_COLOUR = '#f8d789';
 type PointKind = 'start' | 'finish' | 'gap';
 
+const coordinates = ({ longitude, latitude }: Observation): [number, number] => [longitude, latitude];
+
 function mapData(routes: SeasonLegRoute[]) {
   const bounds = new LngLatBounds();
   const lines: FeatureCollection<LineString, { track: string }> = { type: 'FeatureCollection', features: [] };
-  const points: FeatureCollection<Point, { track: string; kind: PointKind }> = { type: 'FeatureCollection', features: [] };
-  const coordinates = ({ longitude, latitude }: Observation): [number, number] => [longitude, latitude];
-  for (const { track, route } of routes) {
+  const points: FeatureCollection<Point, { track: string; kind: PointKind; time: number }> = { type: 'FeatureCollection', features: [] };
+  const gaps: SeasonMapGap[] = [];
+  for (const { track, name, route } of routes) {
     function mark(observation: Observation, kind: PointKind) {
       const position = coordinates(observation);
       bounds.extend(position);
-      points.features.push({ type: 'Feature', properties: { track, kind }, geometry: { type: 'Point', coordinates: position } });
+      points.features.push({
+        type: 'Feature', properties: { track, kind, time: observation.time }, geometry: { type: 'Point', coordinates: position },
+      });
     }
     mark(route.from, 'start');
     mark(route.to, 'finish');
@@ -35,25 +40,35 @@ function mapData(routes: SeasonLegRoute[]) {
       if (segment.length > 1) lines.features.push({
         type: 'Feature', properties: { track }, geometry: { type: 'LineString', coordinates: segment.map(coordinates) },
       });
-      if (index > 0) mark(segment[0], 'gap');
+      if (index > 0) {
+        const previous = route.segments[index - 1];
+        const before = previous[previous.length - 1];
+        const after = segment[0];
+        gaps.push({ id: `${track}/${before.time}`, track, name, before, after });
+        mark(after, 'gap');
+      }
       if (index + 1 < route.segments.length && (index === 0 || segment.length > 1)) mark(segment[segment.length - 1], 'gap');
     });
   }
-  return { bounds, lines, points };
+  return { bounds, lines, points, gaps };
 }
 
-function fitRoutes(map: Map, bounds: LngLatBounds) {
-  map.fitBounds(bounds, { padding: { top: 98, bottom: 43, left: 32, right: 42 }, maxZoom: 10, duration: 0 });
+function fitRoutes(map: Map, bounds: LngLatBounds, maxZoom = 10) {
+  map.fitBounds(bounds, { padding: { top: 98, bottom: 43, left: 32, right: 42 }, maxZoom, duration: 0 });
 }
 
-type MapInterval = { from: number; to: number; selected: string[] };
+type MapInterval = { from: number; to: number; selected: string[]; onToggle: (track: string) => void };
 
-function SeasonLegCanvas({ routes, from, to, selected }: MapInterval & { routes: SeasonLegRoute[] }) {
+function SeasonLegCanvas({ routes, from, to, selected, onToggle }: MapInterval & { routes: SeasonLegRoute[] }) {
   const container = useRef<HTMLDivElement>(null);
   const [map, setMap] = useState<Map>();
   const [unavailable, setUnavailable] = useState(false);
+  const [nearby, setNearby] = useState<string[]>([]);
+  const [gapId, setGapId] = useState<string>();
   const data = useMemo(() => mapData(routes), [routes]);
-  const gapFixes = routes.some(({ track, route }) => selected.includes(track) && route.segments.length > 1);
+  const selectedGaps = data.gaps.filter(gap => selected.includes(gap.track));
+  const activeGap = selectedGaps.find(gap => gap.id === gapId);
+  const selectionFull = selected.length === HIGHLIGHTS.length;
 
   useEffect(() => {
     if (!container.current) return;
@@ -61,7 +76,7 @@ function SeasonLegCanvas({ routes, from, to, selected }: MapInterval & { routes:
     try {
       current = new Map({
         container: container.current, style: migrationMapStyle(false), center: data.bounds.getCenter(), zoom: 4, maxZoom: 13,
-        renderWorldCopies: false, dragRotate: false, pitchWithRotate: false, scrollZoom: false,
+        renderWorldCopies: false, dragRotate: false, pitchWithRotate: false, scrollZoom: false, doubleClickZoom: false,
         attributionControl: { compact: true },
       });
     } catch {
@@ -108,33 +123,99 @@ function SeasonLegCanvas({ routes, from, to, selected }: MapInterval & { routes:
     map.setFilter(GAP_FIXES, ['all', ['==', ['get', 'kind'], 'gap'], ['in', ['get', 'track'], ['literal', selected]]]);
   }, [map, selected]);
 
-  return <section className="map-frame season-leg-map" aria-label={`Map of season legs from ${latitudeLabel(from)} to ${latitudeLabel(to)}`}>
-    <div className="map-canvas" ref={container} />
-    {unavailable ? <p className="map-message" role="status">The leg map couldn’t load. The ranking still shows the leg measurements.</p> : <>
-      <div className="map-overlays">
-        <div className="map-legend" role="group" aria-label="Season leg map legend" style={{ '--trail-colour': ROUTE_COLOUR } as CSSProperties}>
-          <div className="map-legend-row">
-            <span><i className="map-trail" /> Sampled route</span>
+  useEffect(() => {
+    if (gapId && !activeGap) setGapId(undefined);
+    map?.setPaintProperty(GAP_FIXES, 'circle-radius', activeGap
+      ? ['case', ['all', ['==', ['get', 'track'], activeGap.track],
+          ['in', ['get', 'time'], ['literal', [activeGap.before.time, activeGap.after.time]]]], 4.6, 2.7]
+      : 2.7);
+  }, [map, gapId, activeGap]);
+
+  useEffect(() => {
+    if (!map) return;
+    const layers = [ROUTES, POINTS, GAP_FIXES];
+    const inspect = ({ point }: MapMouseEvent) => {
+      const { x, y } = point;
+      const gapHits = map.queryRenderedFeatures([[x - 6, y - 6], [x + 6, y + 6]], { layers: [GAP_FIXES] });
+      const closest = gapHits.flatMap(feature => {
+        if (feature.geometry.type !== 'Point') return [];
+        const [longitude, latitude] = feature.geometry.coordinates;
+        const pixel = map.project([longitude, latitude]);
+        return [{ track: String(feature.properties.track), time: Number(feature.properties.time), distance: point.dist(pixel) }];
+      }).sort((first, second) => first.distance - second.distance)[0];
+      if (closest) {
+        const gap = data.gaps.find(item => item.track === closest.track
+          && (item.before.time === closest.time || item.after.time === closest.time));
+        if (gap) {
+          setNearby([]);
+          setGapId(gap.id);
+          return;
+        }
+      }
+      const hits = map.queryRenderedFeatures([[x - 9, y - 9], [x + 9, y + 9]], { layers: [ROUTES, POINTS] });
+      const tracks = [...new Set(hits.map(feature => String(feature.properties.track)))];
+      if (tracks.length === 1 && (!selectionFull || selected.includes(tracks[0]))) {
+        setNearby([]);
+        onToggle(tracks[0]);
+      } else {
+        setNearby(tracks);
+      }
+    };
+    const enter = () => { map.getCanvas().style.cursor = 'pointer'; };
+    const leave = () => { map.getCanvas().style.cursor = ''; };
+    map.on('click', inspect);
+    map.on('mouseenter', layers, enter);
+    map.on('mouseleave', layers, leave);
+    return () => {
+      map.off('click', inspect);
+      map.off('mouseenter', layers, enter);
+      map.off('mouseleave', layers, leave);
+    };
+  }, [data.gaps, map, onToggle, selected, selectionFull]);
+
+  return <>
+    <section className="map-frame season-leg-map" aria-label={`Map of season legs from ${latitudeLabel(from)} to ${latitudeLabel(to)}`}>
+      <div className="map-canvas" ref={container} />
+      {unavailable ? <p className="map-message" role="status">The leg map couldn’t load. The ranking still shows the leg measurements.</p> : <>
+        <div className="map-overlays">
+          <div className="map-legend" role="group" aria-label="Season leg map legend" style={{ '--trail-colour': ROUTE_COLOUR } as CSSProperties}>
+            <div className="map-legend-row">
+              <span><i className="map-trail" /> Sampled route</span>
+            </div>
+            <div className="map-legend-row map-route-key season-leg-map-points">
+              <span><i className="map-dot" /> Start</span>
+              <span><i className="map-dot observed" /> Finish</span>
+              {selectedGaps.length > 0 && <span><i className="map-dot" style={{ borderColor: GAP_COLOUR }} /> GPS gap fix</span>}
+            </div>
+            {selected.length > 0 && <div className="map-legend-row map-route-key map-bird-key">
+              {selected.map((track, index) => <span key={track} style={{ color: HIGHLIGHTS[index].colour }}>
+                {routes.find(route => route.track === track)?.name}
+              </span>)}
+            </div>}
           </div>
-          <div className="map-legend-row map-route-key season-leg-map-points">
-            <span><i className="map-dot" /> Start</span>
-            <span><i className="map-dot observed" /> Finish</span>
-            {gapFixes && <span><i className="map-dot" style={{ borderColor: GAP_COLOUR }} /> GPS gap fix</span>}
-          </div>
-          {selected.length > 0 && <div className="map-legend-row map-route-key map-bird-key">
-            {selected.map((track, index) => <span key={track} style={{ color: HIGHLIGHTS[index].colour }}>
-              {routes.find(route => route.track === track)?.name}
-            </span>)}
+          {nearby.length > 0 && <div className="season-crossing-choices map-overlay-key" role="group" aria-label="Nearby routes">
+            <div><strong>Nearby routes</strong><button className="icon-button" type="button" aria-label="Close route choices" onClick={() => setNearby([])}>
+              <X size={15} aria-hidden="true" />
+            </button></div>
+            {selectionFull && <span>Clear a selected route to choose another.</span>}
+            {routes.filter(route => nearby.includes(route.track)).map(({ track, name }) => <button
+              key={track} className="map-overlay-toggle" type="button" aria-pressed={selected.includes(track)}
+              disabled={selectionFull && !selected.includes(track)} onClick={() => onToggle(track)}>{name}</button>)}
           </div>}
         </div>
-      </div>
-      <button className="map-fit icon-button" type="button" title="Fit season legs" aria-label="Fit season legs" disabled={!map}
-        onClick={() => { if (map) fitRoutes(map, data.bounds); }}><LocateFixed size={17} aria-hidden="true" /></button>
-    </>}
-  </section>;
+        <button className="map-fit icon-button" type="button" title="Fit season legs" aria-label="Fit season legs" disabled={!map}
+          onClick={() => { if (map) fitRoutes(map, data.bounds); }}><LocateFixed size={17} aria-hidden="true" /></button>
+      </>}
+    </section>
+    {map && !unavailable && <SeasonLegGapInspector gaps={selectedGaps} activeGap={activeGap} onSelect={setGapId} onFit={gap => {
+      const bounds = new LngLatBounds(coordinates(gap.before), coordinates(gap.after));
+      fitRoutes(map, bounds, 12);
+      map.getContainer().scrollIntoView({ block: 'nearest' });
+    }} />}
+  </>;
 }
 
-export function SeasonLegMap({ season, direction, from, to, selected }: MapInterval & { season: string; direction: CrossingDirection }) {
+export function SeasonLegMap({ season, direction, from, to, selected, onToggle }: MapInterval & { season: string; direction: CrossingDirection }) {
   const [routes, setRoutes] = useState<SeasonLegRoute[] | 'failed'>();
   const [attempt, setAttempt] = useState(0);
 
@@ -156,5 +237,5 @@ export function SeasonLegMap({ season, direction, from, to, selected }: MapInter
     }}>Try again</button>
   </p>;
   if (!routes.length) return <p className="comparison-note" role="status">No sampled routes are available for this leg.</p>;
-  return <SeasonLegCanvas routes={routes} from={from} to={to} selected={selected} />;
+  return <SeasonLegCanvas routes={routes} from={from} to={to} selected={selected} onToggle={onToggle} />;
 }

@@ -445,6 +445,16 @@ svg { flex-shrink: 0; }
 .map-frame.season-leg-map { height: clamp(320px, 49vh, 500px); margin-block: .55rem .65rem; border-radius: .55rem; }
 .season-leg-map-points .map-dot { border-color: var(--trail-colour); }
 .season-leg-map-points .map-dot.observed { background: var(--trail-colour); }
+.season-gap-open, .season-gap-inspector { margin-bottom: .6rem; }
+.season-gap-inspector { padding: .65rem .75rem; border: 1px solid var(--line); border-radius: .5rem; background: var(--panel); }
+.season-gap-heading { display: flex; align-items: center; justify-content: space-between; gap: .4rem; }
+.season-gap-inspector .compare-field { width: min(24rem, 100%); grid-template-columns: minmax(0, 1fr); margin-top: .35rem; }
+.season-gap-inspector select { width: 100%; min-width: 0; }
+.season-gap-fixes, .season-gap-fixes dl { display: flex; flex-wrap: wrap; align-items: end; gap: .45rem .85rem; }
+.season-gap-fixes { margin-top: .45rem; }
+.season-gap-fixes dl { margin: 0; font-size: .84rem; }
+.season-gap-fixes dt { color: var(--muted); }
+.season-gap-fixes dd { margin: 0; }
 .season-crossing-choices { max-height: 12rem; overflow: auto; }
 .season-crossing-choices > div { display: flex; justify-content: space-between; align-items: center; gap: .45rem; }
 .season-crossing-choices > div button { display: grid; padding: .22rem; border: 0; color: inherit; background: transparent; }

@@ -768,6 +768,12 @@ The local build now includes all 15 white storks and 28,249 retained fixes from 
 - Load one interval on demand through Java’s cohort workers. Draw separate sampled segments, crossing markers, and selected gap fixes on the season map.
 - **Release check.** Compare the eight autumn stork routes and the 2008 osprey gap boundaries with the Java analysis. Check selection, interval changes, fit, and recovery from a failed route request at desktop and phone widths.
 
+## v2.41 — Select season routes and inspect GPS gaps
+
+- Use one two-bird selection for the map, ranking, and replay. Offer a chooser where routes overlap.
+- Show the two UTC fixes and elapsed duration for a selected GPS gap. Provide a gap picker and a camera fit for the two fixes.
+- **Release check.** Select overlapping stork routes on desktop and phone. Inspect the 11-hour osprey gap by tapping its marker and by using the keyboard.
+
 ## Frontend and deployment
 
 Use **React, TypeScript, Vite, and MapLibre GL JS**. React handles the timeline, filters, and bird inspector. MapLibre handles the basemap, trails, and moving markers with GeoJSON layers. Update the map layers directly between frames so the React interface only renders when its visible state changes. [Vite guide](https://vite.dev/guide/) · [MapLibre route animation example](https://maplibre.org/maplibre-gl-js/docs/examples/animate-a-point-along-a-route/)
