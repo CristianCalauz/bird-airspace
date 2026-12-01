@@ -83,6 +83,7 @@ export function SharedReplayMap({ left, right, leftRegion, rightRegion, layer, p
     <ReplayMap archive={archive} positions={positions} projection={projection}
       onProjectionChange={onProjectionChange} region={region} movement={{ enabled: layer === 'movement', daysByBird }}
       groundSpeed={{ enabled: layer === 'speed', tracks: speedTracks }}
+      direction={{ enabled: layer === 'direction' }}
       wind={windDate && { enabled: true, available: true, day: windDate.day }}
       connector={connector} positionView={positionView}
       label={`Shared ${projection === 'globe' ? 'globe' : 'map'} of both migration routes`}

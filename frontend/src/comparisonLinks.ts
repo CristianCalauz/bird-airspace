@@ -4,7 +4,7 @@ import { UTC_DAY_MS } from './replay';
 export type Alignment = 'calendar' | 'elapsed';
 export type Metric = 'distance' | 'movement' | 'ground-speed' | 'wind' | 'along-track-wind' | 'altitude' | 'separation';
 export type ComparisonView = 'chart' | 'paired' | 'streams';
-export type ComparisonLayer = 'movement' | 'speed' | 'wind';
+export type ComparisonLayer = 'movement' | 'speed' | 'wind' | 'direction';
 export type WindReference = 'left' | 'right';
 export type PositionFocus = 'positions' | 'follow';
 export type ComparisonSelection = {
@@ -99,7 +99,7 @@ export function readComparisonLink(search: string, cohorts: Cohort[]): Compariso
       || metric === 'along-track-wind' || metric === 'altitude' || metric === 'separation' ? metric : 'distance',
     alignment: align === 'calendar' || align === 'elapsed' ? align : undefined,
     view,
-    layer: view !== 'chart' && (layer === 'movement' || layer === 'speed' || layer === 'wind') ? layer : undefined,
+    layer: view !== 'chart' && (layer === 'movement' || layer === 'speed' || layer === 'wind' || layer === 'direction') ? layer : undefined,
     layout,
     focus: layout && (focus === 'positions' || focus === 'follow') ? focus : undefined,
     windFrom: layout && layer === 'wind' && (windFrom === 'left' || windFrom === 'right') ? windFrom : undefined,

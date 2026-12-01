@@ -72,6 +72,7 @@ function BirdReplay({ archive, cohort, choiceKey, register, reportMap, showDiagn
         projection={projection} onProjectionChange={setProjection} region={cohort.season.region}
         movement={{ enabled: layer === 'movement', day: Math.floor(time / UTC_DAY_MS) * UTC_DAY_MS }}
         groundSpeed={{ enabled: showGroundSpeed, tracks: speedTracks }}
+        direction={{ enabled: layer === 'direction' }}
         wind={layer === 'wind' && cohort.season.hasWind
           ? { enabled: true, available: true, day: new Date(time).toISOString().slice(0, 10) } : undefined}
         label={`${projection === 'globe' ? 'Globe' : 'Map'} of ${bird.name}’s migration route`}
@@ -308,6 +309,10 @@ function ReplayPair({ left, right, showDiagnostics, onDiagnosticsChange, layer, 
           <label className="paired-replay-toggle">
             <input type="checkbox" checked={layer === 'speed'} onChange={event => onLayerChange(event.target.checked ? 'speed' : undefined)} />
             Show ground speed
+          </label>
+          <label className="paired-replay-toggle">
+            <input type="checkbox" checked={layer === 'direction'} onChange={event => onLayerChange(event.target.checked ? 'direction' : undefined)} />
+            Show route direction
           </label>
           {(left.cohort.season.hasWind || right.cohort.season.hasWind) && <label className="paired-replay-toggle">
             <input type="checkbox" checked={layer === 'wind'} onChange={event => onLayerChange(event.target.checked ? 'wind' : undefined)} />

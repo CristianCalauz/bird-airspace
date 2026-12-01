@@ -487,6 +487,11 @@ The local build now includes all 15 white storks and 28,249 retained fixes from 
 - Show each bird’s daily wind field on its own replay map. On the shared map, let the visitor choose which bird’s UTC date controls the arrows. Save the layer and chosen bird in comparison links.
 - **Release check.** Change one bird’s date while the other remains paused. Check retry, cancelled requests, map and globe, layout switches, and link restoration at 320 pixels. Verify both Java replay connections throughout.
 
+## v1.85 — Show which way the birds travelled
+
+- Place direction arrows along the archived route in timestamp order. Retain the GPS gap breaks and colour the arrows by bird on the shared map. Save the layer in journey and comparison links.
+- **Release check.** Verify arrow orientation on northbound and southbound routes, the two colours on an overlapping route, and the layer on the map and globe. Check links, live replay connections, and touch at 320 pixels.
+
 ## Frontend and deployment
 
 Use **React, TypeScript, Vite, and MapLibre GL JS**. React handles the timeline, filters, and bird inspector. MapLibre handles the basemap, trails, and moving markers with GeoJSON layers. Update the map layers directly between frames so the React interface only renders when its visible state changes. [Vite guide](https://vite.dev/guide/) · [MapLibre route animation example](https://maplibre.org/maplibre-gl-js/docs/examples/animate-a-point-along-a-route/)

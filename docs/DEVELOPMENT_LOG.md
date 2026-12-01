@@ -2,6 +2,12 @@
 
 Add the newest dated entry at the top. Record the change or question, what we tried, what the evidence showed, and the next step. Link the relevant commit, demo, screenshot, or benchmark so a future reader can trace the outcome.
 
+## 2026-12-01 — Show which way the birds travelled
+
+- **Map.** The new layer places arrows along the archived GPS routes in timestamp order, using the same sequences and six-hour gaps as the replay trails. Journey and comparison links include the layer. [Paqe’s southbound route](../README.md#bird-airspace)
+- **Shared routes.** One set of arrows disappeared where Ana and Paqe’s routes ran close together at 320 pixels. Staggered spacing and a small offset made both colours visible.
+- **Verification.** Matched Paqe’s paths to the Java track response and checked the rendered orientation in all four directions. Chrome checked overlapping tracks, the globe, link restoration, and both live replay connections on desktop and at 320 pixels. All 39 Java tests and the packaged smoke checks passed in both writer modes.
+
 ## 2026-12-01 — Compare historical winds on paired replay maps
 
 - **Separate maps.** At elapsed day 45, Linus B shows the wind field for 13 September 2018 and Paqe shows 19 August 2017. Seeking Paqe changes only his field. A failed field can retry while the other stays visible. [Paired wind example](../README.md#bird-airspace)

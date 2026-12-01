@@ -1,5 +1,5 @@
 import type { FeatureCollection, LineString, Point, Polygon } from 'geojson';
-import { Gauge, Globe2, Layers, LocateFixed, Map as MapIcon, Navigation, Route, Wind } from 'lucide-react';
+import { ChevronsRight, Gauge, Globe2, Layers, LocateFixed, Map as MapIcon, Navigation, Route, Wind } from 'lucide-react';
 import { LngLat, LngLatBounds, Map, Marker, NavigationControl, ScaleControl, type ExpressionSpecification, type FilterSpecification, type GeoJSONSource, type LineLayerSpecification, type MapLibreEvent, type StyleSpecification } from 'maplibre-gl';
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { loadWind, type Archive, type MapRegion, type Observation, type Position, type TrackCoverage, type WindField } from './archive';
@@ -106,6 +106,12 @@ const STYLE: StyleSpecification = {
 
 type MapRoute = { id: string; colour: string; chunks: Observation[][] };
 type MapArchive = Pick<Archive, 'tracks' | 'bounds'>;
+type DirectionLayer = { id: string; spacing: number; birdId?: string };
+const SOLO_DIRECTION_LAYERS: DirectionLayer[] = [{ id: 'route-direction', spacing: 64 }];
+const SHARED_DIRECTION_LAYERS: DirectionLayer[] = [
+  { id: 'route-direction-left', spacing: 48, birdId: 'left' },
+  { id: 'route-direction-right', spacing: 61, birdId: 'right' },
+];
 
 function routes(tracks: MapRoute[]): FeatureCollection<LineString> {
   return {
@@ -116,6 +122,44 @@ function routes(tracks: MapRoute[]): FeatureCollection<LineString> {
       geometry: { type: 'LineString', coordinates: chunk.map(point => [point.longitude, point.latitude]) },
     }))),
   };
+}
+
+function addRouteDirection(map: Map, tracks: MapRoute[], layers: DirectionLayer[]) {
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 30;
+  const context = canvas.getContext('2d');
+  if (!context) return;
+  context.lineJoin = context.lineCap = 'round';
+  context.beginPath();
+  context.moveTo(9, 6);
+  context.lineTo(21, 15);
+  context.lineTo(9, 24);
+  for (const track of tracks) {
+    context.clearRect(0, 0, 30, 30);
+    context.strokeStyle = '#14242a';
+    context.lineWidth = 8;
+    context.stroke();
+    context.strokeStyle = track.colour;
+    context.lineWidth = 4;
+    context.stroke();
+    map.addImage(`route-arrow-${track.id}`, context.getImageData(0, 0, 30, 30), { pixelRatio: 2 });
+  }
+  for (const { id, spacing, birdId } of layers) {
+    map.addLayer({
+      id, type: 'symbol', source: 'routes',
+      filter: birdId === undefined ? NO_TRACK : ['==', ['get', 'birdId'], birdId],
+      layout: {
+        'icon-image': ['image', ['concat', 'route-arrow-', ['get', 'birdId']]],
+        'symbol-placement': 'line',
+        'symbol-spacing': spacing,
+        'icon-rotation-alignment': 'map',
+        'icon-keep-upright': false,
+        'icon-offset': [0, birdId === 'left' ? -8 : birdId === 'right' ? 8 : 0],
+        'icon-padding': birdId === undefined ? 6 : 1,
+        visibility: 'none',
+      },
+    });
+  }
 }
 
 function fixes(archive: MapArchive, positions: Record<string, Position>, selected?: string): FeatureCollection<Point> {
@@ -176,6 +220,7 @@ export type GroundSpeedOverlay = {
   tracks: Readonly<Record<string, GroundSpeedReading | undefined>>;
   onToggle?: () => void;
 };
+export type RouteDirectionOverlay = { enabled: boolean; onToggle?: () => void };
 
 type ReplayConnector = readonly [[number, number], [number, number]];
 export type PositionView = { focus?: PositionFocus; onChange: (focus?: PositionFocus) => void };
@@ -221,6 +266,7 @@ type Props = {
   wind?: WindOverlay;
   movement?: MovementOverlay;
   groundSpeed?: GroundSpeedOverlay;
+  direction?: RouteDirectionOverlay;
   connector?: ReplayConnector;
   positionView?: PositionView;
   followView?: FollowView;
@@ -230,7 +276,7 @@ type Props = {
 };
 
 export function MigrationMap({ archive, positions, selected, onSelect, projection, onProjectionChange,
-  coverage, wind, movement, groundSpeed, connector, positionView, followView, label, region, fallback }: Props) {
+  coverage, wind, movement, groundSpeed, direction, connector, positionView, followView, label, region, fallback }: Props) {
   const container = useRef<HTMLDivElement>(null);
   const overlayControls = useRef<HTMLDivElement>(null);
   const mapRef = useRef<Map | null>(null);
@@ -243,6 +289,7 @@ export function MigrationMap({ archive, positions, selected, onSelect, projectio
   const [unavailable, setUnavailable] = useState(false);
   const [windResult, setWindResult] = useState<{ day: string; field?: WindField }>();
   const shared = selected === undefined;
+  const directionLayers = shared ? SHARED_DIRECTION_LAYERS : SOLO_DIRECTION_LAYERS;
   const selectedPosition = selected === undefined ? undefined : positions[selected];
   const usablePosition = selectedPosition?.phase === 'recorded' || selectedPosition?.phase === 'estimated' ? selectedPosition : undefined;
   const [longitude, latitude] = usablePosition?.coordinates ?? [];
@@ -251,6 +298,7 @@ export function MigrationMap({ archive, positions, selected, onSelect, projectio
   const tracks = useMemo(() => archive.tracks.map(({ id, colour, segments }) => ({ id, colour, chunks: chunkRoute(segments) })), [archive]);
   const hasMovement = movement !== undefined;
   const hasGroundSpeed = groundSpeed !== undefined;
+  const showDirection = direction?.enabled ?? false;
   const movementDay = movement?.enabled ? movement.day : undefined;
   const movementDays = movement?.enabled ? movement.daysByBird : undefined;
   const movementRoute = useMemo(() => {
@@ -377,6 +425,7 @@ export function MigrationMap({ archive, positions, selected, onSelect, projectio
           },
         });
       }
+      addRouteDirection(map, tracks, directionLayers);
       map.addSource('fixes', { type: 'geojson', data: EMPTY });
       map.addLayer({
         id: 'fix-markers', type: 'circle', source: 'fixes',
@@ -416,7 +465,7 @@ export function MigrationMap({ archive, positions, selected, onSelect, projectio
       mapRef.current = null;
       map.remove();
     };
-  }, [archive, canFocusPositions, hasGroundSpeed, hasMovement, onSelect, region, regional, shared, tracks]);
+  }, [archive, canFocusPositions, directionLayers, hasGroundSpeed, hasMovement, onSelect, region, regional, shared, tracks]);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -489,6 +538,15 @@ export function MigrationMap({ archive, positions, selected, onSelect, projectio
     map.setFilter('selected-route-casing', match);
     map.setFilter('selected-route', match);
   }, [readyMap, selected]);
+
+  useEffect(() => {
+    if (!readyMap || readyMap !== mapRef.current) return;
+    for (const { id } of directionLayers) {
+      if (!readyMap.getLayer(id)) continue;
+      if (selected !== undefined) readyMap.setFilter(id, ['==', ['get', 'birdId'], selected]);
+      readyMap.setLayoutProperty(id, 'visibility', showDirection ? 'visible' : 'none');
+    }
+  }, [directionLayers, readyMap, selected, showDirection]);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -641,7 +699,8 @@ export function MigrationMap({ archive, positions, selected, onSelect, projectio
           </div>}
           {followView && <button className="map-overlay-toggle" type="button" aria-pressed={following} disabled={!ready}
             onClick={() => changeFollow?.(!following)}><Navigation size={15} aria-hidden="true" /> Follow bird</button>}
-          {(coverage || (wind?.available && wind.onToggle) || movement?.onToggle || groundSpeed?.onToggle) && <div className="map-overlay-buttons" role="group" aria-label="Map layers">
+          {(coverage || (wind?.available && wind.onToggle) || movement?.onToggle || groundSpeed?.onToggle || direction?.onToggle)
+            && <div className="map-overlay-buttons" role="group" aria-label="Map layers">
             {coverage && <button className="map-overlay-toggle" type="button" aria-pressed={coverage.enabled} disabled={!ready}
               onClick={coverage.onToggle}><Layers size={15} aria-hidden="true" /> Track overlap</button>}
             {wind?.available && wind.onToggle && <button className="map-overlay-toggle" type="button" aria-pressed={wind.enabled} disabled={!ready}
@@ -653,6 +712,8 @@ export function MigrationMap({ archive, positions, selected, onSelect, projectio
               onClick={movement.onToggle}><Route size={15} aria-hidden="true" /> Daily movement</button>}
             {groundSpeed?.onToggle && <button className="map-overlay-toggle" type="button" aria-pressed={groundSpeed.enabled} disabled={!ready}
               onClick={groundSpeed.onToggle}><Gauge size={15} aria-hidden="true" /> Ground speed</button>}
+            {direction?.onToggle && <button className="map-overlay-toggle" type="button" aria-pressed={showDirection} disabled={!ready}
+              onClick={direction.onToggle}><ChevronsRight size={15} aria-hidden="true" /> Route direction</button>}
           </div>}
           {coverage?.enabled && <div className="map-overlay-key" role="status">
             {grid ? <>
@@ -692,6 +753,11 @@ export function MigrationMap({ archive, positions, selected, onSelect, projectio
         </div>
       </>}
     </div>
+    {!unavailable && showDirection && <div className="direction-key" role="group" aria-label="Route direction legend">
+      <ChevronsRight size={15} aria-hidden="true" />
+      {tracks.some(track => (selected === undefined || track.id === selected) && track.chunks.length > 0)
+        ? 'Arrows follow the order of GPS fixes.' : 'No connected GPS fixes on this route.'}
+    </div>}
     {!unavailable && wind?.enabled && <div className="wind-key" role="group" aria-label="Wind legend">
       {windField ? <>
         <strong>Daily winds · {windField.pressureHpa} hPa</strong>

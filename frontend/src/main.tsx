@@ -9,7 +9,7 @@ import { comparisonUrl, readComparisonLink } from './comparisonLinks';
 import { JourneyComparison } from './JourneyComparison';
 import { FeaturedJourneys, journeyUrl, readJourneyLink, ShareJourney, type JourneySelection } from './JourneyLinks';
 import { useGroundSpeed } from './groundSpeed';
-import type { CoverageOverlay, GroundSpeedOverlay, MapProjection, MovementOverlay, WindOverlay } from './MigrationMap';
+import type { CoverageOverlay, GroundSpeedOverlay, MapProjection, MovementOverlay, RouteDirectionOverlay, WindOverlay } from './MigrationMap';
 import { ReplayDiagnostics } from './ReplayDiagnostics';
 import { ReplayMap } from './ReplayMap';
 import { keyboardSeek, UTC_DAY_MS, useReplay } from './replay';
@@ -35,10 +35,10 @@ function replayTime(archive: Archive, requested?: number) {
 }
 
 function journeyLayer(layer: MapLayer | undefined): JourneySelection['layer'] {
-  return layer === 'movement' || layer === 'speed' ? layer : undefined;
+  return layer === 'movement' || layer === 'speed' || layer === 'direction' ? layer : undefined;
 }
 
-function Replay({ archive, cohort, season, target, projection, onProjectionChange, coverage, wind, movement, groundSpeed }: {
+function Replay({ archive, cohort, season, target, projection, onProjectionChange, coverage, wind, movement, groundSpeed, direction }: {
   archive: Archive;
   cohort: string;
   season: MigrationSeason;
@@ -49,6 +49,7 @@ function Replay({ archive, cohort, season, target, projection, onProjectionChang
   wind: Omit<WindOverlay, 'day'>;
   movement: Pick<MovementOverlay, 'enabled' | 'onToggle'>;
   groundSpeed: Pick<GroundSpeedOverlay, 'enabled' | 'onToggle'>;
+  direction: RouteDirectionOverlay;
 }) {
   const { start, end, tracks } = archive;
   const { species } = season;
@@ -94,6 +95,7 @@ function Replay({ archive, cohort, season, target, projection, onProjectionChang
           wind={{ ...wind, day: new Date(time).toISOString().slice(0, 10) }}
           movement={{ ...movement, day: Math.floor(time / UTC_DAY_MS) * UTC_DAY_MS }}
           groundSpeed={{ ...groundSpeed, tracks: speedTracks }}
+          direction={direction}
           region={season.region}
           label={`${projection === 'globe' ? 'Globe' : 'Map'} of ${species.name.toLowerCase()} migration routes`}
           fallback={<MapSummary tracks={[{ bird: selectedTrack, position }]} />} />
@@ -137,7 +139,7 @@ function Replay({ archive, cohort, season, target, projection, onProjectionChang
           <div className="replay-actions">
             <MobileBirdInspector {...inspector} />
             <ShareJourney selection={{ cohort, birdId: selectedTrack.id, time,
-              layer: groundSpeed.enabled ? 'speed' : movement.enabled ? 'movement' : undefined,
+              layer: direction.enabled ? 'direction' : groundSpeed.enabled ? 'speed' : movement.enabled ? 'movement' : undefined,
               follow: following }} disabled={!frame} />
           </div>
           <AltitudeProfile track={selectedTrack} time={time} position={position} start={start} end={end}
@@ -306,6 +308,7 @@ function App() {
             wind={{ available: season.hasWind, enabled: season.hasWind && mapLayer === 'wind', onToggle: () => toggleLayer('wind') }}
             movement={{ enabled: mapLayer === 'movement', onToggle: () => toggleLayer('movement') }}
             groundSpeed={{ enabled: mapLayer === 'speed', onToggle: () => toggleLayer('speed') }}
+            direction={{ enabled: mapLayer === 'direction', onToggle: () => toggleLayer('direction') }}
             target={target?.cohort === cohort ? target : null} /> : failedCohort === cohort || (!cohortKnown && catalogueFailed) ? (
             <section className="load-state" role="status"><h2>The archive couldn’t load</h2>
               <button className="play-button" type="button" onClick={retry}>Try again</button>

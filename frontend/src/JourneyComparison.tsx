@@ -429,7 +429,7 @@ export function JourneyComparison({ cohorts, replayReady, onReplay }: {
   }, []);
   const sharedOptions = [view === 'streams' && 'Java stream diagnostics',
     selection.layer === 'movement' && 'daily route highlights', selection.layer === 'speed' && 'ground speed shown',
-    selection.layer === 'wind' && 'historical winds',
+    selection.layer === 'wind' && 'historical winds', selection.layer === 'direction' && 'route direction shown',
     positionFocus === 'positions' && 'both positions framed', positionFocus === 'follow' && 'the camera following both birds'].filter(Boolean);
   const selectedDay = selection.day ?? 0;
   const offsetMillis = selection.offsetMillis ?? 0;
