@@ -44,7 +44,7 @@ Open **Side-by-side replay** in **Compare journeys** to run the selected birds o
 
 Choose **Try the Java replay demo** above the main map to open Linus B and Crane 15015 with the live frame timeline expanded. Both start paused at their first GPS fixes. Play one bird to see its playback frames arrive while the other stays paused. For other pairs, turn on **Show Java stream diagnostics** to see the writer, first-frame time, playback frames, and reconnects. **Share comparison** restores the open timeline, writer pool, and scheduling panels along with the birds and selected replay view. [Open the local two-stream demo](http://localhost:8080/?demo=java#paired-replay)
 
-Open **Live Java frame timeline** in the paired diagnostics to see when the browser received each stream’s frames over the last ten seconds. Play both birds, then pause and reconnect one to see the other lane keep moving. **Freeze timeline** holds the current view for inspection while the replays continue.
+Open **Live Java frame timeline** in the paired diagnostics to see when the browser received each stream’s frames over the last ten seconds. Use **Play** or **Pause** next to a bird’s name to control its replay from the lane. **Freeze timeline** holds the captured frames for inspection while the play controls still operate the live replays.
 
 Turn on **Compare frame spacing** to see the interval between consecutive Java playback frames beside the interval between their browser arrivals. Both charts use the same scale. [Measurement method](docs/REPLAY_BENCHMARK.md#browser-diagnostics)
 

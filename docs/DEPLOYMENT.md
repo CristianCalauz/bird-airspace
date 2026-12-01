@@ -37,7 +37,7 @@ node scripts/smoke.mjs https://your-atlas.example.com --crane --writer=virtual
 node scripts/smoke.mjs https://your-atlas.example.com --paired --writer=virtual
 ```
 
-For the portfolio link, append `/?demo=java#paired-replay` to the service origin. It opens the stork and crane with the live frame timeline expanded. `/?demo=java&panels=scheduling#paired-replay` opens the same pair with the writer scheduling experiment expanded. On a desktop and phone, play the stork alone and confirm that the crane stays paused. Run the scheduling experiment with one and three platform workers and compare task overlap.
+For the portfolio link, append `/?demo=java#paired-replay` to the service origin. It opens the stork and crane with the live frame timeline expanded. On a desktop and phone, choose **Play** in the stork’s lane and confirm that the crane stays paused. `/?demo=java&panels=scheduling#paired-replay` opens the same pair with the writer scheduling experiment expanded. Run it with one and three platform workers and compare task overlap.
 
 The public launch command starts the featured Crane 15015 replay at `2016-11-29T06:30:34.000Z`. It checks that the first frame contains that crane’s recorded coordinates and 1,222 m altitude. `--writer=virtual` requires the virtual-thread writer in the stream. Omit `--crane` to check the original stork archive, or use `--writer=platform` on a server configured with platform writers.
 

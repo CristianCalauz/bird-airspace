@@ -1,3 +1,4 @@
+import { Pause, Play } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { frameTraceCsv, playbackIntervals, type FrameInterval, type FrameMark } from './frameTrace';
 import type { ObserveReplayFrames } from './replay';
@@ -9,11 +10,17 @@ const REFRESH_MS = 250;
 const milliseconds = new Intl.NumberFormat('en-GB', { maximumFractionDigits: 1 });
 const EMPTY_FRAMES: readonly FrameMark[] = [];
 
-type ReplaySource = { id: string; observeFrames: ObserveReplayFrames };
+export type ReplayFrameSource = {
+  id: string;
+  observeFrames: ObserveReplayFrames;
+  playing: boolean;
+  playbackDisabled: boolean;
+  togglePlayback: () => void;
+};
 type Lane = { id: string; frames: readonly FrameMark[] };
 type Timeline = { now: number; left?: Lane; right?: Lane };
 
-function useFrameHistory(source?: ReplaySource) {
+function useFrameHistory(source?: ReplayFrameSource) {
   const history = useRef<Lane>(undefined);
   const id = source?.id;
   const observeFrames = source?.observeFrames;
@@ -60,14 +67,23 @@ function FrameSpacing({ name, intervals, scale, now }: {
   </div>;
 }
 
-function FrameLane({ name, side, frames, intervals, scale, now }: {
-  name: string; side: 'left' | 'right'; frames: readonly FrameMark[]; intervals?: FrameInterval[]; scale: number; now: number;
+function FrameLane({ name, side, replay, frames, intervals, scale, now }: {
+  name: string; side: 'left' | 'right'; replay?: ReplayFrameSource;
+  frames: readonly FrameMark[]; intervals?: FrameInterval[]; scale: number; now: number;
 }) {
   const playing = frames.filter(frame => frame.playing).length;
   const writerChanges = frames.filter(frame => frame.writerChanged).length;
+  const action = replay?.playing ? 'Pause' : 'Play';
   return <section className="frame-timeline-lane" data-side={side} aria-label={`${name} frame arrivals`}>
     <div className="frame-timeline-lane-label">
-      <strong>{name}</strong>
+      <div className="frame-timeline-bird">
+        <strong>{name}</strong>
+        <button type="button" className="atlas-action" aria-label={`${action} ${name} from timeline`}
+          disabled={!replay || replay.playbackDisabled} onClick={replay?.togglePlayback}>
+          {replay?.playing ? <Pause size={14} aria-hidden="true" /> : <Play size={14} aria-hidden="true" />}
+          {action}
+        </button>
+      </div>
       <span>{frames.length === 0 ? 'No frames in this window' : <>
         {playing} playing · {frames.length - playing} paused
         {writerChanges > 0 && ` · ${writerChanges} writer change${writerChanges === 1 ? '' : 's'}`}
@@ -82,7 +98,7 @@ function FrameLane({ name, side, frames, intervals, scale, now }: {
   </section>;
 }
 
-type Props = { left?: ReplaySource; right?: ReplaySource; leftName: string; rightName: string };
+type Props = { left?: ReplayFrameSource; right?: ReplayFrameSource; leftName: string; rightName: string };
 
 function LiveTimeline({ left, right, leftName, rightName }: Props) {
   const leftHistory = useFrameHistory(left);
@@ -142,8 +158,8 @@ function LiveTimeline({ left, right, leftName, rightName }: Props) {
     <div className="frame-timeline-axis">
       <span>{WINDOW_SECONDS} s earlier</span><span>{WINDOW_SECONDS / 2} s earlier</span><span>{frozen ? 'Frozen' : 'Now'}</span>
     </div>
-    <FrameLane name={leftName} side="left" frames={leftFrames} intervals={leftIntervals} scale={scale} now={now} />
-    <FrameLane name={rightName} side="right" frames={rightFrames} intervals={rightIntervals} scale={scale} now={now} />
+    <FrameLane name={leftName} side="left" replay={left} frames={leftFrames} intervals={leftIntervals} scale={scale} now={now} />
+    <FrameLane name={rightName} side="right" replay={right} frames={rightFrames} intervals={rightIntervals} scale={scale} now={now} />
   </div>;
 }
 

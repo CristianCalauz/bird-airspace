@@ -5,11 +5,11 @@ import { loadArchive, positionAt, type Archive, type Bird, type Cohort } from '.
 import { MapSummary } from './BirdInspector';
 import { useGroundSpeed } from './groundSpeed';
 import type { MapProjection, PositionView } from './MigrationMap';
-import { commandReplayPair, keyboardSeek, UTC_DAY_MS, useReplay, watchReplayDelivery, type ObserveReplayFrames, type PairedReplayAction } from './replay';
+import { commandReplayPair, keyboardSeek, UTC_DAY_MS, useReplay, watchReplayDelivery, type PairedReplayAction } from './replay';
 import { PairedCommandMetrics, ReplayStreamMetrics, type PairedCommandSample } from './ReplayDiagnostics';
 import { PairedBenchmark } from './PairedBenchmark';
 import { ParallelSeasonAnalyses } from './ParallelSeasonAnalyses';
-import { ReplayFrameTimeline } from './ReplayFrameTimeline';
+import { ReplayFrameTimeline, type ReplayFrameSource } from './ReplayFrameTimeline';
 import { ReplayMap } from './ReplayMap';
 import { ReplayWriterComparison } from './ReplayWriterComparison';
 import { ReplayWriterPool } from './ReplayWriterPool';
@@ -21,7 +21,7 @@ export type ReplayStart = { elapsedMillis: number } | { calendarTime: number } |
 type CalendarReplay = { start: number; end: number; time?: number; onChange: (time: number | undefined, seek: boolean) => void };
 
 const date = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
-type ActiveReplay = { id: string; connected: boolean; busy: boolean; observeFrames: ObserveReplayFrames; readTime: () => number | undefined };
+type ActiveReplay = ReplayFrameSource & { connected: boolean; busy: boolean; readTime: () => number | undefined };
 type RegisterReplay = (choiceKey: string, replay?: ActiveReplay) => void;
 type ReportMap = (choiceKey: string, state?: ReplayMapState) => void;
 type SharedCommandResult = { leftId: string; rightId: string; sample?: PairedCommandSample };
@@ -57,6 +57,8 @@ function BirdReplay({ archive, cohort, choiceKey, register, reportMap, showDiagn
   const positions = useMemo(() => ({ [bird.id]: position }), [bird.id, position]);
   const released = status === 'released';
   const disabled = controlsLocked || !frame || status === 'offline' || released;
+  const playbackDisabled = disabled || start === end;
+  const togglePlayback = useCallback(() => command({ action: playing ? 'pause' : 'play' }), [command, playing]);
   const seek = useCallback((stamp: number) => command({ action: 'seek', time: stamp }), [command]);
   const progress = (time - start) / Math.max(end - start, 1) * 100;
   const elapsedDay = Math.floor((time - start) / UTC_DAY_MS);
@@ -67,11 +69,11 @@ function BirdReplay({ archive, cohort, choiceKey, register, reportMap, showDiagn
   const readTime = useCallback(() => displayed.current, []);
   useLayoutEffect(() => { displayed.current = confirmedTime; }, [confirmedTime]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!sessionId) return;
-    register(choiceKey, { id: sessionId, connected, busy, observeFrames, readTime });
+    register(choiceKey, { id: sessionId, connected, busy, observeFrames, readTime, playing, playbackDisabled, togglePlayback });
     return () => register(choiceKey);
-  }, [busy, choiceKey, connected, observeFrames, readTime, register, sessionId]);
+  }, [busy, choiceKey, connected, observeFrames, playbackDisabled, playing, readTime, register, sessionId, togglePlayback]);
 
   useEffect(() => {
     reportMap?.(choiceKey, { archive, position, time, groundSpeed, windFrame, seek: disabled ? undefined : seek });
@@ -95,9 +97,9 @@ function BirdReplay({ archive, cohort, choiceKey, register, reportMap, showDiagn
       <div className="paired-replay-controls">
         <div className="paired-replay-transport">
           <div className="transport">
-            <button className="play-button" type="button" disabled={disabled || start === end}
+            <button className="play-button" type="button" disabled={playbackDisabled}
               aria-label={`${playing ? 'Pause' : 'Play'} ${bird.name}`}
-              onClick={() => command({ action: playing ? 'pause' : 'play' })}>
+              onClick={togglePlayback}>
               {playing ? <Pause size={16} fill="currentColor" /> : <Play size={16} fill="currentColor" />}
               {playing ? 'Pause' : 'Play'}
             </button>
@@ -414,7 +416,7 @@ export function SideBySideReplays({ left, right, view, onViewChange, layer, onLa
         <p>{calendar?.time !== undefined
           ? 'Play both starts the clocks together and stops them at the end of the shared recording span.'
           : view === 'streams'
-          ? 'Play either bird and watch its frames arrive on the live timeline. With a bird paused, you can release its Java writer.'
+          ? 'Play either bird from the live timeline to watch its frames arrive. Each bird has its own Java replay clock.'
           : 'Each bird has its own Java replay clock. Use the shared slider to choose an elapsed day for both.'}</p>
         <ReplayPair left={left} right={right} showDiagnostics={view === 'streams'}
           onDiagnosticsChange={show => onViewChange(show ? 'streams' : 'paired')}

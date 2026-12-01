@@ -590,6 +590,7 @@ svg { flex-shrink: 0; }
 .frame-timeline-axis span:last-child { text-align: end; }
 .frame-timeline-lane { display: grid; gap: .28rem; --frame-colour: #33694e; }
 .frame-timeline-lane[data-side="right"] { --frame-colour: #94552e; }
+.frame-timeline-bird { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .55rem; }
 .frame-timeline-lane-label span { color: var(--muted); font-variant-numeric: tabular-nums; }
 .frame-timeline-track { position: relative; height: 1.35rem; overflow: hidden; border-radius: .25rem;
   background: linear-gradient(#ccd9ce, #ccd9ce) center / 1px 100% no-repeat, #e8efe5; }

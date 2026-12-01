@@ -2,11 +2,17 @@
 
 Add the newest dated entry at the top. Record the change or question, what we tried, what the evidence showed, and the next step. Link the relevant commit, demo, screenshot, or benchmark so a future reader can trace the outcome.
 
+## 2026-12-01 — Play each bird from its live frame timeline
+
+- **Browser.** Put each bird’s play and pause controls beside its frame arrivals. The controls send commands to the map’s Java replay session and reflect its playback and writer state. The controls also work while the timeline holds a frozen capture. [Local demo](../README.md#bird-airspace)
+- **Verification.** The first browser run caught the release status reaching the map before the timeline. Both controls now update before the browser paints. Chrome verified individual and shared playback, frozen captures, writer release and resume, and saved replay times at 1,440 and 320 pixels. All 39 Java tests and six packaged replay smoke checks passed.
+- **Deployment.** Checked the previous Render hostname and received HTTP 404 with `no-server`. The published checks still need a service URL assigned by the host. [Deployment checks](DEPLOYMENT.md#verify-the-deployment)
+
 ## 2026-12-01 — Open the live Java demo from a portfolio link
 
 - **Demo.** The atlas button and tour card now use `/?demo=java#paired-replay`. The link focuses the paired controls and opens the live frame timeline for Linus B and Crane 15015. A second link opens the scheduling experiment so a reviewer can run the same stork workload on virtual threads and a fixed pool. [Local demo links](../README.md#bird-airspace)
 - **Sharing.** Comparison links save which of the timeline, writer pool, and scheduling panels are open. The same link can save both Java-confirmed replay times and opens each bird paused. Closing the timeline clears its capture. Closing the writer pool stops its polling.
-- **Verification.** Chrome exercised both launch links and matched both restored times to the first paused frames sent by Java at 1,440 and 320 pixels. Three virtual tasks overlapped in both scheduling runs. The fixed pool ran one or three tasks at once as configured. The timeline regression check, 39 Java tests, and all six packaged replay smoke checks passed.
+- **Verification.** Chrome exercised both launch links and matched both restored times to the first paused frames sent by Java at 1,440 and 320 pixels. Three virtual tasks overlapped in both scheduling runs. The fixed pool ran one or three tasks at once as configured. The timeline regression check, 39 Java tests, and all six packaged replay smoke checks passed. [GitHub Actions run](https://github.com/CristianCalauz/bird-airspace/actions/runs/46587107160)
 - **Deployment.** Recorded the two portfolio launch URLs for use with the service origin assigned by the host. [Deployment checks](DEPLOYMENT.md#verify-the-deployment)
 
 ## 2026-12-01 — Winds on the cranes’ spring return

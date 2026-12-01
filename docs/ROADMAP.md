@@ -567,6 +567,11 @@ The local build now includes all 15 white storks and 28,249 retained fixes from 
 - Give the two-bird replay a short launch link with the live timeline open. Provide a second entry to the virtual-thread and platform-thread scheduling experiment. Save open diagnostics panels in comparison links alongside both replay times.
 - **Release check.** Open the demo at desktop and phone widths, run one bird and compare both scheduling executors, and reopen a shared pair at its saved times and panels. Check existing comparison links and both packaged Java writer modes.
 
+## v2.1 — Play each bird from its live frame timeline
+
+- Put play and pause controls in the two timeline lanes so visitors can run each Java replay beside its frame marks on a phone. Keep the lane controls in sync with the corresponding map and writer state.
+- **Release check.** Play one bird from the timeline and pause it while the capture is frozen. Check keyboard and touch, writer release and resume, shared commands, and restoration at exact saved times.
+
 ## Frontend and deployment
 
 Use **React, TypeScript, Vite, and MapLibre GL JS**. React handles the timeline, filters, and bird inspector. MapLibre handles the basemap, trails, and moving markers with GeoJSON layers. Update the map layers directly between frames so the React interface only renders when its visible state changes. [Vite guide](https://vite.dev/guide/) · [MapLibre route animation example](https://maplibre.org/maplibre-gl-js/docs/examples/animate-a-point-along-a-route/)
