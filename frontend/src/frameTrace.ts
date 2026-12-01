@@ -1,4 +1,5 @@
 import type { StreamReceipt } from './replay';
+import { csvText } from './csv.ts';
 
 export type FrameMark = StreamReceipt & { writerChanged: boolean };
 type FrameTraceLane = { side: 'left' | 'right'; name: string; frames: readonly FrameMark[] };
@@ -25,15 +26,9 @@ export function playbackIntervals(frames: readonly FrameMark[]): FrameInterval[]
   return intervals;
 }
 
-function csvBirdName(name: string) {
-  // Keep archive labels as text when a spreadsheet opens the CSV.
-  const label = /^\s*[=+\-@]/.test(name) ? `'${name}` : name;
-  return `"${label.replaceAll('"', '""')}"`;
-}
-
 export function frameTraceCsv(windowStart: number, lanes: readonly FrameTraceLane[]): string {
   const rows = lanes.flatMap(({ side, name, frames }) => {
-    const bird = csvBirdName(name);
+    const bird = csvText(name);
     const intervals = new Map(playbackIntervals(frames).map(interval => [interval.frame, interval]));
     return frames.map(frame => {
       const gap = intervals.get(frame);

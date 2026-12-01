@@ -2,6 +2,13 @@
 
 Add the newest dated entry at the top. Record the change or question, what we tried, what the evidence showed, and the next step. Link the relevant commit, demo, screenshot, or benchmark so a future reader can trace the outcome.
 
+## 2026-12-01 — Download paired leg summaries
+
+- **Export.** The crossing chart and leg replay download the same two-row CSV. It records the track and season, UTC crossing times and coordinates, elapsed and observed time, sampled distance, coverage, and GPS gap count. [Download instructions](../README.md#bird-airspace)
+- **Measurements.** The browser assembles the file from the crossing and leg measurements Java already supplies. It keeps the precision of the source values and leaves unavailable measurements blank. The selected chart metric and replay times do not change the exported values.
+- **Verification.** Chrome at 1,440 and 320 pixels downloaded identical stork files from the chart and finished replay. The osprey rows matched Java’s coverage of 48.31% and 48.43%, with eight and six gaps. The replay frame trace still downloaded, and all 51 Java tests, 12 frontend tests, and six packaged smoke checks passed.
+- **Next.** Add a print layout that puts the two leg measurements and route maps on one page.
+
 ## 2026-12-01 — Share a matched-scale leg comparison
 
 - **Share.** Both comparison link options carry the matched view when the current ground scales still agree. The link records the two projections alongside the chosen leg and replay times. [Matched stork link](../README.md#bird-airspace)

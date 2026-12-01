@@ -655,7 +655,7 @@ export function JourneyComparison({ cohorts, replayReady, onReplay, primary = fa
       </div>
       {view === 'chart' && <div className="comparison-actions">{shareLink()}</div>}
       {crossingsSelected ? (crossings
-        ? <LatitudeCrossings profiles={crossings} names={[left.name, right.name]} colours={COLOURS} onReplay={replayCrossing}
+        ? <LatitudeCrossings profiles={crossings} tracks={[left, right]} colours={COLOURS} onReplay={replayCrossing}
             metric={selection.legMetric ?? 'duration'} onMetricChange={legMetric => setSelection(current => ({ ...current, legMetric }))}
             speedControl={view === 'chart' ? <PairedReplaySpeed speed={replaySpeed} onChange={changeReplaySpeed} /> : undefined} />
         : supplementStatus) : separationSelected ? (separation

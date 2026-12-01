@@ -3,6 +3,8 @@ import { memo } from 'react';
 import type { CrossingGap } from './archive';
 import { calendarReplayLabel, type ReplaySide } from './comparisonLinks';
 import { elapsedLabel, latitudeLabel, sampledDistanceAt, type CrossingReplay, type GapFixSelection } from './crossingSamples';
+import { LegSummaryDownload } from './LegSummaryDownload';
+import type { LegSummaryTracks } from './legSummary';
 
 const SIDES = ['left', 'right'] as const;
 const BOUNDARIES = [{ key: 'from', label: 'Before gap' }, { key: 'to', label: 'After gap' }] as const;
@@ -35,9 +37,9 @@ const LegGapTimes = memo(function LegGapTimes({ name, side, gaps, onInspect, sel
   </div>;
 });
 
-export function CrossingLegProgress({ crossing, names, times, onInspect, onResume, gapFix, scaleFit }: {
+export function CrossingLegProgress({ crossing, tracks, times, onInspect, onResume, gapFix, scaleFit }: {
   crossing: CrossingReplay;
-  names: Record<ReplaySide, string>;
+  tracks: LegSummaryTracks;
   times: Record<ReplaySide, number | undefined>;
   onInspect?: InspectGapFix;
   onResume?: () => void;
@@ -46,6 +48,7 @@ export function CrossingLegProgress({ crossing, names, times, onInspect, onResum
 }) {
   const { from, to, measurements } = crossing;
   if (!to) return null;
+  const names = { left: tracks[0].name, right: tracks[1].name };
   const maximum = Math.max(to.times.left - from.times.left, to.times.right - from.times.right);
   const hasGap = SIDES.some(side => measurements?.[side]?.gaps?.length);
   const coverageKnown = SIDES.every(side => measurements?.[side]?.gaps !== undefined);
@@ -61,6 +64,7 @@ export function CrossingLegProgress({ crossing, names, times, onInspect, onResum
         {scaleFit && <button className="atlas-action" type="button" disabled={!scaleFit.fit} onClick={scaleFit.fit}>
           <Ruler size={14} aria-hidden="true" /> Fit legs at same scale
         </button>}
+        <LegSummaryDownload crossing={crossing} tracks={tracks} />
       </div>
     </div>
     {scaleFit && <p className="shared-leg-scale-status" role="status">{scaleFit.matched === undefined ? ''

@@ -1,5 +1,6 @@
 import { Pause, Play } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { csvDataUrl } from './csv';
 import { frameTraceCsv, playbackIntervals, type FrameInterval, type FrameMark } from './frameTrace';
 import type { ObserveReplayFrames } from './replay';
 
@@ -132,7 +133,7 @@ function LiveTimeline({ left, right, leftName, rightName }: Props) {
       { side: 'left', name: leftName, frames: leftFrames },
       { side: 'right', name: rightName, frames: rightFrames },
     ]);
-    return `data:text/csv;charset=utf-8,${encodeURIComponent(csv)}`;
+    return csvDataUrl(csv);
   }, [frozen, leftFrames, leftName, now, rightFrames, rightName]);
 
   return <div className="frame-timeline-body">

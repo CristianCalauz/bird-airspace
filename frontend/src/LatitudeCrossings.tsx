@@ -2,7 +2,9 @@ import { MapPin, Play } from 'lucide-react';
 import { useId, type ReactNode } from 'react';
 import type { CrossingLegMeasurement, LatitudeCrossing } from './archive';
 import { calendarReplayLabel } from './comparisonLinks';
-import { crossingLeg, elapsedLabel, latitudeLabel, longitudeLabel, pairedCrossing, type CrossingLegMetric, type CrossingReplay } from './crossingSamples';
+import { elapsedLabel, latitudeLabel, longitudeLabel, pairedCrossing, pairedCrossingLeg, type CrossingLegMetric, type CrossingReplay } from './crossingSamples';
+import { LegSummaryDownload } from './LegSummaryDownload';
+import type { LegSummaryTracks } from './legSummary';
 
 const LEG_METRICS = { duration: 'Elapsed time', distance: 'Sampled distance', coverage: 'GPS coverage' };
 const kilometres = new Intl.NumberFormat('en-GB', { maximumFractionDigits: 1 });
@@ -26,9 +28,9 @@ function legReading(metric: CrossingLegMetric, elapsed: number, measurement?: Cr
     detail: `${coverageLabel(coverage)} GPS coverage` };
 }
 
-export function LatitudeCrossings({ profiles, names, colours, onReplay, speedControl, metric, onMetricChange }: {
+export function LatitudeCrossings({ profiles, tracks, colours, onReplay, speedControl, metric, onMetricChange }: {
   profiles: [LatitudeCrossing[], LatitudeCrossing[]];
-  names: [string, string];
+  tracks: LegSummaryTracks;
   colours: readonly [string, string];
   onReplay: (crossing: CrossingReplay) => void;
   speedControl?: ReactNode;
@@ -37,19 +39,19 @@ export function LatitudeCrossings({ profiles, names, colours, onReplay, speedCon
 }) {
   const metricId = useId();
   const legsHeading = useId();
+  const names = tracks.map(track => track.name);
   const longitudes = profiles.flatMap(profile => profile.flatMap(mark => mark.crossing ? [mark.crossing.longitude] : []));
   const plotted = longitudes.length > 0;
   const west = plotted ? Math.floor(Math.min(...longitudes) / 5) * 5 : 0;
   const east = plotted ? Math.max(west + 5, Math.ceil(Math.max(...longitudes) / 5) * 5) : 5;
   const [first, second] = profiles;
   const sampled = first.map((_, index) => pairedCrossing(profiles, index));
-  const legs = sampled.slice(0, -1).flatMap((from, index) => {
-    const to = sampled[index + 1];
-    const leg = from && to && crossingLeg(from, to);
+  const legs = sampled.slice(0, -1).flatMap((_, index) => {
+    const leg = pairedCrossingLeg(profiles, index);
     if (!leg) return [];
     return [{ leg, readings: [
-      legReading(metric, leg.to.times.left - leg.from.times.left, first[index + 1]?.legFromPrevious),
-      legReading(metric, leg.to.times.right - leg.from.times.right, second[index + 1]?.legFromPrevious),
+      legReading(metric, leg.to.times.left - leg.from.times.left, leg.measurements.left),
+      legReading(metric, leg.to.times.right - leg.from.times.right, leg.measurements.right),
     ] }];
   });
   const maximum = metric === 'coverage' ? 1 : Math.max(0, ...legs.flatMap(leg => leg.readings.map(reading => reading.value))) || 1;
@@ -113,9 +115,12 @@ export function LatitudeCrossings({ profiles, names, colours, onReplay, speedCon
                 </dd>
               </div>)}
             </dl>
-            <button type="button" className="atlas-action" aria-label={`Play both legs from ${label}`} onClick={() => onReplay(leg)}>
-              <Play size={14} aria-hidden="true" /> Play both legs
-            </button>
+            <div className="crossing-leg-actions">
+              <button type="button" className="atlas-action" aria-label={`Play both legs from ${label}`} onClick={() => onReplay(leg)}>
+                <Play size={14} aria-hidden="true" /> Play both legs
+              </button>
+              <LegSummaryDownload crossing={leg} tracks={tracks} />
+            </div>
           </li>;
         })}
       </ul>

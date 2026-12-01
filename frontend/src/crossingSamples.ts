@@ -5,7 +5,12 @@ import type { RouteWindow } from './routeProgress';
 export type CrossingReference = { from: number; to?: number };
 export type CrossingLegMetric = 'duration' | 'distance' | 'coverage';
 type CrossingProfiles = [LatitudeCrossing[], LatitudeCrossing[]];
-type PairedCrossing = { latitude: number; times: ReplayTimes; longitudes?: Record<ReplaySide, number> };
+type PairedCrossing = {
+  latitude: number;
+  times: ReplayTimes;
+  longitudes?: Record<ReplaySide, number>;
+  estimated?: Record<ReplaySide, boolean>;
+};
 export type CrossingReplay = {
   from: PairedCrossing;
   to?: PairedCrossing;
@@ -45,12 +50,18 @@ export function pairedCrossing([first, second]: CrossingProfiles, index: number)
   const right = second[index];
   if (!left?.crossing || !right?.crossing || left.latitude !== right.latitude) return;
   return { latitude: left.latitude, times: { left: left.crossing.time, right: right.crossing.time },
-    longitudes: { left: left.crossing.longitude, right: right.crossing.longitude } };
+    longitudes: { left: left.crossing.longitude, right: right.crossing.longitude },
+    estimated: { left: left.crossing.estimated, right: right.crossing.estimated } };
 }
 
-export function crossingLeg(from: PairedCrossing, to: PairedCrossing) {
-  if (to.times.left <= from.times.left || to.times.right <= from.times.right) return;
-  return { from, to };
+export function pairedCrossingLeg(profiles: CrossingProfiles, index: number) {
+  const from = pairedCrossing(profiles, index);
+  const to = pairedCrossing(profiles, index + 1);
+  if (!from || !to || to.times.left <= from.times.left || to.times.right <= from.times.right) return;
+  return { from, to, measurements: {
+    left: profiles[0][index + 1].legFromPrevious,
+    right: profiles[1][index + 1].legFromPrevious,
+  } };
 }
 
 export function legRouteWindows({ from, to }: CrossingReplay): Record<ReplaySide, RouteWindow> | undefined {
@@ -99,13 +110,11 @@ export function sampledDistanceAt(points: readonly DistancePoint[], time: number
 
 export function resolveCrossingReplay(profiles: CrossingProfiles, reference: CrossingReference): CrossingReplay | undefined {
   const index = profiles[0].findIndex(mark => mark.latitude === reference.from);
-  const from = pairedCrossing(profiles, index);
-  if (!from) return;
-  if (reference.to === undefined) return { from };
-  const to = pairedCrossing(profiles, index + 1);
-  const leg = to?.latitude === reference.to ? crossingLeg(from, to) : undefined;
-  if (leg) return { ...leg, measurements: {
-    left: profiles[0][index + 1]?.legFromPrevious,
-    right: profiles[1][index + 1]?.legFromPrevious,
-  } };
+  if (reference.to === undefined) {
+    const from = pairedCrossing(profiles, index);
+    if (from) return { from };
+    return;
+  }
+  const leg = pairedCrossingLeg(profiles, index);
+  if (leg?.to.latitude === reference.to) return leg;
 }

@@ -738,6 +738,11 @@ The local build now includes all 15 white storks and 28,249 retained fixes from 
 - Save the matched view and each projection with a separate-map leg comparison. Fit the two routes after the maps load, using the reader’s viewport and saved replay times.
 - **Release check.** Open a matched map and globe link from desktop on a phone and from a phone on desktop. Verify the two paused times, both complete routes, the common ground scale, and browser history.
 
+## v2.35 — Download paired leg summaries
+
+- Export one row per track with the start and finish crossings, elapsed time, sampled distance, observed time, GPS coverage, and gap count. Use Java’s measurements from the crossing chart and offer the same download during leg replay.
+- **Release check.** Compare the stork and osprey files with the Java crossing responses. Download the stork comparison from the chart and again after both replays finish. Check desktop and phone.
+
 ## Frontend and deployment
 
 Use **React, TypeScript, Vite, and MapLibre GL JS**. React handles the timeline, filters, and bird inspector. MapLibre handles the basemap, trails, and moving markers with GeoJSON layers. Update the map layers directly between frames so the React interface only renders when its visible state changes. [Vite guide](https://vite.dev/guide/) · [MapLibre route animation example](https://maplibre.org/maplibre-gl-js/docs/examples/animate-a-point-along-a-route/)

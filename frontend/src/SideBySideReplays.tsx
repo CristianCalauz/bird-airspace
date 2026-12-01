@@ -505,7 +505,7 @@ function ReplayPair({ left, right, showDiagnostics, onDiagnosticsChange, layer, 
             } : undefined}
             onProjectionChange={setSharedProjection} positionView={positionView} />
         : <p className="shared-map-status" role="status">The shared map needs both tracks.</p>)}
-      {crossingReplay?.to && <CrossingLegProgress crossing={crossingReplay} names={{ left: left.name, right: right.name }}
+      {crossingReplay?.to && <CrossingLegProgress crossing={crossingReplay} tracks={[left, right]}
         times={{ left: leftMap?.confirmedTime, right: rightMap?.confirmedTime }}
         onInspect={ready ? inspectGapFix : undefined} gapFix={selectedGapFix}
         scaleFit={!sharedMap && legBounds ? { fit: matchScale, matched: visibleScaleResult } : undefined}
