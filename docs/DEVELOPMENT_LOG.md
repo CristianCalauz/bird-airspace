@@ -2,6 +2,12 @@
 
 Add the newest dated entry at the top. Record the change or question, what we tried, what the evidence showed, and the next step. Link the relevant commit, demo, screenshot, or benchmark so a future reader can trace the outcome.
 
+## 2026-12-01 — Inspect both UTC windows from the overlap timeline
+
+- **Selection.** Choose a band or its entry under **Overlap intervals** to read both routes’ UTC start and end times in table order. The two controls show the same selection, and choosing it again clears the readout.
+- **Verification.** The first osprey overlap starts at 18:00 UTC on 17 September 2008 for the first route and at 19:12:09.349 UTC on 10 September 2009 for the second. Both windows match the CSV. Desktop and 320-pixel Chrome checks covered keyboard and touch controls, route swaps, same-season routes, and the northbound pair. All 51 Java tests, 27 frontend tests and six packaged smoke checks passed. [Open the osprey comparison locally](http://localhost:8080/?left=first%2Flinus-b&right=more%2Fredrunner&chart=latitude-crossings&crossingSeason=osprey-autumn-2009&seasonLegMetric=coverage&seasonLegFrom=24.5&seasonLegTo=10&seasonLegCompare=osprey-autumn-2008&seasonLegCompareMap=1&seasonLegCompareTrack=osprey-2008%2Fosprey-74991&seasonLegCompareWith=osprey-2009%2Fosprey-74991#season-crossings)
+- **Next.** Save the selected overlap in a shared comparison link so it opens with both UTC windows visible.
+
 ## 2026-12-01 — Export GPS gap overlaps
 
 - **CSV.** **Download gap overlaps CSV** writes the same intervals shown in the overlap lane. Each row includes exact elapsed endpoints and duration, both route identities in table order and the UTC window calculated from each route’s start crossing. A pair with zero overlap exports the column headers.

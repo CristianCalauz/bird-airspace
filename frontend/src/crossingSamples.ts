@@ -158,6 +158,10 @@ export function overlappingGapIntervals(first: readonly CrossingGap[], second: r
   return overlaps;
 }
 
+export function gapUtcWindow(start: number, elapsed: CrossingGap): CrossingGap {
+  return { from: start + elapsed.from, to: start + elapsed.to };
+}
+
 export function remainingLeg({ from, to }: CrossingReplay, times: ReplayTimes) {
   if (!to || times.left < from.times.left || times.left > to.times.left
     || times.right < from.times.right || times.right > to.times.right

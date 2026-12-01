@@ -2,7 +2,7 @@ import type { Feature, FeatureCollection, LineString, Point } from 'geojson';
 import type { CrossingDirection, CrossingGap, MigrationSeason, Observation, SeasonCrossingTrack, SeasonLegRoute } from './archive';
 import { csvDataUrl, csvText } from './csv.ts';
 import type { SeasonRankingSelection } from './comparisonLinks';
-import { seasonLegDifferences, type CrossingReplay, type seasonLegReading } from './crossingSamples.ts';
+import { gapUtcWindow, seasonLegDifferences, type CrossingReplay, type seasonLegReading } from './crossingSamples.ts';
 import { SEASON_HEATMAP_BANDS, seasonLegCoverageChanges, type SeasonHeatmapBand, type seasonLegCoverageCounts } from './seasonLegCoverage.ts';
 
 export type LegSummaryTrack = { key: string; name: string };
@@ -119,12 +119,13 @@ export function seasonRouteGapDownload({ from, to }: LegInterval, routes: readon
 export function seasonRouteGapOverlapDownload({ from, to }: LegInterval, routes: readonly [ComparedRoute, ComparedRoute],
   overlaps: readonly CrossingGap[]) {
   const direction = to > from ? 'northbound' : 'southbound';
-  const rows = overlaps.map(({ from: elapsedFrom, to: elapsedTo }, index) => [
-    index + 1, direction, from, to, elapsedFrom, elapsedTo, elapsedTo - elapsedFrom,
+  const rows = overlaps.map((elapsed, index) => [
+    index + 1, direction, from, to, elapsed.from, elapsed.to, elapsed.to - elapsed.from,
     ...routes.flatMap(({ track, name, season, reading }) => {
       const start = reading.start.time;
+      const utc = gapUtcWindow(start, elapsed);
       return [csvText(track), csvText(name), csvText(season.id), csvText(season.label), csvText(season.species.name),
-        new Date(start).toISOString(), new Date(start + elapsedFrom).toISOString(), new Date(start + elapsedTo).toISOString()];
+        new Date(start).toISOString(), new Date(utc.from).toISOString(), new Date(utc.to).toISOString()];
     }),
   ].join(','));
   const columns = ['overlap_index', 'direction', 'from_latitude_deg', 'to_latitude_deg',

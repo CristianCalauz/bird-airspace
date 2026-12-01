@@ -100,7 +100,7 @@ The **Change** column subtracts the first route’s readings from the second’s
 
 **GPS gaps by elapsed time** starts both routes at their own first crossing and uses the longer leg for the shared scale. Hatched bands show gaps longer than six hours. Select a band or use **Timeline gap** to see the UTC fixes on either side while keeping the two routes in the same order.
 
-The **Both routes in a gap** lane marks where those gaps overlap on the elapsed-time scale and shows their total duration. Expand **Overlap intervals** to see when each overlap starts and ends relative to the two crossings.
+The **Both routes in a gap** lane marks where those gaps overlap on the elapsed-time scale and shows their total duration. Expand **Overlap intervals** to browse the elapsed ranges. Select a band or a list entry to see the exact UTC start and end for both routes in table order.
 
 Choose **Download gap overlaps CSV** for one row per overlap, with exact elapsed endpoints and duration in milliseconds. The first and second route columns follow the table order. Each UTC window is calculated from that route’s own start crossing. A pair with zero overlap exports just the column headers.
 

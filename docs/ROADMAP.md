@@ -961,6 +961,11 @@ The local build now includes all 15 white storks and 28,249 retained fixes from 
 - Download one row per shared elapsed interval with exact offsets and duration in milliseconds. Add the UTC window for each route using its own start crossing and follow the table order for the first and second route columns.
 - **Release check.** Match the downloaded intervals to Java on desktop and phone, swap the routes, and check a same-season pair, a custom northbound leg and a header-only export.
 
+## v2.79 — Inspect both UTC windows from the overlap timeline
+
+- Select an overlap band or list entry to show its UTC window for each route in table order. Use the same time conversion as the overlap CSV.
+- **Release check.** Match the four UTC timestamps to Java-based intervals, select the same range from the band and list, and check keyboard and phone controls, swapped and same-season pairs, and a northbound pair.
+
 ## Frontend and deployment
 
 Use **React, TypeScript, Vite, and MapLibre GL JS**. React handles the timeline, filters, and bird inspector. MapLibre handles the basemap, trails, and moving markers with GeoJSON layers. Update the map layers directly between frames so the React interface only renders when its visible state changes. [Vite guide](https://vite.dev/guide/) · [MapLibre route animation example](https://maplibre.org/maplibre-gl-js/docs/examples/animate-a-point-along-a-route/)
