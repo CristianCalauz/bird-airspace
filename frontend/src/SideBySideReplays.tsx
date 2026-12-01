@@ -12,8 +12,8 @@ import { ParallelSeasonAnalyses } from './ParallelSeasonAnalyses';
 import { ReplayMap } from './ReplayMap';
 import { ReplayWriterComparison } from './ReplayWriterComparison';
 import { ReplayWriterPool } from './ReplayWriterPool';
-import { SharedReplayMap, type ReplayMapState } from './SharedReplayMap';
-import { calendarReplayLabel, lastSharedReplayDay, withinDayLabel, type ComparisonLayer, type ComparisonView, type ReplayTimes, type WindReference } from './comparisonLinks';
+import { SharedReplayMap, type ReplayMapState, type SharedWindSettings } from './SharedReplayMap';
+import { calendarReplayLabel, lastSharedReplayDay, withinDayLabel, type ComparisonLayer, type ComparisonView, type ReplayTimes } from './comparisonLinks';
 
 export type JourneyChoice = { cohort: Cohort; bird: Bird; key: string };
 export type ReplayStart = { elapsedMillis: number } | { calendarTime: number } | { replayTimes: ReplayTimes };
@@ -46,8 +46,10 @@ function BirdReplay({ archive, cohort, choiceKey, register, reportMap, showDiagn
   const speedTracks = useMemo(() => ({ [bird.id]: groundSpeed }), [bird.id, groundSpeed]);
   const [projection, setProjection] = useState<MapProjection>('mercator');
   const { start, end } = archive;
-  const { frame, time, playing, status, command, retry, readMetrics, observeFrames, reconnectStream, releaseStream, busy } = useReplay(cohort.id, start, end, openingTime, bird.id);
+  const { frame, time, playing, status, command, retry, readMetrics, observeFrames, reconnectStream, releaseStream, busy } =
+    useReplay(cohort.id, start, end, openingTime, bird.id, cohort.season.hasWind);
   const confirmedPosition = frame?.time === time ? frame.positions[bird.id] : undefined;
+  const windFrame = confirmedPosition ? frame?.wind ?? null : undefined;
   const position = useMemo(() => confirmedPosition ?? positionAt(bird, time, archive.maxGapMillis),
     [archive.maxGapMillis, bird, confirmedPosition, time]);
   const positions = useMemo(() => ({ [bird.id]: position }), [bird.id, position]);
@@ -70,8 +72,8 @@ function BirdReplay({ archive, cohort, choiceKey, register, reportMap, showDiagn
   }, [busy, choiceKey, connected, observeFrames, readTime, register, sessionId]);
 
   useEffect(() => {
-    reportMap?.(choiceKey, { archive, position, time, groundSpeed, seek: disabled ? undefined : seek });
-  }, [archive, choiceKey, disabled, groundSpeed, position, reportMap, seek, time]);
+    reportMap?.(choiceKey, { archive, position, time, groundSpeed, windFrame, seek: disabled ? undefined : seek });
+  }, [archive, choiceKey, disabled, groundSpeed, position, reportMap, seek, time, windFrame]);
 
   useEffect(() => () => reportMap?.(choiceKey), [choiceKey, reportMap]);
 
@@ -167,12 +169,12 @@ function ReplayPane({ choice, colour, register, reportMap, showDiagnostics, laye
 }
 
 function ReplayPair({ left, right, showDiagnostics, onDiagnosticsChange, layer, onLayerChange, sharedMap, onSharedMapChange,
-  positionView, windFrom, onWindFromChange, day, offsetMillis, onDayChange, calendar, startAt, shareLink }: {
+  positionView, windSettings, day, offsetMillis, onDayChange, calendar, startAt, shareLink }: {
   left: JourneyChoice; right: JourneyChoice; showDiagnostics: boolean; layer?: ComparisonLayer;
   onDiagnosticsChange: (show: boolean) => void; onLayerChange: (layer?: ComparisonLayer) => void; shareLink: RenderShareLink;
   sharedMap: boolean; onSharedMapChange: (shared: boolean) => void;
   positionView: PositionView;
-  windFrom?: WindReference; onWindFromChange: (reference: WindReference) => void;
+  windSettings: SharedWindSettings;
   day: number; offsetMillis: number; onDayChange: (day: number) => void; calendar?: CalendarReplay; startAt?: ReplayStart;
 }) {
   const sliderId = useId();
@@ -357,8 +359,8 @@ function ReplayPair({ left, right, showDiagnostics, onDiagnosticsChange, layer, 
             rightRegion={right.cohort.season.region} layer={layer} projection={sharedProjection}
             altitudeReferences={{ left: left.cohort.season.altitudeReference, right: right.cohort.season.altitudeReference }}
             controlsLocked={sending}
-            wind={layer === 'wind' ? { leftAvailable: left.cohort.season.hasWind, rightAvailable: right.cohort.season.hasWind,
-              from: windFrom, onChange: onWindFromChange } : undefined}
+            wind={layer === 'wind' ? { ...windSettings, leftAvailable: left.cohort.season.hasWind,
+              rightAvailable: right.cohort.season.hasWind } : undefined}
             onProjectionChange={setSharedProjection} positionView={positionView} />
         : <p className="shared-map-status" role="status">The shared map needs both tracks.</p>)}
       <div className="paired-replay-grid">
@@ -375,12 +377,12 @@ function ReplayPair({ left, right, showDiagnostics, onDiagnosticsChange, layer, 
 }
 
 export function SideBySideReplays({ left, right, view, onViewChange, layer, onLayerChange, sharedMap, onSharedMapChange, positionView,
-  windFrom, onWindFromChange, day, offsetMillis, onDayChange, calendar, startAt, summaryRef, shareLink }: {
+  windSettings, day, offsetMillis, onDayChange, calendar, startAt, summaryRef, shareLink }: {
   left: JourneyChoice; right: JourneyChoice; view: ComparisonView; onViewChange: (view: ComparisonView) => void;
   layer?: ComparisonLayer; onLayerChange: (layer?: ComparisonLayer) => void;
   sharedMap: boolean; onSharedMapChange: (shared: boolean) => void;
   positionView: PositionView;
-  windFrom?: WindReference; onWindFromChange: (reference: WindReference) => void;
+  windSettings: SharedWindSettings;
   day: number; offsetMillis: number; onDayChange: (day: number) => void; calendar?: CalendarReplay; startAt?: ReplayStart;
   summaryRef: Ref<HTMLElement>; shareLink: RenderShareLink;
 }) {
@@ -402,7 +404,7 @@ export function SideBySideReplays({ left, right, view, onViewChange, layer, onLa
           onDiagnosticsChange={show => onViewChange(show ? 'streams' : 'paired')}
           layer={layer} onLayerChange={onLayerChange}
           sharedMap={sharedMap} onSharedMapChange={onSharedMapChange} positionView={positionView}
-          windFrom={windFrom} onWindFromChange={onWindFromChange}
+          windSettings={windSettings}
           day={day} offsetMillis={offsetMillis} onDayChange={onDayChange} calendar={calendar} startAt={startAt} shareLink={shareLink} />
       </>}
     </details>

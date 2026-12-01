@@ -15,6 +15,7 @@ final class ReplaySession {
     private final MigrationArchive archive;
     private final MigrationArchive.Bird bird;
     private final LongSupplier nanoTime;
+    private final WindArchive wind;
     private final long start;
     private final long end;
     private long anchorTime;
@@ -30,9 +31,15 @@ final class ReplaySession {
     private long writerConnection;
 
     ReplaySession(MigrationArchive archive, MigrationArchive.Bird bird, Long initialTime, LongSupplier nanoTime) {
+        this(archive, bird, initialTime, nanoTime, null);
+    }
+
+    ReplaySession(MigrationArchive archive, MigrationArchive.Bird bird, Long initialTime, LongSupplier nanoTime,
+            WindArchive wind) {
         this.archive = archive;
         this.bird = bird;
         this.nanoTime = nanoTime;
+        this.wind = wind;
         start = bird == null ? archive.catalogue().start() : bird.start();
         end = bird == null ? archive.catalogue().end() : bird.end();
         playbackEnd = end;
@@ -156,8 +163,16 @@ final class ReplaySession {
     Frame frame(State state, String writer, Long writerConnection, Double writerWaitMs) {
         var positions = bird == null ? archive.positionsAt(state.time())
                 : Map.of(bird.id(), archive.positionAt(bird.id(), state.time()));
+        WindArchive.Sample sample = null;
+        if (wind != null && bird != null) {
+            var position = positions.get(bird.id());
+            if ("recorded".equals(position.phase()) || "estimated".equals(position.phase())) {
+                var coordinates = position.coordinates();
+                sample = wind.sampleAt(state.time(), coordinates.get(0), coordinates.get(1)).orElse(null);
+            }
+        }
         return new Frame(id, state.sequence(), state.revision(), state.time(), state.playing(), state.speed(),
-                System.currentTimeMillis(), positions, writer, writerConnection, writerWaitMs);
+                System.currentTimeMillis(), positions, writer, writerConnection, writerWaitMs, sample);
     }
 
     private State snapshot(long now) {
@@ -191,5 +206,6 @@ final class ReplaySession {
             long emittedAt, Map<String, MigrationArchive.Position> positions,
             @JsonInclude(JsonInclude.Include.NON_NULL) String writer,
             @JsonInclude(JsonInclude.Include.NON_NULL) Long writerConnection,
-            @JsonInclude(JsonInclude.Include.NON_NULL) Double writerWaitMs) {}
+            @JsonInclude(JsonInclude.Include.NON_NULL) Double writerWaitMs,
+            @JsonInclude(JsonInclude.Include.NON_NULL) WindArchive.Sample wind) {}
 }

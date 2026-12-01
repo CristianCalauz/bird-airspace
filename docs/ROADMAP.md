@@ -532,6 +532,11 @@ The local build now includes all 15 white storks and 28,249 retained fixes from 
 - Show the nearest model grid point, wind speed and downwind bearing beside each active replay position. Mark the model point with a ring in the route colour. Use the selected wind field for both readings on the shared map and the individual dates on separate maps.
 - **Release check.** Match browser readings to the Java wind fields and the live frames. Compare separate and shared dates, GPS gaps, and map and globe at desktop and phone widths.
 
+## v1.94 — Compare winds from two Java replay dates
+
+- Let the shared map read the winds from each bird’s Java frame. Keep the arrow field on the selected map date and save the readings setting in comparison links.
+- **Release check.** Match recorded and estimated positions to their frame samples. Seek through a gap, change the map date, and recover a failed arrow request while both Java sessions continue. Reopen a shared link at desktop and phone widths.
+
 ## Frontend and deployment
 
 Use **React, TypeScript, Vite, and MapLibre GL JS**. React handles the timeline, filters, and bird inspector. MapLibre handles the basemap, trails, and moving markers with GeoJSON layers. Update the map layers directly between frames so the React interface only renders when its visible state changes. [Vite guide](https://vite.dev/guide/) · [MapLibre route animation example](https://maplibre.org/maplibre-gl-js/docs/examples/animate-a-point-along-a-route/)

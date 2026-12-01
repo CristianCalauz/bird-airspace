@@ -162,7 +162,7 @@ async function withReplaySession(selection, check) {
   try {
     assert.equal(created.writerConnection, undefined, 'the creation response is independent of stream attachment');
     assert.equal(created.writerWaitMs, undefined, 'the creation response has no writer wait');
-    await check(path, id);
+    await check(path, id, created);
   } finally {
     const removed = await request(path, { method: 'DELETE' });
     assert.equal(removed.status, 204, 'replay session cleanup');
@@ -198,6 +198,7 @@ async function checkSingleReplay(expected) {
     const sought = await withReplayStream(path, async next => {
       const start = await next(frame => frame.id === id);
       assertStartingFix(start, bird.id, time, expected);
+      assert.equal(start.wind, undefined, 'existing replay requests leave wind samples off');
       assert.equal(start.writerConnection, 1, 'the first stream starts at connection 1');
       const seek = await send(`${path}/commands`, { action: 'seek', time: bird.end }, 200);
       const frame = await next(update => update.id === id && update.revision >= seek.revision);
@@ -298,11 +299,37 @@ async function checkAutumn2008Ospreys() {
   assert.deepEqual(fields[1].find(vector => vector.longitude === -17.5 && vector.latitude === 12.5),
     { longitude: -17.5, latitude: 12.5, eastward: -0.725, northward: 1.125 });
   const { cohort, birdId, time } = centralOsprey;
-  await withReplaySession({ cohort, birdId, time }, async (path, id) => {
+  const rejected = await request('/api/replays', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ cohort, includeWind: true }),
+  });
+  assert.equal(rejected.status, 400, 'wind opt-in requires a bird-scoped replay');
+  await withReplaySession({ cohort, birdId, time, includeWind: true }, async (path, id, created) => {
     await withReplayStream(path, async next => {
-      assertStartingFix(await next(frame => frame.id === id), birdId, time, centralOsprey);
+      const first = await next(frame => frame.id === id);
+      assertStartingFix(first, birdId, time, centralOsprey);
+      assert.deepEqual(first.wind, created.wind, 'the Java stream and creation response share the same wind sample');
+      assertWindSample(first.wind, windDates[1], fields[1].find(vector => vector.longitude === 15 && vector.latitude === 10));
+
+      const early = await send(`${path}/commands`, { action: 'seek', time: Date.parse('2008-08-01T05:30:00Z') }, 200);
+      const estimated = await next(frame => frame.revision === early.revision);
+      assert.equal(estimated.positions[birdId].phase, 'estimated');
+      assert.deepEqual(estimated.wind, early.wind, 'the seek response and stream describe the same estimated position');
+      assertWindSample(estimated.wind, windDates[0], fields[0].find(vector => vector.longitude === 12.5 && vector.latitude === 52.5));
+
+      const gap = await send(`${path}/commands`, { action: 'seek', time: Date.parse('2008-08-01T13:00:00Z') }, 200);
+      const missing = await next(frame => frame.revision === gap.revision);
+      assert.equal(missing.positions[birdId].phase, 'gap');
+      assert.equal(gap.wind, undefined);
+      assert.equal(missing.wind, undefined, 'a GPS gap does not sample wind at the last known fix');
     });
   });
+}
+
+function assertWindSample(sample, day, vector) {
+  assert.deepEqual([sample.day, sample.pressureHpa, sample.gridDegrees, sample.vector], [day, 850, 2.5, vector]);
+  assert.ok(Math.abs(sample.speedMs - Math.hypot(vector.eastward, vector.northward)) < 1e-9);
+  const bearing = (Math.atan2(vector.eastward, vector.northward) * 180 / Math.PI + 360) % 360;
+  assert.ok(Math.abs(sample.towardDegrees - bearing) < 1e-9);
 }
 
 async function checkWriterComparison(platformWorkers) {

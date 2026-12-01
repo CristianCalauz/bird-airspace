@@ -2,11 +2,17 @@
 
 Add the newest dated entry at the top. Record the change or question, what we tried, what the evidence showed, and the next step. Link the relevant commit, demo, screenshot, or benchmark so a future reader can trace the outcome.
 
+## 2026-12-01 — Compare winds from two Java replay dates
+
+- **Java.** A bird-scoped replay can opt into a daily wind sample. Java takes the sample from the same timestamp and position as the frame, after releasing the replay state lock. The first response, command responses, and both writer modes use the same sampler. The paired player opts in when it opens a bird with wind coverage, so switching the reading date keeps that stream connected.
+- **Browser.** The shared map can show both frame samples with their UTC dates, while the arrows follow the selected map date. The two readings remain available when the arrow request fails. The compare link saves the setting and can restore both replay times. [Compare the ospreys on two dates](../README.md#bird-airspace)
+- **Verification.** Chrome matched both dates, readings, and ring locations to Java frames at desktop and 320-pixel widths. Seeking one bird while the map followed the other required no extra field request. Checked a GPS gap, arrow retry, share restoration, and same-session history navigation. All 39 Java tests and six packaged replay smoke checks passed.
+
 ## 2026-12-01 — Read the winds near replay positions
 
 - **Map.** Added local wind speeds, downwind bearings, and model coordinates below the wind legend. Rings use each bird’s colour and nest when both positions round to the same grid point. [Osprey replay](../README.md#bird-airspace)
 - **Sampling.** The readings reuse the wind field Java already serves for each map. The shared map keeps both birds’ positions when the selected wind date changes. A GPS gap or a position outside the field gives a reason in place of a reading. [Sampling method](../data/README.md#historical-wind)
-- **Verification.** Matched the speeds, bearings, and grid coordinates to the Java responses and live replay frames. Chrome checked separate dates, the shared map and globe, coincident grid points, GPS gaps, and out-of-grid positions at desktop and 320-pixel widths. The same two replay streams stayed open through the map changes. All 39 Java tests and six packaged smoke checks passed.
+- **Verification.** Matched the speeds, bearings, and grid coordinates to the Java responses and live replay frames. Chrome checked separate dates, the shared map and globe, coincident grid points, GPS gaps, and out-of-grid positions at desktop and 320-pixel widths. The same two replay streams stayed open through the map changes. All 39 Java tests and six packaged smoke checks passed. [GitHub Actions run](https://github.com/CristianCalauz/bird-airspace/actions/runs/46575938086)
 
 ## 2026-12-01 — Add historical winds to the 2008 osprey routes
 

@@ -562,7 +562,9 @@ export function JourneyComparison({ cohorts, replayReady, onReplay }: {
       <SideBySideReplays left={left} right={right} view={view} summaryRef={pairedHeading} shareLink={shareLink}
         layer={selection.layer}
         sharedMap={sharedMap} positionView={{ focus: positionFocus, onChange: changePositionFocus }}
-        windFrom={selection.windFrom} onWindFromChange={windFrom => setSelection(current => ({ ...current, windFrom }))}
+        windSettings={{ from: selection.windFrom, onChange: windFrom => setSelection(current => ({ ...current, windFrom })),
+          replayDates: selection.replayWindDates,
+          onReplayDatesChange: replayWindDates => setSelection(current => ({ ...current, replayWindDates })) }}
         day={selectedDay} offsetMillis={offsetMillis} onDayChange={selectDay} startAt={selection.startAt}
         calendar={sharedCalendar && { ...sharedCalendar, time: calendarTime, onChange: selectCalendar }}
         onLayerChange={layer => setSelection(current => ({ ...current, layer }))}

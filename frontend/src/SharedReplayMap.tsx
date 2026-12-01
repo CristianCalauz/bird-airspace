@@ -3,11 +3,20 @@ import { formatSeparation, type Archive, type MapRegion, type Position } from '.
 import { MapSummary } from './BirdInspector';
 import type { ComparisonLayer, WindReference } from './comparisonLinks';
 import type { GroundSpeedReading } from './groundSpeed';
-import type { AltitudeOverlay, MapProjection, PositionView } from './MigrationMap';
+import type { AltitudeOverlay, MapProjection, PositionView, ReplayWindReading } from './MigrationMap';
 import { ReplayMap } from './ReplayMap';
 import { UTC_DAY_MS } from './replay';
 
-export type ReplayMapState = { archive: Archive; position: Position; time: number; groundSpeed?: GroundSpeedReading; seek?: (time: number) => void };
+export type ReplayMapState = {
+  archive: Archive; position: Position; time: number; groundSpeed?: GroundSpeedReading; seek?: (time: number) => void;
+  windFrame?: ReplayWindReading['frame'];
+};
+export type SharedWindSettings = {
+  from?: WindReference;
+  onChange: (reference: WindReference) => void;
+  replayDates?: boolean;
+  onReplayDatesChange: (enabled: boolean) => void;
+};
 
 const kilometres = new Intl.NumberFormat('en-GB', { maximumFractionDigits: 0 });
 const radians = Math.PI / 180;
@@ -34,7 +43,7 @@ export function SharedReplayMap({ left, right, leftRegion, rightRegion, layer, p
   positionView: PositionView;
   altitudeReferences: AltitudeOverlay['references'];
   controlsLocked: boolean;
-  wind?: { leftAvailable: boolean; rightAvailable: boolean; from?: WindReference; onChange: (reference: WindReference) => void };
+  wind?: SharedWindSettings & { leftAvailable: boolean; rightAvailable: boolean };
 }) {
   const windSelect = useId();
   const leftArchive = left.archive;
@@ -70,18 +79,28 @@ export function SharedReplayMap({ left, right, leftRegion, rightRegion, layer, p
     : 'Both positions are GPS fixes';
   const [first, second] = archive.tracks;
   const windDates = wind ? [
-    { reference: 'left' as const, available: wind.leftAvailable, name: first.name, day: new Date(leftDay).toISOString().slice(0, 10) },
-    { reference: 'right' as const, available: wind.rightAvailable, name: second.name, day: new Date(rightDay).toISOString().slice(0, 10) },
-  ].filter(date => date.available) : [];
-  const windDate = windDates.find(date => date.reference === wind?.from) ?? windDates[0];
+    { reference: 'left' as const, available: wind.leftAvailable, name: first.name, day: new Date(leftDay).toISOString().slice(0, 10),
+      frame: left.windFrame },
+    { reference: 'right' as const, available: wind.rightAvailable, name: second.name, day: new Date(rightDay).toISOString().slice(0, 10),
+      frame: right.windFrame },
+  ] : [];
+  const mapDates = windDates.filter(date => date.available);
+  const windDate = mapDates.find(date => date.reference === wind?.from) ?? mapDates[0];
+  const replayReadings = wind?.replayDates ? Object.fromEntries(windDates.map(date => [date.reference, date])) : undefined;
 
   return <div className="shared-replay-map">
-    {wind && windDate && windDates.length > 1 && <div className="compare-field shared-wind-source">
-      <label htmlFor={windSelect}>Wind date follows</label>
-      <select id={windSelect} value={windDate.reference}
-        onChange={event => wind.onChange(event.target.value === 'right' ? 'right' : 'left')}>
-        {windDates.map(date => <option value={date.reference} key={date.reference}>{date.name} · {date.day} UTC</option>)}
-      </select>
+    {wind && windDate && <div className="shared-wind-controls">
+      {mapDates.length > 1 && <div className="compare-field shared-wind-source">
+        <label htmlFor={windSelect}>Wind date follows</label>
+        <select id={windSelect} value={windDate.reference}
+          onChange={event => wind.onChange(event.target.value === 'right' ? 'right' : 'left')}>
+          {mapDates.map(date => <option value={date.reference} key={date.reference}>{date.name} · {date.day} UTC</option>)}
+        </select>
+      </div>}
+      <label className="paired-replay-toggle">
+        <input type="checkbox" checked={wind.replayDates ?? false} onChange={event => wind.onReplayDatesChange(event.target.checked)} />
+        Use each bird’s UTC date for readings
+      </label>
     </div>}
     <ReplayMap archive={archive} positions={positions} projection={projection}
       onProjectionChange={onProjectionChange} region={region} movement={{ enabled: layer === 'movement', daysByBird }}
@@ -89,7 +108,7 @@ export function SharedReplayMap({ left, right, leftRegion, rightRegion, layer, p
       direction={{ enabled: layer === 'direction' }}
       altitude={layer === 'altitude' ? { enabled: true, references: altitudeReferences,
         seekByBird: controlsLocked ? undefined : { left: left.seek, right: right.seek } } : undefined}
-      wind={windDate && { enabled: true, available: true, day: windDate.day }}
+      wind={windDate && { enabled: true, available: true, day: windDate.day, replayReadings }}
       connector={connector} positionView={positionView}
       label={`Shared ${projection === 'globe' ? 'globe' : 'map'} of both migration routes`}
       fallback={<MapSummary tracks={[{ bird: first, position: positions.left }, { bird: second, position: positions.right }]} />} />

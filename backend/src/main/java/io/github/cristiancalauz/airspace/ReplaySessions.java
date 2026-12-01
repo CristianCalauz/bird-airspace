@@ -15,12 +15,13 @@ final class ReplaySessions {
 
     private final ConcurrentHashMap<UUID, ReplaySession> sessions = new ConcurrentHashMap<>();
 
-    synchronized Optional<ReplaySession> create(MigrationArchive archive, MigrationArchive.Bird bird, Long initialTime) {
+    synchronized Optional<ReplaySession> create(MigrationArchive archive, MigrationArchive.Bird bird, Long initialTime,
+            WindArchive wind) {
         if (sessions.size() >= MAX_SESSIONS) {
             reapIdleSessions();
             if (sessions.size() >= MAX_SESSIONS) return Optional.empty();
         }
-        var session = new ReplaySession(archive, bird, initialTime, System::nanoTime);
+        var session = new ReplaySession(archive, bird, initialTime, System::nanoTime, wind);
         sessions.put(session.id(), session);
         return Optional.of(session);
     }

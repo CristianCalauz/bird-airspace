@@ -2,13 +2,13 @@ import type { Feature, FeatureCollection, LineString, Point, Polygon } from 'geo
 import { ChevronsRight, Gauge, Globe2, Layers, LocateFixed, Map as MapIcon, Mountain, Navigation, Route, Wind } from 'lucide-react';
 import { LngLat, LngLatBounds, Map, Marker, NavigationControl, ScaleControl, type ExpressionSpecification, type FilterSpecification, type GeoJSONSource, type LineLayerSpecification, type MapLibreEvent, type MapMouseEvent, type StyleSpecification } from 'maplibre-gl';
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { altitudeReferenceLabel, loadWind, type AltitudeReference, type Archive, type MapRegion, type Observation, type Position, type TrackCoverage, type WindField } from './archive';
+import { altitudeReferenceLabel, loadWind, type AltitudeReference, type Archive, type MapRegion, type Observation, type Position, type TrackCoverage, type WindField, type WindSample } from './archive';
 import { AltitudeFixInspector } from './AltitudeFixInspector';
 import type { PositionFocus } from './comparisonLinks';
 import { GROUND_SPEED_BANDS, type GroundSpeedReading } from './groundSpeed';
 import { UTC_DAY_MS } from './replay';
 import { chunkRoute, routeInWindow, routeProgress } from './routeProgress';
-import { formatWindVector, WIND_BANDS, windArrows, windGrid } from './wind';
+import { formatWind, formatWindVector, WIND_BANDS, windArrows, windGrid } from './wind';
 import 'maplibre-gl/dist/maplibre-gl.css';
 
 const EMPTY: FeatureCollection = { type: 'FeatureCollection', features: [] };
@@ -194,6 +194,12 @@ const WIND_POSITION_UNAVAILABLE: Partial<Record<Position['phase'], string>> = {
   ended: 'The GPS track has ended',
 };
 
+function missingWindLabel(phase: Position['phase'], replay?: ReplayWindReading) {
+  if (replay && !replay.available) return 'No archived winds for this track group';
+  if (replay && replay.frame === undefined) return 'Waiting for a Java replay frame';
+  return WIND_POSITION_UNAVAILABLE[phase] ?? (replay ? 'No daily wind at this position' : 'Outside the daily wind grid');
+}
+
 function gridCoordinates(longitude: number, latitude: number) {
   return `${Math.abs(latitude)}° ${latitude < 0 ? 'S' : 'N'}, ${Math.abs(longitude)}° ${longitude < 0 ? 'W' : 'E'}`;
 }
@@ -272,7 +278,11 @@ export type CoverageOverlay = {
   data: TrackCoverage | 'failed' | undefined;
   onToggle: () => void;
 };
-export type WindOverlay = { available: boolean; enabled: boolean; day: string; onToggle?: () => void };
+export type ReplayWindReading = { available: boolean; day: string; frame?: WindSample | null };
+export type WindOverlay = {
+  available: boolean; enabled: boolean; day: string; onToggle?: () => void;
+  replayReadings?: Readonly<Record<string, ReplayWindReading>>;
+};
 export type MovementOverlay = { enabled: boolean; onToggle?: () => void } &
   ({ day: number; daysByBird?: never } | { day?: never; daysByBird: Record<string, number> });
 export type GroundSpeedOverlay = {
@@ -746,17 +756,22 @@ export function MigrationMap({ archive, positions, selected, onSelect, projectio
 
   const windField = dailyWind?.field;
   const sampleWind = useMemo(() => windField ? windGrid(windField) : undefined, [windField]);
-  const windPositions = sampleWind ? positions : undefined;
+  const replayReadings = wind?.enabled && !unavailable ? wind.replayReadings : undefined;
+  const windPositions = sampleWind || replayReadings ? positions : undefined;
   const windReadings = useMemo(() => {
-    if (!sampleWind || !windPositions) return [];
+    if (!windPositions) return [];
     return archive.tracks.filter(track => selected === undefined || track.id === selected).map(track => {
       const position = windPositions[track.id];
       const phase = position?.phase ?? 'waiting';
-      const vector = position?.phase === 'recorded' || position?.phase === 'estimated'
-        ? sampleWind(position.coordinates) : undefined;
-      return { id: track.id, name: track.name, colour: track.colour, phase, vector };
+      const replay = replayReadings?.[track.id];
+      const sample = replay?.frame;
+      const usablePosition = position?.phase === 'recorded' || position?.phase === 'estimated' ? position : undefined;
+      const vector = replay ? sample?.vector : usablePosition && sampleWind?.(usablePosition.coordinates);
+      const reading = sample ? formatWind(sample.speedMs, sample.towardDegrees) : vector && formatWindVector(vector);
+      return { id: track.id, name: track.name, colour: track.colour, phase, vector, reading, replay };
     });
-  }, [archive.tracks, sampleWind, selected, windPositions]);
+  }, [archive.tracks, replayReadings, sampleWind, selected, windPositions]);
+  const replayWindPressure = windReadings.find(({ replay }) => replay?.frame)?.replay?.frame?.pressureHpa;
 
   useEffect(() => {
     const source = mapRef.current?.getSource<GeoJSONSource>('wind');
@@ -766,10 +781,11 @@ export function MigrationMap({ archive, positions, selected, onSelect, projectio
   useEffect(() => {
     if (!readyMap || readyMap !== mapRef.current) return;
     const source = readyMap.getSource<GeoJSONSource>('wind-sample-sites');
+    const first = windReadings[0]?.vector;
     const features = windReadings.flatMap<Feature<Point>>(({ vector, colour }, index) => vector ? [{
       type: 'Feature',
       geometry: { type: 'Point', coordinates: [vector.longitude, vector.latitude] },
-      properties: { colour, radius: index === 1 && vector === windReadings[0].vector ? 13 : 9 },
+      properties: { colour, radius: index === 1 && first && vector.longitude === first.longitude && vector.latitude === first.latitude ? 13 : 9 },
     }] : []);
     source?.setData({ type: 'FeatureCollection', features });
   }, [readyMap, windReadings]);
@@ -946,23 +962,27 @@ export function MigrationMap({ archive, positions, selected, onSelect, projectio
             <i aria-hidden="true" style={{ background: band.colour }} />{band.label}
           </span>)} <span>m/s</span>
         </div>
-        <div className="wind-position-readings" role="group" aria-label="Wind near replay positions">
-          <div className="wind-position-heading"><strong>Wind near replay positions</strong>
-            <span>Rings mark the sampled grid points</span></div>
-          <dl>
-            {windReadings.map(({ id, name, colour, phase, vector }) => <div className="wind-position-reading" key={id}>
-              <dt><i aria-hidden="true" style={{ borderColor: colour }} />{name}</dt>
-              <dd>{vector ? <>
-                <strong>{formatWindVector(vector)}</strong>
-                <span>{gridCoordinates(vector.longitude, vector.latitude)} · {phase === 'estimated' ? 'Estimated position' : 'GPS fix'}</span>
-              </> : <span>{WIND_POSITION_UNAVAILABLE[phase] ?? 'Outside the daily wind grid'}</span>}</dd>
-            </div>)}
-          </dl>
-        </div>
       </> : dailyWind ? <>
         <span role="status">Wind data couldn’t load. <time dateTime={dailyWind.day}>{dailyWind.day}</time> UTC</span>
         <button className="atlas-action" type="button" onClick={() => setWindResult(undefined)}>Try again</button>
       </> : <span role="status">Loading winds…</span>}
+      {windReadings.length > 0 && <div className="wind-position-readings" role="group" aria-label="Wind near replay positions">
+        <div className="wind-position-heading"><strong>Wind near replay positions</strong>
+          <span>{replayReadings ? 'Java samples for each replay date' : 'Rings mark the sampled grid points'}
+            {replayWindPressure && ` · ${replayWindPressure} hPa`}</span></div>
+        <dl>
+          {windReadings.map(({ id, name, colour, phase, vector, reading, replay }) => <div className="wind-position-reading" key={id}>
+            <dt><i aria-hidden="true" style={{ borderColor: colour }} />{name}</dt>
+            <dd>
+              {vector ? <>
+                <strong>{reading}</strong>
+                <span>{gridCoordinates(vector.longitude, vector.latitude)} · {phase === 'estimated' ? 'Estimated position' : 'GPS fix'}</span>
+              </> : <span>{missingWindLabel(phase, replay)}</span>}
+              {replay && <span><time dateTime={replay.day}>{replay.day}</time> UTC</span>}
+            </dd>
+          </div>)}
+        </dl>
+      </div>}
     </div>}
     {speedTracks && <div className="ground-speed-key" role="group" aria-label="Ground speed legend">
       <strong>Average between fixes · km/h</strong>

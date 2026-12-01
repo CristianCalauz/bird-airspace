@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { Position } from './archive';
+import type { Position, WindSample } from './archive';
 
 export type ReplayCommand = { action: 'play'; time?: number } | { action: 'pause' }
   | { action: 'seek'; time: number } | { action: 'speed'; speed: number };
@@ -23,6 +23,7 @@ type Frame = {
   playing: boolean;
   speed: number;
   positions: Record<string, Position>;
+  wind?: WindSample;
   writer?: Writer;
   writerConnection?: number;
   writerWaitMs?: number;
@@ -117,7 +118,7 @@ export function keyboardSeek(key: string, time: number, start: number, end: numb
   return Math.max(start, Math.min(end, time + (backward ? -increment : increment)));
 }
 
-export function useReplay(cohort: string, start: number, end: number, initialTime: number, birdId?: string) {
+export function useReplay(cohort: string, start: number, end: number, initialTime: number, birdId?: string, includeWind = false) {
   const [frame, setFrame] = useState<Frame>();
   const [pending, setPending] = useState<ReplayCommand[]>([]);
   const [status, setStatus] = useState<Status>('connecting');
@@ -267,7 +268,7 @@ export function useReplay(cohort: string, start: number, end: number, initialTim
       void fetch(`/api/replays/${id}/events/${connection}`, { method: 'DELETE', signal: lifetime.signal }).catch(() => {});
     };
 
-    void postReplay<Frame>('/api/replays', { cohort, time: retryTime.current, birdId }).then(initial => {
+    void postReplay<Frame>('/api/replays', { cohort, time: retryTime.current, birdId, includeWind: includeWind || undefined }).then(initial => {
       if (lifetime.signal.aborted) {
         closeSession(initial.id);
         return;
@@ -284,7 +285,7 @@ export function useReplay(cohort: string, start: number, end: number, initialTim
       source?.close();
       if (id) closeSession(id);
     };
-  }, [attempt, birdId, cohort]);
+  }, [attempt, birdId, cohort, includeWind]);
 
   const command = useCallback((next: ReplayCommand) => send.current(next), []);
   const reconnectStream = useCallback(() => reopen.current(), []);

@@ -34,14 +34,16 @@ class ReplayController {
     private final ObjectMapper json;
     private final ReplayWebConfig replayWeb;
     private final WriterComparison comparison;
+    private final WindArchive wind;
 
     ReplayController(ReplaySessions sessions, MigrationLibrary library, ObjectMapper json, ReplayWebConfig replayWeb,
-            WriterComparison comparison) {
+            WriterComparison comparison, WindArchive wind) {
         this.sessions = sessions;
         this.library = library;
         this.json = json;
         this.replayWeb = replayWeb;
         this.comparison = comparison;
+        this.wind = wind;
     }
 
     @GetMapping("/writer-pool")
@@ -73,7 +75,11 @@ class ReplayController {
         String cohort = request.cohort() == null ? MigrationLibrary.DEFAULT_COHORT : request.cohort();
         var archive = library.archive(cohort).orElseThrow(() -> notFound("Unknown cohort"));
         var bird = request.birdId() == null ? null : archive.bird(request.birdId()).orElseThrow(() -> notFound("Unknown bird"));
-        var session = sessions.create(archive, bird, request.time()).orElseThrow(() ->
+        boolean includeWind = Boolean.TRUE.equals(request.includeWind());
+        if (includeWind && bird == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Wind samples require a bird replay");
+        }
+        var session = sessions.create(archive, bird, request.time(), includeWind ? wind : null).orElseThrow(() ->
                 new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Replay capacity is full"));
         return session.frame(session.initialState());
     }
@@ -179,7 +185,7 @@ class ReplayController {
         if (!valid) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid replay command");
     }
 
-    public record Create(String cohort, Long time, String birdId) {}
+    public record Create(String cohort, Long time, String birdId, Boolean includeWind) {}
     public record PairTarget(UUID id, Long time) {}
     public record PairedCommand(String action, PairTarget left, PairTarget right, Long until) {}
     public record PairedFrames(ReplaySession.Frame left, ReplaySession.Frame right) {}

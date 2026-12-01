@@ -18,6 +18,7 @@ export type ComparisonSelection = {
   layout?: 'shared';
   focus?: PositionFocus;
   windFrom?: WindReference;
+  replayWindDates?: boolean;
   sample?: Exclude<SeparationSampling, 'day-start'>;
   coverage?: 'day';
   day?: number;
@@ -111,6 +112,7 @@ export function readComparisonLink(search: string, cohorts: Cohort[]): Compariso
     layout,
     focus: layout && (focus === 'positions' || focus === 'follow') ? focus : undefined,
     windFrom: layout && layer === 'wind' && (windFrom === 'left' || windFrom === 'right') ? windFrom : undefined,
+    replayWindDates: layout === 'shared' && layer === 'wind' && query.get('windReadings') === 'replays',
     sample: metric === 'separation' && (sample === 'first-available' || sample === 'closest') ? sample : undefined,
     coverage: metric === 'separation' && query.get('coverage') === 'day' ? 'day' : undefined,
     day,
@@ -139,8 +141,9 @@ export function comparisonUrl(selection: ComparisonSelection & { alignment: Alig
     if (selection.layer) url.searchParams.set('layer', selection.layer);
     if (selection.layout) url.searchParams.set('layout', selection.layout);
     if (selection.layout === 'shared' && selection.focus) url.searchParams.set('focus', selection.focus);
-    if (selection.layout === 'shared' && selection.layer === 'wind' && selection.windFrom) {
-      url.searchParams.set('windFrom', selection.windFrom);
+    if (selection.layout === 'shared' && selection.layer === 'wind') {
+      if (selection.windFrom) url.searchParams.set('windFrom', selection.windFrom);
+      if (selection.replayWindDates) url.searchParams.set('windReadings', 'replays');
     }
     if (selection.day) url.searchParams.set('day', String(selection.day));
     if (selection.offsetMillis) url.searchParams.set('offset', String(selection.offsetMillis));
