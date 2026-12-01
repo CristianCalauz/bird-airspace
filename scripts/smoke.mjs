@@ -126,6 +126,14 @@ async function checkBrowserAssets() {
   assert.equal(map.status, 200, 'map renderer bundle');
   assert.match(map.headers.get('content-type') ?? '', /^(?:text|application)\/javascript\b/, 'map renderer JavaScript media type');
 
+  const capturedReport = await request('/scheduling-report.html');
+  assert.equal(capturedReport.status, 200, 'standalone scheduling report');
+  assert.match(capturedReport.headers.get('content-type') ?? '', /^text\/html\b/);
+  const capturedHtml = await capturedReport.text();
+  assert.match(capturedHtml, /<title>Bird Airspace \| Recorded Java scheduling<\/title>/);
+  assert.doesNotMatch(capturedHtml, /<script\b[^>]*\bsrc=/i, 'the report bundles its script');
+  assert.match(capturedHtml, /id="third-party-notices"/, 'the report includes its library notices');
+
   for (const tile of ['0/0/0', '3/3/3']) {
     const relief = await request(`/relief/${tile}.webp`, { method: 'HEAD' });
     assert.equal(relief.status, 200, `bundled relief tile ${tile}`);

@@ -2,11 +2,17 @@
 
 Add the newest dated entry at the top. Record the change or question, what we tried, what the evidence showed, and the next step. Link the relevant commit, demo, screenshot, or benchmark so a future reader can trace the outcome.
 
+## 2026-12-01 — Open recorded Java scheduling runs offline
+
+- **Capture.** Recorded the 15-stork workload with one and three platform workers from source commit `ca6cfcd` on Eclipse Temurin 25.0.5.1+2. The capture preserves both executors’ task intervals, thread IDs, and frame times. [Capture method](REPLAY_BENCHMARK.md#recorded-scheduling-report)
+- **Browser.** Reused the live chart in a standalone HTML report. Its elapsed-time slider and recording selector interpret the bundled runs from disk. The atlas build packages the same file for serving from the jar. [Report location](../README.md#bird-airspace)
+- **Verification.** Chrome opened the final file offline at 1,440 and 320 pixels with zero network requests. Both recordings matched the 300 frame marks and the task counts at each tested time. The jar served a byte-identical file. All 39 Java tests and six packaged smoke checks passed.
+
 ## 2026-12-01 — Share a reproducible scheduling setup
 
 - **Browser.** Comparison links now restore the workload and platform worker count along with the selected birds, times, and open panels. Added direct links to the 15-stork experiment with one and three workers. Visitors press **Run writer comparison** to collect fresh Java timings. [Local scheduling links](../README.md#bird-airspace)
 - **Navigation.** The scheduling panel uses the comparison’s route state. Following history to a different setup clears the previous result and aborts its browser request when still pending.
-- **Verification.** At 1,440 and 320 pixels, Chrome restored a 15-stork, three-worker share and matched each saved replay time to Java’s first paused frame. Older and invalid links opened with the default setup, and visiting or navigating between setups kept the trial idle until Run. All 39 Java tests and six packaged smoke checks passed.
+- **Verification.** At 1,440 and 320 pixels, Chrome restored a 15-stork, three-worker share and matched each saved replay time to Java’s first paused frame. Older and invalid links opened with the default setup, and visiting or navigating between setups kept the trial idle until Run. All 39 Java tests and six packaged smoke checks passed. [GitHub Actions run](https://github.com/CristianCalauz/bird-airspace/actions/runs/46594156367)
 
 ## 2026-12-01 — Inspect task states at a shared time
 

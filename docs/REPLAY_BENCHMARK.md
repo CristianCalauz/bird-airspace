@@ -65,6 +65,17 @@ Move **Elapsed time** after the trial to inspect the recorded intervals. A task 
 
 **Share comparison** encodes the workload and platform worker count in the atlas link. Follow the link and choose **Run writer comparison** to measure the same configuration again. [Open 15 storks with three workers locally](http://localhost:8080/?demo=java&panels=scheduling&workload=season&platformWorkers=3#paired-replay)
 
+### Recorded scheduling report
+
+The portable report bundles two requests to the writer-comparison endpoint with the full Autumn 2018 workload and one and three platform workers. It uses the atlas’s chart and opens at 200 ms on the recorded time axis. The capture includes the JVM version, capture date, and source commit of the running jar. [Stored Java measurements](../frontend/src/writer-scheduling-capture.json)
+
+To refresh the capture, start the jar you want to measure and pass its full source commit and Java version to the capture script. This example records the same configuration as the bundled run. Build the frontend to regenerate `frontend/dist/scheduling-report.html` from the resulting JSON.
+
+```sh
+node scripts/capture-writer-scheduling.mjs http://127.0.0.1:8080 ca6cfcd1c20550c5bad19d9d490f89667bb2b7d4 "Eclipse Temurin 25.0.5.1+2"
+npm --prefix frontend run build
+```
+
 ## GPS archive imports
 
 Open **GPS archive imports** inside **Java replay diagnostics**. The JVM takes one monotonic timestamp before submitting the GPS files to its virtual-thread executor. Each bar spans the task’s entry through parsing, track indexing, and closing its reader. The batch duration ends when the startup code has collected every result. The report captures `Thread.currentThread().isVirtual()` in each task and keeps the importer’s observation, bird, invalid-row, and duplicate-timestamp counts.

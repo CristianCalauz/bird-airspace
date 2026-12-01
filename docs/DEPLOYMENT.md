@@ -47,6 +47,8 @@ The paired smoke check also verifies the Kosovo to Tanzania catalogue, reads its
 
 The paired check matches the spring 2017 crane counts and wind fields over Spain, Germany, and Lithuania. It opens Crane 15015’s 1 March fix and seeks the same replay to its final March fix. Both Java frames are checked against the archived altitude and daily wind vector.
 
+The jar serves the recorded comparison at `/scheduling-report.html`. The frontend build writes the same self-contained HTML to `frontend/dist/scheduling-report.html`. Open it from disk for offline review or copy that one file to a static portfolio host. The report includes the exact Java and source revision used for the capture. [Capture method](REPLAY_BENCHMARK.md#recorded-scheduling-report)
+
 If the check reports that Render has no service assigned to the hostname, open the service dashboard and use the URL shown there. The smoke check detects this case from Render’s `no-server` routing header.
 
 Open the published atlas on a desktop and a phone. In **Featured journeys**, open **A crane reaches Spain** and confirm that Crane 15015 is selected at the same paused fix. Copy the journey link and open it in a new tab to check that it restores the selected bird and time. In **Atlas tour**, open **Find the closest stork pairs** and check that the dated matrix shows 90 of 105 pairs with a shared sample. Clear the dates and verify that **Java season analysis** reports reuse of the finished index. Confirm the source citation under **Data & credits**. Reviewers can reproduce the concurrency comparison with the [benchmark commands](REPLAY_BENCHMARK.md#reproduce-the-workload).

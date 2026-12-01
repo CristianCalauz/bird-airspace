@@ -195,8 +195,9 @@ svg { flex-shrink: 0; }
 .writer-comparison-counts thead { color: var(--muted); }
 .writer-comparison-results figcaption, .writer-comparison-axis, .writer-comparison-mode span { color: var(--muted); }
 .writer-comparison-axis { display: flex; justify-content: space-between; }
-.writer-comparison-mode h4, .writer-comparison-mode li > div:first-child { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .15rem .55rem; margin: 0; }
-.writer-comparison-mode h4 span { font-weight: 400; }
+.writer-comparison-mode h3, .writer-comparison-mode li > div:first-child { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .15rem .55rem; margin: 0; }
+.writer-comparison-mode h3 { font-size: inherit; }
+.writer-comparison-mode h3 span { font-weight: 400; }
 .writer-comparison-state { margin-inline-start: .28rem; font-weight: 400; }
 .writer-comparison-mode li[data-state="Running"] .writer-comparison-state { color: var(--accent); font-weight: 700; }
 .writer-comparison-mode ul { display: grid; gap: .4rem; margin: .28rem 0 0; padding: 0; list-style: none; }

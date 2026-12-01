@@ -1,0 +1,11 @@
+.scheduling-report { padding-bottom: 1.25rem; }
+.scheduling-report .intro { max-width: 58rem; }
+.scheduling-report .intro p { max-width: 45rem; }
+.scheduling-report .report-provenance { font-size: .85rem; }
+.scheduling-report-recording { padding: clamp(.65rem, 2vw, 1.25rem); border: 1px solid var(--line); border-radius: .65rem; background: var(--panel); }
+.scheduling-report-controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .35rem .75rem; }
+.scheduling-report-controls h2 { margin: 0; color: var(--accent); font-size: 1.15rem; }
+.scheduling-report-controls .replay-load-archive { margin: 0; }
+.scheduling-report-source { padding-top: .75rem; color: var(--muted); font-size: .88rem; }
+.scheduling-report-source p { margin: .5rem 0; }
+.scheduling-report a { text-underline-offset: .18em; }

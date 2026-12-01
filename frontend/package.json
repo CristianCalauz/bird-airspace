@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite --configLoader runner",
-    "build": "tsc --noEmit && vite build --configLoader runner"
+    "build": "tsc --noEmit && vite build --configLoader runner && node scripts/build-scheduling-report.mjs"
   },
   "dependencies": {
     "lucide-react": "^0.553.0",
