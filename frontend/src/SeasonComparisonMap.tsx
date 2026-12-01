@@ -14,9 +14,18 @@ const routeStyles = [
   { id: 'comparison-primary', colour: '#8ce4bf', dashed: false },
   { id: 'comparison-secondary', colour: '#ffc28a', dashed: true },
 ];
+const SAME_SEASON_ROUTE_COLOUR = '#d5beff';
 
 type RouteGroup = { season: MigrationSeason; routes: SeasonLegRoute[]; tracks: SeasonCrossingTrack[] };
 type Interval = { from: number; to: number };
+type RouteReading = NonNullable<ReturnType<typeof seasonLegReading>>;
+
+const routeMeasurements: { label: string; display: (reading: RouteReading) => string }[] = [
+  { label: 'GPS coverage', display: reading => coverageLabel(reading.coverage) },
+  { label: 'Sampled distance', display: reading => sampledDistanceLabel(reading.leg) },
+  { label: 'Elapsed time', display: reading => elapsedLabel(reading.elapsed) },
+  { label: 'GPS gaps', display: reading => String(reading.leg.gapCount) },
+];
 
 function seasonName(season: MigrationSeason) {
   return `${season.species.name} · ${season.label}`;
@@ -25,10 +34,12 @@ function seasonName(season: MigrationSeason) {
 function ComparisonCanvas({ groups, from, to, inspection, onInspect }: Interval & ComparisonInspectionProps & { groups: RouteGroup[] }) {
   const container = useRef<HTMLDivElement>(null);
   const inspectId = useId();
+  const compareId = useId();
   const [map, setMap] = useState<Map>();
   const [unavailable, setUnavailable] = useState(false);
   const [hidden, setHidden] = useState<string[]>([]);
   const [nearby, setNearby] = useState<string[]>([]);
+  const [comparedTrack, setComparedTrack] = useState('');
   const layers = useMemo(() => groups.flatMap(({ season, routes, tracks }, index) => {
     if (!routes.length) return [];
     const readings = new globalThis.Map(tracks.map(({ track, crossings }) =>
@@ -44,6 +55,13 @@ function ComparisonCanvas({ groups, from, to, inspection, onInspect }: Interval 
   const inspected = visibleRoutes.find(route => route.track === inspection?.track);
   const inspectedTrack = inspected?.track ?? '';
   const inspectedLayer = visibleLayers.find(layer => layer.season.id === inspected?.season.id);
+  const compared = inspected && visibleRoutes.find(route => route.track === comparedTrack && route.track !== inspectedTrack);
+  const comparedLayer = visibleLayers.find(layer => layer.season.id === compared?.season.id);
+  const comparedColour = comparedLayer && (comparedLayer === inspectedLayer ? SAME_SEASON_ROUTE_COLOUR : comparedLayer.colour);
+  const comparisonColumns = inspected && inspectedLayer && compared && comparedLayer && comparedColour ? [
+    { ...inspected, colour: inspectedLayer.colour, dashed: inspectedLayer.dashed },
+    { ...compared, colour: comparedColour, dashed: comparedLayer.dashed },
+  ] : undefined;
   const gaps = useMemo(() => inspectedLayer?.data.gaps.filter(gap => gap.track === inspectedTrack) ?? [],
     [inspectedLayer, inspectedTrack]);
   const activeGap = gaps.find(gap => gap.id === inspection?.gapId);
@@ -60,7 +78,10 @@ function ComparisonCanvas({ groups, from, to, inspection, onInspect }: Interval 
     return visible;
   }, [visibleLayers]);
   const inspectRoute = useCallback((track: string) => {
-    if (track !== inspectedTrack) onInspect(track ? { track } : undefined);
+    if (track !== inspectedTrack) {
+      setComparedTrack(current => !track ? '' : track === current ? inspectedTrack : current);
+      onInspect(track ? { track } : undefined);
+    }
     setNearby([]);
   }, [inspectedTrack, onInspect]);
   const inspectGap = useCallback((gapId?: string) => {
@@ -134,17 +155,24 @@ function ComparisonCanvas({ groups, from, to, inspection, onInspect }: Interval 
 
   useEffect(() => {
     if (!map) return;
-    const selected: ExpressionSpecification = ['==', ['get', 'track'], inspectedTrack];
-    for (const { id } of layers) {
-      map.setPaintProperty(`${id}-routes`, 'line-width', ['case', selected, 5.4, 2.7]);
+    const focused: ExpressionSpecification = ['==', ['get', 'track'], inspectedTrack];
+    const second: ExpressionSpecification = ['==', ['get', 'track'], compared?.track ?? ''];
+    const selected: ExpressionSpecification = compared ? ['any', focused, second] : focused;
+    for (const { id, colour } of layers) {
+      const routeColour = comparedLayer?.id === id && comparedColour !== colour && comparedColour
+        ? ['case', second, comparedColour, colour] : colour;
+      map.setPaintProperty(`${id}-routes`, 'line-color', routeColour);
+      map.setPaintProperty(`${id}-routes`, 'line-width', compared ? ['case', focused, 5.4, second, 4.3, 2.7] : ['case', focused, 5.4, 2.7]);
       map.setPaintProperty(`${id}-routes`, 'line-opacity', inspectedTrack ? ['case', selected, 1, .5] : .9);
       map.setPaintProperty(`${id}-points`, 'circle-radius', ['case', selected, 5.3, 3.5]);
       map.setPaintProperty(`${id}-points`, 'circle-stroke-width', ['case', selected, 2.2, 1.4]);
-      map.setFilter(`${id}-gap-fixes`, ['all', ['==', ['get', 'kind'], 'gap'], selected]);
+      map.setPaintProperty(`${id}-points`, 'circle-stroke-color', routeColour);
+      map.setPaintProperty(`${id}-points`, 'circle-color', ['case', ['==', ['get', 'kind'], 'finish'], routeColour, '#182d35']);
+      map.setFilter(`${id}-gap-fixes`, ['all', ['==', ['get', 'kind'], 'gap'], focused]);
       map.setPaintProperty(`${id}-gap-fixes`, 'circle-radius', activeGap
         ? ['case', ['in', ['get', 'time'], ['literal', [activeGap.before.time, activeGap.after.time]]], 5.3, 2.7] : 2.7);
     }
-  }, [activeGap, inspectedTrack, layers, map]);
+  }, [activeGap, compared, comparedColour, comparedLayer, inspectedTrack, layers, map]);
 
   useEffect(() => {
     if (!map || !visibleRoutes.length) return;
@@ -176,13 +204,25 @@ function ComparisonCanvas({ groups, from, to, inspection, onInspect }: Interval 
     };
   }, [gapLayer, gaps, inspectGap, inspectRoute, map, visibleLayers, visibleRoutes]);
 
+  function routeOptions(excludedTrack?: string) {
+    return visibleLayers.map(({ season, inspectable }) => {
+      const options = inspectable.filter(route => route.track !== excludedTrack);
+      return options.length > 0 && <optgroup key={season.id} label={seasonName(season)}>
+        {options.map(({ track, name }) => <option key={track} value={track}>{name}</option>)}
+      </optgroup>;
+    });
+  }
+
   return <>
     <div className="season-comparison-map-controls" role="group" aria-label="Seasons on comparison map">
       {layers.map(({ id, season, routes, colour, dashed }) => <button key={id} type="button" className="atlas-action"
         aria-pressed={!hidden.includes(id)} onClick={() => {
           setHidden(current => current.includes(id) ? current.filter(layer => layer !== id) : [...current, id]);
           if (inspected?.season.id === season.id) inspectRoute('');
-          else setNearby([]);
+          else {
+            if (compared?.season.id === season.id) setComparedTrack('');
+            setNearby([]);
+          }
         }}>
         <span className="season-comparison-map-swatch" aria-hidden="true">
           <i className={dashed ? 'map-trail later' : 'map-trail'} style={{ '--trail-colour': colour } as CSSProperties} />
@@ -219,23 +259,43 @@ function ComparisonCanvas({ groups, from, to, inspection, onInspect }: Interval 
       </>}
     </section>
     {visibleRoutes.length > 0 && <section className="season-leg-inspector season-comparison-route-inspector" aria-label="Comparison route details">
-      <div className="compare-field">
-        <label htmlFor={inspectId}>Inspect comparison route</label>
-        <select id={inspectId} value={inspectedTrack} onChange={event => inspectRoute(event.target.value)}>
-          <option value="">Choose a bird</option>
-          {visibleLayers.map(({ season, inspectable }) => inspectable.length > 0 && <optgroup key={season.id} label={seasonName(season)}>
-            {inspectable.map(({ track, name }) => <option key={track} value={track}>{name}</option>)}
-          </optgroup>)}
-        </select>
+      <div className="season-comparison-route-fields">
+        <div className="compare-field">
+          <label htmlFor={inspectId}>Inspect comparison route</label>
+          <select id={inspectId} value={inspectedTrack} onChange={event => inspectRoute(event.target.value)}>
+            <option value="">Choose a bird</option>
+            {routeOptions()}
+          </select>
+        </div>
+        {inspected && visibleRoutes.length > 1 && <div className="compare-field">
+          <label htmlFor={compareId}>Compare with</label>
+          <select id={compareId} value={compared?.track ?? ''} onChange={event => setComparedTrack(event.target.value)}>
+            <option value="">Choose another route</option>
+            {routeOptions(inspectedTrack)}
+          </select>
+        </div>}
       </div>
-      <div aria-live="polite">
-        {inspected && <>
+      <div className="season-comparison-route-measurements" aria-live="polite">
+        {comparisonColumns ? <table className="season-comparison-route-table" aria-label="Selected route measurements">
+          <thead><tr>
+            <th scope="col">Metric</th>
+            {comparisonColumns.map(({ track, name, season, colour, dashed }) => <th scope="col" key={track}>
+              <span className="season-comparison-map-swatch" aria-hidden="true">
+                <i className={dashed ? 'map-trail later' : 'map-trail'} style={{ '--trail-colour': colour } as CSSProperties} />
+              </span>
+              {name}<small>{season.label}</small>
+            </th>)}
+          </tr></thead>
+          <tbody>
+            {routeMeasurements.map(({ label, display }) => <tr key={label}>
+              <th scope="row">{label}</th>
+              {comparisonColumns.map(({ track, reading }) => <td key={track}>{display(reading)}</td>)}
+            </tr>)}
+          </tbody>
+        </table> : inspected && <>
           <strong>{inspected.name} · {inspected.season.label}</strong>
           <dl>
-            <div><dt>GPS coverage</dt><dd>{coverageLabel(inspected.reading.coverage)}</dd></div>
-            <div><dt>Sampled distance</dt><dd>{sampledDistanceLabel(inspected.reading.leg)}</dd></div>
-            <div><dt>Elapsed time</dt><dd>{elapsedLabel(inspected.reading.elapsed)}</dd></div>
-            <div><dt>GPS gaps</dt><dd>{inspected.reading.leg.gapCount}</dd></div>
+            {routeMeasurements.map(({ label, display }) => <div key={label}><dt>{label}</dt><dd>{display(inspected.reading)}</dd></div>)}
           </dl>
         </>}
       </div>

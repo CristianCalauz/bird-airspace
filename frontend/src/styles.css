@@ -536,8 +536,18 @@ svg { flex-shrink: 0; }
 .season-leg-inspector dl { display: flex; flex-wrap: wrap; gap: .4rem 1.1rem; margin: 0; font-size: .84rem; }
 .season-leg-inspector dt { color: var(--muted); }
 .season-leg-inspector dd { margin: .18rem 0 0; font-weight: 650; font-variant-numeric: tabular-nums; }
-.season-comparison-route-inspector .compare-field { width: min(17rem, 100%); }
+.season-comparison-route-fields { display: flex; flex-wrap: wrap; gap: .55rem; width: 100%; }
+.season-comparison-route-fields .compare-field { flex: 1 1 11rem; width: auto; max-width: 17rem; }
+.season-comparison-route-measurements { width: 100%; }
 .season-comparison-route-inspector strong { display: block; margin-bottom: .35rem; color: var(--accent); font-size: .84rem; }
+.season-comparison-route-table { width: 100%; table-layout: fixed; border: 1px solid var(--line); border-radius: .45rem; border-spacing: 0; overflow-wrap: anywhere; font-size: .8rem; }
+.season-comparison-route-table :is(th, td) { padding: .38rem .32rem; text-align: start; }
+.season-comparison-route-table thead th { background: #e5efe4; }
+.season-comparison-route-table thead small { display: block; color: var(--muted); font-weight: 400; }
+.season-comparison-route-table .season-comparison-map-swatch { width: 1.55rem; margin-bottom: .24rem; }
+.season-comparison-route-table tbody th { color: var(--muted); font-weight: 600; }
+.season-comparison-route-table tbody :is(th, td) { border-top: 1px solid var(--line); }
+.season-comparison-route-table td { color: var(--ink); font-weight: 650; font-variant-numeric: tabular-nums; }
 .season-leg-scatter { margin-block: .65rem; padding: .75rem .85rem; border: 1px solid var(--line); border-radius: .5rem; background: var(--panel); }
 .season-leg-scatter h4 { margin: 0 0 .65rem; font-size: .96rem; color: var(--accent); }
 .season-scatter-chart { display: grid; grid-template-columns: max-content minmax(0, 1fr); column-gap: .6rem; padding-right: 1.3rem; color: var(--muted); font-size: .78rem; }

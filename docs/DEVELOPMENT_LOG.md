@@ -2,6 +2,13 @@
 
 Add the newest dated entry at the top. Record the change or question, what we tried, what the evidence showed, and the next step. Link the relevant commit, demo, screenshot, or benchmark so a future reader can trace the outcome.
 
+## 2026-12-01 — Compare two selected routes
+
+- **Comparison.** After inspecting a route, **Compare with** adds another visible route to a table of GPS coverage, sampled distance, elapsed time and gap counts. Both highlights match their column swatches. A violet highlight distinguishes the second route when both birds come from the same season.
+- **Inspection.** Choosing the second route as the inspected bird swaps the columns and opens its own gap controls. Hiding the season of the second route returns to the single-route readings. Both columns reuse the measurements Java already supplied.
+- **Verification.** Desktop and 320-pixel Chrome matched all eight cells for Osprey 74991’s two seasons to Java, including 1,890.6 km and six gaps in 2009 and 2,053.3 km and eight gaps in 2008. Checks covered same-season colours, swapping columns, visibility and leg changes. Existing inspection links, 51 Java tests, 19 frontend tests and six packaged smoke checks passed.
+- **Next.** Save both selected routes in shared season links.
+
 ## 2026-12-01 — Share an inspected comparison route and gap
 
 - **Share links.** **Share season ranking** can save the inspected bird and an open GPS gap on the comparison map. Opening the link restores the highlighted route and gap with the full leg in view. It can also restore a separate gap in the ranking map. [Osprey 74991’s 11-hour gap](http://localhost:8080/?left=first%2Flinus-b&right=more%2Fredrunner&chart=latitude-crossings&crossingSeason=osprey-autumn-2009&seasonLegMetric=coverage&seasonLegFrom=24.5&seasonLegTo=10&seasonLegCompare=osprey-autumn-2008&seasonLegCompareMap=1&seasonLegCompareTrack=osprey-2008%2Fosprey-74991&seasonLegCompareGap=osprey-2008%2Fosprey-74991%2F1221674400000#season-crossings)

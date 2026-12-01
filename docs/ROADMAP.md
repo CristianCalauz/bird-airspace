@@ -886,6 +886,11 @@ The local build now includes all 15 white storks and 28,249 retained fixes from 
 - Save the bird and open GPS gap on the comparison map. Restore a valid route and its gap for the saved leg, including in links that also open the ranking map.
 - **Release check.** Copy both route-only and gap links on desktop and phone. Check the saved UTC fixes, Back and Forward, a stale gap, and a temporary error loading a season’s routes.
 
+## v2.64 — Compare two selected routes
+
+- Show both routes’ Java measurements for the same leg. Highlight both tracks with swatches that match their table columns, including when both birds come from one season.
+- **Release check.** Compare Osprey 74991’s two autumn routes on desktop and phone. Match each cell to Java, swap which route is inspected, and check the result after hiding a season or changing legs.
+
 ## Frontend and deployment
 
 Use **React, TypeScript, Vite, and MapLibre GL JS**. React handles the timeline, filters, and bird inspector. MapLibre handles the basemap, trails, and moving markers with GeoJSON layers. Update the map layers directly between frames so the React interface only renders when its visible state changes. [Vite guide](https://vite.dev/guide/) · [MapLibre route animation example](https://maplibre.org/maplibre-gl-js/docs/examples/animate-a-point-along-a-route/)
