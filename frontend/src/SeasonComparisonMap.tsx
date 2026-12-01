@@ -318,7 +318,7 @@ function ComparisonCanvas({ groups, from, to, inspection, onInspect, onCompare, 
         </>}
       </div>
       {comparisonColumns && <SeasonRouteGapTimeline key={`${comparisonColumns[0].track}:${comparisonColumns[1].track}`}
-        routes={comparisonColumns} routeGaps={[gaps, comparedGaps]} />}
+        from={from} to={to} routes={comparisonColumns} routeGaps={[gaps, comparedGaps]} />}
       {comparisonColumns && replay && <button type="button" className="atlas-action"
         onClick={() => onCompare(replay, { left: comparisonColumns[0].track, right: comparisonColumns[1].track })}>
         <Play size={14} aria-hidden="true" /> Replay compared legs

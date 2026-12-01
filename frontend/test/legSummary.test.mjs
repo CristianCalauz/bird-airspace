@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { seasonLegReading } from '../src/crossingSamples.ts';
 import { legSummaryDownload, seasonCoverageChangesDownload, seasonCoverageComparisonDownload, seasonCoverageDownload,
-  seasonLegSummaryDownload, seasonRouteComparisonDownload, seasonRouteComparisonGeoJson } from '../src/legSummary.ts';
+  seasonLegSummaryDownload, seasonRouteComparisonDownload, seasonRouteComparisonGeoJson, seasonRouteGapDownload } from '../src/legSummary.ts';
 import { seasonLegCoverageCounts } from '../src/seasonLegCoverage.ts';
 
 test('exports a northbound leg and distinguishes missing measurements from known zeroes', () => {
@@ -107,6 +107,29 @@ test('writes unrounded route differences on the second row, including exact zero
   assert.deepEqual(changes([older, { ...older, track: 'osprey-2008/another-bird' }]), [
     ['', '', '', ''], ['0', '0', '0', '0'],
   ]);
+});
+
+test('exports ordered GPS gaps with each route’s own UTC start and exact millisecond offsets', () => {
+  const first = { track: 'study/ase', name: 'Åse, "A"', reading: { start: { time: 100 } },
+    season: { id: 'spring-2008', label: 'Spring 2008', species: { name: 'White stork' } } };
+  const second = { track: 'study/north', name: '=North', reading: { start: { time: 3723000 } },
+    season: { id: 'spring-2009', label: 'Spring 2009', species: { name: 'White stork' } } };
+  const gap = (before, after) => ({ before: { time: before }, after: { time: after } });
+  const firstGaps = [gap(25200019, 50400570), gap(50400570, 75600900)];
+  const secondGaps = [gap(3723000, 25323100)];
+  const interval = { from: -2, to: 0 };
+  const csv = file => decodeURIComponent(file.href.split(',')[1]);
+  const file = seasonRouteGapDownload(interval, [first, second], [firstGaps, secondGaps]);
+  const header = '\uFEFFroute_order,season,season_label,species,track,bird,direction,from_latitude_deg,to_latitude_deg,gap_index,leg_start_utc,gap_start_utc,gap_end_utc,gap_start_elapsed_ms,gap_end_elapsed_ms,gap_duration_ms';
+  const rows = [
+    '1,"spring-2008","Spring 2008","White stork","study/ase","Åse, ""A""",northbound,-2,0,1,1970-01-01T00:00:00.100Z,1970-01-01T07:00:00.019Z,1970-01-01T14:00:00.570Z,25199919,50400470,25200551',
+    '1,"spring-2008","Spring 2008","White stork","study/ase","Åse, ""A""",northbound,-2,0,2,1970-01-01T00:00:00.100Z,1970-01-01T14:00:00.570Z,1970-01-01T21:00:00.900Z,50400470,75600800,25200330',
+    "2,\"spring-2009\",\"Spring 2009\",\"White stork\",\"study/north\",\"'=North\",northbound,-2,0,1,1970-01-01T01:02:03.000Z,1970-01-01T01:02:03.000Z,1970-01-01T07:02:03.100Z,0,21600100,21600100",
+  ];
+  assert.equal(file.filename, 'bird-airspace-route-comparison-gaps-2s-to-equator.csv');
+  assert.equal(csv(file), [header, ...rows, ''].join('\r\n'));
+  assert.equal(csv(seasonRouteGapDownload(interval, [first, second], [[], secondGaps])), [header, rows[2], ''].join('\r\n'));
+  assert.equal(csv(seasonRouteGapDownload(interval, [first, second], [[], []])), [header, ''].join('\r\n'));
 });
 
 test('exports both route geometries with separate fragments, isolated fixes and crossing points', () => {

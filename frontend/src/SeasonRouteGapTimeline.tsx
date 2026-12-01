@@ -1,6 +1,8 @@
+import { Download } from 'lucide-react';
 import { useId, useState, type CSSProperties } from 'react';
 import { calendarReplayLabel } from './comparisonLinks';
 import { elapsedLabel } from './crossingSamples';
+import { seasonRouteGapDownload } from './legSummary';
 import type { SeasonMapGap } from './SeasonLegGapInspector';
 import type { SeasonComparisonRoutes } from './SeasonRouteMeasurements';
 
@@ -8,7 +10,9 @@ function elapsedTime(millis: number) {
   return millis === 0 ? '0 h' : elapsedLabel(millis);
 }
 
-export function SeasonRouteGapTimeline({ routes, routeGaps }: {
+export function SeasonRouteGapTimeline({ from, to, routes, routeGaps }: {
+  from: number;
+  to: number;
   routes: SeasonComparisonRoutes;
   routeGaps: readonly [readonly SeasonMapGap[], readonly SeasonMapGap[]];
 }) {
@@ -33,6 +37,7 @@ export function SeasonRouteGapTimeline({ routes, routeGaps }: {
   }));
   const allGaps = lanes.flatMap(lane => lane.gaps);
   const selected = allGaps.find(gap => gap.id === selectedId);
+  const download = seasonRouteGapDownload({ from, to }, routes, routeGaps);
 
   return <section className="season-route-gap-timeline" aria-labelledby={headingId}>
     <h5 id={headingId}>GPS gaps by elapsed time</h5>
@@ -81,5 +86,8 @@ export function SeasonRouteGapTimeline({ routes, routeGaps }: {
         </dl>}
       </div>
     </> : <p className="shared-leg-coverage-note">0 GPS gaps over six hours across both routes.</p>}
+    <a className="atlas-action season-route-gap-download" href={download.href} download={download.filename}>
+      <Download size={14} aria-hidden="true" /> Download GPS gaps CSV
+    </a>
   </section>;
 }

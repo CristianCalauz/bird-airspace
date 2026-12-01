@@ -2,6 +2,12 @@
 
 Add the newest dated entry at the top. Record the change or question, what we tried, what the evidence showed, and the next step. Link the relevant commit, demo, screenshot, or benchmark so a future reader can trace the outcome.
 
+## 2026-12-01 — Export the selected routes’ GPS gaps
+
+- **CSV.** **Download GPS gaps CSV** writes the timeline intervals using Java’s exact segment boundaries. Routes follow the comparison table and gaps follow UTC order within each route. Each row includes the start crossing, gap endpoints, elapsed offsets and duration. A gap-free pair produces the column headers.
+- **Verification.** The osprey file contained eight rows for Autumn 2008 and six for Autumn 2009. Desktop and 320-pixel Chrome downloads matched Java for swapped and same-season routes, a custom northbound pair and a gap-free pair. The export preserved the selected timeline interval and the open map gap. All 51 Java tests, 25 frontend tests and six packaged smoke checks passed. [Open the osprey comparison locally](http://localhost:8080/?left=first%2Flinus-b&right=more%2Fredrunner&chart=latitude-crossings&crossingSeason=osprey-autumn-2009&seasonLegMetric=coverage&seasonLegFrom=24.5&seasonLegTo=10&seasonLegCompare=osprey-autumn-2008&seasonLegCompareMap=1&seasonLegCompareTrack=osprey-2008%2Fosprey-74991&seasonLegCompareWith=osprey-2009%2Fosprey-74991#season-crossings)
+- **Next.** Highlight where gaps on the two routes overlap on the shared elapsed-time scale.
+
 ## 2026-12-01 — Compare GPS gap timing across two routes
 
 - **Timeline.** Both lanes start at their own crossing and share the longer leg’s elapsed-time scale. The bands use the boundaries between Java’s route segments. The 45° N to 50° N crane leg ends under a quarter of the way across the stork’s lane.

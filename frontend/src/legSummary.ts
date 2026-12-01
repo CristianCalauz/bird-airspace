@@ -78,6 +78,7 @@ type ComparedRoute = {
   reading: NonNullable<ReturnType<typeof seasonLegReading>>;
 };
 type ComparedRouteGeometry = ComparedRoute & Pick<SeasonLegRoute, 'route'>;
+type RouteGap = { before: Pick<Observation, 'time'>; after: Pick<Observation, 'time'> };
 
 function routeComparisonFilename({ from, to }: LegInterval, extension: 'csv' | 'geojson') {
   return `bird-airspace-route-comparison-${latitudeSlug(from)}-to-${latitudeSlug(to)}.${extension}`;
@@ -94,6 +95,25 @@ export function seasonRouteComparisonDownload(interval: LegInterval, routes: rea
   const columns = ['route_order', 'season', 'season_label', 'species', ...COLUMNS,
     'gps_coverage_change_pp', 'sampled_distance_change_km', 'elapsed_change_ms', 'gps_gap_count_change'];
   return legCsvDownload(columns, rows, routeComparisonFilename(interval, 'csv'));
+}
+
+export function seasonRouteGapDownload({ from, to }: LegInterval, routes: readonly [ComparedRoute, ComparedRoute],
+  routeGaps: readonly [readonly RouteGap[], readonly RouteGap[]]) {
+  const direction = to > from ? 'northbound' : 'southbound';
+  const rows = routes.flatMap(({ track, name, season, reading }, routeIndex) => {
+    const start = reading.start.time;
+    const route = [routeIndex + 1, csvText(season.id), csvText(season.label), csvText(season.species.name),
+      csvText(track), csvText(name), direction, from, to];
+    const startUtc = new Date(start).toISOString();
+    return routeGaps[routeIndex].map(({ before, after }, gapIndex) => [
+      ...route, gapIndex + 1, startUtc, new Date(before.time).toISOString(), new Date(after.time).toISOString(),
+      before.time - start, after.time - start, after.time - before.time,
+    ].join(','));
+  });
+  const columns = ['route_order', 'season', 'season_label', 'species', 'track', 'bird', 'direction',
+    'from_latitude_deg', 'to_latitude_deg', 'gap_index', 'leg_start_utc', 'gap_start_utc', 'gap_end_utc',
+    'gap_start_elapsed_ms', 'gap_end_elapsed_ms', 'gap_duration_ms'];
+  return legCsvDownload(columns, rows, `bird-airspace-route-comparison-gaps-${latitudeSlug(from)}-to-${latitudeSlug(to)}.csv`);
 }
 
 export function seasonRouteComparisonGeoJson(interval: LegInterval, routes: readonly [ComparedRouteGeometry, ComparedRouteGeometry]) {
