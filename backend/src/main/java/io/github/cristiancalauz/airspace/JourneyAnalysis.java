@@ -91,6 +91,35 @@ final class JourneyAnalysis {
         return new MovementProfile(gapLimitMillis, List.copyOf(points));
     }
 
+    static DaylightProfile dailyDaylight(Iterable<Observation> observations) {
+        var points = new ArrayList<DailyDaylight>();
+        long day = 0;
+        long time = 0;
+        int fixes = 0;
+        int nightFixes = 0;
+        Long firstNightAt = null;
+        boolean gap = false;
+        for (var fix : observations) {
+            long fixDay = Math.floorDiv(fix.time(), DAY_MILLIS);
+            if (fixes == 0 || fixDay != day) {
+                if (fixes > 0) points.add(new DailyDaylight(time, fixes, nightFixes, firstNightAt, gap));
+                gap = fixes > 0 && fixDay - day > 1;
+                day = fixDay;
+                time = fix.time();
+                fixes = 0;
+                nightFixes = 0;
+                firstNightAt = null;
+            }
+            fixes++;
+            if (!Sunlight.isDaylight(fix.time(), fix.longitude(), fix.latitude())) {
+                nightFixes++;
+                if (firstNightAt == null) firstNightAt = fix.time();
+            }
+        }
+        if (fixes > 0) points.add(new DailyDaylight(time, fixes, nightFixes, firstNightAt, gap));
+        return new DaylightProfile(List.copyOf(points));
+    }
+
     static DailyGroundSpeedProfile dailyGroundSpeed(MovementProfile movement) {
         var points = movement.points().stream().map(point -> new DailyGroundSpeed(point.time(),
                 kmPerHour(point.km(), point.observedMillis()), point.observedMillis(), point.segments(), point.gapBefore()))
@@ -286,6 +315,8 @@ final class JourneyAnalysis {
     public record AltitudeProfile(List<Altitude> points, Altitude peak) {}
     public record DailyMovement(long time, double km, long observedMillis, int segments, boolean gapBefore) {}
     public record MovementProfile(long maxGapMillis, List<DailyMovement> points) {}
+    public record DailyDaylight(long time, int fixes, int nightFixes, Long firstNightAt, boolean gapBefore) {}
+    public record DaylightProfile(List<DailyDaylight> points) {}
     public record DailyGroundSpeed(long time, double kmPerHour, long observedMillis, int segments, boolean gapBefore) {}
     public record DailyGroundSpeedProfile(long maxGapMillis, List<DailyGroundSpeed> points) {}
     public record GroundSpeed(long from, long to, double kmPerHour) {}

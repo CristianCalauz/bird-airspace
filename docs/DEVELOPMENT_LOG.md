@@ -2,11 +2,17 @@
 
 Add the newest dated entry at the top. Record the change or question, what we tried, what the evidence showed, and the next step. Link the relevant commit, demo, screenshot, or benchmark so a future reader can trace the outcome.
 
+## 2026-12-01 — Find recorded night fixes
+
+- **Java.** Classifies every recorded GPS fix using the same UTC minute and solar horizon as the map. The per-track endpoint returns total and nighttime fixes, the first night fix time, and gaps in UTC day coverage. The browser requests the two tracks in parallel.
+- **Browser.** The **Night fixes** chart uses a fixed 0–100% scale. Both UTC calendar and elapsed alignment use the first recorded timestamp for each sampled day. The list gives the counts behind each point and opens the day’s first night fix with the shaded layer active. [Local comparison](../README.md#bird-airspace)
+- **Verification.** Matched 2,887 daily summaries for 34 tracks to the browser’s solar calculation. The 76,515 recorded fixes included 23,052 at night, with nine breaks between sampled dates. Chrome at 1,440 and 320 pixels verified parallel requests, retry, both alignments, share restoration, and the Java seek to Linus B’s 02:00:41 UTC fix on 12 September 2018. All 42 Java tests, two geometry tests, and six packaged smoke checks passed.
+
 ## 2026-12-01 — Compare daylight across two replay clocks
 
 - **Maps.** Each separate map shades night at its own replay minute. On the shared map, **Night shading follows** selects the background clock, and the two readings use each bird’s own timestamp and position. Switching the layer preserves the map’s current view.
 - **Sharing.** Comparison links save the daylight layer, the shared shading clock, and both independently saved replay times. A comparison of the same crane across two seasons uses the season names in the shading selector. [Local comparison](../README.md#bird-airspace)
-- **Verification.** Chrome verified the separate maps and shared globe at 1,440 and 320 pixels. Switching the shared shading clock visibly changed the map, seeking Linus B left the crane's shading time in place, and a fresh tab restored the shared settings and both times. The two solar geometry tests, 39 Java tests, and six packaged smoke checks passed across the virtual and platform writer runs.
+- **Verification.** Chrome verified the separate maps and shared globe at 1,440 and 320 pixels. Switching the shared shading clock visibly changed the map, seeking Linus B left the crane's shading time in place, and a fresh tab restored the shared settings and both times. The two solar geometry tests, 39 Java tests, and six packaged smoke checks passed across the virtual and platform writer runs. [GitHub Actions run](https://github.com/CristianCalauz/bird-airspace/actions/runs/46601171486)
 
 ## 2026-12-01 — See day and night on a journey replay
 

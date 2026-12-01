@@ -87,6 +87,21 @@ class JourneyAnalysisTest {
     }
 
     @Test
+    void countsRecordedNightFixesByUtcDayAndLeavesUnobservedDaysOpen() {
+        long hour = Duration.ofHours(1).toMillis();
+        var observations = List.of(fix(-1, 0), fix(0, 0), fix(2, 0), fix(12, 0), fix(36, 0), fix(72, 0));
+
+        var result = JourneyAnalysis.dailyDaylight(observations);
+
+        assertThat(result.points()).containsExactly(
+                new JourneyAnalysis.DailyDaylight(-hour, 1, 1, -hour, false),
+                new JourneyAnalysis.DailyDaylight(0, 3, 2, 0L, false),
+                new JourneyAnalysis.DailyDaylight(36 * hour, 1, 0, null, false),
+                new JourneyAnalysis.DailyDaylight(72 * hour, 1, 1, 72 * hour, true));
+        assertThat(JourneyAnalysis.dailyDaylight(List.of()).points()).isEmpty();
+    }
+
+    @Test
     void omitsDaysWithoutAContributingSegment() {
         assertThat(JourneyAnalysis.dailyMovement(List.of(fix(23, 0), fix(24, 1)), Duration.ofHours(6).toMillis()).points())
                 .isEmpty();

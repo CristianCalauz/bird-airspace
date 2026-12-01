@@ -2,7 +2,7 @@ import type { Bird, Cohort, SeasonPair, SeparationSampling } from './archive';
 import { DEFAULT_WRITER_OPTIONS, UTC_DAY_MS, type WriterComparisonOptions } from './replay';
 
 export type Alignment = 'calendar' | 'elapsed';
-export type Metric = 'distance' | 'movement' | 'ground-speed' | 'wind' | 'along-track-wind' | 'altitude' | 'separation';
+export type Metric = 'distance' | 'movement' | 'ground-speed' | 'wind' | 'along-track-wind' | 'altitude' | 'night-fixes' | 'separation';
 export type ComparisonView = 'chart' | 'paired' | 'streams';
 const DIAGNOSTIC_PANELS = ['timeline', 'pool', 'scheduling'] as const;
 export type DiagnosticPanel = typeof DIAGNOSTIC_PANELS[number];
@@ -126,7 +126,7 @@ export function readComparisonLink(search: string, cohorts: Cohort[]): Compariso
     left,
     right,
     metric: metric === 'movement' || metric === 'ground-speed' || metric === 'wind'
-      || metric === 'along-track-wind' || metric === 'altitude' || metric === 'separation' ? metric : 'distance',
+      || metric === 'along-track-wind' || metric === 'altitude' || metric === 'night-fixes' || metric === 'separation' ? metric : 'distance',
     alignment: align === 'calendar' || align === 'elapsed' ? align : undefined,
     view,
     panels: view === 'streams' ? panels : undefined,

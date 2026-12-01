@@ -220,6 +220,13 @@ class MigrationController {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Unknown bird"));
     }
 
+    @GetMapping("/birds/{birdId}/daily-daylight")
+    JourneyAnalysis.DaylightProfile dailyDaylight(@PathVariable String birdId,
+            @RequestParam(defaultValue = MigrationLibrary.DEFAULT_COHORT) String cohort) {
+        return archive(cohort).dailyDaylight(birdId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Unknown bird"));
+    }
+
     @GetMapping("/birds/{birdId}/daily-ground-speed")
     JourneyAnalysis.DailyGroundSpeedProfile dailyGroundSpeed(@PathVariable String birdId,
             @RequestParam(defaultValue = MigrationLibrary.DEFAULT_COHORT) String cohort) {

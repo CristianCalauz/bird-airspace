@@ -1,8 +1,8 @@
 import { MapPin } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
-import { altitudeReferenceLabel, loadAlongTrackWind, loadAltitudeProfile, loadDailyGroundSpeed, loadDailyMovement, loadJourney,
+import { altitudeReferenceLabel, loadAlongTrackWind, loadAltitudeProfile, loadDailyDaylight, loadDailyGroundSpeed, loadDailyMovement, loadJourney,
   loadJourneySeparation, loadWindProfile, type AlongTrackWindProfile, type Cohort, type DailyGroundSpeedProfile,
-  type DailyMovementProfile, type DailySeparation, type Journey, type RouteAltitudeProfile, type RouteWindProfile, type SeparationSampling } from './archive';
+  type DailyMovementProfile, type DailySeparation, type DaylightProfile, type Journey, type RouteAltitudeProfile, type RouteWindProfile, type SeparationSampling } from './archive';
 import { calendarReplayLabel, calendarReplayRange, comparisonUrl, readComparisonLink, utcDayIndex, withinDayLabel, type Alignment, type ComparisonSelection, type DiagnosticPanel, type Metric, type ReplayTimes } from './comparisonLinks';
 import { DEFAULT_WRITER_OPTIONS } from './replay';
 import type { ReplayTarget } from './JourneyLinks';
@@ -27,13 +27,15 @@ const AXES = {
   wind: { units: 'm/s', step: 4, quantity: 'Regional wind speed in metres per second', gaps: 'missing daily samples' },
   'along-track-wind': { units: 'm/s', step: 4, quantity: 'Regional wind along track in metres per second', gaps: 'days without a qualifying sample' },
   altitude: { units: 'm', step: 400, quantity: 'GPS altitude in metres', gaps: 'missing altitude readings or GPS gaps' },
+  'night-fixes': { units: '%', step: 25, quantity: 'Daily percentage of recorded fixes at night', gaps: 'UTC days without recorded fixes' },
 };
 type Pair<T> = [T, T];
 type JourneySupplement = { metric: 'wind'; profiles: Pair<RouteWindProfile> }
   | { metric: 'along-track-wind'; profiles: Pair<AlongTrackWindProfile> }
   | { metric: 'movement'; profiles: Pair<DailyMovementProfile> }
   | { metric: 'ground-speed'; profiles: Pair<DailyGroundSpeedProfile> }
-  | { metric: 'altitude'; profiles: Pair<RouteAltitudeProfile> };
+  | { metric: 'altitude'; profiles: Pair<RouteAltitudeProfile> }
+  | { metric: 'night-fixes'; profiles: Pair<DaylightProfile> };
 type Supplement = JourneySupplement | { metric: 'separation'; points: DailySeparation[] };
 type SupplementLoad = { key: string; result: Supplement | 'failed' };
 const SUPPLEMENT_STATUS = {
@@ -43,6 +45,7 @@ const SUPPLEMENT_STATUS = {
   wind: { loading: 'Loading wind profiles…', failed: 'Wind profiles couldn’t load.', empty: 'No daily wind samples are available for these birds.' },
   'along-track-wind': { loading: 'Loading along-track wind…', failed: 'Along-track wind couldn’t load.', empty: 'No along-track wind samples are available for these birds.' },
   altitude: { loading: 'Loading altitude profiles…', failed: 'Altitude profiles couldn’t load.', empty: 'No GPS altitude readings are available for these birds.' },
+  'night-fixes': { loading: 'Loading night fixes…', failed: 'Night fix counts couldn’t load.', empty: 'No recorded fixes are available for these birds.' },
   separation: { loading: 'Loading replay separation…', failed: 'Replay separation couldn’t load.', empty: 'No replay separation samples are available.' },
 };
 
@@ -63,6 +66,7 @@ function loadSupplement(metric: Supplement['metric'], leftKey: string, rightKey:
     case 'wind': return loadPair(loadWindProfile, leftKey, rightKey, signal).then(profiles => ({ metric, profiles }));
     case 'along-track-wind': return loadPair(loadAlongTrackWind, leftKey, rightKey, signal).then(profiles => ({ metric, profiles }));
     case 'altitude': return loadPair(loadAltitudeProfile, leftKey, rightKey, signal).then(profiles => ({ metric, profiles }));
+    case 'night-fixes': return loadPair(loadDailyDaylight, leftKey, rightKey, signal).then(profiles => ({ metric, profiles }));
     case 'separation': return loadJourneySeparation(leftKey, rightKey, sampling, calendarSeparation, signal).then(points => ({ metric, points }));
   }
 }
@@ -84,7 +88,8 @@ function JourneyChart({ profiles, alignment, supplement }: { profiles: Pair<Jour
     const series = (supplement?.profiles ?? profiles).map(profile => profile.points.map(point => ({
       time: point.time, gapBefore: point.gapBefore,
       value: 'km' in point ? point.km : 'kmPerHour' in point ? point.kmPerHour
-        : 'speedMs' in point ? point.speedMs : 'alongTrackMs' in point ? point.alongTrackMs : point.altitudeM,
+        : 'speedMs' in point ? point.speedMs : 'alongTrackMs' in point ? point.alongTrackMs
+        : 'nightFixes' in point ? 100 * point.nightFixes / point.fixes : point.altitudeM,
     })));
     let low = 0;
     let high = 0;
@@ -95,7 +100,7 @@ function JourneyChart({ profiles, alignment, supplement }: { profiles: Pair<Jour
       }
     }
     const upper = signed ? Math.max(high, -low) : high;
-    const maximum = Math.max(axis.step, Math.ceil(upper / axis.step) * axis.step);
+    const maximum = metric === 'night-fixes' ? 100 : Math.max(axis.step, Math.ceil(upper / axis.step) * axis.step);
     const minimum = signed ? -maximum : Math.floor(low / axis.step) * axis.step;
 
     function draw() {
@@ -183,10 +188,11 @@ function JourneyChart({ profiles, alignment, supplement }: { profiles: Pair<Jour
     aria-label={`${axis.quantity} by ${timeline}. ${signed ? 'Positive values are tailwinds and negative values are headwinds. ' : ''}Breaks indicate ${axis.gaps}.`} />;
 }
 
-function JourneySummary({ choice, profile, movement, groundSpeed, wind, alongTrack, altitude, index, onReplay }: {
+function JourneySummary({ choice, profile, movement, groundSpeed, wind, alongTrack, altitude, daylight, index, onReplay }: {
   choice: JourneyChoice; profile: Journey; wind?: RouteWindProfile; alongTrack?: AlongTrackWindProfile; altitude?: RouteAltitudeProfile;
   movement?: DailyMovementProfile;
   groundSpeed?: DailyGroundSpeedProfile;
+  daylight?: DaylightProfile;
   index: number; onReplay: (target: ReplayTarget) => void;
 }) {
   const sample = profile.stopovers.find(stay => stay.wind)?.wind;
@@ -210,6 +216,14 @@ function JourneySummary({ choice, profile, movement, groundSpeed, wind, alongTra
   if (altitude) {
     total = peak ? `${measuredNumbers.format(peak.altitudeM)} m peak · ${numbers.format(altitude.points.length)} readings`
       : 'No GPS altitude readings';
+  }
+  if (daylight) {
+    const counts = daylight.points.reduce((sum, point) => ({
+      fixes: sum.fixes + point.fixes, nightFixes: sum.nightFixes + point.nightFixes,
+    }), { fixes: 0, nightFixes: 0 });
+    total = counts.fixes
+      ? `${numbers.format(counts.nightFixes)} of ${numbers.format(counts.fixes)} fixes at night`
+      : 'No recorded fixes';
   }
   return (
     <article className="journey-summary" style={{ '--series-colour': COLOURS[index] } as CSSProperties}>
@@ -265,6 +279,22 @@ function JourneySummary({ choice, profile, movement, groundSpeed, wind, alongTra
                   layer: speed ? 'speed' : 'movement' })}>
                 <MapPin size={14} aria-hidden="true" /> {speed ? 'Show first interval on map' : 'Show day on map'}
               </button>
+            </li>;
+          })}
+        </ol>
+      </details>}
+      {daylight && daylight.points.length > 0 && <details className="daylight-samples">
+        <summary>Daily night fixes</summary>
+        <ol className="stopover-weather-scroll" role="list" tabIndex={0} aria-label={`Daily night fixes for ${choice.name}`}>
+          {daylight.points.map(({ time, fixes, nightFixes, firstNightAt }) => {
+            const day = yearTicks.format(time);
+            return <li key={time}>
+              <time dateTime={new Date(time).toISOString().slice(0, 10)}>{day}</time>
+              <span>{nightFixes} of {fixes} at night</span>
+              {firstNightAt !== null && <button className="atlas-action" type="button" aria-label={`Replay first night fix on ${day}`}
+                onClick={() => onReplay({ cohort: choice.cohort.id, birdId: choice.bird.id, time: firstNightAt, layer: 'daylight' })}>
+                <MapPin size={14} aria-hidden="true" /> Replay night fix
+              </button>}
             </li>;
           })}
         </ol>
@@ -359,6 +389,7 @@ export function JourneyComparison({ cohorts, replayReady, onReplay }: {
   const groundSpeed = supplement?.metric === 'ground-speed' ? supplement.profiles : undefined;
   const alongTrack = supplement?.metric === 'along-track-wind' ? supplement.profiles : undefined;
   const altitude = supplement?.metric === 'altitude' ? supplement.profiles : undefined;
+  const daylight = supplement?.metric === 'night-fixes' ? supplement.profiles : undefined;
   const status = metric === 'distance' ? undefined : SUPPLEMENT_STATUS[metric];
   const comparisonReady = separationSelected ? supplementResult !== undefined
     : failedKey === pairKey || (profiles !== undefined && (metric === 'distance' || supplementResult !== undefined));
@@ -501,14 +532,14 @@ export function JourneyComparison({ cohorts, replayReady, onReplay }: {
   return (
     <section className="comparison" aria-labelledby="comparison-title">
       <div className="comparison-header">
-        <div><h2 id="comparison-title" ref={heading} tabIndex={-1}>Compare journeys</h2><p>Compare distance, ground speed, regional winds, and GPS altitude.</p></div>
+        <div><h2 id="comparison-title" ref={heading} tabIndex={-1}>Compare journeys</h2><p>Compare distance, ground speed, regional winds, GPS altitude, and night fixes.</p></div>
         <div className="comparison-controls">
           <div className="compare-field"><label htmlFor="journey-metric">Chart</label>
             <select id="journey-metric" value={metric} onChange={event => setSelection({ ...selection, metric: event.target.value as Metric })}>
               <option value="distance">Distance</option><option value="movement">Daily movement</option>
               <option value="ground-speed">Ground speed</option><option value="wind">Wind speed</option>
               <option value="along-track-wind">Along-track</option><option value="altitude">GPS altitude</option>
-              <option value="separation">Replay separation</option>
+              <option value="night-fixes">Night fixes</option><option value="separation">Replay separation</option>
             </select>
           </div>
           <div className="compare-field"><label htmlFor="journey-alignment">Align by</label>
@@ -563,9 +594,9 @@ export function JourneyComparison({ cohorts, replayReady, onReplay }: {
           ? <JourneyChart profiles={profiles} alignment={alignment} supplement={journeySupplement} /> : supplementStatus}
         <div className="journey-summaries">
           <JourneySummary choice={left} profile={profiles[0]} movement={movement?.[0]} groundSpeed={groundSpeed?.[0]}
-            wind={wind?.[0]} alongTrack={alongTrack?.[0]} altitude={altitude?.[0]} index={0} onReplay={onReplay} />
+            wind={wind?.[0]} alongTrack={alongTrack?.[0]} altitude={altitude?.[0]} daylight={daylight?.[0]} index={0} onReplay={onReplay} />
           <JourneySummary choice={right} profile={profiles[1]} movement={movement?.[1]} groundSpeed={groundSpeed?.[1]}
-            wind={wind?.[1]} alongTrack={alongTrack?.[1]} altitude={altitude?.[1]} index={1} onReplay={onReplay} />
+            wind={wind?.[1]} alongTrack={alongTrack?.[1]} altitude={altitude?.[1]} daylight={daylight?.[1]} index={1} onReplay={onReplay} />
         </div>
         {metric === 'distance' && <p className="comparison-note">Distance adds up between consecutive fixes up to six hours apart. Marks below the chart show possible stopovers with at least {profiles[0].stopoverMinHours} hours of fixes within {profiles[0].stopoverRadiusKm} km of the first fix.</p>}
         {movement && <p className="comparison-note">Daily movement adds distances between consecutive fixes on the same UTC day, up to {movement[0].maxGapMillis / 3_600_000} hours apart. The sample list shows how many hours those segments cover.</p>}
@@ -573,6 +604,8 @@ export function JourneyComparison({ cohorts, replayReady, onReplay }: {
         {wind && <p className="comparison-note">Each point is a daily model wind at {wind[0].pressureHpa} hPa, sampled from the nearest {wind[0].gridDegrees}° grid point to that day’s first GPS fix. Breaks mark missing samples.</p>}
         {alongTrack && <p className="comparison-note">Positive values are tailwinds and negative values are headwinds. Each point projects the daily {alongTrack[0].pressureHpa} hPa wind onto the first segment of that UTC day with fixes at least {alongTrack[0].minDistanceKm} km apart and up to {alongTrack[0].maxGapMillis / 3_600_000} hours apart.</p>}
         {altitude && <p className="comparison-note">Each series uses its source’s vertical reference. Breaks mark missing readings or GPS gaps.</p>}
+        {daylight && <p className="comparison-note">Each point shows the share of fixes recorded at night on a UTC day.
+          Java checks whether the sun was below the geometric horizon at each fix’s replay minute. The counts depend on when each tag reported.</p>}
       </> : failedKey === pairKey ? <div className="comparison-status" role="status">The journeys couldn’t load.
         <button type="button" onClick={() => { setFailedKey(undefined); setAttempt(value => value + 1); }}>Try again</button>
       </div> : <p className="comparison-status" role="status">Loading journey profiles…</p>}

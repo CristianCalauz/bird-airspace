@@ -80,6 +80,11 @@ final class MigrationArchive {
                 .map(track -> JourneyAnalysis.dailyMovement(track.observations().values(), MAX_GAP_MILLIS));
     }
 
+    Optional<JourneyAnalysis.DaylightProfile> dailyDaylight(String birdId) {
+        return Optional.ofNullable(tracks.get(birdId))
+                .map(track -> JourneyAnalysis.dailyDaylight(track.observations().values()));
+    }
+
     Optional<List<JourneyAnalysis.GroundSpeed>> groundSpeed(String birdId) {
         return Optional.ofNullable(tracks.get(birdId))
                 .map(track -> JourneyAnalysis.groundSpeed(track.observations().values(), MAX_GAP_MILLIS));
