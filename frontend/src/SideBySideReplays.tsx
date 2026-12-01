@@ -3,7 +3,8 @@ import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useSta
 import { AltitudeProfile } from './AltitudeProfile';
 import { loadArchive, positionAt, type Archive, type Bird, type Cohort } from './archive';
 import { MapSummary } from './BirdInspector';
-import { gapFixTimes, remainingLeg, type CrossingReplay, type GapFixSelection } from './crossingSamples';
+import { CrossingLegProgress } from './CrossingLegProgress';
+import { gapFixTimes, legRouteWindows, remainingLeg, type CrossingReference, type CrossingReplay, type GapFixSelection } from './crossingSamples';
 import { useGroundSpeed } from './groundSpeed';
 import type { MapProjection, PositionView } from './MigrationMap';
 import { commandReplayPair, keyboardSeek, UTC_DAY_MS, useReplay, watchReplayDelivery, type PairedReplayAction, type WriterComparisonOptions } from './replay';
@@ -15,6 +16,7 @@ import { ReplayFrameTimeline, type ReplayFrameSource } from './ReplayFrameTimeli
 import { ReplayMap } from './ReplayMap';
 import { ReplayWriterComparison } from './ReplayWriterComparison';
 import { ReplayWriterPool } from './ReplayWriterPool';
+import type { RouteWindow } from './routeProgress';
 import { SharedReplayMap, type ReplayMapState, type SharedReplayClock, type SharedWindSettings } from './SharedReplayMap';
 import { calendarReplayLabel, lastSharedReplayDay, withinDayLabel, type ComparisonLayer, type ComparisonView, type DiagnosticPanel, type ReplaySide, type ReplayTimes } from './comparisonLinks';
 
@@ -26,6 +28,7 @@ const date = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', 
 type ActiveReplay = ReplayFrameSource & { connected: boolean; busy: boolean; readTime: () => number | undefined };
 type RegisterReplay = (choiceKey: string, replay?: ActiveReplay) => void;
 type ReportMap = (choiceKey: string, state?: ReplayMapState) => void;
+type ReplayMapOptions = { latitudeGuides?: CrossingReference; legWindow?: RouteWindow; focusFix?: [number, number] };
 type SharedCommandResult = {
   leftId: string; rightId: string; sample?: PairedCommandSample; gapFix?: GapFixSelection;
   revisions?: Record<ReplaySide, number>;
@@ -46,15 +49,18 @@ function replayTimesAt(left: Bird, right: Bird, target?: ReplayStart): ReplayTim
   return { left: left.start + elapsed, right: right.start + elapsed };
 }
 
-function BirdReplay({ archive, cohort, choiceKey, register, reportMap, showDiagnostics, layer, showUtc, openingTime, replaySpeed, controlsLocked }: {
+function BirdReplay({ archive, cohort, choiceKey, register, reportMap, mapView, showDiagnostics, layer, showUtc, openingTime, replaySpeed, controlsLocked }: {
   archive: Archive; cohort: Cohort; choiceKey: string; register: RegisterReplay; showDiagnostics: boolean; layer?: ComparisonLayer;
   showUtc: boolean;
   openingTime: number;
   replaySpeed: number;
   controlsLocked: boolean;
   reportMap?: ReportMap;
+  mapView?: ReplayMapOptions;
 }) {
   const [bird] = archive.tracks;
+  const legWindow = mapView?.legWindow;
+  const legBounds = useMemo(() => legWindow ? { [bird.id]: legWindow } : undefined, [bird.id, legWindow]);
   const showGroundSpeed = layer === 'speed';
   const groundSpeed = useGroundSpeed(cohort.id, bird, showGroundSpeed);
   const speedTracks = useMemo(() => ({ [bird.id]: groundSpeed }), [bird.id, groundSpeed]);
@@ -96,7 +102,7 @@ function BirdReplay({ archive, cohort, choiceKey, register, reportMap, showDiagn
 
   return (
     <>
-      {!reportMap && <ReplayMap archive={archive} positions={positions} selected={bird.id}
+      {mapView && <ReplayMap archive={archive} positions={positions} selected={bird.id}
         projection={projection} onProjectionChange={setProjection} region={cohort.season.region}
         movement={{ enabled: layer === 'movement', day: Math.floor(time / UTC_DAY_MS) * UTC_DAY_MS }}
         groundSpeed={{ enabled: showGroundSpeed, tracks: speedTracks }}
@@ -106,6 +112,8 @@ function BirdReplay({ archive, cohort, choiceKey, register, reportMap, showDiagn
           seekByBird: { [bird.id]: disabled ? undefined : seek } } : undefined}
         wind={layer === 'wind' && cohort.season.hasWind
           ? { enabled: true, available: true, day: new Date(time).toISOString().slice(0, 10) } : undefined}
+        latitudeGuides={mapView.latitudeGuides} focusFix={mapView.focusFix}
+        leg={legBounds && { bounds: legBounds, times: { [bird.id]: confirmedTime } }}
         label={`${projection === 'globe' ? 'Globe' : 'Map'} of ${bird.name}’s migration route`}
         fallback={<MapSummary tracks={[{ bird, position }]} />} />}
       <div className="paired-replay-controls">
@@ -152,13 +160,14 @@ function BirdReplay({ archive, cohort, choiceKey, register, reportMap, showDiagn
   );
 }
 
-function ReplayPane({ choice, colour, register, reportMap, showDiagnostics, layer, showUtc, openingTime, replaySpeed, controlsLocked }: {
+function ReplayPane({ choice, colour, register, reportMap, mapView, showDiagnostics, layer, showUtc, openingTime, replaySpeed, controlsLocked }: {
   choice: JourneyChoice; colour: string; register: RegisterReplay; showDiagnostics: boolean; layer?: ComparisonLayer;
   showUtc: boolean;
   openingTime: number;
   replaySpeed: number;
   controlsLocked: boolean;
   reportMap?: ReportMap;
+  mapView?: ReplayMapOptions;
 }) {
   const { cohort, bird } = choice;
   const [loaded, setLoaded] = useState<Archive | 'failed'>();
@@ -186,6 +195,7 @@ function ReplayPane({ choice, colour, register, reportMap, showDiagnostics, laye
       {namedArchive === 'failed' ? <p className="comparison-status" role="status">The track couldn’t load.
         <button type="button" onClick={() => { setLoaded(undefined); setAttempt(value => value + 1); }}>Try again</button>
       </p> : namedArchive ? <BirdReplay archive={namedArchive} cohort={cohort} choiceKey={choice.key} register={register} reportMap={reportMap}
+        mapView={mapView}
         showDiagnostics={showDiagnostics} layer={layer} showUtc={showUtc} openingTime={openingTime} replaySpeed={replaySpeed}
         controlsLocked={controlsLocked} />
         : <p className="comparison-status" role="status">Loading {bird.name}’s track…</p>}
@@ -226,9 +236,19 @@ function ReplayPair({ left, right, showDiagnostics, onDiagnosticsChange, layer, 
   const rightReplay = rightSession?.connected ? rightSession : undefined;
   const leftMap = maps.get(left.key);
   const rightMap = maps.get(right.key);
+  const latitudeGuides = crossingReplay && { from: crossingReplay.from.latitude, to: crossingReplay.to?.latitude };
+  const legBounds = useMemo(() => crossingReplay && legRouteWindows(crossingReplay), [crossingReplay]);
   const sameTagAcrossSeasons = left.bird.id === right.bird.id && left.cohort.season.id !== right.cohort.season.id;
   const ready = !sending && leftReplay && rightReplay && !leftReplay.busy && !rightReplay.busy;
   const lastCommand = result && result.leftId === leftReplay?.id && result.rightId === rightReplay?.id ? result : undefined;
+  const gapFix = lastCommand?.gapFix;
+  const gapPosition = gapFix?.side === 'left' ? leftMap?.position : rightMap?.position;
+  const selectedGapFix = crossingReplay?.to && gapFix && leftMap && rightMap && gapPosition?.phase === 'recorded'
+    && leftMap.time === gapFix.times.left && rightMap.time === gapFix.times.right
+    && leftMap.confirmedTime === leftMap.time && rightMap.confirmedTime === rightMap.time ? gapFix : undefined;
+  const [fixLongitude, fixLatitude] = selectedGapFix && gapPosition?.phase === 'recorded' ? gapPosition.coordinates : [];
+  const focusFix = useMemo<[number, number] | undefined>(() => fixLongitude === undefined || fixLatitude === undefined
+    ? undefined : [fixLongitude, fixLatitude], [fixLongitude, fixLatitude, selectedGapFix]);
   const revisions = lastCommand?.revisions;
   const openingTimes = replayTimesAt(left.bird, right.bird, startAt);
 
@@ -430,14 +450,7 @@ function ReplayPair({ left, right, showDiagnostics, onDiagnosticsChange, layer, 
         ? <SharedReplayMap left={leftMap} right={rightMap} leftRegion={left.cohort.season.region}
             rightRegion={right.cohort.season.region} layer={layer} projection={sharedProjection}
             altitudeReferences={{ left: left.cohort.season.altitudeReference, right: right.cohort.season.altitudeReference }}
-            controlsLocked={sending} crossing={crossingReplay}
-            crossingNames={{ left: left.name, right: right.name }}
-            gapFix={lastCommand?.gapFix} onInspectGapFix={ready ? inspectGapFix : undefined}
-            onResumeLegs={legToResume ? () => {
-              const currentTimes = readTimes();
-              const leg = currentTimes && remainingLeg(crossingReplay, currentTimes);
-              if (leg) void sendToBoth('play', leg);
-            } : undefined}
+            controlsLocked={sending} latitudeGuides={latitudeGuides} legBounds={legBounds} focusFix={focusFix}
             wind={layer === 'wind' ? { ...windSettings, leftAvailable: left.cohort.season.hasWind,
               rightAvailable: right.cohort.season.hasWind,
               dateLabels: sameTagAcrossSeasons ? { left: left.cohort.season.label, right: right.cohort.season.label } : undefined,
@@ -447,13 +460,21 @@ function ReplayPair({ left, right, showDiagnostics, onDiagnosticsChange, layer, 
             } : undefined}
             onProjectionChange={setSharedProjection} positionView={positionView} />
         : <p className="shared-map-status" role="status">The shared map needs both tracks.</p>)}
+      {crossingReplay?.to && <CrossingLegProgress crossing={crossingReplay} names={{ left: left.name, right: right.name }}
+        times={{ left: leftMap?.confirmedTime, right: rightMap?.confirmedTime }}
+        onInspect={ready ? inspectGapFix : undefined} gapFix={selectedGapFix}
+        onResume={legToResume ? () => {
+          const currentTimes = readTimes();
+          const leg = currentTimes && remainingLeg(crossingReplay, currentTimes);
+          if (leg) void sendToBoth('play', leg);
+        } : undefined} />}
       <div className="paired-replay-grid">
-        <ReplayPane key={left.key} choice={left} colour="#86e7b2" register={register}
-          reportMap={sharedMap ? reportMap : undefined}
+        <ReplayPane key={left.key} choice={left} colour="#86e7b2" register={register} reportMap={sharedMap || crossingReplay?.to ? reportMap : undefined}
+          mapView={sharedMap ? undefined : { latitudeGuides, legWindow: legBounds?.left, focusFix: selectedGapFix?.side === 'left' ? focusFix : undefined }}
           showDiagnostics={showDiagnostics} layer={layer} showUtc={utcTime !== undefined} openingTime={openingTimes.left} replaySpeed={replaySpeed}
           controlsLocked={sending} />
-        <ReplayPane key={right.key} choice={right} colour="#ffc28a" register={register}
-          reportMap={sharedMap ? reportMap : undefined}
+        <ReplayPane key={right.key} choice={right} colour="#ffc28a" register={register} reportMap={sharedMap || crossingReplay?.to ? reportMap : undefined}
+          mapView={sharedMap ? undefined : { latitudeGuides, legWindow: legBounds?.right, focusFix: selectedGapFix?.side === 'right' ? focusFix : undefined }}
           showDiagnostics={showDiagnostics} layer={layer} showUtc={utcTime !== undefined} openingTime={openingTimes.right} replaySpeed={replaySpeed}
           controlsLocked={sending} />
       </div>

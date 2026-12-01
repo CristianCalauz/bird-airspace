@@ -185,7 +185,7 @@ export function readComparisonLink(search: string, cohorts: Cohort[]): Compariso
     crossingDirection,
     legMetric: metric === 'latitude-crossings' && (legMetric === 'distance' || legMetric === 'coverage') ? legMetric : undefined,
     customLatitudes,
-    crossingReference: layout === 'shared' && metric === 'latitude-crossings' ? crossingReference(query) : undefined,
+    crossingReference: view !== 'chart' && metric === 'latitude-crossings' ? crossingReference(query) : undefined,
     coverage: metric === 'separation' && query.get('coverage') === 'day' ? 'day' : undefined,
     day,
     offsetMillis,
@@ -234,7 +234,7 @@ export function comparisonUrl(selection: ComparisonSelection & { alignment: Alig
     if (selection.layer) url.searchParams.set('layer', selection.layer);
     if (selection.layout) url.searchParams.set('layout', selection.layout);
     if (selection.layout === 'shared' && selection.focus) url.searchParams.set('focus', selection.focus);
-    if (selection.layout === 'shared' && selection.metric === 'latitude-crossings' && selection.crossingReference) {
+    if (selection.metric === 'latitude-crossings' && selection.crossingReference) {
       const { from, to } = selection.crossingReference;
       url.searchParams.set('crossingFrom', String(from));
       if (to !== undefined) url.searchParams.set('crossingTo', String(to));

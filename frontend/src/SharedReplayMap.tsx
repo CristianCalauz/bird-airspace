@@ -2,8 +2,7 @@ import { useId, useMemo } from 'react';
 import { formatSeparation, type Archive, type MapRegion, type Position } from './archive';
 import { MapSummary } from './BirdInspector';
 import type { ComparisonLayer, ReplaySide } from './comparisonLinks';
-import { CrossingLegProgress } from './CrossingLegProgress';
-import type { CrossingReplay, GapFixSelection } from './crossingSamples';
+import type { CrossingReference } from './crossingSamples';
 import type { GroundSpeedReading } from './groundSpeed';
 import type { AltitudeOverlay, MapProjection, PositionView, ReplayWindReading } from './MigrationMap';
 import { ReplayMap } from './ReplayMap';
@@ -43,17 +42,15 @@ function distanceKm([firstLongitude, firstLatitude]: readonly [number, number],
 }
 
 export function SharedReplayMap({ left, right, leftRegion, rightRegion, layer, projection, onProjectionChange, positionView,
-  altitudeReferences, controlsLocked, crossing, crossingNames, gapFix, onInspectGapFix, onResumeLegs, wind, daylight }: {
+  altitudeReferences, controlsLocked, latitudeGuides, legBounds, focusFix, wind, daylight }: {
   left: ReplayMapState; right: ReplayMapState; leftRegion: MapRegion; rightRegion: MapRegion; layer?: ComparisonLayer;
   projection: MapProjection; onProjectionChange: (projection: MapProjection) => void;
   positionView: PositionView;
   altitudeReferences: AltitudeOverlay['references'];
   controlsLocked: boolean;
-  crossing?: CrossingReplay;
-  crossingNames: Record<ReplaySide, string>;
-  gapFix?: GapFixSelection;
-  onInspectGapFix?: (side: ReplaySide, time: number) => void;
-  onResumeLegs?: () => void;
+  latitudeGuides?: CrossingReference;
+  legBounds?: Record<ReplaySide, RouteWindow>;
+  focusFix?: [number, number];
   wind?: SharedWindSettings & {
     leftAvailable: boolean; rightAvailable: boolean; dateLabels?: Record<ReplaySide, string>;
   };
@@ -77,18 +74,6 @@ export function SharedReplayMap({ left, right, leftRegion, rightRegion, layer, p
       },
     };
   }, [leftArchive, rightArchive]);
-  const legBounds = useMemo(() => {
-    const from = crossing?.from;
-    const to = crossing?.to;
-    const startLongitudes = from?.longitudes;
-    const finishLongitudes = to?.longitudes;
-    if (!from || !to || !startLongitudes || !finishLongitudes) return;
-    const windowFor = (side: ReplaySide): RouteWindow => ({
-      from: { time: from.times[side], longitude: startLongitudes[side], latitude: from.latitude },
-      to: { time: to.times[side], longitude: finishLongitudes[side], latitude: to.latitude },
-    });
-    return { left: windowFor('left'), right: windowFor('right') };
-  }, [crossing]);
   const region = useMemo(() => [leftRegion, rightRegion], [leftRegion, rightRegion]);
   const leftDay = Math.floor(left.time / UTC_DAY_MS) * UTC_DAY_MS;
   const rightDay = Math.floor(right.time / UTC_DAY_MS) * UTC_DAY_MS;
@@ -102,14 +87,6 @@ export function SharedReplayMap({ left, right, leftRegion, rightRegion, layer, p
     const second = currentCoordinates(rightPosition);
     return first && second ? [first, second] as const : undefined;
   }, [leftPosition, rightPosition]);
-  const selectedGapFix = crossing?.to && gapFix && left.time === gapFix.times.left && right.time === gapFix.times.right
-    && left.confirmedTime === left.time && right.confirmedTime === right.time ? gapFix : undefined;
-  const selectedPosition = selectedGapFix?.side === 'left' ? leftPosition : rightPosition;
-  const fix = selectedGapFix && selectedPosition.phase === 'recorded' ? selectedPosition.lastFix : undefined;
-  const fixLongitude = fix?.longitude;
-  const fixLatitude = fix?.latitude;
-  const focusFix = useMemo<[number, number] | undefined>(() => fixLongitude === undefined || fixLatitude === undefined
-    ? undefined : [fixLongitude, fixLatitude], [fixLongitude, fixLatitude, selectedGapFix]);
   const distance = connector ? distanceKm(...connector) : undefined;
   const gap = leftPosition.phase === 'gap' || rightPosition.phase === 'gap';
   const basis = distance === undefined ? (gap ? 'A GPS gap leaves a position unknown' : 'Waiting for both replay positions')
@@ -164,7 +141,7 @@ export function SharedReplayMap({ left, right, leftRegion, rightRegion, layer, p
       wind={windDate && { enabled: true, available: true, day: windDate.day, replayReadings }}
       daylight={{ enabled: Boolean(daylight), time: shadingTime, readings: daylightReadings }}
       connector={connector} positionView={positionView} focusFix={focusFix}
-      latitudeGuides={crossing && { from: crossing.from.latitude, to: crossing.to?.latitude }}
+      latitudeGuides={latitudeGuides}
       leg={legBounds && { bounds: legBounds, times: { left: left.confirmedTime, right: right.confirmedTime } }}
       label={`Shared ${projection === 'globe' ? 'globe' : 'map'} of both migration routes`}
       fallback={<MapSummary tracks={[{ bird: first, position: positions.left }, { bird: second, position: positions.right }]} />} />
@@ -178,9 +155,5 @@ export function SharedReplayMap({ left, right, leftRegion, rightRegion, layer, p
         <dd>{basis}</dd>
       </div>
     </dl>
-    {crossing && <CrossingLegProgress crossing={crossing} names={crossingNames}
-      times={{ left: left.confirmedTime, right: right.confirmedTime }} onInspect={onInspectGapFix}
-      onResume={onResumeLegs}
-      gapFix={focusFix ? selectedGapFix : undefined} />}
   </div>;
 }

@@ -723,6 +723,11 @@ The local build now includes all 15 white storks and 28,249 retained fixes from 
 - Clip each sampled route to the chosen crossing coordinates and draw progress from the confirmed clocks. Keep the full routes as faint context and add a control to frame both legs.
 - **Release check.** Compare visible route endpoints to Java’s crossing coordinates, verify progress on the map and globe during replay, and check that the highlight stays split at the osprey GPS gap. Reopen a single crossing to verify the whole-route view.
 
+## v2.32 — Highlight legs on the individual replay maps
+
+- Keep the selected crossing and the paired leg timeline when switching between shared and separate maps. Each individual map can frame its leg and choose its projection. Preserve the leg and layout in comparison links.
+- **Release check.** Switch Ana and Paqe from the shared map to individual maps. Open one globe, resume both legs, and return to the shared map while the clocks run. Reopen the split link and inspect a GPS gap fix in its own map.
+
 ## Frontend and deployment
 
 Use **React, TypeScript, Vite, and MapLibre GL JS**. React handles the timeline, filters, and bird inspector. MapLibre handles the basemap, trails, and moving markers with GeoJSON layers. Update the map layers directly between frames so the React interface only renders when its visible state changes. [Vite guide](https://vite.dev/guide/) · [MapLibre route animation example](https://maplibre.org/maplibre-gl-js/docs/examples/animate-a-point-along-a-route/)

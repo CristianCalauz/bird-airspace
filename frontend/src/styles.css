@@ -605,7 +605,7 @@ svg { flex-shrink: 0; }
 }
 .shared-map-distance dt { color: var(--muted); font-size: .83rem; }
 .shared-map-distance dd { margin: .1rem 0 0; font-size: .9rem; font-weight: 650; font-variant-numeric: tabular-nums; }
-.shared-leg { margin-top: .45rem; padding: .5rem .7rem; border: 1px solid var(--line); border-radius: .55rem; background: var(--panel); }
+.shared-leg { margin-bottom: .8rem; padding: .5rem .7rem; border: 1px solid var(--line); border-radius: .55rem; background: var(--panel); }
 .shared-leg-heading { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .35rem .8rem; margin-bottom: .35rem; }
 .shared-leg h3 { margin: 0; color: var(--accent); font-size: .9rem; }
 .shared-leg-timeline-key { display: flex; flex-wrap: wrap; gap: .2rem .8rem; margin-bottom: .42rem; color: var(--muted); font-size: .8rem; }

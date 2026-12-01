@@ -1,5 +1,6 @@
 import type { CrossingDirection, CrossingLegMeasurement, DistancePoint, LatitudeCrossing } from './archive';
 import type { ReplaySide, ReplayTimes } from './comparisonLinks';
+import type { RouteWindow } from './routeProgress';
 
 export type CrossingReference = { from: number; to?: number };
 export type CrossingLegMetric = 'duration' | 'distance' | 'coverage';
@@ -50,6 +51,17 @@ export function pairedCrossing([first, second]: CrossingProfiles, index: number)
 export function crossingLeg(from: PairedCrossing, to: PairedCrossing) {
   if (to.times.left <= from.times.left || to.times.right <= from.times.right) return;
   return { from, to };
+}
+
+export function legRouteWindows({ from, to }: CrossingReplay): Record<ReplaySide, RouteWindow> | undefined {
+  const startLongitudes = from.longitudes;
+  const finishLongitudes = to?.longitudes;
+  if (!to || !startLongitudes || !finishLongitudes) return;
+  const windowFor = (side: ReplaySide): RouteWindow => ({
+    from: { time: from.times[side], longitude: startLongitudes[side], latitude: from.latitude },
+    to: { time: to.times[side], longitude: finishLongitudes[side], latitude: to.latitude },
+  });
+  return { left: windowFor('left'), right: windowFor('right') };
 }
 
 export function gapFixTimes({ from, to }: CrossingReplay, side: ReplaySide, time: number): ReplayTimes | undefined {

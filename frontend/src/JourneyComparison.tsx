@@ -485,7 +485,7 @@ export function JourneyComparison({ cohorts, replayReady, onReplay, primary = fa
   </optgroup>);
   const coverageOpen = selection.coverage === 'day';
   const sharedMap = selection.layout === 'shared';
-  const reference = sharedMap ? selection.crossingReference : undefined;
+  const reference = view !== 'chart' ? selection.crossingReference : undefined;
   const crossingReplay = useMemo(() => crossings && reference ? resolveCrossingReplay(crossings, reference) : undefined, [crossings, reference]);
   const positionFocus = sharedMap ? selection.focus : undefined;
   const changePositionFocus = useCallback((focus: ComparisonSelection['focus']) => {
@@ -560,11 +560,15 @@ export function JourneyComparison({ cohorts, replayReady, onReplay, primary = fa
   }
 
   function replayCrossing({ from, to }: CrossingReplay, pair?: Pick<ComparisonSelection, 'left' | 'right'>) {
-    setSelection(current => ({
-      ...current, ...pair, layout: 'shared', view: current.view === 'chart' ? 'paired' : current.view, focus: to ? 'follow' : 'positions',
-      calendarTime: undefined, day: undefined, offsetMillis: undefined, startAt: { replayTimes: from.times, until: to?.times },
-      crossingReference: { from: from.latitude, to: to?.latitude },
-    }));
+    setSelection(current => {
+      const layout = current.view === 'chart' ? 'shared' : current.layout;
+      return {
+        ...current, ...pair, layout, view: current.view === 'chart' ? 'paired' : current.view,
+        focus: layout ? (to ? 'follow' : 'positions') : undefined,
+        calendarTime: undefined, day: undefined, offsetMillis: undefined, startAt: { replayTimes: from.times, until: to?.times },
+        crossingReference: { from: from.latitude, to: to?.latitude },
+      };
+    });
     pairedHeading.current?.scrollIntoView({ block: 'start' });
     pairedHeading.current?.focus({ preventScroll: true });
   }

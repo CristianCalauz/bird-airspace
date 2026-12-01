@@ -559,18 +559,18 @@ export function MigrationMap({ archive, positions, selected, onSelect, projectio
       });
       map.addSource('routes', { type: 'geojson', data: EMPTY });
       map.addSource('active-route', { type: 'geojson', data: EMPTY });
+      map.addSource('leg-context-routes', { type: 'geojson', data: EMPTY });
+      map.addLayer({
+        id: 'leg-context-routes', type: 'line', source: 'leg-context-routes', layout: ROUTE_LAYOUT,
+        paint: { 'line-color': ['get', 'colour'], 'line-width': 1.1, 'line-opacity': 0.24 },
+      });
+      map.addSource('latitude-guides', { type: 'geojson', data: EMPTY, tolerance: 0 });
+      map.addLayer({
+        id: 'latitude-guides', type: 'line', source: 'latitude-guides',
+        paint: { 'line-color': ['match', ['get', 'boundary'], 'finish', GUIDE_COLOURS.finish, GUIDE_COLOURS.start],
+          'line-width': 1.8, 'line-dasharray': [3, 2] },
+      });
       if (shared) {
-        map.addSource('leg-context-routes', { type: 'geojson', data: EMPTY });
-        map.addLayer({
-          id: 'leg-context-routes', type: 'line', source: 'leg-context-routes', layout: ROUTE_LAYOUT,
-          paint: { 'line-color': ['get', 'colour'], 'line-width': 1.1, 'line-opacity': 0.24 },
-        });
-        map.addSource('latitude-guides', { type: 'geojson', data: EMPTY, tolerance: 0 });
-        map.addLayer({
-          id: 'latitude-guides', type: 'line', source: 'latitude-guides',
-          paint: { 'line-color': ['match', ['get', 'boundary'], 'finish', GUIDE_COLOURS.finish, GUIDE_COLOURS.start],
-            'line-width': 1.8, 'line-dasharray': [3, 2] },
-        });
         map.addSource('replay-connector', { type: 'geojson', data: EMPTY });
         map.addLayer({
           id: 'replay-connector', type: 'line', source: 'replay-connector',
@@ -1022,23 +1022,25 @@ export function MigrationMap({ archive, positions, selected, onSelect, projectio
               </span>}
             </div>}
           </div>
-          {positionView && <div className="map-overlay-buttons">
+          {(positionView || legExtent) && <div className="map-overlay-buttons">
             {legExtent && <button className="map-overlay-toggle" type="button" disabled={!ready}
               onClick={() => {
                 if (!readyMap || readyMap !== mapRef.current) return;
                 readyMap.fitBounds(legExtent, { padding: positionPadding(readyMap, overlayControls.current), duration: 0, maxZoom: 8 });
-                positionView.onChange(undefined);
+                positionView?.onChange(undefined);
               }}><Route size={15} aria-hidden="true" /> Fit leg</button>}
-            <button className="map-overlay-toggle" type="button" disabled={!ready || !connector}
-              onClick={() => {
-                if (!readyMap || readyMap !== mapRef.current || !connector) return;
-                fitPositions(readyMap, connector, overlayControls.current);
-                positionFit.current = { map: readyMap, projection, mode: 'positions', pair: connector };
-                positionView.onChange('positions');
-              }}><LocateFixed size={15} aria-hidden="true" /> Fit both positions</button>
-            <button className="map-overlay-toggle" type="button" aria-pressed={positionFocus === 'follow'} disabled={!ready}
-              onClick={() => positionView.onChange(positionFocus === 'follow' ? undefined : 'follow')}>
-              <Navigation size={15} aria-hidden="true" /> Follow both birds</button>
+            {positionView && <>
+              <button className="map-overlay-toggle" type="button" disabled={!ready || !connector}
+                onClick={() => {
+                  if (!readyMap || readyMap !== mapRef.current || !connector) return;
+                  fitPositions(readyMap, connector, overlayControls.current);
+                  positionFit.current = { map: readyMap, projection, mode: 'positions', pair: connector };
+                  positionView.onChange('positions');
+                }}><LocateFixed size={15} aria-hidden="true" /> Fit both positions</button>
+              <button className="map-overlay-toggle" type="button" aria-pressed={positionFocus === 'follow'} disabled={!ready}
+                onClick={() => positionView.onChange(positionFocus === 'follow' ? undefined : 'follow')}>
+                <Navigation size={15} aria-hidden="true" /> Follow both birds</button>
+            </>}
           </div>}
           {followView && <button className="map-overlay-toggle" type="button" aria-pressed={following} disabled={!ready}
             onClick={() => changeFollow?.(!following)}><Navigation size={15} aria-hidden="true" /> Follow bird</button>}

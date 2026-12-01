@@ -2,6 +2,13 @@
 
 Add the newest dated entry at the top. Record the change or question, what we tried, what the evidence showed, and the next step. Link the relevant commit, demo, screenshot, or benchmark so a future reader can trace the outcome.
 
+## 2026-12-01 — Highlight legs on the individual replay maps
+
+- **Layout.** The separate maps draw each route between its own Java crossing coordinates and provide independent **Fit leg** and projection controls. Ana's globe and Paqe's flat map can sit side by side. [Split stork example](../README.md#bird-airspace)
+- **Replay.** The layout switch keeps the same Java sessions and leg timeline. The gap controls frame the recorded fix on the selected bird’s map, and **Resume legs** still uses both finish crossings. Comparison links restore the layout and leg. [Release scope](ROADMAP.md#v232--highlight-legs-on-the-individual-replay-maps)
+- **Verification.** Chrome at 1,440 and 320 pixels checked exact clips, mixed projections, layout changes during playback, reopened links, and the GPS gap fix camera. All 51 Java tests, seven frontend tests, and six packaged smoke checks passed.
+- **Next.** Offer a common map scale for comparing the shapes of two legs in the separate views.
+
 ## 2026-12-01 — Highlight sampled legs on the map and globe
 
 - **Map.** The chosen leg uses Java’s exact crossing coordinates and the archive’s separate route segments. Solid colour shows the portion covered at each confirmed replay time. The route ahead is dashed, with faint full migration trails for context. **Fit leg** frames both highlighted routes. [Local stork example](../README.md#bird-airspace)
