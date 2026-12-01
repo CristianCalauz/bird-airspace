@@ -2,6 +2,12 @@
 
 Add the newest dated entry at the top. Record the change or question, what we tried, what the evidence showed, and the next step. Link the relevant commit, demo, screenshot, or benchmark so a future reader can trace the outcome.
 
+## 2026-12-01 — Colour routes by ground speed
+
+- **Java.** The ground-speed endpoint divides the great-circle distance between consecutive fixes by elapsed hours. The six-hour gap limit is inclusive, and valid intervals can cross midnight UTC. [Sampling method](../data/README.md#ground-speed)
+- **Browser.** The selected route uses four speed colours on the map and globe. The readout follows the Java replay’s current interval. **Share journey** saves the layer. The phone preview exposed a legend overlapping the map centre, so the legend now sits below the map. [Local Gibraltar journey](../README.md#bird-airspace)
+- **Verification.** An independent calculation matched 46,735 segments for all 25 birds, including 270 across midnight. Linus B’s Gibraltar interval reads 44.9 km/h. Chrome checked exact interval changes, a GPS gap, retry, cancelled requests, and mobile link restoration. All 38 Java tests and packaged smoke checks in both writer modes passed.
+
 ## 2026-12-01 — Follow both birds on the shared map
 
 - **Camera.** **Follow both birds** uses the two replay positions and reframes as a bird approaches the edge. The shared view holds its framing while a position is unavailable. A pan, zoom, or route fit gives the visitor control. [Local comparison link](../README.md#bird-airspace)

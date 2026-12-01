@@ -70,6 +70,7 @@ export type DailyMovementProfile = {
   maxGapMillis: number;
   points: { time: number; km: number; observedMillis: number; segments: number; gapBefore: boolean }[];
 };
+export type GroundSpeedSegment = { from: number; to: number; kmPerHour: number };
 export type DailySeparation = {
   day: number;
   leftTime: number;
@@ -251,6 +252,10 @@ export function loadJourneySeparation(left: string, right: string, sample: Separ
   if (sample !== 'day-start') query.set('sample', sample);
   if (calendar) query.set('align', 'calendar');
   return readJson<DailySeparation[]>(`/api/journey-separation?${query}`, signal);
+}
+
+export function loadGroundSpeed(cohort: string, birdId: string, signal: AbortSignal): Promise<GroundSpeedSegment[]> {
+  return readJson<GroundSpeedSegment[]>(`/api/birds/${encodeURIComponent(birdId)}/ground-speed?${new URLSearchParams({ cohort })}`, signal);
 }
 
 export function loadJourneyCoverage(left: string, right: string, day: number, calendar: boolean, signal: AbortSignal): Promise<DayCoverage> {

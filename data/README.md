@@ -80,6 +80,12 @@ Java returns optional `altitudeM` on the recorded fix, including `lastFix` in a 
 
 In **Compare journeys**, the GPS altitude chart uses the same recorded measurements and gaps. Java returns the measured points and the earliest highest reading for each bird. Elapsed alignment uses the first GPS fix of the track as the origin. Each bird’s card shows its source’s vertical reference. A bird without altitude contributes an empty series.
 
+## Ground speed
+
+Java divides the great-circle distance between consecutive retained GPS fixes by the elapsed hours. The layer uses intervals longer than zero and at most six hours, including intervals that cross midnight UTC. Identical coordinates yield zero. The map shows the average across each whole segment. At an exact fix, the readout uses the interval starting at that fix if one is available. A GPS gap or final fix has no following interval.
+
+These are estimates from horizontal displacement and elapsed time. A bird can move along a longer path between fixes, and location error can affect short segments. The four colour bands use cutoffs at 10, 30, and 60 km/h for display.
+
 ## Compare journeys
 
 The distance profile adds great-circle distances between adjacent retained fixes up to six hours apart. Longer intervals appear as breaks in the chart. Calendar alignment uses the recorded UTC timestamps. Elapsed alignment starts at day zero for the first displayed observation of each bird.

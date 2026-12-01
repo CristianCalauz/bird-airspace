@@ -93,6 +93,24 @@ class JourneyAnalysisTest {
     }
 
     @Test
+    void averagesGroundSpeedBetweenFixesAndSkipsLongOrZeroDurationIntervals() {
+        long hour = Duration.ofHours(1).toMillis();
+        var observations = List.of(fix(23, 0), fix(25, 1), fix(31, 1), fix(31, 1),
+                new Observation(37 * hour + 1, 2, 0), fix(38, 3));
+
+        var segments = JourneyAnalysis.groundSpeed(observations, 6 * hour);
+
+        assertThat(segments).hasSize(3);
+        assertThat(segments.getFirst().from()).isEqualTo(23 * hour);
+        assertThat(segments.getFirst().to()).isEqualTo(25 * hour);
+        assertThat(segments.getFirst().kmPerHour()).isCloseTo(55.5975, offset(0.001));
+        assertThat(segments.get(1)).isEqualTo(new JourneyAnalysis.GroundSpeed(25 * hour, 31 * hour, 0));
+        assertThat(segments.getLast().from()).isEqualTo(37 * hour + 1);
+        assertThat(segments.getLast().kmPerHour()).isCloseTo(111.195, offset(0.001));
+        assertThat(JourneyAnalysis.groundSpeed(List.of(fix(23, 0)), 6 * hour)).isEmpty();
+    }
+
+    @Test
     void samplesSharedElapsedDaysWithTheReplayInterpolationAndGapRule() {
         var first = archive(fix(0, 0), fix(21, 2), fix(27, 4), fix(72, 12), fix(96, 16));
         var second = archive(fix(10, 1), fix(34, 4), fix(58, 7), fix(82, 12));

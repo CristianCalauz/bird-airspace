@@ -8,7 +8,7 @@ import { DesktopBirdInspector, MapSummary, MobileBirdInspector } from './BirdIns
 import { comparisonUrl, readComparisonLink } from './comparisonLinks';
 import { JourneyComparison } from './JourneyComparison';
 import { FeaturedJourneys, journeyUrl, readJourneyLink, ShareJourney, type JourneySelection } from './JourneyLinks';
-import { MigrationMap, type CoverageOverlay, type MapProjection, type MovementOverlay, type WindOverlay } from './MigrationMap';
+import { MigrationMap, type CoverageOverlay, type GroundSpeedOverlay, type MapProjection, type MovementOverlay, type WindOverlay } from './MigrationMap';
 import { ReplayDiagnostics } from './ReplayDiagnostics';
 import { keyboardSeek, UTC_DAY_MS, useReplay } from './replay';
 import 'maplibre-gl/dist/maplibre-gl.css';
@@ -17,7 +17,7 @@ import './styles.css';
 const dateLabel = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
 const fullDate = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
 type OpenJourney = JourneySelection & { focus?: boolean };
-type MapLayer = 'coverage' | 'wind' | 'movement';
+type MapLayer = 'coverage' | 'wind' | NonNullable<JourneySelection['layer']>;
 const DEFAULT_SEASON: MigrationSeason = {
   id: 'autumn-2018', label: 'Autumn 2018', heading: 'The autumn migration',
   description: 'Follow GPS-tagged white storks from southern Germany towards North Africa.', hasWind: true,
@@ -33,7 +33,11 @@ function replayTime(archive: Archive, requested?: number) {
   return Math.max(archive.start, Math.min(archive.end, requested ?? Math.round(archive.start + (archive.end - archive.start) * 0.53)));
 }
 
-function Replay({ archive, cohort, season, target, projection, onProjectionChange, coverage, wind, movement }: {
+function journeyLayer(layer: MapLayer | undefined): JourneySelection['layer'] {
+  return layer === 'movement' || layer === 'speed' ? layer : undefined;
+}
+
+function Replay({ archive, cohort, season, target, projection, onProjectionChange, coverage, wind, movement, groundSpeed }: {
   archive: Archive;
   cohort: string;
   season: MigrationSeason;
@@ -43,6 +47,7 @@ function Replay({ archive, cohort, season, target, projection, onProjectionChang
   coverage: CoverageOverlay;
   wind: Omit<WindOverlay, 'day'>;
   movement: Pick<MovementOverlay, 'enabled' | 'onToggle'>;
+  groundSpeed: Omit<GroundSpeedOverlay, 'cohort'>;
 }) {
   const { start, end, tracks } = archive;
   const { species } = season;
@@ -85,6 +90,7 @@ function Replay({ archive, cohort, season, target, projection, onProjectionChang
           followView={{ enabled: following, onChange: setFollowing }}
           wind={{ ...wind, day: new Date(time).toISOString().slice(0, 10) }}
           movement={{ ...movement, day: Math.floor(time / UTC_DAY_MS) * UTC_DAY_MS }}
+          groundSpeed={{ ...groundSpeed, cohort }}
           region={season.region}
           label={`${projection === 'globe' ? 'Globe' : 'Map'} of ${species.name.toLowerCase()} migration routes`}
           fallback={<MapSummary tracks={[{ bird: selectedTrack, position }]} />} />
@@ -127,7 +133,8 @@ function Replay({ archive, cohort, season, target, projection, onProjectionChang
           {reducedMotion && <p className="replay-status">Playback advances in daily steps.</p>}
           <div className="replay-actions">
             <MobileBirdInspector {...inspector} />
-            <ShareJourney selection={{ cohort, birdId: selectedTrack.id, time, layer: movement.enabled ? 'movement' : undefined,
+            <ShareJourney selection={{ cohort, birdId: selectedTrack.id, time,
+              layer: groundSpeed.enabled ? 'speed' : movement.enabled ? 'movement' : undefined,
               follow: following }} disabled={!frame} />
           </div>
           <AltitudeProfile track={selectedTrack} time={time} position={position} start={start} end={end}
@@ -222,7 +229,7 @@ function App() {
       const known = !selection || cohorts.length === 0 || cohorts.some(group => group.id === selection.cohort);
       setTarget(known ? selection : null);
       setCohort(known ? selection?.cohort ?? 'first' : cohorts[0].id);
-      setMapLayer(current => (known ? selection?.layer : undefined) ?? (current === 'movement' ? undefined : current));
+      setMapLayer(current => (known ? selection?.layer : undefined) ?? (journeyLayer(current) ? undefined : current));
       setFailedCohort(undefined);
     }
     window.addEventListener('popstate', restoreJourney);
@@ -240,7 +247,7 @@ function App() {
     setFailedCohort(undefined);
     setCohort(selection.cohort);
     setTarget({ ...selection, focus: true });
-    setMapLayer(current => selection.layer ?? (current === 'movement' ? undefined : current));
+    setMapLayer(current => selection.layer ?? (journeyLayer(current) ? undefined : current));
     const url = journeyUrl(selection);
     if (url.href !== window.location.href) window.history.pushState(null, '', url);
     document.getElementById('migration-replay')?.scrollIntoView({ block: 'start' });
@@ -251,7 +258,7 @@ function App() {
     setFailedCohort(undefined);
     setCohort(id);
     if (readJourneyLink(window.location.search)) {
-      window.history.replaceState(null, '', journeyUrl({ cohort: id, layer: mapLayer === 'movement' ? 'movement' : undefined }));
+      window.history.replaceState(null, '', journeyUrl({ cohort: id, layer: journeyLayer(mapLayer) }));
     }
   }
 
@@ -295,6 +302,7 @@ function App() {
             coverage={{ enabled: coverageEnabled, data: coverage, onToggle: () => toggleLayer('coverage') }}
             wind={{ available: season.hasWind, enabled: season.hasWind && mapLayer === 'wind', onToggle: () => toggleLayer('wind') }}
             movement={{ enabled: mapLayer === 'movement', onToggle: () => toggleLayer('movement') }}
+            groundSpeed={{ enabled: mapLayer === 'speed', onToggle: () => toggleLayer('speed') }}
             target={target?.cohort === cohort ? target : null} /> : failedCohort === cohort || (!cohortKnown && catalogueFailed) ? (
             <section className="load-state" role="status"><h2>The archive couldn’t load</h2>
               <button className="play-button" type="button" onClick={retry}>Try again</button>

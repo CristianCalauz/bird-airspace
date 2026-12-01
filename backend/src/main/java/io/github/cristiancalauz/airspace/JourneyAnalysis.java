@@ -91,6 +91,22 @@ final class JourneyAnalysis {
         return new MovementProfile(gapLimitMillis, List.copyOf(points));
     }
 
+    static List<GroundSpeed> groundSpeed(Iterable<Observation> observations, long gapLimitMillis) {
+        var segments = new ArrayList<GroundSpeed>();
+        Observation previous = null;
+        for (var current : observations) {
+            if (previous != null) {
+                long duration = current.time() - previous.time();
+                if (duration > 0 && duration <= gapLimitMillis) {
+                    double kmPerHour = distanceKm(previous, current) / ((double) duration / HOUR_MILLIS);
+                    segments.add(new GroundSpeed(previous.time(), current.time(), kmPerHour));
+                }
+            }
+            previous = current;
+        }
+        return List.copyOf(segments);
+    }
+
     static List<DailySeparation> separation(MigrationArchive leftArchive, Bird left, MigrationArchive rightArchive,
             Bird right, SeparationSampling sampling, SeparationAlignment alignment) {
         boolean calendar = alignment == SeparationAlignment.CALENDAR;
@@ -260,6 +276,7 @@ final class JourneyAnalysis {
     public record AltitudeProfile(List<Altitude> points, Altitude peak) {}
     public record DailyMovement(long time, double km, long observedMillis, int segments, boolean gapBefore) {}
     public record MovementProfile(long maxGapMillis, List<DailyMovement> points) {}
+    public record GroundSpeed(long from, long to, double kmPerHour) {}
     enum SeparationAlignment { ELAPSED, CALENDAR }
     enum SeparationSampling { DAY_START, FIRST_AVAILABLE, CLOSEST }
     public record DailySeparation(long day, long leftTime, long rightTime, String leftPhase, String rightPhase, Double km) {}

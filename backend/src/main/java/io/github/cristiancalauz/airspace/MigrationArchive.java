@@ -80,6 +80,11 @@ final class MigrationArchive {
                 .map(track -> JourneyAnalysis.dailyMovement(track.observations().values(), MAX_GAP_MILLIS));
     }
 
+    Optional<List<JourneyAnalysis.GroundSpeed>> groundSpeed(String birdId) {
+        return Optional.ofNullable(tracks.get(birdId))
+                .map(track -> JourneyAnalysis.groundSpeed(track.observations().values(), MAX_GAP_MILLIS));
+    }
+
     Map<String, Position> positionsAt(long time) {
         var result = new LinkedHashMap<String, Position>();
         for (var bird : catalogue.birds()) {

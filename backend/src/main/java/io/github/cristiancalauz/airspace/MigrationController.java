@@ -220,6 +220,13 @@ class MigrationController {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Unknown bird"));
     }
 
+    @GetMapping("/birds/{birdId}/ground-speed")
+    List<JourneyAnalysis.GroundSpeed> groundSpeed(@PathVariable String birdId,
+            @RequestParam(defaultValue = MigrationLibrary.DEFAULT_COHORT) String cohort) {
+        return archive(cohort).groundSpeed(birdId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Unknown bird"));
+    }
+
     @GetMapping("/journey-separation")
     List<JourneyAnalysis.DailySeparation> separation(@RequestParam String left, @RequestParam String right,
             @RequestParam(defaultValue = "day-start") String sample, @RequestParam(defaultValue = "elapsed") String align) {

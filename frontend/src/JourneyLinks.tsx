@@ -1,6 +1,6 @@
 import { ShareLink } from './ShareLink';
 
-export type JourneySelection = { cohort: string; birdId?: string; time?: number; layer?: 'movement'; follow?: boolean };
+export type JourneySelection = { cohort: string; birdId?: string; time?: number; layer?: 'movement' | 'speed'; follow?: boolean };
 export type ReplayTarget = JourneySelection & { birdId: string; time: number };
 
 export const GIBRALTAR_JOURNEY = {
@@ -49,11 +49,12 @@ export function readJourneyLink(search: string): JourneySelection | null {
   const at = query.get('at');
   if (cohort === null && bird === null && at === null) return null;
   const time = at && UTC_DATE.test(at) ? Date.parse(at) : NaN;
+  const layer = query.get('layer');
   return {
     cohort: cohort && ID.test(cohort) ? cohort : 'first',
     birdId: bird && ID.test(bird) ? bird : undefined,
     time: Number.isFinite(time) && new Date(time).toISOString().slice(0, 19) === at?.slice(0, 19) ? time : undefined,
-    layer: query.get('layer') === 'movement' ? 'movement' : undefined,
+    layer: layer === 'movement' || layer === 'speed' ? layer : undefined,
     follow: query.get('follow') === '1' || undefined,
   };
 }
@@ -94,7 +95,8 @@ export function FeaturedJourneys({ onOpen }: { onOpen: (selection: JourneySelect
 }
 
 export function ShareJourney({ selection, disabled }: { selection: JourneySelection; disabled: boolean }) {
-  const options = [selection.layer === 'movement' && 'daily movement highlighted', selection.follow && 'the camera following the bird']
+  const options = [selection.layer === 'movement' && 'daily movement highlighted',
+    selection.layer === 'speed' && 'ground speed shown', selection.follow && 'the camera following the bird']
     .filter(Boolean);
   return <ShareLink title="Share journey" label="Journey link"
     description={`Open the same bird and replay date${options.length ? ` with ${options.join(' and ')}` : ''}.`}
