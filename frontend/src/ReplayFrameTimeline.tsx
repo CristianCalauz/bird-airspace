@@ -147,9 +147,10 @@ function LiveTimeline({ left, right, leftName, rightName }: Props) {
   </div>;
 }
 
-export function ReplayFrameTimeline(props: Props) {
-  const [open, setOpen] = useState(false);
-  return <details className="frame-timeline" onToggle={event => setOpen(event.currentTarget.open)}>
+export function ReplayFrameTimeline({ open, onOpenChange, ...props }: Props & {
+  open: boolean; onOpenChange: (open: boolean) => void;
+}) {
+  return <details className="frame-timeline" open={open} onToggle={event => onOpenChange(event.currentTarget.open)}>
     <summary>Live Java frame timeline</summary>
     {open && <LiveTimeline {...props} />}
   </details>;

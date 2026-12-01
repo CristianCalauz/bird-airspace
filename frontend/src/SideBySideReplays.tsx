@@ -14,7 +14,7 @@ import { ReplayMap } from './ReplayMap';
 import { ReplayWriterComparison } from './ReplayWriterComparison';
 import { ReplayWriterPool } from './ReplayWriterPool';
 import { SharedReplayMap, type ReplayMapState, type SharedWindSettings } from './SharedReplayMap';
-import { calendarReplayLabel, lastSharedReplayDay, withinDayLabel, type ComparisonLayer, type ComparisonView, type ReplayTimes } from './comparisonLinks';
+import { calendarReplayLabel, lastSharedReplayDay, withinDayLabel, type ComparisonLayer, type ComparisonView, type DiagnosticPanel, type ReplayTimes } from './comparisonLinks';
 
 export type JourneyChoice = { cohort: Cohort; bird: Bird; key: string; name: string };
 export type ReplayStart = { elapsedMillis: number } | { calendarTime: number } | { replayTimes: ReplayTimes };
@@ -26,6 +26,7 @@ type RegisterReplay = (choiceKey: string, replay?: ActiveReplay) => void;
 type ReportMap = (choiceKey: string, state?: ReplayMapState) => void;
 type SharedCommandResult = { leftId: string; rightId: string; sample?: PairedCommandSample };
 type RenderShareLink = (readTimes: () => ReplayTimes | undefined) => ReactNode;
+type DiagnosticPanels = { panels: DiagnosticPanel[]; onPanelChange: (panel: DiagnosticPanel, open: boolean) => void };
 
 function replayTimesAt(left: Bird, right: Bird, target?: ReplayStart): ReplayTimes {
   if (target && 'replayTimes' in target) return target.replayTimes;
@@ -175,7 +176,7 @@ function ReplayPane({ choice, colour, register, reportMap, showDiagnostics, laye
 }
 
 function ReplayPair({ left, right, showDiagnostics, onDiagnosticsChange, layer, onLayerChange, sharedMap, onSharedMapChange,
-  positionView, windSettings, day, offsetMillis, onDayChange, calendar, startAt, shareLink }: {
+  positionView, windSettings, day, offsetMillis, onDayChange, calendar, startAt, shareLink, panels, onPanelChange }: DiagnosticPanels & {
   left: JourneyChoice; right: JourneyChoice; showDiagnostics: boolean; layer?: ComparisonLayer;
   onDiagnosticsChange: (show: boolean) => void; onLayerChange: (layer?: ComparisonLayer) => void; shareLink: RenderShareLink;
   sharedMap: boolean; onSharedMapChange: (shared: boolean) => void;
@@ -361,8 +362,11 @@ function ReplayPair({ left, right, showDiagnostics, onDiagnosticsChange, layer, 
       {showDiagnostics && lastCommand?.sample && <PairedCommandMetrics {...lastCommand.sample}
         leftName={left.name} rightName={right.name} />}
       {showDiagnostics && <>
-        <ReplayFrameTimeline left={leftSession} right={rightSession} leftName={left.name} rightName={right.name} />
-        <ReplayWriterPool /><ReplayWriterComparison /><PairedBenchmark />
+        <ReplayFrameTimeline left={leftSession} right={rightSession} leftName={left.name} rightName={right.name}
+          open={panels.includes('timeline')} onOpenChange={open => onPanelChange('timeline', open)} />
+        <ReplayWriterPool open={panels.includes('pool')} onOpenChange={open => onPanelChange('pool', open)} />
+        <ReplayWriterComparison open={panels.includes('scheduling')} onOpenChange={open => onPanelChange('scheduling', open)} />
+        <PairedBenchmark />
       </>}
       {sharedMap && (leftMap && rightMap
         ? <SharedReplayMap left={leftMap} right={rightMap} leftRegion={left.cohort.season.region}
@@ -389,7 +393,7 @@ function ReplayPair({ left, right, showDiagnostics, onDiagnosticsChange, layer, 
 }
 
 export function SideBySideReplays({ left, right, view, onViewChange, layer, onLayerChange, sharedMap, onSharedMapChange, positionView,
-  windSettings, day, offsetMillis, onDayChange, calendar, startAt, summaryRef, shareLink }: {
+  windSettings, day, offsetMillis, onDayChange, calendar, startAt, summaryRef, shareLink, panels, onPanelChange }: DiagnosticPanels & {
   left: JourneyChoice; right: JourneyChoice; view: ComparisonView; onViewChange: (view: ComparisonView) => void;
   layer?: ComparisonLayer; onLayerChange: (layer?: ComparisonLayer) => void;
   sharedMap: boolean; onSharedMapChange: (shared: boolean) => void;
@@ -410,10 +414,11 @@ export function SideBySideReplays({ left, right, view, onViewChange, layer, onLa
         <p>{calendar?.time !== undefined
           ? 'Play both starts the clocks together and stops them at the end of the shared recording span.'
           : view === 'streams'
-          ? 'Play one bird to count its Java frames. Pause it to release its stream and watch the live writer pool.'
+          ? 'Play either bird and watch its frames arrive on the live timeline. With a bird paused, you can release its Java writer.'
           : 'Each bird has its own Java replay clock. Use the shared slider to choose an elapsed day for both.'}</p>
         <ReplayPair left={left} right={right} showDiagnostics={view === 'streams'}
           onDiagnosticsChange={show => onViewChange(show ? 'streams' : 'paired')}
+          panels={panels} onPanelChange={onPanelChange}
           layer={layer} onLayerChange={onLayerChange}
           sharedMap={sharedMap} onSharedMapChange={onSharedMapChange} positionView={positionView}
           windSettings={windSettings}

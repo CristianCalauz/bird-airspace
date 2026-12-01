@@ -34,12 +34,7 @@ const centralOsprey = {
   cohort: 'osprey-2008', birdId: 'osprey-74991', time: Date.parse('2008-11-30T15:00:00.000Z'),
   coordinates: [14.53117, 9.686], altitudeM: 240,
 };
-const pairedQuery = new URLSearchParams({
-  left: `${linusFirstFix.cohort}/${linusFirstFix.birdId}`,
-  right: `${craneFirstFix.cohort}/${craneFirstFix.birdId}`,
-  chart: 'distance', align: 'elapsed', view: 'streams',
-});
-const pairedPath = `/?${pairedQuery}#paired-replay`;
+const pairedPath = '/?demo=java#paired-replay';
 const request = (path, options) => fetch(new URL(path, base), { signal: AbortSignal.timeout(20_000), ...options });
 
 async function send(path, body, expectedStatus) {

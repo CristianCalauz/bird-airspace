@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState, type CSSProperties } from 're
 import { altitudeReferenceLabel, loadAlongTrackWind, loadAltitudeProfile, loadDailyGroundSpeed, loadDailyMovement, loadJourney,
   loadJourneySeparation, loadWindProfile, type AlongTrackWindProfile, type Cohort, type DailyGroundSpeedProfile,
   type DailyMovementProfile, type DailySeparation, type Journey, type RouteAltitudeProfile, type RouteWindProfile, type SeparationSampling } from './archive';
-import { calendarReplayLabel, calendarReplayRange, comparisonUrl, readComparisonLink, utcDayIndex, withinDayLabel, type Alignment, type ComparisonSelection, type Metric, type ReplayTimes } from './comparisonLinks';
+import { calendarReplayLabel, calendarReplayRange, comparisonUrl, readComparisonLink, utcDayIndex, withinDayLabel, type Alignment, type ComparisonSelection, type DiagnosticPanel, type Metric, type ReplayTimes } from './comparisonLinks';
 import type { ReplayTarget } from './JourneyLinks';
 import { ShareLink } from './ShareLink';
 import { SeparationChart } from './SeparationChart';
@@ -434,6 +434,13 @@ export function JourneyComparison({ cohorts, replayReady, onReplay }: {
   const changePositionFocus = useCallback((focus: ComparisonSelection['focus']) => {
     setSelection(current => current.focus === focus ? current : { ...current, focus });
   }, []);
+  function changeDiagnosticPanel(panel: DiagnosticPanel, open: boolean) {
+    setSelection(current => {
+      const panels = current.panels ?? [];
+      if (current.view !== 'streams' || panels.includes(panel) === open) return current;
+      return { ...current, panels: open ? [...panels, panel] : panels.filter(value => value !== panel) };
+    });
+  }
   const sharedOptions = [view === 'streams' && 'Java stream diagnostics',
     selection.layer === 'movement' && 'daily route highlights', selection.layer === 'speed' && 'ground speed shown',
     selection.layer === 'wind' && 'historical winds', selection.layer === 'direction' && 'route direction shown',
@@ -567,6 +574,7 @@ export function JourneyComparison({ cohorts, replayReady, onReplay }: {
       </div> : <p className="comparison-status" role="status">Loading journey profiles…</p>}
       <SideBySideReplays left={left} right={right} view={view} summaryRef={pairedHeading} shareLink={shareLink}
         layer={selection.layer}
+        panels={selection.panels ?? []} onPanelChange={changeDiagnosticPanel}
         sharedMap={sharedMap} positionView={{ focus: positionFocus, onChange: changePositionFocus }}
         windSettings={{ from: selection.windFrom, onChange: windFrom => setSelection(current => ({ ...current, windFrom })),
           replayDates: selection.replayWindDates,
@@ -577,7 +585,7 @@ export function JourneyComparison({ cohorts, replayReady, onReplay }: {
         onSharedMapChange={shared => setSelection(current => ({ ...current, layout: shared ? 'shared' : undefined,
           focus: shared ? current.focus : undefined }))}
         onViewChange={next => setSelection(current => next === 'chart'
-          ? { ...current, view: next, day: undefined, offsetMillis: undefined, calendarTime: undefined, startAt: undefined, focus: undefined }
+          ? { ...current, view: next, day: undefined, offsetMillis: undefined, calendarTime: undefined, startAt: undefined, focus: undefined, panels: undefined }
           : { ...current, view: next })} />
     </section>
   );

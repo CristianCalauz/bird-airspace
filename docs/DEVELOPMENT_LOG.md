@@ -2,12 +2,19 @@
 
 Add the newest dated entry at the top. Record the change or question, what we tried, what the evidence showed, and the next step. Link the relevant commit, demo, screenshot, or benchmark so a future reader can trace the outcome.
 
+## 2026-12-01 — Open the live Java demo from a portfolio link
+
+- **Demo.** The atlas button and tour card now use `/?demo=java#paired-replay`. The link focuses the paired controls and opens the live frame timeline for Linus B and Crane 15015. A second link opens the scheduling experiment so a reviewer can run the same stork workload on virtual threads and a fixed pool. [Local demo links](../README.md#bird-airspace)
+- **Sharing.** Comparison links save which of the timeline, writer pool, and scheduling panels are open. The same link can save both Java-confirmed replay times and opens each bird paused. Closing the timeline clears its capture. Closing the writer pool stops its polling.
+- **Verification.** Chrome exercised both launch links and matched both restored times to the first paused frames sent by Java at 1,440 and 320 pixels. Three virtual tasks overlapped in both scheduling runs. The fixed pool ran one or three tasks at once as configured. The timeline regression check, 39 Java tests, and all six packaged replay smoke checks passed.
+- **Deployment.** Recorded the two portfolio launch URLs for use with the service origin assigned by the host. [Deployment checks](DEPLOYMENT.md#verify-the-deployment)
+
 ## 2026-12-01 — Winds on the cranes’ spring return
 
 - **Archive.** Exported 12,331 NOAA vectors at 850 hPa across all 59 spring dates. Spring and autumn wind files both rebuilt byte for byte on the same grid. [Coverage and checksums](../data/README.md#historical-wind)
 - **Replay.** Enabled the spring wind overlay, stopover series, and wind charts. Crane 15015’s autumn and spring sessions each carry a sample for their own UTC date on the shared map. [Local comparison](../README.md#journey-links)
 - **Phone.** The same tag’s full name and season crowded the selected date out of the arrow menu. The menu uses the season and UTC date for that comparison. The map legend and sample cards show the full names.
-- **Verification.** Matched all 59 Java fields, 118 daily route samples, 19 along-track samples, and 72 daily readings across eight stopovers. Chrome checked both map layouts, the globe, wind request recovery, and a fresh visit to the two-date link at desktop and 320-pixel widths. All 39 Java tests and six packaged replay smoke checks passed.
+- **Verification.** Matched all 59 Java fields, 118 daily route samples, 19 along-track samples, and 72 daily readings across eight stopovers. Chrome checked both map layouts, the globe, wind request recovery, and a fresh visit to the two-date link at desktop and 320-pixel widths. All 39 Java tests and six packaged replay smoke checks passed. [GitHub Actions run](https://github.com/CristianCalauz/bird-airspace/actions/runs/46585552128)
 
 ## 2026-12-01 — Follow two cranes back to Lithuania
 

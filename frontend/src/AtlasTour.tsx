@@ -1,15 +1,11 @@
 import type { MouseEvent } from 'react';
 import type { Cohort } from './archive';
 import { birdPhotos } from './birdPhotos';
-import { comparisonUrl, readComparisonLink, type Alignment, type ComparisonSelection } from './comparisonLinks';
+import { comparisonUrl, javaDemoUrl, readComparisonLink, type Alignment, type ComparisonSelection } from './comparisonLinks';
 import { GIBRALTAR_JOURNEY, journeyUrl, type JourneySelection } from './JourneyLinks';
 import { readSeasonPairLink, seasonPairRankingUrl, type SeasonPairLink } from './seasonPairLinks';
 
 type TourComparison = ComparisonSelection & { alignment: Alignment };
-
-export const JAVA_REPLAY_DEMO = {
-  left: 'first/linus-b', right: 'crane-2016/crane-15015', metric: 'distance', alignment: 'elapsed', view: 'streams',
-} satisfies TourComparison;
 
 const STORK_OSPREY_DEMO = {
   left: 'eastern-2016/gili', right: 'osprey-2011/osprey-68562', metric: 'separation', alignment: 'elapsed',
@@ -42,7 +38,7 @@ export function atlasTourCards(cohorts: Cohort[]) {
     ?.birds.some(bird => bird.id === GIBRALTAR_JOURNEY.birdId
       && bird.start <= GIBRALTAR_JOURNEY.time && bird.end >= GIBRALTAR_JOURNEY.time);
   const compare = comparisonUrl(STORK_OSPREY_DEMO);
-  const streams = comparisonUrl(JAVA_REPLAY_DEMO);
+  const streams = javaDemoUrl();
   const close = comparisonUrl(CLOSEST_STORK_DEMO);
   const matrix = seasonPairRankingUrl(STORK_MATRIX_DEMO);
   const sharedSample = readComparisonLink(compare.search, cohorts);
@@ -81,7 +77,7 @@ export function atlasTourCards(cohorts: Cohort[]) {
     },
     {
       title: 'Watch two Java streams',
-      description: 'Play Linus B and watch its frame count rise while Crane 15015 stays paused.',
+      description: 'Play Linus B and watch frames arrive on the timeline while Crane 15015 stays paused.',
       photo: birdPhotos['common-crane'],
       url: streams,
       available: readComparisonLink(streams.search, cohorts),

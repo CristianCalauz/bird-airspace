@@ -2,10 +2,10 @@ import { Activity, Bird, CalendarDays, Database, Pause, Play, RotateCcw } from '
 import { StrictMode, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { createRoot } from 'react-dom/client';
 import { AltitudeProfile } from './AltitudeProfile';
-import { AtlasTour, JAVA_REPLAY_DEMO, atlasTourCards, reopenComparison } from './AtlasTour';
+import { AtlasTour, atlasTourCards, reopenComparison } from './AtlasTour';
 import { loadArchive, loadCohorts, loadTrackCoverage, positionAt, type Archive, type Cohort, type MigrationSeason, type Position, type TrackCoverage } from './archive';
 import { DesktopBirdInspector, MapSummary, MobileBirdInspector } from './BirdInspector';
-import { comparisonUrl, readComparisonLink } from './comparisonLinks';
+import { javaDemoUrl, readComparisonLink } from './comparisonLinks';
 import { JourneyComparison } from './JourneyComparison';
 import { FeaturedJourneys, journeyUrl, readJourneyLink, ShareJourney, type JourneySelection } from './JourneyLinks';
 import { useGroundSpeed } from './groundSpeed';
@@ -176,7 +176,7 @@ function App() {
   const seasons = [...new Map(cohorts.map(group => [group.season.id, group.season])).values()];
   const coverage = loadedCoverage?.season === season.id ? loadedCoverage.grid : undefined;
   const coverageEnabled = mapLayer === 'coverage';
-  const demoUrl = comparisonUrl(JAVA_REPLAY_DEMO);
+  const demoUrl = javaDemoUrl();
   const demoAvailable = readComparisonLink(demoUrl.search, cohorts);
   const tour = atlasTourCards(cohorts);
 

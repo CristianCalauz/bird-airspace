@@ -47,9 +47,10 @@ function LivePool() {
   </div>;
 }
 
-export function ReplayWriterPool() {
-  const [open, setOpen] = useState(false);
-  return <details className="writer-pool" onToggle={event => setOpen(event.currentTarget.open)}>
+export function ReplayWriterPool({ open: controlledOpen, onOpenChange }: { open?: boolean; onOpenChange?: (open: boolean) => void }) {
+  const [localOpen, setLocalOpen] = useState(false);
+  const open = controlledOpen ?? localOpen;
+  return <details className="writer-pool" open={open} onToggle={event => (onOpenChange ?? setLocalOpen)(event.currentTarget.open)}>
     <summary>Live Java writer pool</summary>
     {open && <LivePool />}
   </details>;

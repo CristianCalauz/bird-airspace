@@ -4,6 +4,8 @@ import { UTC_DAY_MS } from './replay';
 export type Alignment = 'calendar' | 'elapsed';
 export type Metric = 'distance' | 'movement' | 'ground-speed' | 'wind' | 'along-track-wind' | 'altitude' | 'separation';
 export type ComparisonView = 'chart' | 'paired' | 'streams';
+const DIAGNOSTIC_PANELS = ['timeline', 'pool', 'scheduling'] as const;
+export type DiagnosticPanel = typeof DIAGNOSTIC_PANELS[number];
 export type ComparisonLayer = 'movement' | 'speed' | 'wind' | 'direction' | 'altitude';
 export type WindReference = 'left' | 'right';
 export type PositionFocus = 'positions' | 'follow';
@@ -14,6 +16,7 @@ export type ComparisonSelection = {
   metric: Metric;
   alignment?: Alignment;
   view: ComparisonView;
+  panels?: DiagnosticPanel[];
   layer?: ComparisonLayer;
   layout?: 'shared';
   focus?: PositionFocus;
@@ -27,6 +30,18 @@ export type ComparisonSelection = {
   calendarDay?: number;
   replayTimes?: ReplayTimes;
 };
+
+const JAVA_REPLAY_DEMO = {
+  left: 'first/linus-b', right: 'crane-2016/crane-15015', metric: 'distance', alignment: 'elapsed', view: 'streams',
+  panels: ['timeline'],
+} satisfies ComparisonSelection;
+
+export function javaDemoUrl(): URL {
+  const url = new URL(window.location.href);
+  url.search = '?demo=java';
+  url.hash = 'paired-replay';
+  return url;
+}
 
 const replayDate = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 
@@ -70,19 +85,22 @@ function boundedReplayTime(value: string | null, range?: { start: number; end: n
 
 export function readComparisonLink(search: string, cohorts: Cohort[]): ComparisonSelection | undefined {
   const query = new URLSearchParams(search);
-  const left = query.get('left');
-  const right = query.get('right');
+  const demo = query.get('demo') === 'java' && !query.has('left') && !query.has('right') ? JAVA_REPLAY_DEMO : undefined;
+  const left = query.get('left') ?? demo?.left;
+  const right = query.get('right') ?? demo?.right;
   if (!left || !right || left === right) return;
   const available = new Map<string, Bird>(cohorts.flatMap(cohort => cohort.birds.map(bird => [`${cohort.id}/${bird.id}`, bird] as const)));
   const first = available.get(left);
   const second = available.get(right);
   if (!first || !second) return;
 
-  const align = query.get('align');
-  const metric = query.get('chart');
+  const align = query.get('align') ?? demo?.alignment;
+  const metric = query.get('chart') ?? demo?.metric;
   const sample = query.get('sample');
-  const requestedView = query.get('view');
+  const requestedView = query.get('view') ?? demo?.view;
   const view = requestedView === 'paired' || requestedView === 'streams' ? requestedView : 'chart';
+  const requestedPanels = query.get('panels')?.split(',');
+  const panels = requestedPanels ? DIAGNOSTIC_PANELS.filter(panel => requestedPanels.includes(panel)) : demo?.panels;
   const layout = view !== 'chart' && query.get('layout') === 'shared' ? 'shared' : undefined;
   const focus = query.get('focus');
   const layer = query.get('layer');
@@ -107,6 +125,7 @@ export function readComparisonLink(search: string, cohorts: Cohort[]): Compariso
       || metric === 'along-track-wind' || metric === 'altitude' || metric === 'separation' ? metric : 'distance',
     alignment: align === 'calendar' || align === 'elapsed' ? align : undefined,
     view,
+    panels: view === 'streams' ? panels : undefined,
     layer: view !== 'chart' && (layer === 'movement' || layer === 'speed' || layer === 'wind'
       || layer === 'direction' || layer === 'altitude') ? layer : undefined,
     layout,
@@ -138,6 +157,9 @@ export function comparisonUrl(selection: ComparisonSelection & { alignment: Alig
   }
   if (selection.view !== 'chart') {
     url.searchParams.set('view', selection.view);
+    if (selection.view === 'streams' && selection.panels?.length) {
+      url.searchParams.set('panels', DIAGNOSTIC_PANELS.filter(panel => selection.panels?.includes(panel)).join(','));
+    }
     if (selection.layer) url.searchParams.set('layer', selection.layer);
     if (selection.layout) url.searchParams.set('layout', selection.layout);
     if (selection.layout === 'shared' && selection.focus) url.searchParams.set('focus', selection.focus);

@@ -35,7 +35,7 @@ function ComparisonResults({ framesPerBird, platformWorkers, virtual, platform }
   </figure>;
 }
 
-export function ReplayWriterComparison() {
+export function ReplayWriterComparison({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
   const workerSelectId = useId();
   const [platformWorkers, setPlatformWorkers] = useState(1);
   const [result, setResult] = useState<WriterComparisonReport | 'running' | 'busy' | 'failed'>();
@@ -58,7 +58,7 @@ export function ReplayWriterComparison() {
     }
   }
 
-  return <details className="writer-comparison">
+  return <details className="writer-comparison" open={open} onToggle={event => onOpenChange(event.currentTarget.open)}>
     <summary>Compare Java writer scheduling</summary>
     <div className="writer-comparison-body">
       <p>Java generates frames in memory for the same three storks in both executors. Each bar includes waiting for the next frame.</p>

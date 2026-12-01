@@ -562,6 +562,11 @@ The local build now includes all 15 white storks and 28,249 retained fixes from 
 - Add daily NOAA winds for both spring 2017 crane tracks on the existing crane grid. Enable the overlay, wind charts, stopover readings, and Java frame samples for the new season.
 - **Release check.** Reproduce both crane wind exports. Match the spring fields and route samples to the archive, compare autumn and spring dates for the same tag, and restore the two-date link at desktop and phone widths.
 
+## v2.0 — Open the live Java demo from a portfolio link
+
+- Give the two-bird replay a short launch link with the live timeline open. Provide a second entry to the virtual-thread and platform-thread scheduling experiment. Save open diagnostics panels in comparison links alongside both replay times.
+- **Release check.** Open the demo at desktop and phone widths, run one bird and compare both scheduling executors, and reopen a shared pair at its saved times and panels. Check existing comparison links and both packaged Java writer modes.
+
 ## Frontend and deployment
 
 Use **React, TypeScript, Vite, and MapLibre GL JS**. React handles the timeline, filters, and bird inspector. MapLibre handles the basemap, trails, and moving markers with GeoJSON layers. Update the map layers directly between frames so the React interface only renders when its visible state changes. [Vite guide](https://vite.dev/guide/) · [MapLibre route animation example](https://maplibre.org/maplibre-gl-js/docs/examples/animate-a-point-along-a-route/)
