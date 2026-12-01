@@ -602,6 +602,11 @@ The local build now includes all 15 white storks and 28,249 retained fixes from 
 - Add a separate HTML report download to manual **Replay container** runs. Extract it from the tested Java jar and include a SHA-256 checksum alongside it.
 - **Release check.** Verify the extracted report against the jar and the frontend build. Confirm that a manual GitHub run uploads both downloads after both writer modes pass their smoke checks.
 
+## v2.8 — See day and night on a journey replay
+
+- Shade the night side of Earth from the journey’s UTC replay clock. Draw the layer beneath the routes on the map and globe. Label the light at the selected bird’s usable position and save the layer in journey links. [NOAA solar position equations](https://www.gml.noaa.gov/grad/solcalc/solareqns.PDF)
+- **Release check.** Verify the night geometry across the date line and both solstices. Compare a night fix and a daylight fix, seek between them in the same Java replay, and reopen the layer from a shared link. Verify the GPS gap label on desktop and phone.
+
 ## Frontend and deployment
 
 Use **React, TypeScript, Vite, and MapLibre GL JS**. React handles the timeline, filters, and bird inspector. MapLibre handles the basemap, trails, and moving markers with GeoJSON layers. Update the map layers directly between frames so the React interface only renders when its visible state changes. [Vite guide](https://vite.dev/guide/) · [MapLibre route animation example](https://maplibre.org/maplibre-gl-js/docs/examples/animate-a-point-along-a-route/)

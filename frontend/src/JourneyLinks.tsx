@@ -1,6 +1,6 @@
 import { ShareLink } from './ShareLink';
 
-export type JourneySelection = { cohort: string; birdId?: string; time?: number; layer?: 'movement' | 'speed' | 'direction' | 'altitude'; follow?: boolean };
+export type JourneySelection = { cohort: string; birdId?: string; time?: number; layer?: 'movement' | 'speed' | 'direction' | 'altitude' | 'daylight'; follow?: boolean };
 export type ReplayTarget = JourneySelection & { birdId: string; time: number };
 
 export const GIBRALTAR_JOURNEY = {
@@ -70,7 +70,7 @@ export function readJourneyLink(search: string): JourneySelection | null {
     cohort: cohort && ID.test(cohort) ? cohort : 'first',
     birdId: bird && ID.test(bird) ? bird : undefined,
     time: Number.isFinite(time) && new Date(time).toISOString().slice(0, 19) === at?.slice(0, 19) ? time : undefined,
-    layer: layer === 'movement' || layer === 'speed' || layer === 'direction' || layer === 'altitude' ? layer : undefined,
+    layer: layer === 'movement' || layer === 'speed' || layer === 'direction' || layer === 'altitude' || layer === 'daylight' ? layer : undefined,
     follow: query.get('follow') === '1' || undefined,
   };
 }
@@ -114,6 +114,7 @@ export function ShareJourney({ selection, disabled }: { selection: JourneySelect
   const options = [selection.layer === 'movement' && 'daily movement highlighted',
     selection.layer === 'speed' && 'ground speed shown', selection.layer === 'direction' && 'route direction shown',
     selection.layer === 'altitude' && 'GPS altitude fixes shown',
+    selection.layer === 'daylight' && 'night shading',
     selection.follow && 'the camera following the bird']
     .filter(Boolean);
   return <ShareLink title="Share journey" label="Journey link"

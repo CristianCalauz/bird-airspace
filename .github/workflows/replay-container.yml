@@ -26,6 +26,8 @@ jobs:
         with:
           node-version: '24'
           package-manager-cache: false
+      - name: Check day and night map geometry
+        run: node --test frontend/test/sunlight.test.mjs
       - name: Build the deployment image and run Java tests
         run: docker build --tag bird-airspace:ci .
       - name: Smoke test the packaged atlas and both Java stream writers

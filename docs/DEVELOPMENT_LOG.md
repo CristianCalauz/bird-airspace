@@ -2,10 +2,16 @@
 
 Add the newest dated entry at the top. Record the change or question, what we tried, what the evidence showed, and the next step. Link the relevant commit, demo, screenshot, or benchmark so a future reader can trace the outcome.
 
+## 2026-12-01 — See day and night on a journey replay
+
+- **Map.** Added a night layer over terrain and beneath labels and routes in the single-journey map and globe. It follows the replay minute. The readout sits below the map to give the flight path more room on a phone and labels light at the bird’s usable position. The map uses the solar zenith at the geometric horizon. [NOAA solar position equations](https://www.gml.noaa.gov/grad/solcalc/solareqns.PDF)
+- **Sharing.** Journey links preserve the layer alongside the archived time. The examples show Linus B at a nighttime fix in Germany and in daylight at Gibraltar. [Local journey links](../README.md#bird-airspace)
+- **Verification.** Checked the night geometry against the solar horizon at 80,238 locations and added equinox and date-line cases to CI. Chrome verified that the map darkens at Linus B’s nighttime fix, a Java seek updates the daylight label, the shared link restores the layer, and the layer shows an unavailable position through a GPS gap. Map and globe checks passed at 1,440 and 320 pixels. All 39 Java tests and six packaged smoke checks passed.
+
 ## 2026-12-01 — Download the tested scheduling report from GitHub Actions
 
 - **Packaging.** Manual **Replay container** runs now extract the portable HTML from the jar copied out of the tested image. The report and its SHA-256 checksum get a separate download named by build commit and attempt. [Download instructions](DEPLOYMENT.md#download-the-recorded-scheduling-report)
-- **Verification.** Ran the workflow’s Bash packaging commands locally against the tested jar. Both checksums matched, the report matched the frontend build byte for byte, and the ZIP round trip preserved it. Packaging stopped when a fixture jar lacked the report. The GitHub upload awaits a manual run of this change.
+- **Verification.** Ran the workflow’s Bash packaging commands locally against the tested jar. Both checksums matched, the report matched the frontend build byte for byte, and the ZIP round trip preserved it. Packaging stopped when a fixture jar lacked the report. The manual GitHub run uploaded both downloads. The downloaded checksums matched and the downloaded jar passed its paired replay check. [GitHub artifacts](https://github.com/CristianCalauz/bird-airspace/actions/runs/46597302742#artifacts)
 
 ## 2026-12-01 — Open recorded Java scheduling runs offline
 

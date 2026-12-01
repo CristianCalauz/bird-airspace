@@ -1,5 +1,5 @@
 import type { Feature, FeatureCollection, LineString, Point, Polygon } from 'geojson';
-import { ChevronsRight, Gauge, Globe2, Layers, LocateFixed, Map as MapIcon, Mountain, Navigation, Route, Wind } from 'lucide-react';
+import { ChevronsRight, Gauge, Globe2, Layers, LocateFixed, Map as MapIcon, Mountain, Navigation, Route, SunMoon, Wind } from 'lucide-react';
 import { LngLat, LngLatBounds, Map, Marker, NavigationControl, ScaleControl, type ExpressionSpecification, type FilterSpecification, type GeoJSONSource, type LineLayerSpecification, type MapLibreEvent, type MapMouseEvent, type StyleSpecification } from 'maplibre-gl';
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { altitudeReferenceLabel, loadWind, type AltitudeReference, type Archive, type MapRegion, type Observation, type Position, type TrackCoverage, type WindField, type WindSample } from './archive';
@@ -8,6 +8,7 @@ import type { PositionFocus } from './comparisonLinks';
 import { GROUND_SPEED_BANDS, type GroundSpeedReading } from './groundSpeed';
 import { UTC_DAY_MS } from './replay';
 import { chunkRoute, routeInWindow, routeProgress } from './routeProgress';
+import { isSunlit, nightPolygons, sunPosition } from './sunlight';
 import { formatWind, formatWindVector, WIND_BANDS, windArrows, windGrid } from './wind';
 import 'maplibre-gl/dist/maplibre-gl.css';
 
@@ -291,6 +292,7 @@ export type GroundSpeedOverlay = {
   onToggle?: () => void;
 };
 export type RouteDirectionOverlay = { enabled: boolean; onToggle?: () => void };
+export type DaylightOverlay = { enabled: boolean; time: number; onToggle: () => void };
 export type AltitudeOverlay = {
   enabled: boolean;
   references: Readonly<Record<string, AltitudeReference | undefined>>;
@@ -344,6 +346,7 @@ type Props = {
   groundSpeed?: GroundSpeedOverlay;
   direction?: RouteDirectionOverlay;
   altitude?: AltitudeOverlay;
+  daylight?: DaylightOverlay;
   connector?: ReplayConnector;
   positionView?: PositionView;
   followView?: FollowView;
@@ -353,7 +356,7 @@ type Props = {
 };
 
 export function MigrationMap({ archive, positions, selected, onSelect, projection, onProjectionChange,
-  coverage, wind, movement, groundSpeed, direction, altitude, connector, positionView, followView, label, region, fallback }: Props) {
+  coverage, wind, movement, groundSpeed, direction, altitude, daylight, connector, positionView, followView, label, region, fallback }: Props) {
   const container = useRef<HTMLDivElement>(null);
   const overlayControls = useRef<HTMLDivElement>(null);
   const mapRef = useRef<Map | null>(null);
@@ -376,6 +379,12 @@ export function MigrationMap({ archive, positions, selected, onSelect, projectio
   const tracks = useMemo(() => archive.tracks.map(({ id, colour, segments }) => ({ id, colour, chunks: chunkRoute(segments) })), [archive]);
   const hasMovement = movement !== undefined;
   const hasGroundSpeed = groundSpeed !== undefined;
+  const hasDaylight = daylight !== undefined;
+  const daylightTime = daylight?.enabled ? Math.floor(daylight.time / 60_000) * 60_000 : undefined;
+  const daylightStamp = daylightTime === undefined ? undefined : new Date(daylightTime).toISOString();
+  const sunlight = useMemo(() => daylightTime === undefined ? undefined : sunPosition(daylightTime), [daylightTime]);
+  const night = useMemo(() => sunlight ? nightPolygons(sunlight) : EMPTY, [sunlight]);
+  const illuminated = sunlight && usablePosition ? isSunlit(sunlight, usablePosition.coordinates) : undefined;
   const showDirection = direction?.enabled ?? false;
   const showAltitude = altitude?.enabled ?? false;
   const altitudeLayer = useMemo(() => showAltitude ? recordedAltitudes(archive.tracks, selected) : undefined,
@@ -440,6 +449,13 @@ export function MigrationMap({ archive, positions, selected, onSelect, projectio
       map.addLayer({
         id: 'shaded-relief', type: 'raster', source: 'shaded-relief', paint: { 'raster-fade-duration': 0 },
       }, 'grid');
+      if (hasDaylight) {
+        map.addSource('replay-night', { type: 'geojson', data: EMPTY, tolerance: 0.125 });
+        map.addLayer({
+          id: 'replay-night', type: 'fill', source: 'replay-night',
+          paint: { 'fill-color': '#061222', 'fill-opacity': 0.6, 'fill-antialias': false },
+        }, 'grid');
+      }
       map.addSource('track-coverage', { type: 'geojson', data: EMPTY });
       map.addLayer({
         id: 'track-coverage', type: 'fill', source: 'track-coverage',
@@ -573,7 +589,12 @@ export function MigrationMap({ archive, positions, selected, onSelect, projectio
       mapRef.current = null;
       map.remove();
     };
-  }, [archive, canFocusPositions, directionLayers, hasGroundSpeed, hasMovement, onSelect, region, regional, shared, tracks]);
+  }, [archive, canFocusPositions, directionLayers, hasDaylight, hasGroundSpeed, hasMovement, onSelect, region, regional, shared, tracks]);
+
+  useEffect(() => {
+    if (!readyMap || readyMap !== mapRef.current || !hasDaylight) return;
+    readyMap.getSource<GeoJSONSource>('replay-night')?.setData(night);
+  }, [hasDaylight, night, readyMap]);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -867,7 +888,7 @@ export function MigrationMap({ archive, positions, selected, onSelect, projectio
           </div>}
           {followView && <button className="map-overlay-toggle" type="button" aria-pressed={following} disabled={!ready}
             onClick={() => changeFollow?.(!following)}><Navigation size={15} aria-hidden="true" /> Follow bird</button>}
-          {(coverage || (wind?.available && wind.onToggle) || movement?.onToggle || groundSpeed?.onToggle || direction?.onToggle || altitude?.onToggle)
+          {(coverage || (wind?.available && wind.onToggle) || movement?.onToggle || groundSpeed?.onToggle || direction?.onToggle || altitude?.onToggle || daylight)
             && <div className="map-overlay-buttons" role="group" aria-label="Map layers">
             {coverage && <button className="map-overlay-toggle" type="button" aria-pressed={coverage.enabled} disabled={!ready}
               onClick={coverage.onToggle}><Layers size={15} aria-hidden="true" /> Track overlap</button>}
@@ -884,6 +905,8 @@ export function MigrationMap({ archive, positions, selected, onSelect, projectio
               onClick={direction.onToggle}><ChevronsRight size={15} aria-hidden="true" /> Route direction</button>}
             {altitude?.onToggle && <button className="map-overlay-toggle" type="button" aria-pressed={showAltitude} disabled={!ready}
               onClick={altitude.onToggle}><Mountain size={15} aria-hidden="true" /> GPS altitude</button>}
+            {daylight && <button className="map-overlay-toggle" type="button" aria-pressed={daylight.enabled} disabled={!ready}
+              onClick={daylight.onToggle}><SunMoon size={15} aria-hidden="true" /> Day and night</button>}
           </div>}
           {coverage?.enabled && <div className="map-overlay-key" role="status">
             {grid ? <>
@@ -923,6 +946,10 @@ export function MigrationMap({ archive, positions, selected, onSelect, projectio
         </div>
       </>}
     </div>
+    {!unavailable && daylightStamp && <div className="daylight-key" role="group" aria-label="Daylight at replay time">
+      <strong>{illuminated === undefined ? 'Position unavailable' : illuminated ? 'Daylight at replay position' : 'Night at replay position'}</strong>
+      <span>Night shaded · <time dateTime={daylightStamp}>{daylightStamp.slice(11, 16)} UTC</time></span>
+    </div>}
     {!unavailable && altitudeLayer && <div className="altitude-key" role="group" aria-label="GPS altitude legend">
       {altitudeLayer.data.features.length > 0 && <div className="altitude-key-scale">
         <strong>Recorded GPS altitude · m</strong>
