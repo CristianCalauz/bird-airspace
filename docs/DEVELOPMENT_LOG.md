@@ -2,6 +2,13 @@
 
 Add the newest dated entry at the top. Record the change or question, what we tried, what the evidence showed, and the next step. Link the relevant commit, demo, screenshot, or benchmark so a future reader can trace the outcome.
 
+## 2026-12-01 — Summarise coverage bands by latitude leg
+
+- **Column summaries.** Each column shows a bar with one proportional segment per band and exact counts in legend order. The bar counts every bird in the season. The gray segment shows missing legs.
+- **Measurements.** The summaries classify Java’s unrounded ratios with the same boundaries as the map and heatmap cells. Measured 0% belongs in the under-50% band. Each summary has a text description with the five counts.
+- **Verification.** Chrome at 1,440 and 320 pixels matched every osprey count and bar width to Java’s data. The reference leg from 38° N to 24.5° N had two birds from 50% to under 75%, two at 90% or higher, and two missing. The checks also covered fully missing stork columns, a measured zero, and the heatmap CSV. All 51 Java tests, 16 frontend tests, and six packaged smoke checks passed.
+- **Next.** Let readers highlight a coverage band across the heatmap to see which birds account for the totals.
+
 ## 2026-12-01 — Export the season coverage heatmap
 
 - **Export.** **Download heatmap CSV** writes one row per bird and latitude leg in heatmap order. It reuses the CSV encoding and precision from the single-leg ranking.

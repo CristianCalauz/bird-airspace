@@ -810,6 +810,11 @@ The local build now includes all 15 white storks and 28,249 retained fixes from 
 - Download a long-format CSV with one row per bird and latitude leg. Include known crossing fixes, measurement status, observed time, sampled distance, GPS coverage, and gap count.
 - **Release check.** Download the autumn 2009 osprey heatmap and compare all 18 rows with Java’s measurements. Compare files downloaded with different active legs, replay selections, ranking metrics, and map cutoffs. Verify a northbound custom leg and a measured zero.
 
+## v2.49 — Summarise coverage bands by latitude leg
+
+- Add a proportional bar and exact counts to each heatmap column. Use the four map coverage bands and a fifth segment for birds without a measured leg.
+- **Release check.** Match every bar and count to Java’s autumn osprey readings. Include a column with every leg missing and a fixture with measured zero coverage, and check the scrollable table on a phone.
+
 ## Frontend and deployment
 
 Use **React, TypeScript, Vite, and MapLibre GL JS**. React handles the timeline, filters, and bird inspector. MapLibre handles the basemap, trails, and moving markers with GeoJSON layers. Update the map layers directly between frames so the React interface only renders when its visible state changes. [Vite guide](https://vite.dev/guide/) · [MapLibre route animation example](https://maplibre.org/maplibre-gl-js/docs/examples/animate-a-point-along-a-route/)

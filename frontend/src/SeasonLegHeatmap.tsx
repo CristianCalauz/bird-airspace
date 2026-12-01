@@ -3,9 +3,10 @@ import { useMemo, type CSSProperties } from 'react';
 import type { SeasonCrossingTrack } from './archive';
 import { coverageLabel, latitudeLabel, sampledDistanceLabel, seasonLegReading } from './crossingSamples';
 import { seasonCoverageDownload } from './legSummary';
-import { SEASON_LEG_COVERAGE_BANDS, seasonLegCoverageColour } from './seasonLegCoverage';
+import { SEASON_LEG_COVERAGE_BANDS, seasonLegCoverageColour, seasonLegCoverageCounts } from './seasonLegCoverage';
 
 const alphabet = new Intl.Collator('en-GB', { numeric: true });
+const missingBand = { label: 'No measured leg', colour: 'var(--heatmap-missing)' };
 
 export function SeasonLegHeatmap({ season, tracks, legs, activeLeg, selected, onChoose }: {
   season: string;
@@ -18,10 +19,14 @@ export function SeasonLegHeatmap({ season, tracks, legs, activeLeg, selected, on
   const birds = useMemo(() => [...tracks].sort((first, second) => alphabet.compare(first.name, second.name))
     .map(bird => ({ ...bird, readings: legs.map((_, index) => seasonLegReading(bird.crossings, index)) })), [tracks, legs]);
   const download = useMemo(() => seasonCoverageDownload(season, legs, birds), [season, legs, birds]);
-  const columns = legs.map(({ from, to }, index) => ({
-    label: `${latitudeLabel(from)} to ${latitudeLabel(to)}`,
-    measured: birds.filter(bird => bird.readings[index]).length,
-  }));
+  const columns = useMemo(() => legs.map(({ from, to }, index) => {
+    const { bands, missing } = seasonLegCoverageCounts(birds.map(bird => bird.readings[index]?.coverage));
+    return {
+      label: `${latitudeLabel(from)} to ${latitudeLabel(to)}`,
+      measured: birds.length - missing,
+      counts: [...bands, { ...missingBand, count: missing }],
+    };
+  }), [birds, legs]);
 
   return <div className="season-leg-heatmap-body">
     {download && <a className="atlas-action season-heatmap-download" href={download.href} download={download.filename}>
@@ -31,18 +36,32 @@ export function SeasonLegHeatmap({ season, tracks, legs, activeLeg, selected, on
       {SEASON_LEG_COVERAGE_BANDS.map(({ label, colour }) => <li key={label}>
         <span className="season-matrix-swatch" style={{ '--band-bg': colour } as CSSProperties} aria-hidden="true" />{label}
       </li>)}
-      <li><span aria-hidden="true">—</span> No measured leg</li>
+      <li><span className="season-matrix-swatch" style={{ '--band-bg': missingBand.colour } as CSSProperties} aria-hidden="true" />
+        {missingBand.label}
+      </li>
     </ul>
-    <div className="season-matrix-scroll" role="region" aria-label="Scrollable season coverage heatmap" tabIndex={0}>
+    <div className="season-matrix-scroll season-coverage-scroll" role="region" aria-label="Scrollable season coverage heatmap" tabIndex={0}>
       <table className="season-matrix season-coverage-matrix" aria-label="GPS coverage by bird and latitude leg">
         <thead>
           <tr>
             <th scope="col">Bird</th>
-            {columns.map(({ label, measured }, index) => <th key={label} scope="col" data-current={index === activeLeg}>
-              <button type="button" aria-current={index === activeLeg ? 'true' : undefined} onClick={() => onChoose(index)}>
-                {label}<small>{measured} of {birds.length} measured</small>
-              </button>
-            </th>)}
+            {columns.map(({ label, measured, counts }, index) => {
+              const breakdown = counts.map(band => `${band.label}, ${band.count}`).join('. ');
+              return <th key={label} scope="col" aria-label={label} data-current={index === activeLeg}>
+                <button type="button" aria-current={index === activeLeg ? 'true' : undefined} onClick={() => onChoose(index)}>
+                  {label}<small>{measured} of {birds.length} measured</small>
+                </button>
+                <div className="season-coverage-breakdown" role="img" aria-label={`${label}. Birds in each coverage band. ${breakdown}.`} title={breakdown}>
+                  <div className="season-coverage-stack" aria-hidden="true">
+                    {counts.filter(band => band.count > 0).map(band =>
+                      <span key={band.label} style={{ backgroundColor: band.colour, flexGrow: band.count }} />)}
+                  </div>
+                  <div className="season-coverage-counts" aria-hidden="true">
+                    {counts.map(band => <span key={band.label} style={{ backgroundColor: band.colour }}>{band.count}</span>)}
+                  </div>
+                </div>
+              </th>;
+            })}
           </tr>
         </thead>
         <tbody>

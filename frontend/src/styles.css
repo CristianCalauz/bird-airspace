@@ -430,17 +430,24 @@ svg { flex-shrink: 0; }
 .season-crossing-filters, .season-crossing-controls { display: flex; flex-wrap: wrap; align-items: end; gap: .45rem .65rem; }
 .season-crossing-controls { margin-top: .55rem; }
 .season-crossing-controls .atlas-action[aria-pressed="true"] { border-color: #a1beab; background: #dfeee2; }
-.season-leg-heatmap { width: fit-content; max-width: 100%; margin-block: .65rem; border: 1px solid var(--line); border-radius: .45rem; background: var(--panel); }
+.season-leg-heatmap { --heatmap-missing: #edf1ec; width: fit-content; max-width: 100%; margin-block: .65rem; border: 1px solid var(--line); border-radius: .45rem; background: var(--panel); }
 .season-leg-heatmap > summary { padding: .55rem .68rem; color: var(--accent); font-size: .88rem; font-weight: 700; cursor: pointer; }
 .season-leg-heatmap-body { padding: 0 .65rem .65rem; }
 .season-heatmap-download { margin: .12rem 0 .38rem; }
 .season-leg-heatmap .season-matrix-key { margin-top: .2rem; }
+.season-coverage-scroll { scroll-padding-top: 7rem; }
 .season-coverage-matrix thead th { padding: 0; }
 .season-coverage-matrix thead th:first-child { padding: .32rem .42rem; }
+.season-coverage-matrix .season-matrix-gap { background-color: var(--heatmap-missing); }
 .season-coverage-matrix :is(th, td)[data-current="true"] { background-color: #dfece0; }
 .season-coverage-matrix button { width: 100%; min-height: 2.75rem; border: 0; color: var(--ink); }
 .season-coverage-matrix thead button { padding: .36rem .55rem; background: transparent; font-weight: 700; }
 .season-coverage-matrix thead button small { display: block; margin-top: .16rem; color: var(--muted); font-size: .73rem; font-weight: 400; white-space: nowrap; }
+.season-coverage-breakdown { display: grid; gap: .28rem; padding: 0 .38rem .42rem; }
+.season-coverage-stack { display: flex; height: .48rem; overflow: hidden; border: 1px solid #21413845; border-radius: .24rem; }
+.season-coverage-stack span { flex-basis: 0; }
+.season-coverage-counts { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .18rem; font-size: .71rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.season-coverage-counts span { border: 1px solid #21413828; border-radius: .18rem; }
 .season-coverage-matrix td { min-width: 7rem; }
 .season-heatmap-cell { padding: .25rem; border-radius: .24rem; background: var(--band-bg, #edf1e6); font-weight: 700; font-variant-numeric: tabular-nums; }
 .season-heatmap-cell[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--accent); }
