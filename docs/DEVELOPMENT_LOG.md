@@ -2,6 +2,13 @@
 
 Add the newest dated entry at the top. Record the change or question, what we tried, what the evidence showed, and the next step. Link the relevant commit, demo, screenshot, or benchmark so a future reader can trace the outcome.
 
+## 2026-12-01 — Inspect season route measurements
+
+- **Route details.** Clicking a route or choosing it from **Nearby routes** shows its GPS coverage and sampled distance beneath the map. The details use the Java measurements already loaded for the ranking, with the same rounding and unavailable-distance label.
+- **Inspection.** The **Inspect route** picker and pale outline track the bird independently of paired replay. If the cutoff hides that bird, its outline and measurements return when the route becomes visible again.
+- **Verification.** Chrome at 1,440 and 320 pixels matched Java’s readings for osprey and overlapping stork routes. Europa’s autumn 2018 leg from 40° N to 38° N shows 75.4% coverage and 404.2 km sampled. All 51 Java tests, 14 frontend tests, and six packaged smoke checks passed.
+- **Next.** Plot sampled distance against GPS coverage for the season leg and connect the points to the same bird selection as the map.
+
 ## 2026-12-01 — Filter the season map by GPS coverage
 
 - **Cutoff.** The slider uses the unrounded fraction of each leg covered by GPS observations. Adjusting it updates the existing map layers, including endpoints and gap markers. For the autumn 2018 stork leg from 40° N to 38° N, six of eight routes meet 75% and Linus A alone meets 100%. [Autumn storks at 75%](http://localhost:8080/?left=first%2Flinus-b&right=more%2Fredrunner&chart=latitude-crossings&latitude=40&toLatitude=38&crossingSeason=autumn-2018&seasonLegMetric=coverage&seasonLegFrom=40&seasonLegTo=38&seasonLegMap=1&seasonLegColours=coverage&seasonLegMinCoverage=75#season-crossings)

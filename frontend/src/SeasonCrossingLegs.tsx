@@ -2,14 +2,13 @@ import { Download, Map, Palette, Play } from 'lucide-react';
 import { lazy, Suspense, useCallback, useId, useMemo, useRef, useState } from 'react';
 import type { CrossingDirection, SeasonCrossingTrack } from './archive';
 import type { SeasonRankingSelection } from './comparisonLinks';
-import { coverageLabel, elapsedLabel, latitudeLabel, pairedCrossingLeg, type CrossingReplay } from './crossingSamples';
+import { coverageLabel, elapsedLabel, latitudeLabel, pairedCrossingLeg, sampledDistanceLabel, type CrossingReplay } from './crossingSamples';
 import { seasonLegSummaryDownload } from './legSummary';
 import { SEASON_LEG_COVERAGE_BANDS, seasonLegCoverageColour } from './seasonLegCoverage';
 import { ShareLink } from './ShareLink';
 
 export type SeasonLegMetric = SeasonRankingSelection['metric'];
 export type CompareSeasonCrossings = (crossing: CrossingReplay, pair: { left: string; right: string }) => void;
-const kilometres = new Intl.NumberFormat('en-GB', { maximumFractionDigits: 1 });
 const LegMap = lazy(() => import('./SeasonLegMap').then(
   module => ({ default: module.SeasonLegMap }),
   () => ({ default: () => <p className="comparison-note" role="status">The leg map couldn’t load.</p> }),
@@ -61,6 +60,7 @@ export function SeasonCrossingLegs({ tracks, season, direction, latitude, metric
   const sharedMap = showMap && rows.length > 0 ? { tracks: selection, gapId, coverage: colourByCoverage, minCoverage } : undefined;
   const routeColours = useMemo(() => showMap && colourByCoverage
     ? Object.fromEntries(rows.map(row => [row.track, seasonLegCoverageColour(row.coverage)])) : undefined, [rows, showMap, colourByCoverage]);
+  const routeReadings = useMemo(() => new globalThis.Map(rows.map(row => [row.track, row])), [rows]);
   const download = ranking && seasonLegSummaryDownload(ranking, rows);
   const maximum = distanceMetric ? rows[0]?.value || 1 : 1;
   const left = rows.find(row => row.track === selection[0]);
@@ -138,7 +138,7 @@ export function SeasonCrossingLegs({ tracks, season, direction, latitude, metric
         </div>}
         <LegMap key={index} season={season} direction={direction} from={ranking.from} to={ranking.to}
           selected={selection} onToggle={toggleTrack} gapId={gapId} onGapChange={setGapId}
-          routeColours={routeColours} visibleTracks={visibleTracks} />
+          routeColours={routeColours} visibleTracks={visibleTracks} readings={routeReadings} />
       </Suspense>}
     </div>}
     {rows.length > 0 && <>
@@ -147,7 +147,7 @@ export function SeasonCrossingLegs({ tracks, season, direction, latitude, metric
       <ol className="season-crossing-list" role="list" aria-label={distanceMetric ? 'Legs by sampled distance' : 'Legs by GPS coverage'}>
         {rows.map(({ track, name, leg, elapsed, coverage, value }) => {
           const checked = selection.includes(track);
-          const distance = leg.observedMillis ? `${kilometres.format(leg.km)} km` : 'Distance unavailable';
+          const distance = sampledDistanceLabel(leg);
           const percentage = coverageLabel(coverage);
           return <li key={track}>
             <div className="season-crossing-reading season-leg-reading">

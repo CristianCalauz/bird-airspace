@@ -21,6 +21,7 @@ export type SeasonCrossingSample = NonNullable<LatitudeCrossing['crossing']> & {
 
 const degrees = new Intl.NumberFormat('en-GB', { maximumFractionDigits: 2 });
 const percentages = new Intl.NumberFormat('en-GB', { style: 'percent', maximumFractionDigits: 1 });
+const kilometres = new Intl.NumberFormat('en-GB', { maximumFractionDigits: 1 });
 
 export function isCrossingLatitude(latitude: number) {
   return Math.abs(latitude) <= 90 && Number(latitude.toFixed(2)) === latitude;
@@ -50,6 +51,10 @@ export function coverageLabel(coverage: number) {
   if (coverage > 0 && coverage < 0.001) return '<0.1%';
   if (coverage < 1 && coverage > 0.999) return '>99.9%';
   return percentages.format(coverage);
+}
+
+export function sampledDistanceLabel({ km, observedMillis }: Pick<CrossingLegMeasurement, 'km' | 'observedMillis'>) {
+  return observedMillis ? `${kilometres.format(km)} km` : 'Distance unavailable';
 }
 
 export function pairedCrossing([first, second]: CrossingProfiles, index: number): PairedCrossing | undefined {

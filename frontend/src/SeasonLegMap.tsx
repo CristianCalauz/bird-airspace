@@ -1,13 +1,14 @@
 import type { FeatureCollection, LineString, Point } from 'geojson';
 import { LocateFixed, X } from 'lucide-react';
 import { LngLatBounds, Map, NavigationControl, ScaleControl, type ExpressionSpecification, type MapMouseEvent } from 'maplibre-gl';
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
-import { loadSeasonLegRoutes, type CrossingDirection, type Observation, type SeasonLegRoute } from './archive';
-import { latitudeLabel } from './crossingSamples';
+import { useEffect, useId, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { loadSeasonLegRoutes, type CrossingDirection, type CrossingLegMeasurement, type Observation, type SeasonLegRoute } from './archive';
+import { coverageLabel, latitudeLabel, sampledDistanceLabel } from './crossingSamples';
 import { addShadedRelief, lineFeatures, migrationMapStyle } from './MigrationMap';
 import { SeasonLegGapInspector, type SeasonMapGap } from './SeasonLegGapInspector';
 
 const ROUTES = 'season-leg-routes';
+const INSPECTED_ROUTE = 'season-leg-inspected';
 const POINTS = 'season-leg-points';
 const GAP_FIXES = 'season-leg-gap-fixes';
 const CROSSING_POINTS: ExpressionSpecification = ['!=', ['get', 'kind'], 'gap'];
@@ -67,18 +68,27 @@ type MapInterval = {
   gapId?: string; onGapChange: (id?: string) => void;
   routeColours?: Record<string, string | undefined>;
   visibleTracks?: string[];
+  readings: ReadonlyMap<string, { coverage: number; leg: Pick<CrossingLegMeasurement, 'km' | 'observedMillis'> }>;
 };
 
-function SeasonLegCanvas({ routes, from, to, selected, onToggle, gapId, onGapChange, routeColours, visibleTracks }:
+function SeasonLegCanvas({ routes, from, to, selected, onToggle, gapId, onGapChange, routeColours, visibleTracks, readings }:
   MapInterval & { routes: SeasonLegRoute[] }) {
   const container = useRef<HTMLDivElement>(null);
+  const inspectId = useId();
   const [map, setMap] = useState<Map>();
   const [unavailable, setUnavailable] = useState(false);
   const [nearby, setNearby] = useState<string[]>([]);
+  const [inspectedTrack, setInspectedTrack] = useState('');
   const data = useMemo(() => mapData(routes), [routes]);
   const visibleSelection = useMemo(() => visibleTracks ? selected.filter(track => visibleTracks.includes(track)) : selected,
     [selected, visibleTracks]);
-  const nearbyRoutes = routes.filter(route => nearby.includes(route.track) && (!visibleTracks || visibleTracks.includes(route.track)));
+  const visibleRoutes = useMemo(() => visibleTracks ? routes.filter(route => visibleTracks.includes(route.track)) : routes,
+    [routes, visibleTracks]);
+  const nearbyRoutes = visibleRoutes.filter(route => nearby.includes(route.track));
+  const inspectableRoutes = useMemo(() => visibleRoutes.filter(route => readings.has(route.track))
+    .sort((first, second) => first.name.localeCompare(second.name)), [visibleRoutes, readings]);
+  const reading = inspectableRoutes.some(route => route.track === inspectedTrack) ? readings.get(inspectedTrack) : undefined;
+  const activeTrack = reading ? inspectedTrack : '';
   const visibleBounds = useMemo(() => {
     if (!visibleTracks) return data.bounds;
     const bounds = new LngLatBounds();
@@ -118,6 +128,9 @@ function SeasonLegCanvas({ routes, from, to, selected, onToggle, gapId, onGapCha
       current.addLayer({ id: 'season-leg-latitudes', source: 'season-leg-latitudes', type: 'line',
         paint: { 'line-color': '#9edcff', 'line-width': 1.2, 'line-opacity': 0.6, 'line-dasharray': [3, 3] } });
       current.addSource(ROUTES, { type: 'geojson', data: data.lines });
+      current.addLayer({ id: INSPECTED_ROUTE, source: ROUTES, type: 'line', filter: ['==', ['get', 'track'], ''],
+        layout: { 'line-cap': 'round', 'line-join': 'round' },
+        paint: { 'line-color': '#edf6ec', 'line-width': 7, 'line-opacity': 0.72 } });
       current.addLayer({ id: ROUTES, source: ROUTES, type: 'line', layout: { 'line-cap': 'round', 'line-join': 'round' },
         paint: { 'line-color': ROUTE_COLOUR, 'line-width': 2.15, 'line-opacity': 0.72 } });
       for (const { layer, colour } of HIGHLIGHTS) {
@@ -157,6 +170,10 @@ function SeasonLegCanvas({ routes, from, to, selected, onToggle, gapId, onGapCha
   }, [map, routeColours, selected, visibleSelection, visibleTracks]);
 
   useEffect(() => {
+    map?.setFilter(INSPECTED_ROUTE, ['==', ['get', 'track'], activeTrack]);
+  }, [map, activeTrack]);
+
+  useEffect(() => {
     if (gapId && !activeGap) onGapChange(undefined);
     map?.setPaintProperty(GAP_FIXES, 'circle-radius', activeGap
       ? ['case', ['all', ['==', ['get', 'track'], activeGap.track],
@@ -188,6 +205,7 @@ function SeasonLegCanvas({ routes, from, to, selected, onToggle, gapId, onGapCha
       const hits = map.queryRenderedFeatures([[x - 9, y - 9], [x + 9, y + 9]], { layers: [ROUTES, POINTS] });
       const tracks = [...new Set(hits.map(feature => String(feature.properties.track)))]
         .filter(track => !visibleTracks || visibleTracks.includes(track));
+      if (tracks.length === 1) setInspectedTrack(tracks[0]);
       if (tracks.length === 1 && (!selectionFull || selected.includes(tracks[0]))) {
         setNearby([]);
         onToggle(tracks[0]);
@@ -234,13 +252,31 @@ function SeasonLegCanvas({ routes, from, to, selected, onToggle, gapId, onGapCha
             {selectionFull && <span>Clear a selected route to choose another.</span>}
             {nearbyRoutes.map(({ track, name }) => <button
               key={track} className="map-overlay-toggle" type="button" aria-pressed={selected.includes(track)}
-              disabled={selectionFull && !selected.includes(track)} onClick={() => onToggle(track)}>{name}</button>)}
+              disabled={selectionFull && !selected.includes(track)} onClick={() => {
+                setInspectedTrack(track);
+                onToggle(track);
+              }}>{name}</button>)}
           </div>}
         </div>
         <button className="map-fit icon-button" type="button" title="Fit season legs" aria-label="Fit season legs" disabled={!map || visibleBounds.isEmpty()}
           onClick={() => { if (map) fitRoutes(map, visibleBounds); }}><LocateFixed size={17} aria-hidden="true" /></button>
       </>}
     </section>
+    {map && !unavailable && inspectableRoutes.length > 0 && <section className="season-leg-inspector" aria-label="Season route details">
+      <div className="compare-field">
+        <label htmlFor={inspectId}>Inspect route</label>
+        <select id={inspectId} value={activeTrack} onChange={event => setInspectedTrack(event.target.value)}>
+          <option value="">Choose a bird</option>
+          {inspectableRoutes.map(({ track, name }) => <option key={track} value={track}>{name}</option>)}
+        </select>
+      </div>
+      <div aria-live="polite">
+        {reading && <dl>
+          <div><dt>GPS coverage</dt><dd>{coverageLabel(reading.coverage)}</dd></div>
+          <div><dt>Sampled distance</dt><dd>{sampledDistanceLabel(reading.leg)}</dd></div>
+        </dl>}
+      </div>
+    </section>}
     {map && !unavailable && <SeasonLegGapInspector gaps={selectedGaps} activeGap={activeGap} onSelect={onGapChange} onFit={gap => {
       const bounds = new LngLatBounds(coordinates(gap.before), coordinates(gap.after));
       fitRoutes(map, bounds, 12);

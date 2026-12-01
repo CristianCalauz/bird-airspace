@@ -68,7 +68,9 @@ Choose **Download season CSV** to export all measured tracks in the current rank
 
 Choose **Show leg map** to plot every measured route in the ranking. The lines begin and end at Java’s crossing coordinates and break at gaps longer than six hours. Select up to two birds in the ranking to highlight their tracks and mark the recorded fixes on either side of each gap. **Fit season legs** returns the view to the full interval. [Open the autumn 2008 osprey ranking](http://localhost:8080/?left=osprey-2008%2Fosprey-74991&right=osprey-2009%2Fosprey-74991&chart=latitude-crossings&crossingSeason=osprey-autumn-2008&seasonLegMetric=coverage&seasonLegFrom=24.5&seasonLegTo=10#season-crossings)
 
-Click or tap a route to select its bird. **Nearby routes** lists the choices where tracks overlap. Tap a gold GPS gap marker or choose **Inspect GPS gaps** to see the duration and the UTC fixes on both sides. **Fit gap fixes** frames those two recorded positions. Pinch or use **+** and **−** to zoom.
+Click or tap a route to select its bird and see its GPS coverage and sampled distance beneath the map. **Nearby routes** lists the choices where tracks overlap. Use **Inspect route** to read another visible bird’s measurements while keeping your replay selection. The pale outline follows the inspected route.
+
+Tap a gold GPS gap marker or choose **Inspect GPS gaps** to see the duration and the UTC fixes on both sides. **Fit gap fixes** frames those two recorded positions. Pinch or use **+** and **−** to zoom.
 
 With the leg map open, **Share season ranking** saves the selected routes and any inspected GPS gap. The reopened map fits the whole interval and highlights the saved routes and gap fixes. [Open the 11-hour osprey gap](http://localhost:8080/?left=osprey-2008%2Fosprey-74991&right=osprey-2009%2Fosprey-74991&chart=latitude-crossings&crossingSeason=osprey-autumn-2008&seasonLegMetric=coverage&seasonLegFrom=24.5&seasonLegTo=10&seasonLegMap=1&seasonLegTrack=osprey-2008%2Fosprey-74991&seasonLegTrack=osprey-2008%2Fosprey-74990&seasonLegGap=osprey-2008%2Fosprey-74991%2F1221674400000#season-crossings)
 
