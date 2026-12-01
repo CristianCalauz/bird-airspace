@@ -9,6 +9,7 @@ import { addShadedRelief, migrationMapStyle } from './MigrationMap';
 import type { ComparisonInspectionProps } from './SeasonCoverageComparison';
 import type { CompareSeasonCrossings } from './SeasonCrossingLegs';
 import { SeasonLegGapInspector } from './SeasonLegGapInspector';
+import { SeasonRouteGapTimeline } from './SeasonRouteGapTimeline';
 import { routeMeasurements, SeasonRouteMeasurements } from './SeasonRouteMeasurements';
 import { SeasonRoutePrintButton } from './SeasonRoutePrint';
 import { addSeasonLegGuides, fitSeasonLegGap, fitSeasonLegRoutes, SEASON_CROSSING_POINTS, SEASON_GAP_COLOUR,
@@ -71,6 +72,8 @@ function ComparisonCanvas({ groups, from, to, inspection, onInspect, onCompare, 
   const download = comparisonColumns && seasonRouteComparisonDownload({ from, to }, comparisonColumns);
   const gaps = useMemo(() => inspectedLayer?.data.gaps.filter(gap => gap.track === inspectedTrack) ?? [],
     [inspectedLayer, inspectedTrack]);
+  const comparedGaps = useMemo(() => comparedLayer?.data.gaps.filter(gap => gap.track === compared?.track) ?? [],
+    [comparedLayer, compared?.track]);
   const activeGap = gaps.find(gap => gap.id === inspection?.gapId);
   const gapLayer = inspectedLayer && gaps.length > 0 ? `${inspectedLayer.id}-gap-fixes` : undefined;
   const nearbyRoutes = visibleRoutes.filter(route => nearby.includes(route.track));
@@ -314,6 +317,8 @@ function ComparisonCanvas({ groups, from, to, inspection, onInspect, onCompare, 
           </dl>
         </>}
       </div>
+      {comparisonColumns && <SeasonRouteGapTimeline key={`${comparisonColumns[0].track}:${comparisonColumns[1].track}`}
+        routes={comparisonColumns} routeGaps={[gaps, comparedGaps]} />}
       {comparisonColumns && replay && <button type="button" className="atlas-action"
         onClick={() => onCompare(replay, { left: comparisonColumns[0].track, right: comparisonColumns[1].track })}>
         <Play size={14} aria-hidden="true" /> Replay compared legs

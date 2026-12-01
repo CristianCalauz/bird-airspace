@@ -550,6 +550,24 @@ svg { flex-shrink: 0; }
 .season-comparison-route-table tbody :is(th, td) { border-top: 1px solid var(--line); }
 .season-comparison-route-table td { color: var(--ink); font-weight: 650; font-variant-numeric: tabular-nums; }
 .season-comparison-route-table :is(th, td):last-child { border-inline-start: 1px solid var(--line); background: #eff4eb; }
+.season-route-gap-timeline { width: 100%; padding: .55rem .65rem; border: 1px solid var(--line); border-radius: .45rem; }
+.season-route-gap-timeline h5 { margin: 0 0 .26rem; color: var(--accent); font-size: .88rem; }
+.season-route-gap-timeline .shared-leg-timeline-axis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.season-route-gap-timeline .shared-leg-timeline-axis span:nth-child(2) { text-align: center; }
+.season-route-gap-timeline .shared-leg-timeline-axis span:last-child { text-align: end; }
+.season-route-gap-lane { display: grid; gap: .24rem; }
+.season-route-gap-label { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: .15rem .36rem; }
+.season-route-gap-label .season-comparison-map-swatch { width: 1.55rem; }
+.season-route-gap-identity { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 .36rem; overflow-wrap: anywhere; }
+.season-route-gap-identity small, .season-route-gap-finish { color: var(--muted); }
+.season-route-gap-finish { text-align: end; font-size: .76rem; font-variant-numeric: tabular-nums; }
+.season-route-gap-timeline .season-route-gap-track { position: relative; height: 1.15rem; box-shadow: inset 0 0 0 1px var(--line); }
+.season-route-gap-track .shared-leg-range { box-shadow: inset 0 0 0 1px #26463955; }
+.season-route-gap-band { position: absolute; inset-block: 0; padding: 0; border: 0; border-radius: 0; box-shadow: inset 0 0 0 1px #726b53; }
+.season-route-gap-band:hover { filter: brightness(.92); }
+.season-route-gap-band:is(:focus-visible, [aria-pressed="true"]) { z-index: 1; outline: 2px solid var(--ink); outline-offset: 1px; }
+.season-route-gap-timeline .season-route-gap-choice { margin-top: .45rem; width: min(100%, 20rem); }
+.season-route-gap-timeline .season-route-gap-times { margin-top: .4rem; }
 .season-leg-scatter { margin-block: .65rem; padding: .75rem .85rem; border: 1px solid var(--line); border-radius: .5rem; background: var(--panel); }
 .season-leg-scatter h4 { margin: 0 0 .65rem; font-size: .96rem; color: var(--accent); }
 .season-scatter-chart { display: grid; grid-template-columns: max-content minmax(0, 1fr); column-gap: .6rem; padding-right: 1.3rem; color: var(--muted); font-size: .78rem; }

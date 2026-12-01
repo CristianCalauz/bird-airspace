@@ -98,6 +98,8 @@ After inspecting a route, choose a second route under **Compare with**. Both tra
 
 The **Change** column subtracts the first route’s readings from the second’s. GPS coverage changes use percentage points. Swapping the routes reverses the signs. A distance change requires observed time on both routes.
 
+**GPS gaps by elapsed time** starts both routes at their own first crossing and uses the longer leg for the shared scale. Hatched bands show gaps longer than six hours. Select a band or use **Timeline gap** to see the UTC fixes on either side while keeping the two routes in the same order.
+
 Choose **Download route comparison CSV** below the table for one row per selected route in table order. The file includes each bird and season, both UTC crossings and their longitudes, the latitude bounds and direction, and the full precision of the leg measurements. The second row gives the changes relative to the first in percentage points, kilometres, milliseconds and gaps. A route with zero observed time leaves its sampled distance and the pair’s distance change blank.
 
 Choose **Download route GeoJSON** to export both selected tracks for use in a map or GIS. Each continuous GPS segment becomes a line, and isolated fixes and the start and finish crossings become points. Features retain their route order, bird, season, and UTC times.

@@ -2,6 +2,13 @@
 
 Add the newest dated entry at the top. Record the change or question, what we tried, what the evidence showed, and the next step. Link the relevant commit, demo, screenshot, or benchmark so a future reader can trace the outcome.
 
+## 2026-12-01 — Compare GPS gap timing across two routes
+
+- **Timeline.** Both lanes start at their own crossing and share the longer leg’s elapsed-time scale. The bands use the boundaries between Java’s route segments. The 45° N to 50° N crane leg ends under a quarter of the way across the stork’s lane.
+- **Inspection.** Select a band or a **Timeline gap** option to read the exact UTC fixes on either side. This uses the route data already loaded for the map and keeps the route order and the map’s open gap.
+- **Verification.** Desktop and 320-pixel Chrome matched the positions, widths and UTC fixes to Java. Checks covered keyboard and touch selection, swapped and same-season pairs, a custom northbound pair, and two routes with zero gaps. The comparison CSV and PDF checks passed alongside 51 Java tests, 24 frontend tests and six packaged smoke checks. [Open the osprey comparison locally](http://localhost:8080/?left=first%2Flinus-b&right=more%2Fredrunner&chart=latitude-crossings&crossingSeason=osprey-autumn-2009&seasonLegMetric=coverage&seasonLegFrom=24.5&seasonLegTo=10&seasonLegCompare=osprey-autumn-2008&seasonLegCompareMap=1&seasonLegCompareTrack=osprey-2008%2Fosprey-74991&seasonLegCompareWith=osprey-2009%2Fosprey-74991#season-crossings)
+- **Next.** Export both timelines’ gap intervals as CSV with elapsed and UTC endpoints.
+
 ## 2026-12-01 — Reopen comparisons from the printed report
 
 - **Source link.** **Open this comparison in the atlas** uses the season-sharing URL for the displayed latitude leg and route order. It captures any open GPS gap when the preview opens. The preview opens the link in a new tab, and Chrome keeps the link in the PDF.
