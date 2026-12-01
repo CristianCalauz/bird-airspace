@@ -2,6 +2,12 @@
 
 Add the newest dated entry at the top. Record the change or question, what we tried, what the evidence showed, and the next step. Link the relevant commit, demo, screenshot, or benchmark so a future reader can trace the outcome.
 
+## 2026-12-01 — Watch parallel season analyses during replay
+
+- **Browser.** The paired Java replay demo now sends the closest-pair rankings, daily counts, and close-day rankings together for the first bird’s season. Each result shows how it obtained the index and gives Java and browser timings. A missing timing header still leaves the query result and its browser timing visible. [Demo and timing method](REPLAY_BENCHMARK.md#season-analysis-timing)
+- **Java.** Each cold run recorded one index build and two requests joining that build. Repeating the run recorded three cache hits. The panel uses the existing analysis executor and timing headers. Linus B’s stream continued delivering playback while Crane 15015 stayed paused on the same connection in both writer modes.
+- **Verification.** Matched all three results to the live responses. Chrome checked partial failure, retry, a season change, the existing day chart and shared timeline, and touch at 320 pixels. All 37 Java tests and both writer modes passed the packaged smoke checks.
+
 ## 2026-11-30 — Download the dates behind a pair timeline
 
 - **Browser.** **Download timeline CSV** saves the entire applied UTC date range at the chosen threshold, even when the selected date is a gap. At 320 pixels the pair name and sample count stack above the timeline, leaving room for long bird names. [Local timeline example](../README.md#bird-airspace)

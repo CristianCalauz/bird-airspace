@@ -20,12 +20,12 @@ const INDEX_ACCESS = {
   cached: 'Reused the finished index',
 };
 
-function SeasonAnalysisTiming({ access, buildMs, rankMs }: SeasonAnalysis) {
+function SeasonAnalysisTiming({ access, buildMs, queryMs }: SeasonAnalysis) {
   return <aside className="season-analysis" aria-label="Java season analysis">
     <p><strong>Java season analysis</strong> <span>{INDEX_ACCESS[access]}</span></p>
     <dl>
       <div><dt>Original index build</dt><dd>{milliseconds.format(buildMs)} ms</dd></div>
-      <div><dt>This ranking</dt><dd>{milliseconds.format(rankMs)} ms</dd></div>
+      <div><dt>This ranking</dt><dd>{milliseconds.format(queryMs)} ms</dd></div>
     </dl>
   </aside>;
 }

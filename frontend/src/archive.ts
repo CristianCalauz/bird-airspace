@@ -84,7 +84,7 @@ export type SeasonPairRecurrence = {
 export type SeasonPairHistoryDay = { date: string; sample: SeasonPair | null; close: boolean };
 export type SeasonPairHistory = { withinKm: number; longestRun: number; days: SeasonPairHistoryDay[] };
 export const SEASON_PAIR_THRESHOLDS = { within1Km: 1, within10Km: 10, within100Km: 100 } as const;
-export type SeasonAnalysis = { access: 'built' | 'shared' | 'cached'; buildMs: number; rankMs: number };
+export type SeasonAnalysis = { access: 'built' | 'shared' | 'cached'; buildMs: number; queryMs: number };
 export type SeasonPairResponse = { ranking: SeasonPairRanking; analysis: SeasonAnalysis | undefined };
 
 export function formatSeparation(km: number, kilometres: Intl.NumberFormat): string {
@@ -154,20 +154,20 @@ function seasonPairQuery(season: string, bird: string, dates: { from: string; th
 
 export async function loadSeasonPairs(season: string, bird: string, dates: { from: string; through: string },
   signal: AbortSignal): Promise<SeasonPairResponse> {
-  const response = await readResponse(`/api/season-pairs?${seasonPairQuery(season, bird, dates)}`, signal);
-  const ranking = await response.json() as SeasonPairRanking;
-  return { ranking, analysis: seasonAnalysis(response.headers.get('Server-Timing') ?? '') };
+  const { data: ranking, analysis } = await readTimedSeasonQuery<SeasonPairRanking>(
+    `/api/season-pairs?${seasonPairQuery(season, bird, dates)}`, signal);
+  return { ranking, analysis };
 }
 
 export function loadSeasonPairDays(season: string, bird: string, dates: { from: string; through: string }, signal: AbortSignal) {
-  return readJson<SeasonPairDaySeries>(`/api/season-pair-days?${seasonPairQuery(season, bird, dates)}`, signal);
+  return readTimedSeasonQuery<SeasonPairDaySeries>(`/api/season-pair-days?${seasonPairQuery(season, bird, dates)}`, signal);
 }
 
 export function loadSeasonPairRecurrence(season: string, bird: string, dates: { from: string; through: string },
   withinKm: number, signal: AbortSignal) {
   const query = seasonPairQuery(season, bird, dates);
   query.set('withinKm', String(withinKm));
-  return readJson<SeasonPairRecurrence>(`/api/season-pair-recurrence?${query}`, signal);
+  return readTimedSeasonQuery<SeasonPairRecurrence>(`/api/season-pair-recurrence?${query}`, signal);
 }
 
 export function seasonPairHistoryPath(season: string, pair: SeasonPair, dates: { from: string; through: string },
@@ -185,13 +185,19 @@ export function loadSeasonPairHistory(season: string, pair: SeasonPair, dates: {
   return readJson<SeasonPairHistory>(seasonPairHistoryPath(season, pair, dates, withinKm), signal);
 }
 
+async function readTimedSeasonQuery<T>(url: string, signal: AbortSignal) {
+  const response = await readResponse(url, signal);
+  const data = await response.json() as T;
+  return { data, analysis: seasonAnalysis(response.headers.get('Server-Timing') ?? '') };
+}
+
 function seasonAnalysis(timing: string): SeasonAnalysis | undefined {
   const index = /(?:^|,)\s*season-index;desc=(\w+);dur=(\d+(?:\.\d+)?)(?=\s*(?:,|$))/.exec(timing);
-  const rank = /(?:^|,)\s*season-rank;dur=(\d+(?:\.\d+)?)(?=\s*(?:,|$))/.exec(timing);
-  if (!index || !rank) return;
+  const query = /(?:^|,)\s*season-(?:rank|count|repeat);dur=(\d+(?:\.\d+)?)(?=\s*(?:,|$))/.exec(timing);
+  if (!index || !query) return;
   const access = index[1];
   if (access === 'built' || access === 'shared' || access === 'cached') {
-    return { access, buildMs: Number(index[2]), rankMs: Number(rank[1]) };
+    return { access, buildMs: Number(index[2]), queryMs: Number(query[1]) };
   }
 }
 

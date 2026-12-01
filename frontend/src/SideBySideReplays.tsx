@@ -7,6 +7,7 @@ import { MigrationMap, type MapProjection, type PositionView } from './Migration
 import { commandReplayPair, keyboardSeek, UTC_DAY_MS, useReplay, watchReplayDelivery, type ObserveReplayFrames, type PairedReplayAction } from './replay';
 import { PairedCommandMetrics, ReplayStreamMetrics, type PairedCommandSample } from './ReplayDiagnostics';
 import { PairedBenchmark } from './PairedBenchmark';
+import { ParallelSeasonAnalyses } from './ParallelSeasonAnalyses';
 import { SharedReplayMap, type ReplayMapState } from './SharedReplayMap';
 import { calendarReplayLabel, lastSharedReplayDay, withinDayLabel, type ComparisonView } from './comparisonLinks';
 
@@ -312,6 +313,7 @@ function ReplayPair({ left, right, showDiagnostics, onDiagnosticsChange, showMov
           reportMap={sharedMap ? reportMap : undefined}
           showDiagnostics={showDiagnostics} showMovement={showMovement} showUtc={utcTime !== undefined} startAt={startAt} controlsLocked={sending} />
       </div>
+      {showDiagnostics && <ParallelSeasonAnalyses key={left.cohort.season.id} season={left.cohort.season} />}
     </>
   );
 }

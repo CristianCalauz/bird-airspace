@@ -422,6 +422,11 @@ The local build now includes all 15 white storks and 28,249 retained fixes from 
 - Add a CSV download for the displayed pair, UTC range, and distance threshold. Java uses the existing season index for the download and the interactive timeline. Keep each day’s exact sample and estimate flag, with empty readings on gap dates.
 - **Release check.** Compare the exported rows with the JSON histories across all four seasons. Verify a keyboard download, 320-pixel touch, and concurrent export and analysis requests with both Java replay streams open.
 
+## v1.72 — Watch parallel season analyses during replay
+
+- Run three live season queries from the paired replay diagnostics. Display how each request obtained its Java index, the shared build duration, the individual Java query duration, and the browser response time.
+- **Release check.** Open both Java streams and capture the timing headers during a cold run and a repeat. Verify that a playing bird keeps receiving frames, the paused bird stays paused, and a failed query can be retried while successful results remain visible. Check keyboard and 320-pixel touch access.
+
 ## Frontend and deployment
 
 Use **React, TypeScript, Vite, and MapLibre GL JS**. React handles the timeline, filters, and bird inspector. MapLibre handles the basemap, trails, and moving markers with GeoJSON layers. Update the map layers directly between frames so the React interface only renders when its visible state changes. [Vite guide](https://vite.dev/guide/) · [MapLibre route animation example](https://maplibre.org/maplibre-gl-js/docs/examples/animate-a-point-along-a-route/)

@@ -68,7 +68,7 @@ function LoadDailyCounts({ season, bird, dates }: Query) {
   useEffect(() => {
     const controller = new AbortController();
     loadSeasonPairDays(season, bird, dates, controller.signal).then(
-      result => { if (!controller.signal.aborted) setSeries(result); },
+      ({ data }) => { if (!controller.signal.aborted) setSeries(data); },
       () => { if (!controller.signal.aborted) setSeries('failed'); },
     );
     return () => controller.abort();

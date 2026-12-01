@@ -21,7 +21,7 @@ function CloseDayRanking({ season, bird, dates, tracks, withinKm, showMatrix, in
   useEffect(() => {
     const controller = new AbortController();
     loadSeasonPairRecurrence(season, bird, dates, withinKm, controller.signal).then(
-      result => { if (!controller.signal.aborted) setRanking(result); },
+      ({ data }) => { if (!controller.signal.aborted) setRanking(data); },
       () => { if (!controller.signal.aborted) setRanking('failed'); },
     );
     return () => controller.abort();
