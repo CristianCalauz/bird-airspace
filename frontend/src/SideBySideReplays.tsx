@@ -248,11 +248,11 @@ function ReplayPair({ left, right, showDiagnostics, onDiagnosticsChange, layer, 
     });
   }, []);
 
-  const sendToBoth = useCallback(async (action: PairedReplayAction, target: ReplayStart) => {
+  const sendToBoth = useCallback(async (action: PairedReplayAction, target?: ReplayStart) => {
     if (!ready) return;
-    const utcAligned = 'calendarTime' in target;
-    const times = action === 'pause' ? undefined : replayTimesAt(left.bird, right.bird, target);
-    const until = utcAligned && action === 'play' ? calendarEnd : undefined;
+    const times = action === 'seek' || action === 'play' ? replayTimesAt(left.bird, right.bird, target) : undefined;
+    const until = action === 'play' && target && 'calendarTime' in target ? calendarEnd : undefined;
+    const utcGap = action === 'resume' || (target !== undefined && !('elapsedMillis' in target));
     const pair = { leftId: leftReplay.id, rightId: rightReplay.id };
     setSending(true);
     setResult(undefined);
@@ -275,9 +275,9 @@ function ReplayPair({ left, right, showDiagnostics, onDiagnosticsChange, layer, 
       const frames = await commandReplayPair(action, { id: pair.leftId, time: times?.left }, { id: pair.rightId, time: times?.right }, until);
       const roundTripMs = performance.now() - started;
       if (frames.left.id !== pair.leftId || frames.right.id !== pair.rightId) throw new Error('Unexpected replay in paired command response');
-      const originGap = utcAligned ? 0 : left.bird.start - right.bird.start;
+      const originGap = utcGap ? 0 : left.bird.start - right.bird.start;
       const gapMs = Math.abs(frames.left.time - frames.right.time - originGap);
-      setResult({ ...pair, sample: { action, gapMs, roundTripMs, utcAligned } });
+      setResult({ ...pair, sample: { action, gapMs, roundTripMs, utcGap } });
       const leftDelivery = confirmLeft(frames.left.revision).then(receivedAt => recordDelivery('leftDeliveryMs', receivedAt));
       const rightDelivery = confirmRight(frames.right.revision).then(receivedAt => recordDelivery('rightDeliveryMs', receivedAt));
       void Promise.all([leftDelivery, rightDelivery]).then(() => window.clearTimeout(deadline));
@@ -331,6 +331,7 @@ function ReplayPair({ left, right, showDiagnostics, onDiagnosticsChange, layer, 
         <div className="paired-shared-actions">
           <button type="button" onClick={() => sendToBoth('seek', target)}>Seek both</button>
           <button type="button" disabled={utcTime !== undefined && utcTime === calendarEnd} onClick={() => sendToBoth('play', target)}>Play both</button>
+          <button type="button" onClick={() => sendToBoth('resume')}>Resume both</button>
           <button type="button" onClick={() => sendToBoth('pause', target)}>Pause both</button>
         </div>
       </fieldset>
@@ -435,7 +436,8 @@ export function SideBySideReplays({ left, right, view, onViewChange, layer, onLa
           ? 'Play both starts the clocks together and stops them at the end of the shared recording span.'
           : view === 'streams'
           ? 'Play either bird from the live timeline to watch its frames arrive. Each bird has its own Java replay clock.'
-          : 'Each bird has its own Java replay clock. Use the shared slider to choose an elapsed day for both.'}</p>
+          : 'Each bird has its own Java replay clock. Use the shared slider to choose an elapsed day for both.'}
+          {' Resume both continues from each bird’s current position.'}</p>
         <ReplayPair left={left} right={right} showDiagnostics={view === 'streams'}
           onDiagnosticsChange={show => onViewChange(show ? 'streams' : 'paired')}
           panels={panels} onPanelChange={onPanelChange}

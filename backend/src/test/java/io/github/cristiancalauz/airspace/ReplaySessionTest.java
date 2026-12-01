@@ -186,6 +186,37 @@ class ReplaySessionTest {
     }
 
     @Test
+    void resumingTwoClocksKeepsTheirCurrentPositionsAndLeavesAFinishedRouteAtItsEnd() throws IOException {
+        var archive = archive();
+        long start = archive.catalogue().start();
+        long end = archive.catalogue().end();
+        var now = new AtomicLong();
+        var samples = new AtomicInteger();
+        var first = new ReplaySession(archive, null, start, now::get);
+        var second = new ReplaySession(archive, null, end - DAY / 2, now::get);
+        first.apply(command("play"));
+        now.set(Duration.ofMillis(250).toNanos());
+
+        var resume = command("resume");
+        var started = ReplaySession.applyTogether(first, resume, second, resume, () -> {
+            samples.incrementAndGet();
+            return now.get();
+        });
+        assertThat(samples.get()).isEqualTo(1);
+        assertThat(started.left().time()).isEqualTo(start + DAY / 4);
+        assertThat(started.right().time()).isEqualTo(end - DAY / 2);
+        assertThat(started.left().playing()).isTrue();
+        assertThat(started.right().playing()).isTrue();
+
+        now.set(Duration.ofSeconds(1).toNanos());
+        var resumed = ReplaySession.applyTogether(first, resume, second, resume, now::get);
+        assertThat(resumed.left().time()).isEqualTo(start + DAY);
+        assertThat(resumed.left().playing()).isTrue();
+        assertThat(resumed.right().time()).isEqualTo(end);
+        assertThat(resumed.right().playing()).isFalse();
+    }
+
+    @Test
     void pairedPlaybackCanStopAtTheSameUtcTimeAndThenResumeIndependently() throws IOException {
         var archive = archive();
         long start = archive.catalogue().start();

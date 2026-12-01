@@ -2,6 +2,12 @@
 
 Add the newest dated entry at the top. Record the change or question, what we tried, what the evidence showed, and the next step. Link the relevant commit, demo, screenshot, or benchmark so a future reader can trace the outcome.
 
+## 2026-12-01 — Resume two routes from their current positions
+
+- **Java.** One `resume` command samples both session clocks under their existing ordered locks. Each keeps its current position and playback speed and runs through its own final fix. A finished session stays at that fix. [Replay API](../README.md#replay-api)
+- **Browser.** **Resume both** uses the current positions. **Play both** starts from the selection on the shared slider. The command timeline shows when each stream delivered the resume. The 24.5° N example resumes at Osprey 74991’s crossing in each year. [Local example](../README.md#bird-airspace) · [Command diagnostics](REPLAY_BENCHMARK.md#browser-diagnostics)
+- **Verification.** Chrome at 1,440 and 320 pixels confirmed exact opening times, equal elapsed progress at the same speed, both stream deliveries, and a second resume from the paused times. A finished bird stayed at its final fix while the other advanced. All 44 Java tests, two solar geometry tests and six packaged smoke checks passed.
+
 ## 2026-12-01 — Open shared replays directly in the comparison
 
 - **Browser.** Saved paired replays and the Java demo open in **Compare journeys**. The page loads the two selected tracks and their saved replay state. **Open migration atlas** returns to the full atlas. Choosing a sampled fix opens its exact time in the atlas, and Back restores the saved pair. Chart-only links open inside the full atlas. [Local demo](../README.md#bird-airspace)

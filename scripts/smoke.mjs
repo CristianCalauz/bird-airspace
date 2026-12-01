@@ -646,6 +646,22 @@ async function checkPairedReplays(cohorts) {
           assert.equal(rightReset.writerConnection, resumed.writerConnection, 'the paired command reaches the replacement crane connection');
           assert.equal(leftReset.writerWaitMs, left.writerWaitMs, 'the stork keeps its initial writer wait');
           assert.equal(rightReset.writerWaitMs, resumed.writerWaitMs, 'the crane keeps its replacement writer wait');
+
+          const resumeTargets = { action: 'resume', left: { id: leftId }, right: { id: rightId } };
+          await send('/api/replays/paired-commands', { ...resumeTargets, left: { id: leftId, time: left.time } }, 400);
+          const continued = await send('/api/replays/paired-commands', resumeTargets, 200);
+          assert.equal(continued.left.time, leftReset.time, 'resume keeps the stork’s time');
+          assert.equal(continued.right.time, rightReset.time, 'resume keeps the crane’s time');
+          assert.equal(continued.left.revision, leftReset.revision + 1, 'invalid resume leaves the stork unchanged');
+          assert.equal(continued.right.revision, rightReset.revision + 1, 'invalid resume leaves the crane unchanged');
+          assert.equal(continued.left.playing, true);
+          assert.equal(continued.right.playing, true);
+          const [leftContinued, rightContinued] = await Promise.all([
+            leftNext(frame => frame.revision === continued.left.revision && frame.time > continued.left.time),
+            rightNext(frame => frame.revision === continued.right.revision && frame.time > continued.right.time),
+          ]);
+          assert.equal(leftContinued.writerConnection, leftReset.writerConnection);
+          assert.equal(rightContinued.writerConnection, rightReset.writerConnection);
           console.log(`Crane Java writer wait: ${heartbeat.writerWaitMs.toFixed(1)} ms initially, ${resumed.writerWaitMs.toFixed(1)} ms after reconnect`);
         }, streamTimeout);
       }, streamTimeout);

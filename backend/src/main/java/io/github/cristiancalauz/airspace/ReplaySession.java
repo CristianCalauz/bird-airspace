@@ -85,10 +85,10 @@ final class ReplaySession {
         anchorNanos = now;
         if (anchorTime == playbackEnd) playing = false;
         switch (command.action()) {
-            case "play" -> {
+            case "play", "resume" -> {
                 if (command.time() != null) {
                     anchorTime = clamp(command.time());
-                } else if (anchorTime == end) {
+                } else if ("play".equals(command.action()) && anchorTime == end) {
                     anchorTime = start;
                 }
                 playbackEnd = command.until() == null ? end : clamp(command.until());

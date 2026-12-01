@@ -653,6 +653,11 @@ The local build now includes all 15 white storks and 28,249 retained fixes from 
 - Give saved paired replays and the Java demo a focused comparison view that starts one Java stream per selected bird. Link back to the full atlas and keep saved clocks, charts and diagnostic panels in existing URLs.
 - **Release check.** Open two shared replays in one browser against the packaged server. Confirm four active streams and that both tabs can send commands while the streams are open. Check saved times, links to individual fixes, history navigation, and desktop and phone layouts.
 
+## v2.18 — Resume two routes from their current positions
+
+- Add **Resume both** to paired replay. Java reads each session’s current position at the same monotonic instant and continues each clock to its own route end. The stream diagnostics show both deliveries for the command.
+- **Release check.** Open a comparison at two saved crossing times, resume and pause both, then resume from the new timestamps. Confirm that a finished bird stays at its last fix while its partner keeps playing. Check both stream writer modes and the 320-pixel controls.
+
 ## Frontend and deployment
 
 Use **React, TypeScript, Vite, and MapLibre GL JS**. React handles the timeline, filters, and bird inspector. MapLibre handles the basemap, trails, and moving markers with GeoJSON layers. Update the map layers directly between frames so the React interface only renders when its visible state changes. [Vite guide](https://vite.dev/guide/) · [MapLibre route animation example](https://maplibre.org/maplibre-gl-js/docs/examples/animate-a-point-along-a-route/)

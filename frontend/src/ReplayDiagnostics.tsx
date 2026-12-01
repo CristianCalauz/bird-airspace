@@ -4,7 +4,7 @@ import { ReplayWriterPool } from './ReplayWriterPool';
 import { UTC_DAY_MS, type PairedReplayAction, type ReplayMetrics } from './replay';
 
 const numbers = new Intl.NumberFormat('en-GB', { maximumFractionDigits: 1 });
-const PAIRED_ACTIONS = { seek: 'Seek both', play: 'Play both', pause: 'Pause both' };
+const PAIRED_ACTIONS = { seek: 'Seek both', play: 'Play both', pause: 'Pause both', resume: 'Resume both' };
 const CLOCK_UNITS = [[UTC_DAY_MS, 'd'], [3_600_000, 'h'], [60_000, 'min'], [1000, 's']] as const;
 const WRITERS = ['Virtual threads', '32 platform threads', '64 platform threads'];
 const LOCAL_RESULTS = {
@@ -23,7 +23,7 @@ type StreamMetricsSource = {
 
 export type PairedCommandSample = {
   action: PairedReplayAction; gapMs: number; roundTripMs: number;
-  utcAligned?: boolean;
+  utcGap: boolean;
   leftDeliveryMs?: number | null; rightDeliveryMs?: number | null;
 };
 
@@ -64,13 +64,13 @@ function PairedCommandTimeline({ roundTripMs, leftDeliveryMs, rightDeliveryMs, l
 }
 
 export function PairedCommandMetrics(sample: PairedCommandReadout) {
-  const { action, gapMs, roundTripMs, leftDeliveryMs, rightDeliveryMs, leftName, rightName, utcAligned } = sample;
+  const { action, gapMs, roundTripMs, leftDeliveryMs, rightDeliveryMs, leftName, rightName, utcGap } = sample;
   const [factor, unit] = CLOCK_UNITS.find(([threshold]) => gapMs >= threshold) ?? [1, 'ms'];
   return (
     <>
       <dl className="replay-metrics paired-command-metrics" aria-label="Shared command diagnostics" aria-live="polite">
         <div><dt>Last shared action</dt><dd>{PAIRED_ACTIONS[action]}</dd></div>
-        <div><dt>{utcAligned ? 'UTC clock gap' : 'Elapsed clock gap'}</dt><dd>{numbers.format(gapMs / factor)} {unit}</dd></div>
+        <div><dt>{utcGap ? 'UTC clock gap' : 'Elapsed clock gap'}</dt><dd>{numbers.format(gapMs / factor)} {unit}</dd></div>
         <div><dt>Request round trip</dt><dd>{numbers.format(roundTripMs)} ms</dd></div>
         <div><dt>Stream delivery</dt><dd className="paired-command-delivery">
           <span><span>{leftName}</span> <strong>{deliveryTime(leftDeliveryMs)}</strong></span>

@@ -188,6 +188,7 @@ class ReplayController {
         }
         boolean valid = switch (command.action()) {
             case "play", "pause" -> true;
+            case "resume" -> command.time() == null && command.speed() == null;
             case "seek" -> command.time() != null;
             case "speed" -> command.speed() != null && command.speed() >= 0.5 && command.speed() <= 4;
             case null, default -> false;

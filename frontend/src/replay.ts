@@ -3,7 +3,7 @@ import type { Position, WindSample } from './archive';
 
 export type ReplayCommand = { action: 'play'; time?: number } | { action: 'pause' }
   | { action: 'seek'; time: number } | { action: 'speed'; speed: number };
-export type PairedReplayAction = 'seek' | 'play' | 'pause';
+export type PairedReplayAction = 'seek' | 'play' | 'pause' | 'resume';
 export const UTC_DAY_MS = 86_400_000;
 type Writer = 'virtual' | 'platform';
 export type WriterPool = {
