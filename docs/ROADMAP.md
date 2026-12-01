@@ -703,6 +703,11 @@ The local build now includes all 15 white storks and 28,249 retained fixes from 
 - Return the exact gap intervals alongside leg distance and coverage. Mark them on aligned timelines under the shared map, show where each Java replay clock is, and list gap boundaries in UTC.
 - **Release check.** Verify both osprey gap lists against the archive, open a saved replay inside a gap, and watch both clocks reach their exact finish times on desktop and phone. Check that a gap boundary fix remains available and that Ana and Paqe’s fully covered legs show no gap bands.
 
+## v2.28 — Open the GPS fixes on either side of a gap
+
+- Let the gap list open either recorded fix on the shared map and globe. Use one paired Java seek to pause both clocks at the matching elapsed time. Cap each clock at its own leg finish and frame the chosen fix after both streams confirm the seek.
+- **Release check.** Open the first and last gaps in the 2008 osprey leg. Check the selected fix when the 2009 position is unavailable, then check the 2009 clock at its finish. Save and reopen the paused times on desktop and phone.
+
 ## Frontend and deployment
 
 Use **React, TypeScript, Vite, and MapLibre GL JS**. React handles the timeline, filters, and bird inspector. MapLibre handles the basemap, trails, and moving markers with GeoJSON layers. Update the map layers directly between frames so the React interface only renders when its visible state changes. [Vite guide](https://vite.dev/guide/) · [MapLibre route animation example](https://maplibre.org/maplibre-gl-js/docs/examples/animate-a-point-along-a-route/)

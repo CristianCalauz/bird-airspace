@@ -2,6 +2,13 @@
 
 Add the newest dated entry at the top. Record the change or question, what we tried, what the evidence showed, and the next step. Link the relevant commit, demo, screenshot, or benchmark so a future reader can trace the outcome.
 
+## 2026-12-01 — Open the GPS fixes on either side of a gap
+
+- **Gap controls.** **Before gap** and **After gap** use the exact UTC fixes already returned by Java. One paired seek pauses both clocks at the same leg elapsed time, with the shorter leg capped at its finish. The first 2008 osprey fix can be inspected while the 2009 replay is inside a gap. [Saved osprey comparison](../README.md#bird-airspace)
+- **Map and sharing.** The camera frames the selected fix after the two streams confirm their positions. **Use both current replay times** saves the paused clocks and latitude guides.
+- **Verification.** Chrome at 1,440 and 320 pixels checked keyboard and touch selection, both delivery revisions, a failed seek and retry, the shorter leg’s finish, and reopened links. The selected fix stayed visible when switching to the globe. All 51 Java tests, two solar geometry tests, and six packaged smoke checks passed.
+- **Next.** Let users continue a leg from a fix they have opened, using each bird’s existing finish crossing.
+
 ## 2026-12-01 — Show GPS gaps during leg replay
 
 - **Replay.** The timelines below the shared map align both legs by elapsed time. Hatched bands show longer GPS gaps, and each playhead uses the latest time confirmed by Java. Expand **GPS gap times** to read both boundary fixes and the gap duration. [Saved replay inside a gap](../README.md#bird-airspace)

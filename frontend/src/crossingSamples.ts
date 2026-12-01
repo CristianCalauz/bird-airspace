@@ -6,6 +6,7 @@ export type CrossingLegMetric = 'duration' | 'distance' | 'coverage';
 type CrossingProfiles = [LatitudeCrossing[], LatitudeCrossing[]];
 type PairedCrossing = { latitude: number; times: ReplayTimes };
 export type CrossingReplay = { from: PairedCrossing; to?: PairedCrossing; gaps?: Partial<Record<ReplaySide, CrossingGap[]>> };
+export type GapFixSelection = { side: ReplaySide; times: ReplayTimes };
 export type SeasonCrossingSample = NonNullable<LatitudeCrossing['crossing']> & { track: string; name: string };
 
 const degrees = new Intl.NumberFormat('en-GB', { maximumFractionDigits: 2 });
@@ -44,6 +45,15 @@ export function pairedCrossing([first, second]: CrossingProfiles, index: number)
 export function crossingLeg(from: PairedCrossing, to: PairedCrossing) {
   if (to.times.left <= from.times.left || to.times.right <= from.times.right) return;
   return { from, to };
+}
+
+export function gapFixTimes({ from, to }: CrossingReplay, side: ReplaySide, time: number): ReplayTimes | undefined {
+  if (!to || time < from.times[side] || time > to.times[side]) return;
+  const elapsed = time - from.times[side];
+  return {
+    left: Math.min(from.times.left + elapsed, to.times.left),
+    right: Math.min(from.times.right + elapsed, to.times.right),
+  };
 }
 
 export function resolveCrossingReplay(profiles: CrossingProfiles, reference: CrossingReference): CrossingReplay | undefined {

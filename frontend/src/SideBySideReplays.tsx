@@ -3,7 +3,7 @@ import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useSta
 import { AltitudeProfile } from './AltitudeProfile';
 import { loadArchive, positionAt, type Archive, type Bird, type Cohort } from './archive';
 import { MapSummary } from './BirdInspector';
-import type { CrossingReplay } from './crossingSamples';
+import { gapFixTimes, type CrossingReplay, type GapFixSelection } from './crossingSamples';
 import { useGroundSpeed } from './groundSpeed';
 import type { MapProjection, PositionView } from './MigrationMap';
 import { commandReplayPair, keyboardSeek, UTC_DAY_MS, useReplay, watchReplayDelivery, type PairedReplayAction, type WriterComparisonOptions } from './replay';
@@ -16,7 +16,7 @@ import { ReplayMap } from './ReplayMap';
 import { ReplayWriterComparison } from './ReplayWriterComparison';
 import { ReplayWriterPool } from './ReplayWriterPool';
 import { SharedReplayMap, type ReplayMapState, type SharedReplayClock, type SharedWindSettings } from './SharedReplayMap';
-import { calendarReplayLabel, lastSharedReplayDay, withinDayLabel, type ComparisonLayer, type ComparisonView, type DiagnosticPanel, type ReplayTimes } from './comparisonLinks';
+import { calendarReplayLabel, lastSharedReplayDay, withinDayLabel, type ComparisonLayer, type ComparisonView, type DiagnosticPanel, type ReplaySide, type ReplayTimes } from './comparisonLinks';
 
 export type JourneyChoice = { cohort: Cohort; bird: Bird; key: string; name: string };
 export type ReplayStart = { elapsedMillis: number } | { calendarTime: number } | { replayTimes: ReplayTimes; until?: ReplayTimes };
@@ -26,7 +26,7 @@ const date = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', 
 type ActiveReplay = ReplayFrameSource & { connected: boolean; busy: boolean; readTime: () => number | undefined };
 type RegisterReplay = (choiceKey: string, replay?: ActiveReplay) => void;
 type ReportMap = (choiceKey: string, state?: ReplayMapState) => void;
-type SharedCommandResult = { leftId: string; rightId: string; sample?: PairedCommandSample };
+type SharedCommandResult = { leftId: string; rightId: string; sample?: PairedCommandSample; gapFix?: GapFixSelection };
 type RenderShareLink = (readTimes: () => ReplayTimes | undefined) => ReactNode;
 type ReplayPace = { replaySpeed: number; onReplaySpeedChange: (speed: number, expectedSpeed?: number) => void };
 type DiagnosticPanels = {
@@ -257,8 +257,9 @@ function ReplayPair({ left, right, showDiagnostics, onDiagnosticsChange, layer, 
     });
   }, []);
 
-  const sendToBoth = useCallback(async (action: PairedReplayAction, target?: ReplayStart, speed?: number) => {
+  const sendToBoth = useCallback(async (action: PairedReplayAction, target?: ReplayStart, options?: { speed?: number; gapSide?: ReplaySide }) => {
     if (!ready) return;
+    const { speed, gapSide } = options ?? {};
     const times = action === 'seek' || action === 'play' ? replayTimesAt(left.bird, right.bird, target) : undefined;
     const until = action === 'play' && target && 'calendarTime' in target ? calendarEnd : undefined;
     const ends = action === 'play' && target && 'replayTimes' in target ? target.until : undefined;
@@ -293,7 +294,8 @@ function ReplayPair({ left, right, showDiagnostics, onDiagnosticsChange, layer, 
       }
       const originGap = utcGap ? 0 : left.bird.start - right.bird.start;
       const gapMs = Math.abs(frames.left.time - frames.right.time - originGap);
-      setResult({ ...pair, sample: { action, gapMs, roundTripMs, utcGap } });
+      const gapFix = gapSide && times ? { side: gapSide, times } : undefined;
+      setResult({ ...pair, sample: { action, gapMs, roundTripMs, utcGap }, gapFix });
       const leftDelivery = confirmLeft(frames.left.revision).then(receivedAt => recordDelivery('leftDeliveryMs', receivedAt));
       const rightDelivery = confirmRight(frames.right.revision).then(receivedAt => recordDelivery('rightDeliveryMs', receivedAt));
       void Promise.all([leftDelivery, rightDelivery]).then(() => window.clearTimeout(deadline));
@@ -306,13 +308,18 @@ function ReplayPair({ left, right, showDiagnostics, onDiagnosticsChange, layer, 
     }
   }, [calendarEnd, left.bird, leftReplay, onReplaySpeedChange, ready, replaySpeed, right.bird, rightReplay]);
 
+  const inspectGapFix = useCallback((side: ReplaySide, time: number) => {
+    const times = crossingReplay && gapFixTimes(crossingReplay, side, time);
+    if (times) void sendToBoth('seek', { replayTimes: times }, { gapSide: side });
+  }, [crossingReplay, sendToBoth]);
+
   useEffect(() => {
     if (!startAt) {
       appliedStart.current = undefined;
     }
     if (!ready) return;
     if (appliedSpeed.current !== replaySpeed) {
-      void sendToBoth('speed', undefined, replaySpeed);
+      void sendToBoth('speed', undefined, { speed: replaySpeed });
     } else if (startAt && appliedStart.current !== startAt) {
       appliedStart.current = startAt;
       void sendToBoth(playbackEnds ? 'play' : 'seek', startAt);
@@ -355,7 +362,7 @@ function ReplayPair({ left, right, showDiagnostics, onDiagnosticsChange, layer, 
           <button type="button" onClick={() => sendToBoth('resume')}>Resume both</button>
           <button type="button" onClick={() => sendToBoth('pause', target)}>Pause both</button>
         </div>
-        <PairedReplaySpeed speed={replaySpeed} onChange={speed => void sendToBoth('speed', undefined, speed)} />
+        <PairedReplaySpeed speed={replaySpeed} onChange={speed => void sendToBoth('speed', undefined, { speed })} />
       </fieldset>
       {lastCommand && !lastCommand.sample && <p className="replay-status" role="status">Couldn’t confirm the command for both replays. Try again.</p>}
       <div className="paired-replay-toolbar">
@@ -412,6 +419,7 @@ function ReplayPair({ left, right, showDiagnostics, onDiagnosticsChange, layer, 
             altitudeReferences={{ left: left.cohort.season.altitudeReference, right: right.cohort.season.altitudeReference }}
             controlsLocked={sending} crossing={crossingReplay}
             crossingNames={{ left: left.name, right: right.name }}
+            gapFix={lastCommand?.gapFix} onInspectGapFix={ready ? inspectGapFix : undefined}
             wind={layer === 'wind' ? { ...windSettings, leftAvailable: left.cohort.season.hasWind,
               rightAvailable: right.cohort.season.hasWind,
               dateLabels: sameTagAcrossSeasons ? { left: left.cohort.season.label, right: right.cohort.season.label } : undefined,

@@ -1,28 +1,44 @@
 import { memo } from 'react';
 import type { CrossingGap } from './archive';
 import { calendarReplayLabel, type ReplaySide } from './comparisonLinks';
-import { elapsedLabel, latitudeLabel, type CrossingReplay } from './crossingSamples';
+import { elapsedLabel, latitudeLabel, type CrossingReplay, type GapFixSelection } from './crossingSamples';
 
 const SIDES = ['left', 'right'] as const;
+const BOUNDARIES = [{ key: 'from', label: 'Before gap' }, { key: 'to', label: 'After gap' }] as const;
+type InspectGapFix = (side: ReplaySide, time: number) => void;
 
-const LegGapTimes = memo(function LegGapTimes({ name, gaps }: { name: string; gaps?: CrossingGap[] }) {
+const LegGapTimes = memo(function LegGapTimes({ name, side, gaps, onInspect, selectedTime }: {
+  name: string; side: ReplaySide; gaps?: CrossingGap[]; onInspect?: InspectGapFix; selectedTime?: number;
+}) {
   return <div>
     <h4>{name}</h4>
     {gaps?.length ? <ol>
       {gaps.map(gap => <li key={gap.from}>
-        <time dateTime={new Date(gap.from).toISOString()}>{calendarReplayLabel(gap.from)}</time>
-        {' to '}
-        <time dateTime={new Date(gap.to).toISOString()}>{calendarReplayLabel(gap.to)}</time>
-        {' · '}<strong>{elapsedLabel(gap.to - gap.from)}</strong>
+        <strong>{elapsedLabel(gap.to - gap.from)} gap</strong>
+        <div className="shared-leg-gap-fixes">
+          {BOUNDARIES.map(({ key, label }) => {
+            const time = gap[key];
+            const date = calendarReplayLabel(time);
+            return <button className="atlas-action shared-leg-gap-fix" type="button" key={key}
+              aria-label={`${label} · ${name} · ${date}`}
+              aria-current={selectedTime === time || undefined}
+              disabled={!onInspect} onClick={() => onInspect?.(side, time)}>
+              <span>{label}</span>
+              <time dateTime={new Date(time).toISOString()}>{date}</time>
+            </button>;
+          })}
+        </div>
       </li>)}
     </ol> : <p>{gaps ? 'No gaps longer than six hours' : 'Gap times unavailable'}</p>}
   </div>;
 });
 
-export function CrossingLegProgress({ crossing, names, times }: {
+export function CrossingLegProgress({ crossing, names, times, onInspect, gapFix }: {
   crossing: CrossingReplay;
   names: Record<ReplaySide, string>;
   times: Record<ReplaySide, number | undefined>;
+  onInspect?: InspectGapFix;
+  gapFix?: GapFixSelection;
 }) {
   const { from, to, gaps } = crossing;
   if (!to) return null;
@@ -70,8 +86,12 @@ export function CrossingLegProgress({ crossing, names, times }: {
     <div className="shared-leg-timeline-axis" aria-hidden="true"><span>0 h</span><span>{elapsedLabel(maximum)}</span></div>
     {hasGap || !coverageKnown ? <details className="shared-leg-gap-times">
       <summary>GPS gap times</summary>
+      {hasGap && <p className="shared-leg-gap-instructions">Choose a fix to pause both replays at the same elapsed time. A shorter leg stays at its finish.</p>}
+      <p className="shared-leg-gap-selection" role="status">{gapFix
+        ? `${names[gapFix.side]} at the GPS fix on ${calendarReplayLabel(gapFix.times[gapFix.side])}` : ''}</p>
       <div className="shared-leg-gap-lists">
-        {SIDES.map(side => <LegGapTimes key={side} name={names[side]} gaps={gaps?.[side]} />)}
+        {SIDES.map(side => <LegGapTimes key={side} name={names[side]} side={side} gaps={gaps?.[side]} onInspect={onInspect}
+          selectedTime={gapFix?.side === side ? gapFix.times[side] : undefined} />)}
       </div>
     </details> : <p className="shared-leg-coverage-note">Both legs have GPS coverage throughout.</p>}
   </section>;

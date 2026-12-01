@@ -18,6 +18,7 @@ const CORRIDOR_BOUNDS: [[number, number], [number, number]] = [[-31, 19], [34, 6
 const BASEMAPS = { mercator: '/corridor.geojson', globe: '/world.geojson' };
 const FLAT_MIN_ZOOM = 2.7;
 const REPLAY_POSITION_ZOOM = 15;
+const REPLAY_FIX_ZOOM = 9;
 const WIND_DETAIL_ZOOM = 3;
 const speedNumbers = new Intl.NumberFormat('en-GB', { maximumFractionDigits: 1 });
 const MOVEMENT_COLOUR = '#deb0ff';
@@ -377,14 +378,14 @@ function positionPadding(map: Map, overlays: HTMLDivElement | null) {
   return { top, bottom: 46, left: 46, right: 46 };
 }
 
-function fitPositions(map: Map, positions: ReplayConnector, overlays: HTMLDivElement | null) {
+function fitPositions(map: Map, positions: ReplayConnector, overlays: HTMLDivElement | null, maxZoom = REPLAY_POSITION_ZOOM) {
   const [[x1, y1], [x2, y2]] = positions;
   const west = Math.min(x1, x2);
   const east = Math.max(x1, x2);
   const crossesAntimeridian = east - west > 180;
   const bounds = new LngLatBounds([crossesAntimeridian ? east : west, Math.min(y1, y2)],
     [crossesAntimeridian ? west : east, Math.max(y1, y2)]);
-  map.fitBounds(bounds, { padding: positionPadding(map, overlays), duration: 0, maxZoom: REPLAY_POSITION_ZOOM });
+  map.fitBounds(bounds, { padding: positionPadding(map, overlays), duration: 0, maxZoom });
 }
 
 function pairInView(map: Map, positions: ReplayConnector, overlays: HTMLDivElement | null, projection: MapProjection) {
@@ -415,6 +416,7 @@ type Props = {
   altitude?: AltitudeOverlay;
   daylight?: DaylightOverlay;
   connector?: ReplayConnector;
+  focusFix?: [number, number];
   latitudeGuides?: CrossingReference;
   positionView?: PositionView;
   followView?: FollowView;
@@ -424,7 +426,7 @@ type Props = {
 };
 
 export function MigrationMap({ archive, positions, selected, onSelect, projection, onProjectionChange,
-  coverage, wind, movement, groundSpeed, direction, altitude, daylight, connector, latitudeGuides, positionView, followView, label, region, fallback }: Props) {
+  coverage, wind, movement, groundSpeed, direction, altitude, daylight, connector, focusFix, latitudeGuides, positionView, followView, label, region, fallback }: Props) {
   const container = useRef<HTMLDivElement>(null);
   const overlayControls = useRef<HTMLDivElement>(null);
   const mapRef = useRef<Map | null>(null);
@@ -731,6 +733,11 @@ export function MigrationMap({ archive, positions, selected, onSelect, projectio
     map.on('resize', reframeOnResize);
     return () => { map.off('resize', reframeOnResize); };
   }, [connector, positionFocus, projection, readyMap, unavailable]);
+
+  useEffect(() => {
+    if (!focusFix || !readyMap || readyMap !== mapRef.current || unavailable) return;
+    fitPositions(readyMap, [focusFix, focusFix], overlayControls.current, REPLAY_FIX_ZOOM);
+  }, [focusFix, projection, readyMap, unavailable]);
 
   useEffect(() => {
     if (positionFocus !== 'follow' || !readyMap || readyMap !== mapRef.current || !changePositionFocus || unavailable) return;

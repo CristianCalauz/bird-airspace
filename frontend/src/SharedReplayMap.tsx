@@ -3,7 +3,7 @@ import { formatSeparation, type Archive, type MapRegion, type Position } from '.
 import { MapSummary } from './BirdInspector';
 import type { ComparisonLayer, ReplaySide } from './comparisonLinks';
 import { CrossingLegProgress } from './CrossingLegProgress';
-import type { CrossingReplay } from './crossingSamples';
+import type { CrossingReplay, GapFixSelection } from './crossingSamples';
 import type { GroundSpeedReading } from './groundSpeed';
 import type { AltitudeOverlay, MapProjection, PositionView, ReplayWindReading } from './MigrationMap';
 import { ReplayMap } from './ReplayMap';
@@ -41,7 +41,7 @@ function distanceKm([firstLongitude, firstLatitude]: readonly [number, number],
 }
 
 export function SharedReplayMap({ left, right, leftRegion, rightRegion, layer, projection, onProjectionChange, positionView,
-  altitudeReferences, controlsLocked, crossing, crossingNames, wind, daylight }: {
+  altitudeReferences, controlsLocked, crossing, crossingNames, gapFix, onInspectGapFix, wind, daylight }: {
   left: ReplayMapState; right: ReplayMapState; leftRegion: MapRegion; rightRegion: MapRegion; layer?: ComparisonLayer;
   projection: MapProjection; onProjectionChange: (projection: MapProjection) => void;
   positionView: PositionView;
@@ -49,6 +49,8 @@ export function SharedReplayMap({ left, right, leftRegion, rightRegion, layer, p
   controlsLocked: boolean;
   crossing?: CrossingReplay;
   crossingNames: Record<ReplaySide, string>;
+  gapFix?: GapFixSelection;
+  onInspectGapFix?: (side: ReplaySide, time: number) => void;
   wind?: SharedWindSettings & {
     leftAvailable: boolean; rightAvailable: boolean; dateLabels?: Record<ReplaySide, string>;
   };
@@ -85,6 +87,14 @@ export function SharedReplayMap({ left, right, leftRegion, rightRegion, layer, p
     const second = currentCoordinates(rightPosition);
     return first && second ? [first, second] as const : undefined;
   }, [leftPosition, rightPosition]);
+  const selectedGapFix = crossing?.to && gapFix && left.time === gapFix.times.left && right.time === gapFix.times.right
+    && left.confirmedTime === left.time && right.confirmedTime === right.time ? gapFix : undefined;
+  const selectedPosition = selectedGapFix?.side === 'left' ? leftPosition : rightPosition;
+  const fix = selectedGapFix && selectedPosition.phase === 'recorded' ? selectedPosition.lastFix : undefined;
+  const fixLongitude = fix?.longitude;
+  const fixLatitude = fix?.latitude;
+  const focusFix = useMemo<[number, number] | undefined>(() => fixLongitude === undefined || fixLatitude === undefined
+    ? undefined : [fixLongitude, fixLatitude], [fixLongitude, fixLatitude, selectedGapFix]);
   const distance = connector ? distanceKm(...connector) : undefined;
   const gap = leftPosition.phase === 'gap' || rightPosition.phase === 'gap';
   const basis = distance === undefined ? (gap ? 'A GPS gap leaves a position unknown' : 'Waiting for both replay positions')
@@ -138,7 +148,7 @@ export function SharedReplayMap({ left, right, leftRegion, rightRegion, layer, p
         seekByBird: controlsLocked ? undefined : { left: left.seek, right: right.seek } } : undefined}
       wind={windDate && { enabled: true, available: true, day: windDate.day, replayReadings }}
       daylight={{ enabled: Boolean(daylight), time: shadingTime, readings: daylightReadings }}
-      connector={connector} positionView={positionView}
+      connector={connector} positionView={positionView} focusFix={focusFix}
       latitudeGuides={crossing && { from: crossing.from.latitude, to: crossing.to?.latitude }}
       label={`Shared ${projection === 'globe' ? 'globe' : 'map'} of both migration routes`}
       fallback={<MapSummary tracks={[{ bird: first, position: positions.left }, { bird: second, position: positions.right }]} />} />
@@ -153,6 +163,7 @@ export function SharedReplayMap({ left, right, leftRegion, rightRegion, layer, p
       </div>
     </dl>
     {crossing && <CrossingLegProgress crossing={crossing} names={crossingNames}
-      times={{ left: left.confirmedTime, right: right.confirmedTime }} />}
+      times={{ left: left.confirmedTime, right: right.confirmedTime }} onInspect={onInspectGapFix}
+      gapFix={focusFix ? selectedGapFix : undefined} />}
   </div>;
 }

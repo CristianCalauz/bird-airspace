@@ -629,6 +629,14 @@ svg { flex-shrink: 0; }
 .shared-leg-gap-lists h4 { margin: 0 0 .16rem; font-size: .83rem; }
 .shared-leg-gap-lists ol { display: grid; gap: .18rem; margin: 0; padding-inline-start: 1.25rem; }
 .shared-leg-gap-lists p { margin: 0; color: var(--muted); }
+.shared-leg-gap-instructions { margin: .35rem 0; color: var(--muted); }
+.shared-leg-gap-selection { margin: .35rem 0; color: var(--accent); font-weight: 650; }
+.shared-leg-gap-selection:empty { margin: 0; }
+.shared-leg-gap-lists li + li { padding-top: .35rem; border-top: 1px solid var(--line); }
+.shared-leg-gap-fixes { display: flex; flex-wrap: wrap; gap: .25rem; margin: .16rem 0 .3rem; }
+.shared-leg-gap-fix { flex: 1 1 8rem; min-width: min(100%, 7rem); display: grid; justify-items: start; gap: .06rem; text-align: left; font-size: .79rem; }
+.shared-leg-gap-fix time { font-weight: 450; color: var(--muted); }
+.shared-leg-gap-fix[aria-current="true"] { border-color: #86a895; background: #e4efe4; }
 .map-bird-key { flex-wrap: wrap; row-gap: .3rem; }
 .map-bird-key .map-dot { border-color: var(--trail-colour); background: var(--trail-colour); }
 .map-bird-key span { white-space: normal; }
