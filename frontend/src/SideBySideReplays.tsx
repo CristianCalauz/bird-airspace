@@ -9,6 +9,7 @@ import { commandReplayPair, keyboardSeek, UTC_DAY_MS, useReplay, watchReplayDeli
 import { PairedCommandMetrics, ReplayStreamMetrics, type PairedCommandSample } from './ReplayDiagnostics';
 import { PairedBenchmark } from './PairedBenchmark';
 import { ParallelSeasonAnalyses } from './ParallelSeasonAnalyses';
+import { ReplayFrameTimeline } from './ReplayFrameTimeline';
 import { ReplayMap } from './ReplayMap';
 import { ReplayWriterComparison } from './ReplayWriterComparison';
 import { ReplayWriterPool } from './ReplayWriterPool';
@@ -353,7 +354,10 @@ function ReplayPair({ left, right, showDiagnostics, onDiagnosticsChange, layer, 
       </div>
       {showDiagnostics && lastCommand?.sample && <PairedCommandMetrics {...lastCommand.sample}
         leftName={left.bird.name} rightName={right.bird.name} />}
-      {showDiagnostics && <><ReplayWriterPool /><ReplayWriterComparison /><PairedBenchmark /></>}
+      {showDiagnostics && <>
+        <ReplayFrameTimeline left={leftSession} right={rightSession} leftName={left.bird.name} rightName={right.bird.name} />
+        <ReplayWriterPool /><ReplayWriterComparison /><PairedBenchmark />
+      </>}
       {sharedMap && (leftMap && rightMap
         ? <SharedReplayMap left={leftMap} right={rightMap} leftRegion={left.cohort.season.region}
             rightRegion={right.cohort.season.region} layer={layer} projection={sharedProjection}

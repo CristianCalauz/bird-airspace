@@ -38,7 +38,14 @@ export type ReplayMetrics = {
   reconnects: number;
   recoveryFrameMs?: number;
 };
-type StreamReceipt = { id: string; revision: number; receivedAt: number };
+export type StreamReceipt = Readonly<{
+  id: string;
+  revision: number;
+  sequence: number;
+  receivedAt: number;
+  playing: boolean;
+  writerConnection?: number;
+}>;
 export type ObserveReplayFrames = (listener: (receipt: StreamReceipt) => void) => () => void;
 type Status = 'connecting' | 'connected' | 'reconnecting' | 'released' | 'offline';
 const EMPTY_METRICS: ReplayMetrics = { frames: 0, playingFrames: 0, reconnects: 0 };
@@ -129,7 +136,7 @@ export function useReplay(cohort: string, start: number, end: number, initialTim
   const reopen = useRef<() => void>(() => {});
   const release = useRef<() => void>(() => {});
   const metrics = useRef(EMPTY_METRICS);
-  const streamObserver = useRef<((receipt: StreamReceipt) => void) | undefined>(undefined);
+  const streamObservers = useRef(new Set<(receipt: StreamReceipt) => void>());
 
   useEffect(() => {
     const lifetime = new AbortController();
@@ -230,7 +237,11 @@ export function useReplay(cohort: string, start: number, end: number, initialTim
           setStatus('connected');
         }
         receive(snapshot, recoveryFrameMs !== undefined);
-        streamObserver.current?.({ id: snapshot.id, revision: snapshot.revision, receivedAt });
+        if (streamObservers.current.size > 0) {
+          const receipt: StreamReceipt = { id: snapshot.id, revision: snapshot.revision, sequence: snapshot.sequence,
+            receivedAt, playing: snapshot.playing, writerConnection: snapshot.writerConnection };
+          for (const observe of streamObservers.current) observe(receipt);
+        }
       });
       connection.onopen = () => {
         if (!active()) return;
@@ -292,10 +303,9 @@ export function useReplay(cohort: string, start: number, end: number, initialTim
   const releaseStream = useCallback(() => release.current(), []);
   const readMetrics = useCallback(() => metrics.current, []);
   const observeFrames: ObserveReplayFrames = useCallback(listener => {
-    streamObserver.current = listener;
-    return () => {
-      if (streamObserver.current === listener) streamObserver.current = undefined;
-    };
+    const observers = streamObservers.current;
+    observers.add(listener);
+    return () => { observers.delete(listener); };
   }, []);
   let time = frame?.time ?? initialTime;
   let playing = frame?.playing ?? false;

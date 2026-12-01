@@ -2,11 +2,18 @@
 
 Add the newest dated entry at the top. Record the change or question, what we tried, what the evidence showed, and the next step. Link the relevant commit, demo, screenshot, or benchmark so a future reader can trace the outcome.
 
+## 2026-12-01 — Watch two Java streams on one timeline
+
+- **Diagnostics.** Added one arrival timeline for both Java event streams. It uses the browser’s monotonic clock, with a tick for a playback frame, a circle for a paused frame, and a diamond when the observed writer connection changes. [Local Java demo](../README.md#bird-airspace)
+- **Capture.** The timeline and shared-command timing both subscribe to the same decoded events. The timeline collects only while its panel is open and retains at most 256 receipts per bird. Freezing holds the displayed ten-second window while new events continue into the buffer.
+- **Platform pool.** With two workers, the atlas and one paired bird occupied both slots. The queued bird’s lane stayed empty until the first paired writer was released. Releasing the second writer then let the first session resume with a new writer marker.
+- **Verification.** Compared plotted arrivals with decoded Java events at desktop and 320-pixel widths. Held a paired command’s HTTP response until both lanes showed frames, then verified that both command delivery timings still resolved. Checked freeze, continued playback, replacement of one bird, and reopening the panel. All 39 Java tests and six packaged replay smoke checks passed.
+
 ## 2026-12-01 — Compare winds from two Java replay dates
 
 - **Java.** A bird-scoped replay can opt into a daily wind sample. Java takes the sample from the same timestamp and position as the frame, after releasing the replay state lock. The first response, command responses, and both writer modes use the same sampler. The paired player opts in when it opens a bird with wind coverage, so switching the reading date keeps that stream connected.
 - **Browser.** The shared map can show both frame samples with their UTC dates, while the arrows follow the selected map date. The two readings remain available when the arrow request fails. The compare link saves the setting and can restore both replay times. [Compare the ospreys on two dates](../README.md#bird-airspace)
-- **Verification.** Chrome matched both dates, readings, and ring locations to Java frames at desktop and 320-pixel widths. Seeking one bird while the map followed the other required no extra field request. Checked a GPS gap, arrow retry, share restoration, and same-session history navigation. All 39 Java tests and six packaged replay smoke checks passed.
+- **Verification.** Chrome matched both dates, readings, and ring locations to Java frames at desktop and 320-pixel widths. Seeking one bird while the map followed the other required no extra field request. Checked a GPS gap, arrow retry, share restoration, and same-session history navigation. All 39 Java tests and six packaged replay smoke checks passed. [GitHub Actions run](https://github.com/CristianCalauz/bird-airspace/actions/runs/46577360536)
 
 ## 2026-12-01 — Read the winds near replay positions
 
