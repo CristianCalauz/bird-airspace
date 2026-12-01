@@ -48,9 +48,9 @@ function SeasonCrossingResults({ season, view, initialRanking, rankingUrl, ...se
   </p>;
 
   return view === 'crossings' ? <SeasonCrossingTimeline {...selection} tracks={tracks} />
-    : <SeasonCrossingLegs tracks={tracks} direction={direction} latitude={selection.latitude} metric={view}
+    : <SeasonCrossingLegs tracks={tracks} season={season} direction={direction} latitude={selection.latitude} metric={view}
       initialRanking={initialRanking?.season === season ? initialRanking : undefined}
-      rankingUrl={(from, to) => rankingUrl({ season, from, to, metric: view })} onCompare={selection.onCompare} />;
+      rankingUrl={rankingUrl} onCompare={selection.onCompare} />;
 }
 
 function SeasonCrossingTimeline({ tracks, direction, latitude, customLatitudes, onLatitude, onCompare }: SeasonCrossingSelection & {

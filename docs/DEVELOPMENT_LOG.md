@@ -2,6 +2,13 @@
 
 Add the newest dated entry at the top. Record the change or question, what we tried, what the evidence showed, and the next step. Link the relevant commit, demo, screenshot, or benchmark so a future reader can trace the outcome.
 
+## 2026-12-01 — Download a season leg ranking
+
+- **Export.** **Download season CSV** records the season, metric, bounds, and every measured track in the visible ranking order. Each row includes both UTC crossings and the full-precision leg readings. The filename identifies the season, interval, and metric. [Export instructions](../README.md#bird-airspace)
+- **Formatting.** The season and paired exports share the same crossing fields, UTF-8 encoding, and spreadsheet text escaping. The download is available when the selected interval has measured legs. [Sampling method](../data/README.md#latitude-crossings)
+- **Verification.** Chrome at 1,440 and 320 pixels downloaded both eight-row autumn 2018 rankings, a one-row osprey ranking, and the Ana and Paqe ranking. Each CSV matched Java’s measurements. Selecting replay tracks and reopening a shared ranking produced identical downloads, and six paired-leg files matched their previous hashes. All 51 Java tests, 13 frontend tests, and six packaged smoke checks passed.
+- **Next.** Plot the season’s measured legs on a map that preserves gaps in the GPS tracks.
+
 ## 2026-12-01 — Share a season leg ranking
 
 - **Link.** **Share season ranking** saves the season, direction, bounds, and selected metric. The link retains the two birds from the comparison and opens the ranking directly. [Open the autumn 2018 coverage ranking](http://localhost:8080/?left=first%2Flinus-b&right=more%2Fredrunner&chart=latitude-crossings&latitude=40&toLatitude=38&crossingSeason=autumn-2018&seasonLegMetric=coverage&seasonLegFrom=40&seasonLegTo=38#season-crossings)

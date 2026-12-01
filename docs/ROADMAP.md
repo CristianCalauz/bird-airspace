@@ -758,6 +758,11 @@ The local build now includes all 15 white storks and 28,249 retained fixes from 
 - Add a link from the ranking controls that opens the season panel with the same season, direction, leg, and ranking metric. Save the preset interval or custom bounds and keep the comparison’s two birds as context.
 - **Release check.** Copy preset and custom ranking links, open them at desktop and phone widths, and navigate between saved rankings using browser history. Check a northbound leg through the equator and malformed links.
 
+## v2.39 — Download a season leg ranking
+
+- Export each measured track with its rank, season, metric, interval, crossings, and leg readings. Use the current ranking order and preserve the measurements from Java.
+- **Release check.** Compare both autumn 2018 CSVs with the season API. Download after selecting replay tracks and reopening a shared link. Check single-row rankings and desktop and phone downloads.
+
 ## Frontend and deployment
 
 Use **React, TypeScript, Vite, and MapLibre GL JS**. React handles the timeline, filters, and bird inspector. MapLibre handles the basemap, trails, and moving markers with GeoJSON layers. Update the map layers directly between frames so the React interface only renders when its visible state changes. [Vite guide](https://vite.dev/guide/) · [MapLibre route animation example](https://maplibre.org/maplibre-gl-js/docs/examples/animate-a-point-along-a-route/)

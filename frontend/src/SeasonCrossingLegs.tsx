@@ -1,17 +1,18 @@
-import { Play } from 'lucide-react';
+import { Download, Play } from 'lucide-react';
 import { useId, useState } from 'react';
 import type { CrossingDirection, SeasonCrossingTrack } from './archive';
 import type { SeasonRankingSelection } from './comparisonLinks';
 import { coverageLabel, elapsedLabel, latitudeLabel, pairedCrossingLeg, type CrossingReplay } from './crossingSamples';
+import { seasonLegSummaryDownload } from './legSummary';
 import { ShareLink } from './ShareLink';
 
 export type SeasonLegMetric = SeasonRankingSelection['metric'];
 export type CompareSeasonCrossings = (crossing: CrossingReplay, pair: { left: string; right: string }) => void;
 const kilometres = new Intl.NumberFormat('en-GB', { maximumFractionDigits: 1 });
 
-export function SeasonCrossingLegs({ tracks, direction, latitude, metric, initialRanking, rankingUrl, onCompare }: {
-  tracks: SeasonCrossingTrack[]; direction: CrossingDirection; latitude: number;
-  metric: SeasonLegMetric; initialRanking?: SeasonRankingSelection; rankingUrl: (from: number, to: number) => URL;
+export function SeasonCrossingLegs({ tracks, season, direction, latitude, metric, initialRanking, rankingUrl, onCompare }: {
+  tracks: SeasonCrossingTrack[]; season: string; direction: CrossingDirection; latitude: number;
+  metric: SeasonLegMetric; initialRanking?: SeasonRankingSelection; rankingUrl: (ranking: SeasonRankingSelection) => URL;
   onCompare: CompareSeasonCrossings;
 }) {
   const legId = useId();
@@ -25,6 +26,7 @@ export function SeasonCrossingLegs({ tracks, direction, latitude, metric, initia
   const index = chosenIndex ?? (linkedIndex >= 0 ? linkedIndex : Math.max(0, Math.min(reference, options.length - 1)));
   const from = marks[index]?.latitude;
   const to = marks[index + 1]?.latitude;
+  const ranking = from !== undefined && to !== undefined ? { season, metric, from, to } : undefined;
   const distanceMetric = metric === 'distance';
   const rows = tracks.flatMap(track => {
     const start = track.crossings[index]?.crossing;
@@ -33,8 +35,9 @@ export function SeasonCrossingLegs({ tracks, direction, latitude, metric, initia
     if (!start || !finish?.crossing || !leg || finish.crossing.time <= start.time) return [];
     const elapsed = finish.crossing.time - start.time;
     const coverage = leg.observedMillis / elapsed;
-    return [{ ...track, leg, elapsed, coverage, value: distanceMetric ? leg.km : coverage }];
+    return [{ ...track, start, finish: finish.crossing, leg, elapsed, coverage, value: distanceMetric ? leg.km : coverage }];
   }).sort((first, second) => second.value - first.value || first.name.localeCompare(second.name));
+  const download = ranking && seasonLegSummaryDownload(ranking, rows);
   const maximum = distanceMetric ? rows[0]?.value || 1 : 1;
   const left = rows.find(row => row.track === selection[0]);
   const right = rows.find(row => row.track === selection[1]);
@@ -60,8 +63,12 @@ export function SeasonCrossingLegs({ tracks, direction, latitude, metric, initia
         const leg = pairedCrossingLeg([left.crossings, right.crossings], index);
         if (leg) onCompare(leg, { left: left.track, right: right.track });
       }}><Play size={14} aria-hidden="true" /> Replay selected legs</button>}
-      {from !== undefined && to !== undefined && <ShareLink title="Share season ranking" label="Season ranking link"
-        description="Open this season and leg with the current ranking metric." getUrl={() => rankingUrl(from, to)} />}
+      {ranking && <ShareLink title="Share season ranking" label="Season ranking link"
+        description="Open this season and leg with the current ranking metric." getUrl={() => rankingUrl(ranking)} />}
+      {download && <a className="atlas-action" href={download.href} download={download.filename}
+        aria-label={`Download season CSV for ${legLabel(index)}`}>
+        <Download size={14} aria-hidden="true" /> Download season CSV
+      </a>}
     </div>
     <p className="comparison-note" role="status"><strong>{rows.length} of {tracks.length} birds have a measured {direction} leg.</strong>
       {rows.length > 1 && ' Select two birds to replay their legs.'}
