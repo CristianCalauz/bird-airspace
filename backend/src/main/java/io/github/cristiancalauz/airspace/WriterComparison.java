@@ -4,6 +4,7 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.concurrent.CyclicBarrier;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -17,26 +18,34 @@ import org.springframework.stereotype.Component;
 @Component
 final class WriterComparison {
     private static final int FRAME_COUNT = 5;
-    private static final int BIRD_COUNT = 3;
+    static final int BIRD_COUNT = 3;
     private static final long BUDGET_NANOS = Duration.ofSeconds(5).toNanos();
     private final AtomicBoolean running = new AtomicBoolean();
 
-    Optional<Report> run(MigrationArchive archive) throws InterruptedException, ExecutionException, TimeoutException {
+    Optional<Report> run(MigrationArchive archive, int platformWorkers)
+            throws InterruptedException, ExecutionException, TimeoutException {
         if (!running.compareAndSet(false, true)) return Optional.empty();
 
         try (var virtual = Executors.newVirtualThreadPerTaskExecutor();
-                var platform = Executors.newSingleThreadExecutor(Thread.ofPlatform().name("comparison-platform").factory())) {
+                var platform = Executors.newFixedThreadPool(platformWorkers,
+                        Thread.ofPlatform().name("comparison-platform-", 0).factory())) {
             try {
                 long deadline = System.nanoTime() + BUDGET_NANOS;
                 var virtualReady = virtual.submit(() -> {});
-                var platformReady = platform.submit(() -> {});
+                // Require every platform worker to reach the barrier before measuring replay tasks.
+                var ready = new CyclicBarrier(platformWorkers);
+                var platformReady = new ArrayList<Future<Integer>>(platformWorkers);
+                for (int worker = 0; worker < platformWorkers; worker++) {
+                    platformReady.add(platform.submit(() -> ready.await()));
+                }
                 await(virtualReady, deadline);
-                await(platformReady, deadline);
+                for (var worker : platformReady) await(worker, deadline);
                 var birds = archive.catalogue().birds().stream().limit(BIRD_COUNT).toList();
                 long submittedAt = System.nanoTime();
                 var virtualTasks = submit(archive, birds, virtual, submittedAt);
                 var platformTasks = submit(archive, birds, platform, submittedAt);
-                return Optional.of(new Report(FRAME_COUNT, collect(virtualTasks, deadline), collect(platformTasks, deadline)));
+                return Optional.of(new Report(FRAME_COUNT, platformWorkers,
+                        collect(virtualTasks, deadline), collect(platformTasks, deadline)));
             } finally {
                 virtual.shutdownNow();
                 platform.shutdownNow();
@@ -88,7 +97,7 @@ final class WriterComparison {
         }
     }
 
-    public record Report(int framesPerBird, List<Task> virtual, List<Task> platform) {}
+    public record Report(int framesPerBird, int platformWorkers, List<Task> virtual, List<Task> platform) {}
 
     public record Task(String bird, boolean virtual, double startedMs, double finishedMs, long firstTime, long lastTime) {}
 }

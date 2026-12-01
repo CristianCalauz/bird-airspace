@@ -497,6 +497,11 @@ The local build now includes all 15 white storks and 28,249 retained fixes from 
 - On a manual GitHub Actions run, package the jar from the tested container with its SHA-256 checksum. A reviewer with repository access can download it and run the browser demo with Java 25.
 - **Release check.** Verify the workflow completes, the extracted jar matches its checksum, and the download serves the atlas and both Java writer modes.
 
+## v1.87 — Change the platform pool size in the browser
+
+- Let visitors choose one to three platform workers for the same three-stork writer comparison. Show how many measured tasks overlap on the shared Java time axis.
+- **Release check.** Verify each count, worker warm-up, input validation, and overlap while both replay streams stay open. Check the selector, retry, and the timelines at 320 pixels.
+
 ## Frontend and deployment
 
 Use **React, TypeScript, Vite, and MapLibre GL JS**. React handles the timeline, filters, and bird inspector. MapLibre handles the basemap, trails, and moving markers with GeoJSON layers. Update the map layers directly between frames so the React interface only renders when its visible state changes. [Vite guide](https://vite.dev/guide/) · [MapLibre route animation example](https://maplibre.org/maplibre-gl-js/docs/examples/animate-a-point-along-a-route/)

@@ -19,6 +19,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
@@ -49,10 +50,15 @@ class ReplayController {
     }
 
     @PostMapping("/writer-comparison")
-    ResponseEntity<WriterComparison.Report> compareWriters() throws InterruptedException, ExecutionException {
+    ResponseEntity<WriterComparison.Report> compareWriters(
+            @RequestParam(name = "platformWorkers", defaultValue = "1") int platformWorkers)
+            throws InterruptedException, ExecutionException {
+        if (platformWorkers < 1 || platformWorkers > WriterComparison.BIRD_COUNT) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Choose one to three platform workers");
+        }
         var archive = library.archive(MigrationLibrary.DEFAULT_COHORT).orElseThrow();
         try {
-            return comparison.run(archive)
+            return comparison.run(archive, platformWorkers)
                     .map(result -> ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(result))
                     .orElseGet(() -> ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS).cacheControl(CacheControl.noStore())
                             .header(HttpHeaders.RETRY_AFTER, "1").build());

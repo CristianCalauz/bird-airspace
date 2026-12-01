@@ -2,11 +2,17 @@
 
 Add the newest dated entry at the top. Record the change or question, what we tried, what the evidence showed, and the next step. Link the relevant commit, demo, screenshot, or benchmark so a future reader can trace the outcome.
 
+## 2026-12-01 — Change the platform pool size in the browser
+
+- **Java.** The comparison accepts one, two, or three platform workers. The workers meet at a barrier during warm-up so the measured run starts after the whole pool is ready. Both executors still build five frames for the same three storks. [Live comparison method](REPLAY_BENCHMARK.md#live-writer-comparison)
+- **Browser.** Each timeline reports the largest number of tasks that overlapped. In one desktop run per setting, the platform pool finished in 808 ms, 526 ms, and 281 ms as its worker count increased. Across those runs the virtual-thread batch finished in 267–274 ms.
+- **Verification.** Chrome checked the selector, task bars, retry, and cancellation on desktop and at 320 pixels. Both replay connections stayed open. All 39 Java tests and six packaged smoke checks passed. The paired smoke checks cover all supported pool sizes and invalid counts.
+
 ## 2026-12-01 — Download the tested Java atlas
 
 - **Packaging.** A manual run of **Replay container** exports the JAR from the image after the crane and paired replay checks pass in both writer modes. The workflow packages the JAR with its SHA-256 checksum, names the download by commit and attempt, and keeps it for 14 days. [Download and run instructions](DEPLOYMENT.md#download-the-tested-jar)
 - **Verification.** The frontend build and all 39 Java tests passed. The standalone JAR passed the stork, crane, and paired smoke checks with virtual and platform writers. With a Docker test double, the packaging script produced a byte-identical JAR and a matching checksum and called container removal when copying failed.
-- **Release check.** Run the workflow on GitHub and verify the downloaded package against its checksum. The workflow syntax and local checks passed. The Linux extraction and artifact upload still need a GitHub run.
+- **Release check.** GitHub built the image, ran both Java writer modes, and published the ZIP. Its SHA-256 digest and the extracted JAR’s checksum matched. The downloaded JAR passed all six local replay smoke checks. [GitHub Actions run](https://github.com/CristianCalauz/bird-airspace/actions/runs/46565035588)
 
 ## 2026-12-01 — Show which way the birds travelled
 

@@ -158,6 +158,8 @@ svg { flex-shrink: 0; }
 .writer-comparison-body { padding: 0 .68rem .7rem; }
 .writer-comparison-body > p { margin: 0 0 .5rem; color: var(--muted); font-size: .88rem; }
 .writer-comparison-body > [role="status"] { margin: .5rem 0 0; }
+.writer-comparison-controls { display: flex; align-items: center; flex-wrap: wrap; gap: .4rem .65rem; }
+.writer-comparison-controls .replay-load-archive { margin: 0; }
 .writer-comparison-results { display: grid; gap: .5rem; margin: .7rem 0 0; font-size: .87rem; }
 .writer-comparison-results figcaption, .writer-comparison-axis, .writer-comparison-mode span { color: var(--muted); }
 .writer-comparison-axis { display: flex; justify-content: space-between; }

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { compareReplayWriters, type WriterComparisonReport, type WriterTask } from './replay';
 
 const times = new Intl.NumberFormat('en-GB', { maximumFractionDigits: 1 });
@@ -6,8 +6,11 @@ const millis = (value: number) => `${times.format(value)} ms`;
 
 function Timeline({ label, tasks, limit, kind }: { label: string; tasks: WriterTask[]; limit: number; kind: 'virtual' | 'platform' }) {
   const elapsed = Math.max(0, ...tasks.map(task => task.finishedMs));
+  const countsAtStart = tasks.map(({ startedMs }) => tasks.filter(task =>
+    task.startedMs <= startedMs && startedMs < task.finishedMs).length);
+  const peak = Math.max(0, ...countsAtStart);
   return <section className="writer-comparison-mode" data-writer={kind} aria-label={label}>
-    <h4>{label} <span>{millis(elapsed)} to finish</span></h4>
+    <h4>{label} <span>{peak} at once · {millis(elapsed)} to finish</span></h4>
     <ul>
       {tasks.map(task => <li key={task.bird}>
         <div><strong>{task.bird}</strong><span>{times.format(task.startedMs)}–{millis(task.finishedMs)}</span></div>
@@ -19,19 +22,22 @@ function Timeline({ label, tasks, limit, kind }: { label: string; tasks: WriterT
   </section>;
 }
 
-function ComparisonResults({ framesPerBird, virtual, platform }: WriterComparisonReport) {
+function ComparisonResults({ framesPerBird, platformWorkers, virtual, platform }: WriterComparisonReport) {
   const limit = 100 * Math.ceil(Math.max(1, ...virtual.map(task => task.finishedMs), ...platform.map(task => task.finishedMs)) / 100);
+  const platformLabel = `${platformWorkers} platform ${platformWorkers === 1 ? 'worker' : 'workers'}`;
   return <figure className="writer-comparison-results">
     <figcaption>{framesPerBird} frames per bird · Time since Java submitted the work</figcaption>
     <div className="writer-comparison-axis" aria-hidden="true">
       <span>0 ms</span><span>{millis(limit / 2)}</span><span>{millis(limit)}</span>
     </div>
     <Timeline label="Virtual threads" kind="virtual" tasks={virtual} limit={limit} />
-    <Timeline label="One platform worker" kind="platform" tasks={platform} limit={limit} />
+    <Timeline label={platformLabel} kind="platform" tasks={platform} limit={limit} />
   </figure>;
 }
 
 export function ReplayWriterComparison() {
+  const workerSelectId = useId();
+  const [platformWorkers, setPlatformWorkers] = useState(1);
   const [result, setResult] = useState<WriterComparisonReport | 'running' | 'busy' | 'failed'>();
   const active = useRef<AbortController>(null);
   useEffect(() => () => active.current?.abort(), []);
@@ -42,7 +48,8 @@ export function ReplayWriterComparison() {
     active.current = request;
     setResult('running');
     try {
-      const report = await compareReplayWriters(AbortSignal.any([request.signal, AbortSignal.timeout(10_000)]));
+      const signal = AbortSignal.any([request.signal, AbortSignal.timeout(10_000)]);
+      const report = await compareReplayWriters(platformWorkers, signal);
       if (!request.signal.aborted) setResult(report);
     } catch {
       if (!request.signal.aborted) setResult('failed');
@@ -55,7 +62,20 @@ export function ReplayWriterComparison() {
     <summary>Compare Java writer scheduling</summary>
     <div className="writer-comparison-body">
       <p>Java generates frames in memory for the same three storks in both executors. Each bar includes waiting for the next frame.</p>
-      <button type="button" className="atlas-action" disabled={result === 'running'} onClick={run}>Run writer comparison</button>
+      <form className="writer-comparison-controls" onSubmit={event => { event.preventDefault(); void run(); }}>
+        <div className="replay-load-archive">
+          <label htmlFor={workerSelectId}>Platform workers</label>
+          <select id={workerSelectId} value={platformWorkers} disabled={result === 'running'} onChange={event => {
+            setPlatformWorkers(Number(event.target.value));
+            setResult(undefined);
+          }}>
+            <option value={1}>1</option>
+            <option value={2}>2</option>
+            <option value={3}>3</option>
+          </select>
+        </div>
+        <button type="submit" className="atlas-action" disabled={result === 'running'}>Run writer comparison</button>
+      </form>
       {result === 'running' && <p role="status">Waiting for both Java executors…</p>}
       {result === 'busy' && <p role="status">Another comparison is running. Try again in a moment.</p>}
       {result === 'failed' && <p role="status">The comparison couldn’t finish. Try again.</p>}

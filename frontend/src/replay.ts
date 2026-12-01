@@ -14,7 +14,7 @@ export type WriterPool = {
   queueLimit: number | null;
 };
 export type WriterTask = { bird: string; startedMs: number; finishedMs: number };
-export type WriterComparisonReport = { framesPerBird: number; virtual: WriterTask[]; platform: WriterTask[] };
+export type WriterComparisonReport = { framesPerBird: number; platformWorkers: number; virtual: WriterTask[]; platform: WriterTask[] };
 type Frame = {
   id: string;
   sequence: number;
@@ -48,8 +48,8 @@ export async function loadWriterPool(signal: AbortSignal): Promise<WriterPool> {
   return response.json() as Promise<WriterPool>;
 }
 
-export async function compareReplayWriters(signal: AbortSignal): Promise<WriterComparisonReport | 'busy'> {
-  const response = await fetch('/api/replays/writer-comparison', { method: 'POST', signal });
+export async function compareReplayWriters(platformWorkers: number, signal: AbortSignal): Promise<WriterComparisonReport | 'busy'> {
+  const response = await fetch(`/api/replays/writer-comparison?platformWorkers=${platformWorkers}`, { method: 'POST', signal });
   if (response.status === 429) return 'busy';
   if (!response.ok) throw new Error(`Writer comparison returned HTTP ${response.status}`);
   return response.json() as Promise<WriterComparisonReport>;

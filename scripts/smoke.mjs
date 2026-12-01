@@ -271,12 +271,14 @@ async function checkWriterPool(writer) {
   }
 }
 
-async function checkWriterComparison() {
-  const response = await request('/api/replays/writer-comparison', { method: 'POST' });
+async function checkWriterComparison(platformWorkers) {
+  const query = platformWorkers === undefined ? '' : `?platformWorkers=${platformWorkers}`;
+  const response = await request('/api/replays/writer-comparison' + query, { method: 'POST' });
   assert.equal(response.status, 200, 'the comparison responds while both replay streams are open');
   assert.equal(response.headers.get('cache-control'), 'no-store', 'the comparison reports a fresh run');
   const report = await response.json();
   assert.equal(report.framesPerBird, 5);
+  assert.equal(report.platformWorkers, platformWorkers ?? 1);
   assert.equal(report.virtual.length, 3);
   assert.equal(report.platform.length, 3);
   assert.deepEqual(report.virtual.map(task => task.bird), report.platform.map(task => task.bird),
@@ -287,8 +289,26 @@ async function checkWriterComparison() {
     assert.ok(task.startedMs >= 0 && task.finishedMs > task.startedMs, 'each task reports its elapsed interval');
     assert.ok(task.lastTime > task.firstTime, 'each task reads an advancing replay');
   }
-  assert.ok(report.platform.every((task, index) => index === 0 || task.startedMs >= report.platform[index - 1].finishedMs),
-    'one platform worker runs the tasks in order');
+  for (const { startedMs } of report.platform) {
+    const active = report.platform.filter(task => task.startedMs <= startedMs && startedMs < task.finishedMs);
+    assert.ok(active.length <= report.platformWorkers, 'platform task overlap stays within the selected worker count');
+  }
+  if (report.platformWorkers === 1) {
+    assert.ok(report.platform.every((task, index) => index === 0 || task.startedMs >= report.platform[index - 1].finishedMs),
+      'one platform worker runs the tasks in order');
+  }
+}
+
+async function checkWriterComparisons() {
+  const invalid = await Promise.all([0, 4, 'invalid'].map(count =>
+    request(`/api/replays/writer-comparison?platformWorkers=${count}`, { method: 'POST' })));
+  for (const response of invalid) {
+    assert.equal(response.status, 400, 'the comparison rejects invalid platform worker counts');
+    await response.arrayBuffer();
+  }
+  await checkWriterComparison();
+  await checkWriterComparison(2);
+  await checkWriterComparison(3);
 }
 
 function rankingTiming(response, metric = 'season-rank') {
@@ -395,7 +415,7 @@ async function checkPairedReplays() {
           const [playing, heartbeat] = await Promise.all([
             leftNext(frame => frame.revision >= started.revision && frame.time > started.time),
             rightNext(frame => frame.sequence > right.sequence && frame.emittedAt >= started.emittedAt),
-            checkWriterComparison(),
+            checkWriterComparisons(),
           ]);
           assert.equal(playing.id, leftId, 'advancing frame comes from the stork session');
           assert.equal(playing.playing, true, 'stork stream advances during playback');
