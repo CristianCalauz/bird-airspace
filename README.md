@@ -102,6 +102,8 @@ Choose **Download route comparison CSV** below the table for one row per selecte
 
 Choose **Download route GeoJSON** to export both selected tracks for use in a map or GIS. Each continuous GPS segment becomes a line, and isolated fixes and the start and finish crossings become points. Features retain their route order, bird, season, and UTC times.
 
+Choose **Print route comparison** and then **Print or save PDF** for a one-page report. The shared map marks both routes’ crossings and leaves breaks at GPS gaps. The table keeps the selected order and includes UTC crossing times, longitude, fix type, measurements and changes.
+
 With two routes selected, **Share season ranking** saves both table columns in order and any open GPS gap on the inspected route. [Compare Osprey 74991’s 2008 and 2009 routes with its 11-hour gap open](http://localhost:8080/?left=first%2Flinus-b&right=more%2Fredrunner&chart=latitude-crossings&crossingSeason=osprey-autumn-2009&seasonLegMetric=coverage&seasonLegFrom=24.5&seasonLegTo=10&seasonLegCompare=osprey-autumn-2008&seasonLegCompareMap=1&seasonLegCompareTrack=osprey-2008%2Fosprey-74991&seasonLegCompareGap=osprey-2008%2Fosprey-74991%2F1221674400000&seasonLegCompareWith=osprey-2009%2Fosprey-74991#season-crossings)
 
 Choose **Replay compared legs** below the table to open the two routes on a shared replay map in column order. Java starts both clocks in one command, and each bird stops when it reaches its own finish crossing. **Share comparison** opens both birds paused at their leg starts.

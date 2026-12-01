@@ -102,9 +102,39 @@
 .leg-print-key span:nth-child(2) i { background: currentColor; border-radius: 0; transform: rotate(45deg); }
 .leg-print-status { margin: 0; color: var(--muted); }
 
+.route-comparison-report img {
+  display: block;
+  width: 100%;
+  max-width: 43rem;
+  height: auto;
+  margin-inline: auto;
+  border: 1px solid var(--line);
+  border-radius: .55rem;
+}
+
+.route-comparison-report > .leg-print-key {
+  justify-content: center;
+  margin: .48rem 0 .8rem;
+  font-size: .82rem;
+}
+
+.route-comparison-report .season-comparison-route-table :is(thead, tbody) small {
+  display: block;
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.route-comparison-report .season-comparison-map-swatch { background: transparent; padding: 0; }
+
 @media screen and (max-width: 660px) {
   .leg-print-tracks { grid-template-columns: 1fr; }
   .leg-print-header h2 { font-size: 1.75rem; }
+}
+
+@media screen and (max-width: 460px) {
+  .route-comparison-report thead th:first-child { width: 18%; }
+  .route-comparison-report thead th:last-child { width: 20%; }
+  .route-comparison-report time { font-size: .7rem; overflow-wrap: normal; }
 }
 
 @media print {
@@ -131,4 +161,8 @@
   .leg-print-tracks { gap: 5mm; }
   .leg-print-track, .leg-print-footer { break-inside: avoid; }
   .leg-print-key span:nth-child(2) i { print-color-adjust: exact; }
+  .route-comparison-report img { width: auto; max-width: 100%; max-height: 88mm; }
+  .route-comparison-report thead th:first-child { width: 19%; }
+  .route-comparison-report thead th:last-child { width: 18%; }
+  .route-comparison-report :is(.season-comparison-route-table, .leg-print-key) { break-inside: avoid; }
 }

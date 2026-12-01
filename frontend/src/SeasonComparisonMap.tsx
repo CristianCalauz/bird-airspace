@@ -2,13 +2,14 @@ import { Download, LocateFixed, Play, X } from 'lucide-react';
 import { LngLatBounds, Map, NavigationControl, ScaleControl, type ExpressionSpecification, type MapMouseEvent } from 'maplibre-gl';
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type CSSProperties } from 'react';
 import type { CrossingDirection, MigrationSeason, SeasonCrossingTrack, SeasonLegRoute } from './archive';
-import { coverageLabel, elapsedLabel, latitudeLabel, pairedCrossingLeg, sampledDistanceLabel,
-  seasonLegDifferenceLabels, seasonLegIndex, seasonLegReading } from './crossingSamples';
+import { latitudeLabel, pairedCrossingLeg, seasonLegIndex, seasonLegReading } from './crossingSamples';
 import { seasonRouteComparisonDownload, seasonRouteComparisonGeoJson } from './legSummary';
 import { addShadedRelief, migrationMapStyle } from './MigrationMap';
 import type { ComparisonInspectionProps } from './SeasonCoverageComparison';
 import type { CompareSeasonCrossings } from './SeasonCrossingLegs';
 import { SeasonLegGapInspector } from './SeasonLegGapInspector';
+import { routeMeasurements, SeasonRouteMeasurements } from './SeasonRouteMeasurements';
+import { SeasonRoutePrintButton } from './SeasonRoutePrint';
 import { addSeasonLegGuides, fitSeasonLegGap, fitSeasonLegRoutes, SEASON_CROSSING_POINTS, SEASON_GAP_COLOUR,
   seasonLegGapAtPoint, seasonLegMapData } from './seasonLegMapData';
 import { useSeasonLegRoutes } from './useSeasonLegRoutes';
@@ -21,17 +22,7 @@ const SAME_SEASON_ROUTE_COLOUR = '#d5beff';
 
 type RouteGroup = { season: MigrationSeason; routes: SeasonLegRoute[]; tracks: SeasonCrossingTrack[] };
 type Interval = { from: number; to: number };
-type RouteReading = NonNullable<ReturnType<typeof seasonLegReading>>;
 type ComparisonRouteActions = ComparisonInspectionProps & { onCompare: CompareSeasonCrossings };
-
-const routeMeasurements: {
-  id: keyof ReturnType<typeof seasonLegDifferenceLabels>; label: string; display: (reading: RouteReading) => string;
-}[] = [
-  { id: 'coverage', label: 'GPS coverage', display: reading => coverageLabel(reading.coverage) },
-  { id: 'distance', label: 'Sampled distance', display: reading => sampledDistanceLabel(reading.leg) },
-  { id: 'elapsed', label: 'Elapsed time', display: reading => elapsedLabel(reading.elapsed) },
-  { id: 'gaps', label: 'GPS gaps', display: reading => String(reading.leg.gapCount) },
-];
 
 function seasonName(season: MigrationSeason) {
   return `${season.species.name} · ${season.label}`;
@@ -72,7 +63,6 @@ function ComparisonCanvas({ groups, from, to, inspection, onInspect, onCompare, 
     { ...inspected, colour: inspectedLayer.colour, dashed: inspectedLayer.dashed },
     { ...compared, colour: comparedColour, dashed: comparedLayer.dashed },
   ] as const : undefined;
-  const differences = comparisonColumns && seasonLegDifferenceLabels(comparisonColumns[0].reading, comparisonColumns[1].reading);
   const replay = comparisonColumns && pairedCrossingLeg([comparisonColumns[0].marks, comparisonColumns[1].marks], 0);
   const download = comparisonColumns && seasonRouteComparisonDownload({ from, to }, comparisonColumns);
   const gaps = useMemo(() => inspectedLayer?.data.gaps.filter(gap => gap.track === inspectedTrack) ?? [],
@@ -313,26 +303,7 @@ function ComparisonCanvas({ groups, from, to, inspection, onInspect, onCompare, 
         </div>}
       </div>
       <div className="season-comparison-route-measurements" aria-live="polite">
-        {comparisonColumns && differences ? <table className="season-comparison-route-table" aria-label="Selected route measurements">
-          <caption>Change is the second route minus the first.</caption>
-          <thead><tr>
-            <th scope="col">Metric</th>
-            {comparisonColumns.map(({ track, name, season, colour, dashed }) => <th scope="col" key={track}>
-              <span className="season-comparison-map-swatch" aria-hidden="true">
-                <i className={dashed ? 'map-trail later' : 'map-trail'} style={{ '--trail-colour': colour } as CSSProperties} />
-              </span>
-              {name}<small>{season.label}</small>
-            </th>)}
-            <th scope="col">Change</th>
-          </tr></thead>
-          <tbody>
-            {routeMeasurements.map(({ id, label, display }) => <tr key={id}>
-              <th scope="row">{label}</th>
-              {comparisonColumns.map(({ track, reading }) => <td key={track}>{display(reading)}</td>)}
-              <td>{differences[id]}</td>
-            </tr>)}
-          </tbody>
-        </table> : inspected && <>
+        {comparisonColumns ? <SeasonRouteMeasurements routes={comparisonColumns} /> : inspected && <>
           <strong>{inspected.name} · {inspected.season.label}</strong>
           <dl>
             {routeMeasurements.map(({ id, label, display }) => <div key={id}><dt>{label}</dt><dd>{display(inspected.reading)}</dd></div>)}
@@ -349,6 +320,7 @@ function ComparisonCanvas({ groups, from, to, inspection, onInspect, onCompare, 
       {comparisonColumns && <button type="button" className="atlas-action" onClick={downloadGeoJson}>
         <Download size={14} aria-hidden="true" /> Download route GeoJSON
       </button>}
+      {comparisonColumns && <SeasonRoutePrintButton from={from} to={to} routes={comparisonColumns} />}
     </section>}
     <SeasonLegGapInspector gaps={gaps} activeGap={activeGap} onSelect={inspectGap} label="Comparison GPS gap details"
       onFit={map && !unavailable ? gap => fitSeasonLegGap(map, gap) : undefined} />

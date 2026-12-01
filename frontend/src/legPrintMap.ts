@@ -1,5 +1,5 @@
 import type { FeatureCollection, MultiPolygon, Polygon, Position } from 'geojson';
-import type { Observation } from './archive';
+import type { Observation, SeasonLegRoute } from './archive';
 import { latitudeLabel } from './crossingSamples';
 import type { RouteWindow } from './routeProgress';
 
@@ -7,6 +7,7 @@ export type PrintBasemap = FeatureCollection<Polygon | MultiPolygon>;
 type LegRoute = { segments: Observation[][]; bounds: RouteWindow };
 type PlotPoint = [number, number];
 type Project = (longitude: number, latitude: number, worldOffset?: number) => PlotPoint;
+type RouteStyle = { colour: string; dashed?: boolean };
 
 const WIDTH = 460;
 const HEIGHT = 290;
@@ -16,17 +17,43 @@ const KM_PER_DEGREE = 111.195;
 const INK = '#243b31';
 export const PRINT_ROUTE_COLOURS = ['#23664f', '#984730'] as const;
 
+export async function loadPrintBasemap(signal: AbortSignal): Promise<PrintBasemap> {
+  const response = await fetch('/world.geojson', { signal });
+  if (!response.ok) throw new Error('The map boundaries are unavailable.');
+  return response.json();
+}
+
 function longitudeNear(longitude: number, reference: number) {
   return reference + ((longitude - reference + 540) % 360) - 180;
 }
 
-function routeExtent({ segments, bounds }: LegRoute) {
-  const reference = bounds.from.longitude;
+function routePoints({ segments, bounds }: LegRoute) {
+  return [bounds.from, ...segments.flat(), bounds.to];
+}
+
+function sharedLongitude(routes: readonly LegRoute[]) {
+  // Put the map seam in the largest gap so routes can share a frame across the date line.
+  const longitudes = routes.flatMap(route => routePoints(route).map(point => point.longitude)).sort((a, b) => a - b);
+  const first = longitudes[0];
+  const last = longitudes.at(-1)!;
+  let largestGap = first + 360 - last;
+  let centre = (first + last) / 2;
+  for (let index = 1; index < longitudes.length; index++) {
+    const gap = longitudes[index] - longitudes[index - 1];
+    if (gap > largestGap) {
+      largestGap = gap;
+      centre = (longitudes[index] + longitudes[index - 1] + 360) / 2;
+    }
+  }
+  return longitudeNear(centre, 0);
+}
+
+function routeExtent(routes: readonly LegRoute[], reference = routes[0].bounds.from.longitude) {
   let west = reference;
   let east = reference;
-  let south = bounds.from.latitude;
-  let north = bounds.from.latitude;
-  for (const point of [...segments.flat(), bounds.to]) {
+  let south = routes[0].bounds.from.latitude;
+  let north = south;
+  for (const point of routes.flatMap(routePoints)) {
     const longitude = longitudeNear(point.longitude, reference);
     west = Math.min(west, longitude);
     east = Math.max(east, longitude);
@@ -125,7 +152,7 @@ function drawMapKey(context: CanvasRenderingContext2D, kmPerPixel: number) {
   context.fill();
 }
 
-function drawMap(route: LegRoute, basemap: PrintBasemap, extent: ReturnType<typeof routeExtent>, degreesPerPixel: number, colour: string) {
+function drawMap(routes: readonly (LegRoute & RouteStyle)[], basemap: PrintBasemap, extent: ReturnType<typeof routeExtent>, degreesPerPixel: number) {
   const canvas = document.createElement('canvas');
   canvas.width = WIDTH * RESOLUTION;
   canvas.height = HEIGHT * RESOLUTION;
@@ -140,15 +167,26 @@ function drawMap(route: LegRoute, basemap: PrintBasemap, extent: ReturnType<type
   ];
   const plot = ({ longitude, latitude }: Observation) => project(longitudeNear(longitude, extent.reference), latitude);
   drawLand(context, basemap, project);
-  for (const [index, point] of [route.bounds.from, route.bounds.to].entries()) {
+  const { from, to } = routes[0].bounds;
+  for (const [index, point] of [from, to].entries()) {
     drawGuide(context, point.latitude, plot(point)[1], index === 0 ? 'left' : 'right');
   }
   context.lineCap = 'round';
   context.lineJoin = 'round';
+  for (const route of routes) drawRoute(context, route, plot);
+  drawMapKey(context, degreesPerPixel * KM_PER_DEGREE);
+  return canvas.toDataURL();
+}
+
+function drawRoute(context: CanvasRenderingContext2D, route: LegRoute & RouteStyle, plot: (point: Observation) => PlotPoint) {
+  const { colour, dashed } = route;
+  context.setLineDash(dashed ? [5, 4] : []);
   context.beginPath();
   for (const segment of route.segments) {
-    context.moveTo(...plot(segment[0]));
-    for (const point of segment.slice(1)) context.lineTo(...plot(point));
+    if (segment.length > 1) {
+      context.moveTo(...plot(segment[0]));
+      for (const point of segment.slice(1)) context.lineTo(...plot(point));
+    }
   }
   context.strokeStyle = '#fff';
   context.lineWidth = 4.8;
@@ -156,6 +194,16 @@ function drawMap(route: LegRoute, basemap: PrintBasemap, extent: ReturnType<type
   context.strokeStyle = colour;
   context.lineWidth = 2.9;
   context.stroke();
+  context.setLineDash([]);
+  context.fillStyle = colour;
+  for (const segment of route.segments) {
+    if (segment.length === 1) {
+      const [x, y] = plot(segment[0]);
+      context.beginPath();
+      context.arc(x, y, 1.9, 0, 2 * Math.PI);
+      context.fill();
+    }
+  }
   const [startX, startY] = plot(route.bounds.from);
   context.beginPath();
   context.arc(startX, startY, 4.5, 0, 2 * Math.PI);
@@ -175,16 +223,22 @@ function drawMap(route: LegRoute, basemap: PrintBasemap, extent: ReturnType<type
   context.strokeStyle = '#fff';
   context.lineWidth = 1.4;
   context.stroke();
-  drawMapKey(context, degreesPerPixel * KM_PER_DEGREE);
-  return canvas.toDataURL();
 }
 
 export function renderLegPrintMaps([left, right]: readonly [LegRoute, LegRoute], basemap: PrintBasemap): [string, string] {
-  const leftExtent = routeExtent(left);
-  const rightExtent = routeExtent(right);
+  const leftExtent = routeExtent([left]);
+  const rightExtent = routeExtent([right]);
   const scale = Math.max(leftExtent.degreesPerPixel, rightExtent.degreesPerPixel);
   return [
-    drawMap(left, basemap, leftExtent, scale, PRINT_ROUTE_COLOURS[0]),
-    drawMap(right, basemap, rightExtent, scale, PRINT_ROUTE_COLOURS[1]),
+    drawMap([{ ...left, colour: PRINT_ROUTE_COLOURS[0] }], basemap, leftExtent, scale),
+    drawMap([{ ...right, colour: PRINT_ROUTE_COLOURS[1] }], basemap, rightExtent, scale),
   ];
+}
+
+export function renderSeasonRoutePrintMap(routes: readonly [SeasonLegRoute['route'], SeasonLegRoute['route']], basemap: PrintBasemap) {
+  const layers = routes.map(({ from, to, segments }, index) => ({
+    bounds: { from, to }, segments, colour: PRINT_ROUTE_COLOURS[index], dashed: index === 1,
+  }));
+  const extent = routeExtent(layers, sharedLongitude(layers));
+  return drawMap(layers, basemap, extent, extent.degreesPerPixel);
 }

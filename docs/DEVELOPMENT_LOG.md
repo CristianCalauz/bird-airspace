@@ -2,6 +2,13 @@
 
 Add the newest dated entry at the top. Record the change or question, what we tried, what the evidence showed, and the next step. Link the relevant commit, demo, screenshot, or benchmark so a future reader can trace the outcome.
 
+## 2026-12-01 — Print the selected route comparison
+
+- **Report.** **Print route comparison** opens a preview with one north-up map, both crossings in UTC and the same signed changes as the live table. The map uses Java’s route segments already loaded for the comparison, including the breaks and isolated fixes.
+- **Paper layout.** The first Letter export moved the source notes to another page. Capping the printed map height and widening the crossing columns kept the full report on one page.
+- **Verification.** Desktop and 320-pixel Chrome produced one-page A4 and Letter reports for Osprey 74991 and the 45° N to 50° N stork and crane pair. Checks matched the timestamps to Java and the measurements to the live table, including swapped routes, a same-season pair and retry after a boundary load failure. The replay print and comparison CSV checks passed alongside 51 Java tests, 24 frontend tests and six packaged smoke checks. [Open the osprey comparison locally](http://localhost:8080/?left=first%2Flinus-b&right=more%2Fredrunner&chart=latitude-crossings&crossingSeason=osprey-autumn-2009&seasonLegMetric=coverage&seasonLegFrom=24.5&seasonLegTo=10&seasonLegCompare=osprey-autumn-2008&seasonLegCompareMap=1&seasonLegCompareTrack=osprey-2008%2Fosprey-74991&seasonLegCompareWith=osprey-2009%2Fosprey-74991#season-crossings)
+- **Next.** Add a source link to the report so readers can reopen the exact route pair in the atlas.
+
 ## 2026-12-01 — Export changes between selected routes
 
 - **CSV.** The second row gives the signed changes from the first in percentage points, kilometres, milliseconds and gaps. The table and download share one calculation. The CSV writes unrounded values, preserves a measured zero as `0`, and leaves the distance change blank if either route has zero observed time.
