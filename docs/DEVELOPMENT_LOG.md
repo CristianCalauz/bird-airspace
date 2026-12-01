@@ -2,6 +2,13 @@
 
 Add the newest dated entry at the top. Record the change or question, what we tried, what the evidence showed, and the next step. Link the relevant commit, demo, screenshot, or benchmark so a future reader can trace the outcome.
 
+## 2026-12-01 — Compare sampled distance and GPS coverage
+
+- **Chart.** The scatterplot shows the two Java measurements together. GPS coverage runs from 0% to 100% and sampled distance starts at zero. Birds with measured zero distance appear on the baseline. The ranking carries any birds whose distance is unavailable.
+- **Selection.** Point buttons and the nearby chooser update the same replay pair as the map and ranking. The dashed coverage cutoff shows which routes the map includes. Changing it leaves the chart coordinates and replay selection in place.
+- **Verification.** Chrome at 1,440 and 320 pixels matched all eight autumn stork points to Java’s measurements and confirmed that chart selection starts a bounded replay of Paqe and Ana. Browser fixtures covered missing distance and a measured zero. All 51 Java tests, 14 frontend tests, and six packaged smoke checks passed.
+- **Next.** Show which latitude legs have usable measurements across a season in a bird-by-leg heatmap.
+
 ## 2026-12-01 — Inspect season route measurements
 
 - **Route details.** Clicking a route or choosing it from **Nearby routes** shows its GPS coverage and sampled distance beneath the map. The details use the Java measurements already loaded for the ranking, with the same rounding and unavailable-distance label.

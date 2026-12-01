@@ -5,6 +5,7 @@ import type { SeasonRankingSelection } from './comparisonLinks';
 import { coverageLabel, elapsedLabel, latitudeLabel, pairedCrossingLeg, sampledDistanceLabel, type CrossingReplay } from './crossingSamples';
 import { seasonLegSummaryDownload } from './legSummary';
 import { SEASON_LEG_COVERAGE_BANDS, seasonLegCoverageColour } from './seasonLegCoverage';
+import { SeasonLegScatter } from './SeasonLegScatter';
 import { ShareLink } from './ShareLink';
 
 export type SeasonLegMetric = SeasonRankingSelection['metric'];
@@ -108,7 +109,7 @@ export function SeasonCrossingLegs({ tracks, season, direction, latitude, metric
       </button>}
     </div>
     <p className="comparison-note" role="status"><strong>{rows.length} of {tracks.length} birds have a measured {direction} leg.</strong>
-      {rows.length > 1 && (showMap ? ' Select up to two routes on the map or in the ranking.' : ' Select two birds to replay their legs.')}
+      {rows.length > 1 && ' Select two birds to replay their legs.'}
       {rows.length === 0 && ' Choose another season or change the latitudes.'}</p>
     {rows.length > 0 && <div id={mapId}>
       {showMap && ranking && <Suspense fallback={<p className="comparison-note" role="status">Loading the leg map…</p>}>
@@ -142,6 +143,7 @@ export function SeasonCrossingLegs({ tracks, season, direction, latitude, metric
       </Suspense>}
     </div>}
     {rows.length > 0 && <>
+      <SeasonLegScatter key={index} rows={rows} selected={selection} onToggle={toggleTrack} cutoff={showMap ? minCoverage : 0} />
       <p className="comparison-note">{distanceMetric ? 'Sampled distance skips GPS gaps longer than six hours.'
         : 'GPS coverage is the share of elapsed time between fixes up to six hours apart.'}</p>
       <ol className="season-crossing-list" role="list" aria-label={distanceMetric ? 'Legs by sampled distance' : 'Legs by GPS coverage'}>
@@ -151,12 +153,12 @@ export function SeasonCrossingLegs({ tracks, season, direction, latitude, metric
           const percentage = coverageLabel(coverage);
           return <li key={track}>
             <div className="season-crossing-reading season-leg-reading">
-              {rows.length > 1 || showMap ? <label>
+              <label>
                 <input type="checkbox" checked={checked} disabled={selection.length === 2 && !checked}
                   onChange={() => toggleTrack(track)} />
                 {routeColours?.[track] && <i className="season-leg-swatch" aria-hidden="true" style={{ background: routeColours[track] }} />}
                 {name}
-              </label> : <strong>{name}</strong>}
+              </label>
               <strong>{distanceMetric ? distance : percentage}</strong>
             </div>
             <p className="season-leg-detail">

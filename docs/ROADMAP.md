@@ -794,6 +794,11 @@ The local build now includes all 15 white storks and 28,249 retained fixes from 
 - Show the same GPS coverage and sampled distance as the season ranking when a reader clicks or taps a route. Add a keyboard-accessible picker that follows the coverage cutoff and can inspect another bird while two routes are selected for replay.
 - **Release check.** Match the readings to Java on an osprey leg and overlapping autumn stork routes. Confirm that the cutoff hides the inspected route and its readings together.
 
+## v2.46 — Compare sampled distance and GPS coverage
+
+- Plot each available distance against the unrounded GPS coverage for the same leg. Keep the points fixed when changing the ranking metric or coverage cutoff. Use the same two-bird replay selection across the chart, ranking, and map.
+- **Release check.** Match all eight autumn stork points to Java’s measurements. Select nearby points by touch, start an Ana and Paqe replay from keyboard selections, and distinguish unavailable distance from a measured zero.
+
 ## Frontend and deployment
 
 Use **React, TypeScript, Vite, and MapLibre GL JS**. React handles the timeline, filters, and bird inspector. MapLibre handles the basemap, trails, and moving markers with GeoJSON layers. Update the map layers directly between frames so the React interface only renders when its visible state changes. [Vite guide](https://vite.dev/guide/) · [MapLibre route animation example](https://maplibre.org/maplibre-gl-js/docs/examples/animate-a-point-along-a-route/)
