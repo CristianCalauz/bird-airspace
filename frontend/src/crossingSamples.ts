@@ -1,4 +1,4 @@
-import type { LatitudeCrossing } from './archive';
+import type { CrossingDirection, LatitudeCrossing } from './archive';
 import type { ReplayTimes } from './comparisonLinks';
 
 export type CrossingReference = { from: number; to?: number };
@@ -11,6 +11,10 @@ const degrees = new Intl.NumberFormat('en-GB', { maximumFractionDigits: 2 });
 
 export function isCrossingLatitude(latitude: number) {
   return Math.abs(latitude) <= 90 && Number(latitude.toFixed(2)) === latitude;
+}
+
+export function followsCrossingDirection(from: number, to: number, direction: CrossingDirection) {
+  return direction === 'northbound' ? to > from : to < from;
 }
 
 export function latitudeLabel(latitude: number) {

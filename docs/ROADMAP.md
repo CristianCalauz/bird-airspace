@@ -683,6 +683,11 @@ The local build now includes all 15 white storks and 28,249 retained fixes from 
 - Use a custom latitude in the pair chart and season map, including the equator and southern latitudes. Java applies the existing sampling rule. A paired link saves the custom latitude, map guide, and both replay times.
 - **Release check.** Match Ana and Paqe’s equator and 2° S samples to their GPS fixes. Compare directional results, exercise invalid and empty selections, and verify saved map guides and the reference charts on desktop and phone.
 
+## v2.24 — Replay migration legs between custom latitudes
+
+- Let the custom latitude form specify both ends of a leg. Keep the two boundaries in the chosen direction, display both durations, and let Java stop the two replays at their respective finish times. Reuse the same season profiles for the two map views.
+- **Release check.** Compare Ana and Paqe from the equator to 2° S. Verify the two finish frames and guides, reject a reversed leg, switch direction and back, and reopen the shared comparison on desktop and phone.
+
 ## Frontend and deployment
 
 Use **React, TypeScript, Vite, and MapLibre GL JS**. React handles the timeline, filters, and bird inspector. MapLibre handles the basemap, trails, and moving markers with GeoJSON layers. Update the map layers directly between frames so the React interface only renders when its visible state changes. [Vite guide](https://vite.dev/guide/) · [MapLibre route animation example](https://maplibre.org/maplibre-gl-js/docs/examples/animate-a-point-along-a-route/)

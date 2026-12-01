@@ -207,6 +207,8 @@ The map and globe draw latitude guides at those limits. Each progress bar shows 
 
 A custom latitude applies the same first-crossing rule to one parallel between 90° S and 90° N at up to two decimal places. The season analyses keep the reference profiles cached. Java runs a fresh batch for each custom request. In the Kosovo archive, Ana and Paqe have sampled southbound crossings at the equator and at 2° S.
 
+A finish latitude adds a second parallel in the chosen direction. Each replay leg uses the first sampled crossing at each end, and both birds need a later finish time for **Play both legs**. The season map can show either boundary from the same returned profiles.
+
 ### Wind along track
 
 Java selects the first pair of consecutive fixes each UTC day that are at least 10 km apart and at most six hours apart. Both fixes must fall on the same UTC date. The 10 km threshold is an atlas choice to filter short changes in position. Java uses the initial great-circle bearing of the pair and looks up the daily 850 hPa wind at the grid point nearest the first fix. [Great-circle course formula](https://ntrs.nasa.gov/api/citations/20050186557/downloads/20050186557.pdf) · [NOAA wind source](#historical-wind)

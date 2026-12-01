@@ -245,9 +245,9 @@ class MigrationController {
     List<JourneyAnalysis.LatitudeCrossing> latitudeCrossings(@PathVariable String birdId,
             @RequestParam(defaultValue = MigrationLibrary.DEFAULT_COHORT) String cohort,
             @RequestParam(defaultValue = "southbound") String direction,
-            @RequestParam(required = false) Double latitude) {
+            @RequestParam(required = false) Double latitude, @RequestParam(required = false) Double toLatitude) {
         boolean northbound = northboundCrossings(direction);
-        Double requested = checkedLatitude(latitude);
+        var requested = checkedLatitudes(latitude, toLatitude, northbound);
         return archive(cohort).latitudeCrossings(birdId, northbound, requested)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Unknown bird"));
     }
@@ -256,9 +256,20 @@ class MigrationController {
     CompletionStage<List<MigrationLibrary.CrossingTrack>> seasonCrossings(
             @RequestParam(defaultValue = MigrationLibrary.DEFAULT_SEASON) String season,
             @RequestParam(defaultValue = "southbound") String direction,
-            @RequestParam(required = false) Double latitude) {
-        return library.seasonCrossings(season, northboundCrossings(direction), checkedLatitude(latitude))
+            @RequestParam(required = false) Double latitude, @RequestParam(required = false) Double toLatitude) {
+        boolean northbound = northboundCrossings(direction);
+        return library.seasonCrossings(season, northbound, checkedLatitudes(latitude, toLatitude, northbound))
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Unknown season"));
+    }
+
+    private static List<Double> checkedLatitudes(Double latitude, Double toLatitude, boolean northbound) {
+        Double start = checkedLatitude(latitude);
+        if (toLatitude == null) return start == null ? List.of() : List.of(start);
+        double finish = checkedLatitude(toLatitude);
+        if (start == null || (northbound ? finish <= start : finish >= start)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "The finish latitude must follow the start in the chosen direction");
+        }
+        return List.of(start, finish);
     }
 
     private static Double checkedLatitude(Double latitude) {

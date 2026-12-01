@@ -6,7 +6,7 @@ import { altitudeReferenceLabel, loadAlongTrackWind, loadAltitudeProfile, loadDa
   type RouteWindProfile, type SeparationSampling } from './archive';
 import { calendarReplayLabel, calendarReplayRange, comparisonUrl, readComparisonLink, utcDayIndex, withinDayLabel, type Alignment, type ComparisonSelection, type DiagnosticPanel, type Metric, type ReplayTimes } from './comparisonLinks';
 import { CrossingLatitudeField } from './CrossingLatitudeField';
-import { resolveCrossingReplay, type CrossingReplay } from './crossingSamples';
+import { resolveCrossingReplay, type CrossingReference, type CrossingReplay } from './crossingSamples';
 import { DEFAULT_WRITER_OPTIONS } from './replay';
 import type { ReplayTarget } from './JourneyLinks';
 import { LatitudeCrossings } from './LatitudeCrossings';
@@ -66,7 +66,7 @@ function loadPair<T>(load: (cohort: string, bird: string, signal: AbortSignal) =
 }
 
 function loadSupplement(metric: Supplement['metric'], leftKey: string, rightKey: string, sampling: SeparationSampling, calendarSeparation: boolean,
-  crossing: { direction: CrossingDirection; latitude?: number }, signal: AbortSignal): Promise<Supplement> {
+  crossing: { direction: CrossingDirection; latitudes?: CrossingReference }, signal: AbortSignal): Promise<Supplement> {
   switch (metric) {
     case 'movement': return loadPair(loadDailyMovement, leftKey, rightKey, signal).then(profiles => ({ metric, profiles }));
     case 'ground-speed': return loadPair(loadDailyGroundSpeed, leftKey, rightKey, signal).then(profiles => ({ metric, profiles }));
@@ -74,7 +74,7 @@ function loadSupplement(metric: Supplement['metric'], leftKey: string, rightKey:
     case 'along-track-wind': return loadPair(loadAlongTrackWind, leftKey, rightKey, signal).then(profiles => ({ metric, profiles }));
     case 'altitude': return loadPair(loadAltitudeProfile, leftKey, rightKey, signal).then(profiles => ({ metric, profiles }));
     case 'night-fixes': return loadPair(loadDailyDaylight, leftKey, rightKey, signal).then(profiles => ({ metric, profiles }));
-    case 'latitude-crossings': return loadPair((cohort, bird, request) => loadLatitudeCrossings(cohort, bird, crossing.direction, crossing.latitude, request),
+    case 'latitude-crossings': return loadPair((cohort, bird, request) => loadLatitudeCrossings(cohort, bird, crossing.direction, crossing.latitudes, request),
       leftKey, rightKey, signal).then(profiles => ({ metric, profiles }));
     case 'separation': return loadJourneySeparation(leftKey, rightKey, sampling, calendarSeparation, signal).then(points => ({ metric, points }));
   }
@@ -386,13 +386,13 @@ export function JourneyComparison({ cohorts, replayReady, onReplay, primary = fa
   const separationSelected = metric === 'separation';
   const crossingsSelected = metric === 'latitude-crossings';
   const crossingDirection = selection.crossingDirection ?? 'southbound';
-  const customLatitude = crossingsSelected ? selection.crossingLatitude : undefined;
+  const customLatitudes = crossingsSelected ? selection.customLatitudes : undefined;
   const standaloneChart = separationSelected || crossingsSelected;
   const sampling = separationSelected ? selection.sample ?? 'day-start' : 'day-start';
   const alignment = selectedAlignment ?? (!separationSelected && left.cohort.season.id === right.cohort.season.id ? 'calendar' : 'elapsed');
   const calendarSeparation = separationSelected && alignment === 'calendar';
   const supplementKey = separationSelected ? `${pairKey}:${alignment}:${sampling}`
-    : crossingsSelected ? `${pairKey}:${crossingDirection}:${customLatitude ?? 'references'}` : pairKey;
+    : crossingsSelected ? `${pairKey}:${crossingDirection}:${customLatitudes?.from ?? 'references'}:${customLatitudes?.to ?? ''}` : pairKey;
   const profiles = loaded?.key === pairKey ? loaded.profiles : undefined;
   const load = metric === 'distance' ? undefined : supplementLoad[metric];
   const supplementResult = load?.key === supplementKey ? load.result : undefined;
@@ -461,14 +461,14 @@ export function JourneyComparison({ cohorts, replayReady, onReplay, primary = fa
   useEffect(() => {
     if (metric === 'distance' || supplementResult !== undefined) return;
     const controller = new AbortController();
-    loadSupplement(metric, leftKey, rightKey, sampling, calendarSeparation, { direction: crossingDirection, latitude: customLatitude }, controller.signal).then(result => {
+    loadSupplement(metric, leftKey, rightKey, sampling, calendarSeparation, { direction: crossingDirection, latitudes: customLatitudes }, controller.signal).then(result => {
       if (!controller.signal.aborted) setSupplementLoad(current => ({ ...current, [metric]: { key: supplementKey, result } }));
     }, () => {
       if (!controller.signal.aborted) setSupplementLoad(current => ({ ...current, [metric]: { key: supplementKey, result: 'failed' } }));
       controller.abort();
     });
     return () => controller.abort();
-  }, [calendarSeparation, crossingDirection, customLatitude, leftKey, metric, rightKey, sampling, supplementKey, supplementResult]);
+  }, [calendarSeparation, crossingDirection, customLatitudes, leftKey, metric, rightKey, sampling, supplementKey, supplementResult]);
 
   const options = (excludedKey: string) => cohorts.map(cohort => <optgroup key={cohort.id} label={`${cohort.season.species.name} · ${cohort.season.label} · ${cohort.label}`}>
     {cohort.birds.map(bird => {
@@ -562,6 +562,19 @@ export function JourneyComparison({ cohorts, replayReady, onReplay, primary = fa
     pairedHeading.current?.focus({ preventScroll: true });
   }
 
+  function changeCrossingDirection(direction: CrossingDirection) {
+    setSelection(current => {
+      const latitudes = current.customLatitudes;
+      return { ...current, crossingDirection: direction === 'northbound' ? direction : undefined, crossingReference: undefined,
+        customLatitudes: latitudes?.to === undefined ? latitudes : { from: latitudes.to, to: latitudes.from } };
+    });
+  }
+
+  function changeCustomLatitudes(latitudes: CrossingReference | undefined) {
+    setSelection(current => current.customLatitudes?.from === latitudes?.from && current.customLatitudes?.to === latitudes?.to
+      ? current : { ...current, customLatitudes: latitudes, crossingReference: undefined });
+  }
+
   const Heading = primary ? 'h1' : 'h2';
 
   return (
@@ -581,8 +594,7 @@ export function JourneyComparison({ cohorts, replayReady, onReplay, primary = fa
           </div>
           {crossingsSelected ? <div className="compare-field"><label htmlFor="crossing-direction">Direction</label>
             <select id="crossing-direction" value={crossingDirection}
-              onChange={event => setSelection(current => ({ ...current,
-                crossingDirection: event.target.value === 'northbound' ? 'northbound' : undefined, crossingReference: undefined }))}>
+              onChange={event => changeCrossingDirection(event.target.value === 'northbound' ? 'northbound' : 'southbound')}>
               <option value="southbound">Southbound</option><option value="northbound">Northbound</option>
             </select>
           </div> : <div className="compare-field"><label htmlFor="journey-alignment">Align by</label>
@@ -606,10 +618,9 @@ export function JourneyComparison({ cohorts, replayReady, onReplay, primary = fa
       </div>
       <SeasonPairComparison cohorts={cohorts} defaultSeason={left.cohort.season.id} replayReady={replayReady} />
       {crossingsSelected && <>
-        <CrossingLatitudeField latitude={customLatitude} onChange={crossingLatitude => setSelection(current => (
-          current.crossingLatitude === crossingLatitude ? current : { ...current, crossingLatitude, crossingReference: undefined }))} />
+        <CrossingLatitudeField latitudes={customLatitudes} direction={crossingDirection} onChange={changeCustomLatitudes} />
         <SeasonCrossings cohorts={cohorts} defaultSeason={left.cohort.season.id} direction={crossingDirection}
-          customLatitude={customLatitude} onCompare={(latitude, times, pair) => replayCrossing({ from: { latitude, times } }, pair)} />
+          customLatitudes={customLatitudes} onCompare={(latitude, times, pair) => replayCrossing({ from: { latitude, times } }, pair)} />
       </>}
       <div className="compare-birds">
         <div className="compare-field" style={{ '--series-colour': COLOURS[0] } as CSSProperties}>

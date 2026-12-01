@@ -2,6 +2,12 @@
 
 Add the newest dated entry at the top. Record the change or question, what we tried, what the evidence showed, and the next step. Link the relevant commit, demo, screenshot, or benchmark so a future reader can trace the outcome.
 
+## 2026-12-01 — Replay migration legs between custom latitudes
+
+- **Comparison.** The optional finish field adds a second parallel, and switching direction swaps the two latitudes. Ana took 21 h 45 min from the equator to 2° S, and Paqe took 22 h 56 min, rounded to the minute. The season map switches boundaries from one response. [Local example](../README.md#bird-airspace) · [Sampling method](../data/README.md#latitude-crossings)
+- **Java and replay.** Both crossing endpoints validate the direction and return the boundaries in order. The paired command uses each bird’s own start and finish time. Shared links restore both guides and paused starts. [Replay API](../README.md#replay-api)
+- **Verification.** Chrome at 1,440 and 320 pixels checked both durations, map updates, invalid order, missing crossings, two exact finish frames, and saved guides. All 47 Java tests, two solar geometry tests and six packaged smoke checks passed.
+
 ## 2026-12-01 — Compare crossings at custom latitudes
 
 - **Java.** The pair and season endpoints accept a single latitude from −90 to 90 at up to two decimal places. The existing sampling rule finds the first crossing in the chosen direction. Custom season requests run a fresh group analysis batch, and reference profiles use the existing cache. [Replay API](../README.md#replay-api)

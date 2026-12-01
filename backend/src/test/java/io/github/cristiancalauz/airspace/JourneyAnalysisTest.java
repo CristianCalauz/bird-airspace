@@ -108,12 +108,12 @@ class JourneyAnalysisTest {
                 new Observation(3 * hour, 9, 52), new Observation(5 * hour, 11, 48),
                 new Observation(12 * hour, 13, 26), new Observation(18 * hour, 15, 24.5));
 
-        assertThat(JourneyAnalysis.latitudeCrossings(observations, 6 * hour, false, null)).containsExactly(
+        assertThat(JourneyAnalysis.latitudeCrossings(observations, 6 * hour, false, List.of())).containsExactly(
                 new JourneyAnalysis.LatitudeCrossing(50, new JourneyAnalysis.Crossing(hour, 5, true)),
                 new JourneyAnalysis.LatitudeCrossing(38, null),
                 new JourneyAnalysis.LatitudeCrossing(24.5, new JourneyAnalysis.Crossing(18 * hour, 15, false)),
                 new JourneyAnalysis.LatitudeCrossing(10, null));
-        assertThat(JourneyAnalysis.latitudeCrossings(observations, 6 * hour, true, null)).containsExactly(
+        assertThat(JourneyAnalysis.latitudeCrossings(observations, 6 * hour, true, List.of())).containsExactly(
                 new JourneyAnalysis.LatitudeCrossing(10, null),
                 new JourneyAnalysis.LatitudeCrossing(24.5, null),
                 new JourneyAnalysis.LatitudeCrossing(38, null),
@@ -126,11 +126,10 @@ class JourneyAnalysisTest {
         var observations = List.of(new Observation(0, 2, 1), new Observation(2 * hour, 6, -1),
                 new Observation(5 * hour, 8, -3));
 
-        assertThat(JourneyAnalysis.latitudeCrossings(observations, 6 * hour, false, 0.0)).containsExactly(
-                new JourneyAnalysis.LatitudeCrossing(0, new JourneyAnalysis.Crossing(hour, 4, true)));
-        assertThat(JourneyAnalysis.latitudeCrossings(observations, 6 * hour, false, -2.0)).containsExactly(
+        assertThat(JourneyAnalysis.latitudeCrossings(observations, 6 * hour, false, List.of(0.0, -2.0))).containsExactly(
+                new JourneyAnalysis.LatitudeCrossing(0, new JourneyAnalysis.Crossing(hour, 4, true)),
                 new JourneyAnalysis.LatitudeCrossing(-2, new JourneyAnalysis.Crossing(7 * hour / 2, 7, true)));
-        assertThat(JourneyAnalysis.latitudeCrossings(observations, 6 * hour, true, -2.0)).containsExactly(
+        assertThat(JourneyAnalysis.latitudeCrossings(observations, 6 * hour, true, List.of(-2.0))).containsExactly(
                 new JourneyAnalysis.LatitudeCrossing(-2, null));
     }
 

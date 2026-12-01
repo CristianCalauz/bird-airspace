@@ -122,8 +122,8 @@ final class JourneyAnalysis {
     }
 
     static List<LatitudeCrossing> latitudeCrossings(Iterable<Observation> observations, long gapLimitMillis,
-            boolean northbound, Double requestedLatitude) {
-        var latitudes = requestedLatitude != null ? List.of(requestedLatitude)
+            boolean northbound, List<Double> requestedLatitudes) {
+        var latitudes = !requestedLatitudes.isEmpty() ? requestedLatitudes
                 : northbound ? CROSSING_LATITUDES.reversed() : CROSSING_LATITUDES;
         return latitudes.stream()
                 .map(latitude -> new LatitudeCrossing(latitude, firstCrossing(observations, gapLimitMillis, latitude, northbound)))
