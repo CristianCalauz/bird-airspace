@@ -1,25 +1,32 @@
-import type { CSSProperties } from 'react';
+import { Download } from 'lucide-react';
+import { useMemo, type CSSProperties } from 'react';
 import type { SeasonCrossingTrack } from './archive';
 import { coverageLabel, latitudeLabel, sampledDistanceLabel, seasonLegReading } from './crossingSamples';
+import { seasonCoverageDownload } from './legSummary';
 import { SEASON_LEG_COVERAGE_BANDS, seasonLegCoverageColour } from './seasonLegCoverage';
 
 const alphabet = new Intl.Collator('en-GB', { numeric: true });
 
-export function SeasonLegHeatmap({ tracks, legs, activeLeg, selected, onChoose }: {
+export function SeasonLegHeatmap({ season, tracks, legs, activeLeg, selected, onChoose }: {
+  season: string;
   tracks: SeasonCrossingTrack[];
   legs: { from: number; to: number }[];
   activeLeg: number;
   selected: string[];
   onChoose: (index: number, track?: string) => void;
 }) {
-  const birds = [...tracks].sort((first, second) => alphabet.compare(first.name, second.name))
-    .map(bird => ({ ...bird, readings: legs.map((_, index) => seasonLegReading(bird.crossings, index)) }));
+  const birds = useMemo(() => [...tracks].sort((first, second) => alphabet.compare(first.name, second.name))
+    .map(bird => ({ ...bird, readings: legs.map((_, index) => seasonLegReading(bird.crossings, index)) })), [tracks, legs]);
+  const download = useMemo(() => seasonCoverageDownload(season, legs, birds), [season, legs, birds]);
   const columns = legs.map(({ from, to }, index) => ({
     label: `${latitudeLabel(from)} to ${latitudeLabel(to)}`,
     measured: birds.filter(bird => bird.readings[index]).length,
   }));
 
   return <div className="season-leg-heatmap-body">
+    {download && <a className="atlas-action season-heatmap-download" href={download.href} download={download.filename}>
+      <Download size={14} aria-hidden="true" /> Download heatmap CSV
+    </a>}
     <ul className="season-matrix-key" aria-label="Season coverage heatmap legend">
       {SEASON_LEG_COVERAGE_BANDS.map(({ label, colour }) => <li key={label}>
         <span className="season-matrix-swatch" style={{ '--band-bg': colour } as CSSProperties} aria-hidden="true" />{label}

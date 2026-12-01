@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { legSummaryDownload, seasonLegSummaryDownload } from '../src/legSummary.ts';
+import { seasonLegReading } from '../src/crossingSamples.ts';
+import { legSummaryDownload, seasonCoverageDownload, seasonLegSummaryDownload } from '../src/legSummary.ts';
 
 test('exports a northbound leg and distinguishes missing measurements from known zeroes', () => {
   const from = { latitude: -2, times: { left: 100, right: 300 }, longitudes: { left: 37.5, right: 38 }, estimated: { left: false, right: true } };
@@ -33,6 +34,32 @@ test('exports every measured row in ranking order with the interval and full pre
     '\uFEFFrank,season,ranking_metric,track,bird,direction,from_latitude_deg,to_latitude_deg,from_utc,to_utc,from_longitude_deg,to_longitude_deg,from_estimated,to_estimated,elapsed_ms,sampled_km,observed_ms,gps_coverage_pct,gps_gap_count',
     '1,"spring-archive",coverage,"study/z","Åse, ""Z""",northbound,-2,0,1970-01-01T00:00:00.100Z,1970-01-01T00:00:00.900Z,37.125,38.625,true,false,800,0,800,100,0',
     `2,"spring-archive",coverage,"study/a","'=North",northbound,-2,0,1970-01-01T00:00:00.100Z,1970-01-01T00:00:00.900Z,37.125,38.625,true,false,800,123.456789,375,46.875,2`,
+    '',
+  ].join('\r\n'));
+});
+
+test('exports every heatmap cell and preserves known crossings and measured zeroes', () => {
+  const legs = [{ from: -2, to: 0 }, { from: 0, to: 2 }];
+  const first = { latitude: -2, crossing: { time: 100, longitude: 37.25, estimated: false } };
+  const middle = { latitude: 0, crossing: { time: 500, longitude: 38.25, estimated: true } };
+  const last = { latitude: 2, crossing: { time: 1000, longitude: 38.75, estimated: false } };
+  const birds = [
+    { track: 'study/a', name: 'Åse, "A"', crossings: [
+      first,
+      { ...middle, legFromPrevious: { km: 0, observedMillis: 400, gapCount: 0 } },
+      { ...last, legFromPrevious: { km: 0, observedMillis: 0, gapCount: 1 } },
+    ] },
+    { track: 'study/b', name: '=B', crossings: [first, { latitude: 0, crossing: null }, last] },
+  ].map(bird => ({ ...bird, readings: legs.map((_, index) => seasonLegReading(bird.crossings, index)) }));
+  assert.equal(seasonCoverageDownload('spring-archive', [], birds), undefined);
+  const file = seasonCoverageDownload('spring-archive', legs, birds);
+  assert.equal(file.filename, 'bird-airspace-season-coverage-spring-archive-2s-to-2n.csv');
+  assert.equal(decodeURIComponent(file.href.split(',')[1]), [
+    '\uFEFFseason,leg_index,leg_status,track,bird,direction,from_latitude_deg,to_latitude_deg,from_utc,to_utc,from_longitude_deg,to_longitude_deg,from_estimated,to_estimated,elapsed_ms,sampled_km,observed_ms,gps_coverage_pct,gps_gap_count',
+    '"spring-archive",1,measured,"study/a","Åse, ""A""",northbound,-2,0,1970-01-01T00:00:00.100Z,1970-01-01T00:00:00.500Z,37.25,38.25,false,true,400,0,400,100,0',
+    '"spring-archive",2,measured,"study/a","Åse, ""A""",northbound,0,2,1970-01-01T00:00:00.500Z,1970-01-01T00:00:01.000Z,38.25,38.75,true,false,500,,0,0,1',
+    `"spring-archive",1,missing,"study/b","'=B",northbound,-2,0,1970-01-01T00:00:00.100Z,,37.25,,false,,,,,,`,
+    `"spring-archive",2,missing,"study/b","'=B",northbound,0,2,,1970-01-01T00:00:01.000Z,,38.75,,false,,,,,`,
     '',
   ].join('\r\n'));
 });

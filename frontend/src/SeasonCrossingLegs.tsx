@@ -26,9 +26,11 @@ export function SeasonCrossingLegs({ tracks, season, direction, latitude, metric
   const cutoffId = useId();
   const cutoffControl = useRef<HTMLInputElement>(null);
   const [chosenIndex, setChosenIndex] = useState<number>();
-  const marks = tracks[0]?.crossings ?? [];
-  const legs = marks.slice(1).map((finish, position) => ({ from: marks[position].latitude, to: finish.latitude }));
-  const reference = marks.findIndex(mark => mark.latitude === latitude);
+  const marks = tracks[0]?.crossings;
+  const legs = useMemo(() => marks
+    ? marks.slice(1).map((finish, position) => ({ from: marks[position].latitude, to: finish.latitude }))
+    : [], [marks]);
+  const reference = marks?.findIndex(mark => mark.latitude === latitude) ?? -1;
   const linkedIndex = initialRanking ? legs.findIndex(({ from, to }) => from === initialRanking.from && to === initialRanking.to) : -1;
   const index = chosenIndex ?? (linkedIndex >= 0 ? linkedIndex : Math.max(0, Math.min(reference, legs.length - 1)));
   const ranking = legs[index] && { season, metric, ...legs[index] };
@@ -110,7 +112,7 @@ export function SeasonCrossingLegs({ tracks, season, direction, latitude, metric
     </div>
     {legs.length > 0 && <details className="season-leg-heatmap">
       <summary>Season coverage heatmap</summary>
-      <SeasonLegHeatmap tracks={tracks} legs={legs} activeLeg={index} selected={selection} onChoose={chooseLeg} />
+      <SeasonLegHeatmap season={season} tracks={tracks} legs={legs} activeLeg={index} selected={selection} onChoose={chooseLeg} />
     </details>}
     <p className="comparison-note" role="status"><strong>{rows.length} of {tracks.length} birds have a measured {direction} leg.</strong>
       {rows.length > 1 && ' Select two birds to replay their legs.'}

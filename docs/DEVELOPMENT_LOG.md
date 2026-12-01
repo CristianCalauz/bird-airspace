@@ -2,6 +2,13 @@
 
 Add the newest dated entry at the top. Record the change or question, what we tried, what the evidence showed, and the next step. Link the relevant commit, demo, screenshot, or benchmark so a future reader can trace the outcome.
 
+## 2026-12-01 — Export the season coverage heatmap
+
+- **Export.** **Download heatmap CSV** writes one row per bird and latitude leg in heatmap order. It reuses the CSV encoding and precision from the single-leg ranking.
+- **Measurements.** A missing leg retains any known crossing fixes and has blank derived measurements. Measured zero coverage retains its observed time and gap count. Each download covers the season’s full set of configured latitude legs.
+- **Verification.** Desktop and phone-width Chrome downloaded identical autumn 2009 osprey files with 18 rows, eight measured and ten missing. The checks compared CSV bytes with Java’s data and covered an empty northbound custom leg and a measured zero. All 51 Java tests, 15 frontend tests, and six packaged smoke checks passed.
+- **Next.** Summarise each latitude column by its coverage bands so readers can compare measurement quality across legs.
+
 ## 2026-12-01 — Compare coverage across latitude legs
 
 - **Heatmap.** The season panel shows coverage for each bird and latitude leg using the Java measurements already loaded for the ranking. Column headings count the measured birds. Missing measurements appear as dashes and measured zero coverage appears as 0%.

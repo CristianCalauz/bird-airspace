@@ -1,6 +1,7 @@
+import type { SeasonCrossingTrack } from './archive';
 import { csvDataUrl, csvText } from './csv.ts';
 import type { SeasonRankingSelection } from './comparisonLinks';
-import type { CrossingReplay } from './crossingSamples';
+import type { CrossingReplay, seasonLegReading } from './crossingSamples';
 
 export type LegSummaryTrack = { key: string; name: string };
 export type LegSummaryTracks = readonly [LegSummaryTrack, LegSummaryTrack];
@@ -12,23 +13,24 @@ const COLUMNS = [
   'sampled_km', 'observed_ms', 'gps_coverage_pct', 'gps_gap_count',
 ];
 type CrossingReading = { time: number; longitude?: number; estimated?: boolean };
-type LegCsvRow = {
+type LegInterval = { from: number; to: number };
+type LegCsvFields = {
   track: string;
   name: string;
-  start: CrossingReading;
-  finish: CrossingReading;
+  start?: CrossingReading;
+  finish?: CrossingReading;
   leg?: { km: number; observedMillis: number; gapCount?: number };
 };
+type LegCsvRow = LegCsvFields & { start: CrossingReading; finish: CrossingReading };
 
-function legCsvFields({ from, to }: { from: number; to: number }, { track, name, start, finish, leg }: LegCsvRow) {
+function legCsvFields({ from, to }: LegInterval, { track, name, start, finish, leg }: LegCsvFields, elapsed?: number) {
   const direction = to > from ? 'northbound' : 'southbound';
-  const elapsed = finish.time - start.time;
   return [
     csvText(track), csvText(name), direction, from, to,
-    new Date(start.time).toISOString(), new Date(finish.time).toISOString(),
-    start.longitude, finish.longitude, start.estimated, finish.estimated, elapsed,
+    start && new Date(start.time).toISOString(), finish && new Date(finish.time).toISOString(),
+    start?.longitude, finish?.longitude, start?.estimated, finish?.estimated, elapsed,
     leg?.observedMillis ? leg.km : undefined, leg?.observedMillis,
-    leg ? 100 * (leg.observedMillis / elapsed) : undefined, leg?.gapCount,
+    leg && elapsed !== undefined ? 100 * (leg.observedMillis / elapsed) : undefined, leg?.gapCount,
   ];
 }
 
@@ -53,7 +55,7 @@ export function legSummaryDownload({ from, to, measurements }: CrossingReplay, t
       start: { time: from.times[side], longitude: from.longitudes?.[side], estimated: from.estimated?.[side] },
       finish: { time: to.times[side], longitude: to.longitudes?.[side], estimated: to.estimated?.[side] },
       leg: leg && { km: leg.km, observedMillis: leg.observedMillis, gapCount: leg.gaps?.length },
-    }).join(',');
+    }, to.times[side] - from.times[side]).join(',');
   });
   return legCsvDownload(COLUMNS, rows, `bird-airspace-leg-${latitudeSlug(interval.from)}-to-${latitudeSlug(interval.to)}.csv`);
 }
@@ -62,7 +64,27 @@ export function seasonLegSummaryDownload(ranking: SeasonRankingSelection, rows: 
   if (!rows.length) return;
   const { season, metric, from, to } = ranking;
   const records = rows.map((row, index) =>
-    [index + 1, csvText(season), metric, ...legCsvFields(ranking, row)].join(','));
+    [index + 1, csvText(season), metric, ...legCsvFields(ranking, row, row.finish.time - row.start.time)].join(','));
   return legCsvDownload(['rank', 'season', 'ranking_metric', ...COLUMNS], records,
     `bird-airspace-season-legs-${season}-${latitudeSlug(from)}-to-${latitudeSlug(to)}-${metric}.csv`);
+}
+
+export function seasonCoverageDownload(season: string, legs: readonly LegInterval[], birds: readonly (
+  SeasonCrossingTrack & { readings: readonly ReturnType<typeof seasonLegReading>[] }
+)[]) {
+  const first = legs[0];
+  const last = legs.at(-1);
+  if (!first || !last || !birds.length) return;
+  const records = birds.flatMap(({ track, name, crossings, readings }) => legs.map((interval, index) => {
+    const reading = readings[index];
+    const values = legCsvFields(interval, {
+      track, name,
+      start: crossings[index]?.crossing ?? undefined,
+      finish: crossings[index + 1]?.crossing ?? undefined,
+      leg: reading?.leg,
+    }, reading?.elapsed);
+    return [csvText(season), index + 1, reading ? 'measured' : 'missing', ...values].join(',');
+  }));
+  return legCsvDownload(['season', 'leg_index', 'leg_status', ...COLUMNS], records,
+    `bird-airspace-season-coverage-${season}-${latitudeSlug(first.from)}-to-${latitudeSlug(last.to)}.csv`);
 }

@@ -433,6 +433,7 @@ svg { flex-shrink: 0; }
 .season-leg-heatmap { width: fit-content; max-width: 100%; margin-block: .65rem; border: 1px solid var(--line); border-radius: .45rem; background: var(--panel); }
 .season-leg-heatmap > summary { padding: .55rem .68rem; color: var(--accent); font-size: .88rem; font-weight: 700; cursor: pointer; }
 .season-leg-heatmap-body { padding: 0 .65rem .65rem; }
+.season-heatmap-download { margin: .12rem 0 .38rem; }
 .season-leg-heatmap .season-matrix-key { margin-top: .2rem; }
 .season-coverage-matrix thead th { padding: 0; }
 .season-coverage-matrix thead th:first-child { padding: .32rem .42rem; }

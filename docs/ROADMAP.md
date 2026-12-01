@@ -805,6 +805,11 @@ The local build now includes all 15 white storks and 28,249 retained fixes from 
 - Open a ranking from a column heading or select a bird by choosing its cell. Reuse the same bird selection across the ranking, map, scatterplot, and replay controls.
 - **Release check.** Compare the autumn 2009 osprey table with Java’s measurements. Open an empty autumn stork column, check a northbound custom leg, and choose two birds from the same column on a narrow screen.
 
+## v2.48 — Export the season coverage heatmap
+
+- Download a long-format CSV with one row per bird and latitude leg. Include known crossing fixes, measurement status, observed time, sampled distance, GPS coverage, and gap count.
+- **Release check.** Download the autumn 2009 osprey heatmap and compare all 18 rows with Java’s measurements. Compare files downloaded with different active legs, replay selections, ranking metrics, and map cutoffs. Verify a northbound custom leg and a measured zero.
+
 ## Frontend and deployment
 
 Use **React, TypeScript, Vite, and MapLibre GL JS**. React handles the timeline, filters, and bird inspector. MapLibre handles the basemap, trails, and moving markers with GeoJSON layers. Update the map layers directly between frames so the React interface only renders when its visible state changes. [Vite guide](https://vite.dev/guide/) · [MapLibre route animation example](https://maplibre.org/maplibre-gl-js/docs/examples/animate-a-point-along-a-route/)
