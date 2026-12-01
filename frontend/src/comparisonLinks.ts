@@ -1,6 +1,6 @@
 import type { Bird, Cohort, CrossingDirection, SeasonPair, SeparationSampling } from './archive';
 import { followsCrossingDirection, isCrossingLatitude, type CrossingReference } from './crossingSamples';
-import { DEFAULT_WRITER_OPTIONS, UTC_DAY_MS, type WriterComparisonOptions } from './replay';
+import { DEFAULT_REPLAY_SPEED, DEFAULT_WRITER_OPTIONS, PAIRED_REPLAY_SPEEDS, UTC_DAY_MS, type WriterComparisonOptions } from './replay';
 
 export type Alignment = 'calendar' | 'elapsed';
 export type Metric = 'distance' | 'movement' | 'ground-speed' | 'wind' | 'along-track-wind' | 'altitude' | 'night-fixes' | 'latitude-crossings' | 'separation';
@@ -35,6 +35,7 @@ export type ComparisonSelection = {
   calendarTime?: number;
   calendarDay?: number;
   replayTimes?: ReplayTimes;
+  replaySpeed?: number;
 };
 
 const JAVA_REPLAY_DEMO = {
@@ -165,6 +166,7 @@ export function readComparisonLink(search: string, cohorts: Cohort[]): Compariso
       || metric === 'latitude-crossings' || metric === 'separation' ? metric : 'distance',
     alignment: align === 'calendar' || align === 'elapsed' ? align : undefined,
     view,
+    replaySpeed: PAIRED_REPLAY_SPEEDS.find(option => String(option.value) === query.get('speed'))?.value,
     panels: view === 'streams' ? panels : undefined,
     writerOptions: view === 'streams' ? {
       workload: query.get('workload') === 'season' ? 'season' : DEFAULT_WRITER_OPTIONS.workload,
@@ -198,6 +200,9 @@ export function comparisonUrl(selection: ComparisonSelection & { alignment: Alig
   url.searchParams.set('right', selection.right);
   url.searchParams.set('chart', selection.metric);
   url.searchParams.set('align', selection.alignment);
+  if (selection.replaySpeed !== undefined && selection.replaySpeed !== DEFAULT_REPLAY_SPEED) {
+    url.searchParams.set('speed', String(selection.replaySpeed));
+  }
   if (selection.metric === 'separation' && selection.sample) url.searchParams.set('sample', selection.sample);
   if (selection.metric === 'latitude-crossings' && selection.crossingDirection === 'northbound') url.searchParams.set('direction', 'northbound');
   if (selection.metric === 'latitude-crossings' && selection.customLatitudes) {

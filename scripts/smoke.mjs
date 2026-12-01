@@ -612,8 +612,12 @@ async function checkAutumnStorkCrossings() {
 async function checkPairedReplays(cohorts) {
   // A full platform pool can wait for the paused writer to detect the old transport closing.
   const streamTimeout = 25_000;
-  await withReplaySession({ cohort: linusFirstFix.cohort, birdId: linusFirstFix.birdId }, async (leftPath, leftId) => {
-    await withReplaySession({ cohort: craneFirstFix.cohort, birdId: craneFirstFix.birdId }, async (rightPath, rightId) => {
+  const initialSpeed = 0.125;
+  await send('/api/replays', { cohort: linusFirstFix.cohort, speed: 0 }, 400);
+  await withReplaySession({ cohort: linusFirstFix.cohort, birdId: linusFirstFix.birdId, speed: initialSpeed }, async (leftPath, leftId, leftCreated) => {
+    await withReplaySession({ cohort: craneFirstFix.cohort, birdId: craneFirstFix.birdId, speed: initialSpeed }, async (rightPath, rightId, rightCreated) => {
+      assert.equal(leftCreated.speed, initialSpeed);
+      assert.equal(rightCreated.speed, initialSpeed);
       assert.notEqual(leftId, rightId, 'paired replays have separate sessions');
       await withReplayStream(leftPath, async leftNext => {
         const { left, playing, heartbeat } = await withReplayStream(rightPath, async rightNext => {
@@ -700,10 +704,22 @@ async function checkPairedReplays(cohorts) {
           assert.equal(legs.right.revision, continued.right.revision + 1, 'invalid bounds leave the crane unchanged');
           assert.equal(legs.left.time, window.left.time);
           assert.equal(legs.right.time, window.right.time);
+          const pace = { action: 'speed', speed: 0.25, left: { id: leftId }, right: { id: rightId } };
+          await send('/api/replays/paired-commands', { ...pace, speed: 5 }, 400);
+          await send('/api/replays/paired-commands', { ...pace, left: { ...pace.left, time: left.time } }, 400);
+          const changed = await send('/api/replays/paired-commands', pace, 200);
+          assert.equal(changed.left.revision, legs.left.revision + 1, 'invalid speed commands leave the stork unchanged');
+          assert.equal(changed.right.revision, legs.right.revision + 1, 'invalid speed commands leave the crane unchanged');
+          assert.ok(changed.left.time >= legs.left.time && changed.left.playing);
+          assert.ok(changed.right.time >= legs.right.time && changed.right.playing);
           const [leftEnd, rightEnd] = await Promise.all([
-            leftNext(frame => frame.revision === legs.left.revision && !frame.playing),
-            rightNext(frame => frame.revision === legs.right.revision && !frame.playing),
+            leftNext(frame => frame.revision === changed.left.revision && !frame.playing),
+            rightNext(frame => frame.revision === changed.right.revision && !frame.playing),
           ]);
+          assert.equal(leftEnd.speed, pace.speed);
+          assert.equal(rightEnd.speed, pace.speed);
+          assert.equal(leftEnd.writerConnection, leftReset.writerConnection);
+          assert.equal(rightEnd.writerConnection, rightReset.writerConnection);
           assert.equal(leftEnd.time, window.left.until);
           assert.equal(rightEnd.time, window.right.until);
           console.log(`Crane Java writer wait: ${heartbeat.writerWaitMs.toFixed(1)} ms initially, ${resumed.writerWaitMs.toFixed(1)} ms after reconnect`);

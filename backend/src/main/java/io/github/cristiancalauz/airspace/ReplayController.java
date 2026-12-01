@@ -87,7 +87,11 @@ class ReplayController {
         if (includeWind && bird == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Wind samples require a bird replay");
         }
-        var session = sessions.create(archive, bird, request.time(), includeWind ? wind : null).orElseThrow(() ->
+        if (request.speed() != null && !validSpeed(request.speed())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid replay speed");
+        }
+        double speed = request.speed() == null ? ReplaySession.DEFAULT_SPEED : request.speed();
+        var session = sessions.create(archive, bird, request.time(), includeWind ? wind : null, speed).orElseThrow(() ->
                 new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Replay capacity is full"));
         return session.frame(session.initialState());
     }
@@ -106,15 +110,17 @@ class ReplayController {
         var leftTarget = request.left();
         var rightTarget = request.right();
         if (leftTarget == null || rightTarget == null || leftTarget.id() == null || rightTarget.id() == null
-                || leftTarget.id().equals(rightTarget.id()) || "speed".equals(request.action())
+                || leftTarget.id().equals(rightTarget.id())
+                || (request.speed() != null && !"speed".equals(request.action()))
+                || ("speed".equals(request.action()) && (leftTarget.time() != null || rightTarget.time() != null))
                 || (request.until() != null && (leftTarget.time() == null || !leftTarget.time().equals(rightTarget.time())
                         || leftTarget.until() != null || rightTarget.until() != null))) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid paired replay command");
         }
         Long leftEnd = request.until() == null ? leftTarget.until() : request.until();
         Long rightEnd = request.until() == null ? rightTarget.until() : request.until();
-        var leftCommand = new ReplaySession.Command(request.action(), leftTarget.time(), null, leftEnd);
-        var rightCommand = new ReplaySession.Command(request.action(), rightTarget.time(), null, rightEnd);
+        var leftCommand = new ReplaySession.Command(request.action(), leftTarget.time(), request.speed(), leftEnd);
+        var rightCommand = new ReplaySession.Command(request.action(), rightTarget.time(), request.speed(), rightEnd);
         validate(leftCommand);
         validate(rightCommand);
         var left = replay(leftTarget.id());
@@ -193,14 +199,18 @@ class ReplayController {
             case "play", "pause" -> true;
             case "resume" -> command.time() == null && command.speed() == null;
             case "seek" -> command.time() != null;
-            case "speed" -> command.speed() != null && command.speed() >= 0.5 && command.speed() <= 4;
+            case "speed" -> validSpeed(command.speed());
             case null, default -> false;
         };
         if (!valid) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid replay command");
     }
 
-    public record Create(String cohort, Long time, String birdId, Boolean includeWind) {}
+    private static boolean validSpeed(Double speed) {
+        return speed != null && speed >= 0.125 && speed <= 4;
+    }
+
+    public record Create(String cohort, Long time, String birdId, Boolean includeWind, Double speed) {}
     public record PairTarget(UUID id, Long time, Long until) {}
-    public record PairedCommand(String action, PairTarget left, PairTarget right, Long until) {}
+    public record PairedCommand(String action, PairTarget left, PairTarget right, Long until, Double speed) {}
     public record PairedFrames(ReplaySession.Frame left, ReplaySession.Frame right) {}
 }

@@ -7,6 +7,7 @@ import java.util.UUID;
 import java.util.function.LongSupplier;
 
 final class ReplaySession {
+    static final double DEFAULT_SPEED = 1;
     private static final long FRAME_MILLIS = 65;
     private static final long HEARTBEAT_MILLIS = 5_000;
     private static final double REPLAY_MILLIS_PER_SECOND = Duration.ofDays(1).toMillis();
@@ -24,22 +25,23 @@ final class ReplaySession {
     private long playbackEnd;
     private long revision;
     private long sequence;
-    private double speed = 1;
+    private double speed;
     private boolean playing;
     private boolean closed;
     private Thread writer;
     private long writerConnection;
 
     ReplaySession(MigrationArchive archive, MigrationArchive.Bird bird, Long initialTime, LongSupplier nanoTime) {
-        this(archive, bird, initialTime, nanoTime, null);
+        this(archive, bird, initialTime, nanoTime, null, DEFAULT_SPEED);
     }
 
     ReplaySession(MigrationArchive archive, MigrationArchive.Bird bird, Long initialTime, LongSupplier nanoTime,
-            WindArchive wind) {
+            WindArchive wind, double speed) {
         this.archive = archive;
         this.bird = bird;
         this.nanoTime = nanoTime;
         this.wind = wind;
+        this.speed = speed;
         start = bird == null ? archive.catalogue().start() : bird.start();
         end = bird == null ? archive.catalogue().end() : bird.end();
         playbackEnd = end;

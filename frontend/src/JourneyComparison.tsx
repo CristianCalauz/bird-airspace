@@ -7,9 +7,10 @@ import { altitudeReferenceLabel, loadAlongTrackWind, loadAltitudeProfile, loadDa
 import { calendarReplayLabel, calendarReplayRange, comparisonUrl, readComparisonLink, utcDayIndex, withinDayLabel, type Alignment, type ComparisonSelection, type DiagnosticPanel, type Metric, type ReplayTimes } from './comparisonLinks';
 import { CrossingLatitudeField } from './CrossingLatitudeField';
 import { resolveCrossingReplay, type CrossingReference, type CrossingReplay } from './crossingSamples';
-import { DEFAULT_WRITER_OPTIONS } from './replay';
+import { DEFAULT_REPLAY_SPEED, DEFAULT_WRITER_OPTIONS } from './replay';
 import type { ReplayTarget } from './JourneyLinks';
 import { LatitudeCrossings } from './LatitudeCrossings';
+import { PairedReplaySpeed } from './PairedReplaySpeed';
 import { ShareLink } from './ShareLink';
 import { SeparationChart } from './SeparationChart';
 import { SeasonCrossings } from './SeasonCrossings';
@@ -367,6 +368,12 @@ export function JourneyComparison({ cohorts, replayReady, onReplay, primary = fa
     view: 'chart',
   });
   const { left: leftKey, right: rightKey, metric, alignment: selectedAlignment, view } = selection;
+  const replaySpeed = selection.replaySpeed ?? DEFAULT_REPLAY_SPEED;
+  const changeReplaySpeed = useCallback((speed: number, expectedSpeed?: number) => {
+    setSelection(current => expectedSpeed === undefined || (current.replaySpeed ?? DEFAULT_REPLAY_SPEED) === expectedSpeed
+      ? { ...current, replaySpeed: speed }
+      : current);
+  }, []);
   const [pendingAnchor, setPendingAnchor] = useState(() => linkedAnchor(readComparisonLink(window.location.search, cohorts)));
   const heading = useRef<HTMLHeadingElement>(null);
   const pairedHeading = useRef<HTMLElement>(null);
@@ -642,7 +649,8 @@ export function JourneyComparison({ cohorts, replayReady, onReplay, primary = fa
       </div>
       {view === 'chart' && <div className="comparison-actions">{shareLink()}</div>}
       {crossingsSelected ? (crossings
-        ? <LatitudeCrossings profiles={crossings} names={[left.name, right.name]} colours={COLOURS} onReplay={replayCrossing} />
+        ? <LatitudeCrossings profiles={crossings} names={[left.name, right.name]} colours={COLOURS} onReplay={replayCrossing}
+            speedControl={view === 'chart' ? <PairedReplaySpeed speed={replaySpeed} onChange={changeReplaySpeed} /> : undefined} />
         : supplementStatus) : separationSelected ? (separation
         ? <SeparationChart points={separation.points} calendar={calendarSeparation}
             day={calendarSeparation ? selectedCalendarDay : selectedDay}
@@ -672,6 +680,7 @@ export function JourneyComparison({ cohorts, replayReady, onReplay, primary = fa
         <button type="button" onClick={() => { setFailedKey(undefined); setAttempt(value => value + 1); }}>Try again</button>
       </div> : <p className="comparison-status" role="status">Loading journey profiles…</p>}
       <SideBySideReplays left={left} right={right} view={view} summaryRef={pairedHeading} shareLink={shareLink}
+        replaySpeed={replaySpeed} onReplaySpeedChange={changeReplaySpeed}
         layer={selection.layer} crossingReplay={crossingReplay}
         panels={selection.panels ?? []} onPanelChange={changeDiagnosticPanel}
         writerOptions={selection.writerOptions ?? DEFAULT_WRITER_OPTIONS}

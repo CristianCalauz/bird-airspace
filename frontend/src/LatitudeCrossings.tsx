@@ -1,4 +1,5 @@
 import { MapPin, Play } from 'lucide-react';
+import type { ReactNode } from 'react';
 import type { LatitudeCrossing } from './archive';
 import { calendarReplayLabel } from './comparisonLinks';
 import { crossingLeg, latitudeLabel, longitudeLabel, pairedCrossing, type CrossingReplay } from './crossingSamples';
@@ -11,11 +12,12 @@ function elapsedLabel(millis: number) {
     .filter(Boolean).join(' ') || '<1 min';
 }
 
-export function LatitudeCrossings({ profiles, names, colours, onReplay }: {
+export function LatitudeCrossings({ profiles, names, colours, onReplay, speedControl }: {
   profiles: [LatitudeCrossing[], LatitudeCrossing[]];
   names: [string, string];
   colours: readonly [string, string];
   onReplay: (crossing: CrossingReplay) => void;
+  speedControl?: ReactNode;
 }) {
   const longitudes = profiles.flatMap(profile => profile.flatMap(mark => mark.crossing ? [mark.crossing.longitude] : []));
   const plotted = longitudes.length > 0;
@@ -63,7 +65,10 @@ export function LatitudeCrossings({ profiles, names, colours, onReplay }: {
       })}
     </ol>
     {legs.length > 0 && <section className="crossing-legs" aria-label="Time between crossings">
-      <h3>Time between crossings</h3>
+      <div className="crossing-legs-heading">
+        <h3>Time between crossings</h3>
+        {speedControl}
+      </div>
       <ul>
         {legs.map(({ leg, elapsed }) => {
           const label = `${latitudeLabel(leg.from.latitude)} to ${latitudeLabel(leg.to.latitude)}`;

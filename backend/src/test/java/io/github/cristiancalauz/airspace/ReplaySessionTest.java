@@ -276,6 +276,50 @@ class ReplaySessionTest {
     }
 
     @Test
+    void pairedSpeedUsesOneClockSampleAndKeepsEachPlaybackBound() throws IOException {
+        var archive = archive();
+        long start = archive.catalogue().start();
+        var now = new AtomicLong();
+        var first = new ReplaySession(archive, null, start, now::get, null, 0.25);
+        var second = new ReplaySession(archive, null, start + DAY / 4, now::get, null, 0.25);
+        long firstEnd = start + DAY / 4;
+        long secondEnd = start + 3 * DAY / 4;
+        first.apply(new ReplaySession.Command("play", start, null, firstEnd));
+        second.apply(new ReplaySession.Command("play", start + DAY / 4, null, secondEnd));
+
+        now.set(Duration.ofMillis(500).toNanos());
+        var samples = new AtomicInteger();
+        var faster = new ReplaySession.Command("speed", null, 0.5);
+        var changed = ReplaySession.applyTogether(first, faster, second, faster, () -> {
+            samples.incrementAndGet();
+            return now.get();
+        });
+        assertThat(samples).hasValue(1);
+        assertThat(changed.left().speed()).isEqualTo(0.5);
+        assertThat(changed.right().speed()).isEqualTo(0.5);
+        assertThat(changed.left().time()).isEqualTo(start + DAY / 8);
+        assertThat(changed.right().time()).isEqualTo(start + 3 * DAY / 8);
+        assertThat(changed.left().playing()).isTrue();
+        assertThat(changed.right().playing()).isTrue();
+
+        now.set(Duration.ofMillis(750).toNanos());
+        assertThat(first.initialState().time()).isEqualTo(firstEnd);
+        assertThat(first.initialState().playing()).isFalse();
+        assertThat(second.initialState().time()).isEqualTo(start + DAY / 2);
+        assertThat(second.initialState().playing()).isTrue();
+        now.set(Duration.ofMillis(1_250).toNanos());
+        assertThat(second.initialState().time()).isEqualTo(secondEnd);
+        assertThat(second.initialState().playing()).isFalse();
+
+        var slower = new ReplaySession.Command("speed", null, 0.125);
+        var finished = ReplaySession.applyTogether(first, slower, second, slower, now::get);
+        assertThat(finished.left().time()).isEqualTo(firstEnd);
+        assertThat(finished.right().time()).isEqualTo(secondEnd);
+        assertThat(finished.left().playing()).isFalse();
+        assertThat(finished.right().playing()).isFalse();
+    }
+
+    @Test
     void aClosedSessionLeavesItsPartnerUntouched() throws IOException {
         var archive = archive();
         long start = archive.catalogue().start();

@@ -4,7 +4,7 @@ import { ReplayWriterPool } from './ReplayWriterPool';
 import { UTC_DAY_MS, type PairedReplayAction, type ReplayMetrics } from './replay';
 
 const numbers = new Intl.NumberFormat('en-GB', { maximumFractionDigits: 1 });
-const PAIRED_ACTIONS = { seek: 'Seek both', play: 'Play both', pause: 'Pause both', resume: 'Resume both' };
+const PAIRED_ACTIONS = { seek: 'Seek both', play: 'Play both', pause: 'Pause both', resume: 'Resume both', speed: 'Change replay speed' };
 const CLOCK_UNITS = [[UTC_DAY_MS, 'd'], [3_600_000, 'h'], [60_000, 'min'], [1000, 's']] as const;
 const WRITERS = ['Virtual threads', '32 platform threads', '64 platform threads'];
 const LOCAL_RESULTS = {

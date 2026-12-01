@@ -3,8 +3,17 @@ import type { Position, WindSample } from './archive';
 
 export type ReplayCommand = { action: 'play'; time?: number } | { action: 'pause' }
   | { action: 'seek'; time: number } | { action: 'speed'; speed: number };
-export type PairedReplayAction = 'seek' | 'play' | 'pause' | 'resume';
+export type PairedReplayAction = 'seek' | 'play' | 'pause' | 'resume' | 'speed';
 export const UTC_DAY_MS = 86_400_000;
+export const DEFAULT_REPLAY_SPEED = 1;
+export const PAIRED_REPLAY_SPEEDS = [
+  { value: 0.125, label: '3 h/s' },
+  { value: 0.25, label: '6 h/s' },
+  { value: 0.5, label: '12 h/s' },
+  { value: 1, label: '1 day/s' },
+  { value: 2, label: '2 days/s' },
+  { value: 4, label: '4 days/s' },
+];
 type Writer = 'virtual' | 'platform';
 export type WriterPool = {
   writer: Writer;
@@ -88,8 +97,8 @@ async function postReplay<T>(path: string, payload: unknown, signal?: AbortSigna
 
 type PairTarget = { id: string; time?: number; until?: number };
 
-export function commandReplayPair(action: PairedReplayAction, left: PairTarget, right: PairTarget, until?: number) {
-  return postReplay<{ left: Frame; right: Frame }>('/api/replays/paired-commands', { action, left, right, until }, AbortSignal.timeout(10_000));
+export function commandReplayPair(action: PairedReplayAction, left: PairTarget, right: PairTarget, options?: { until?: number; speed?: number }) {
+  return postReplay<{ left: Frame; right: Frame }>('/api/replays/paired-commands', { action, left, right, ...options }, AbortSignal.timeout(10_000));
 }
 
 export function watchReplayDelivery(observe: ObserveReplayFrames, id: string, signal: AbortSignal) {
@@ -142,13 +151,14 @@ export function keyboardSeek(key: string, time: number, start: number, end: numb
   return Math.max(start, Math.min(end, time + (backward ? -increment : increment)));
 }
 
-export function useReplay(cohort: string, start: number, end: number, initialTime: number, birdId?: string, includeWind = false) {
+export function useReplay(cohort: string, start: number, end: number, initialTime: number, birdId?: string, includeWind = false, initialSpeed?: number) {
   const [frame, setFrame] = useState<Frame>();
   const [pending, setPending] = useState<ReplayCommand[]>([]);
   const [status, setStatus] = useState<Status>('connecting');
   const [attempt, setAttempt] = useState(0);
   const [reducedMotion, setReducedMotion] = useState(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   const retryTime = useRef(initialTime);
+  const retrySpeed = useRef(initialSpeed);
   const send = useRef<(command: ReplayCommand) => void>(() => {});
   const reopen = useRef<() => void>(() => {});
   const release = useRef<() => void>(() => {});
@@ -297,7 +307,9 @@ export function useReplay(cohort: string, start: number, end: number, initialTim
       void fetch(`/api/replays/${id}/events/${connection}`, { method: 'DELETE', signal: lifetime.signal }).catch(() => {});
     };
 
-    void postReplay<Frame>('/api/replays', { cohort, time: retryTime.current, birdId, includeWind: includeWind || undefined }).then(initial => {
+    void postReplay<Frame>('/api/replays', {
+      cohort, time: retryTime.current, birdId, includeWind: includeWind || undefined, speed: retrySpeed.current,
+    }).then(initial => {
       if (lifetime.signal.aborted) {
         closeSession(initial.id);
         return;
@@ -327,7 +339,7 @@ export function useReplay(cohort: string, start: number, end: number, initialTim
   }, []);
   let time = frame?.time ?? initialTime;
   let playing = frame?.playing ?? false;
-  let speed = frame?.speed ?? 1;
+  let speed = frame?.speed ?? initialSpeed ?? DEFAULT_REPLAY_SPEED;
   for (const next of pending) {
     switch (next.action) {
       case 'seek': time = next.time; playing = false; break;
@@ -341,6 +353,7 @@ export function useReplay(cohort: string, start: number, end: number, initialTim
   }
   return { frame, time, playing, speed, status, command, reducedMotion, readMetrics, observeFrames, reconnectStream, releaseStream, busy: pending.length > 0, retry: () => {
     retryTime.current = frame?.time ?? initialTime;
+    retrySpeed.current = initialSpeed;
     setAttempt(value => value + 1);
   } };
 }

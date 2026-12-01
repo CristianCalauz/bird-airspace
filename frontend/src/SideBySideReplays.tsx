@@ -9,6 +9,7 @@ import type { MapProjection, PositionView } from './MigrationMap';
 import { commandReplayPair, keyboardSeek, UTC_DAY_MS, useReplay, watchReplayDelivery, type PairedReplayAction, type WriterComparisonOptions } from './replay';
 import { PairedCommandMetrics, ReplayStreamMetrics, type PairedCommandSample } from './ReplayDiagnostics';
 import { PairedBenchmark } from './PairedBenchmark';
+import { PairedReplaySpeed } from './PairedReplaySpeed';
 import { ParallelSeasonAnalyses } from './ParallelSeasonAnalyses';
 import { ReplayFrameTimeline, type ReplayFrameSource } from './ReplayFrameTimeline';
 import { ReplayMap } from './ReplayMap';
@@ -27,6 +28,7 @@ type RegisterReplay = (choiceKey: string, replay?: ActiveReplay) => void;
 type ReportMap = (choiceKey: string, state?: ReplayMapState) => void;
 type SharedCommandResult = { leftId: string; rightId: string; sample?: PairedCommandSample };
 type RenderShareLink = (readTimes: () => ReplayTimes | undefined) => ReactNode;
+type ReplayPace = { replaySpeed: number; onReplaySpeedChange: (speed: number, expectedSpeed?: number) => void };
 type DiagnosticPanels = {
   panels: DiagnosticPanel[];
   onPanelChange: (panel: DiagnosticPanel, open: boolean) => void;
@@ -41,10 +43,11 @@ function replayTimesAt(left: Bird, right: Bird, target?: ReplayStart): ReplayTim
   return { left: left.start + elapsed, right: right.start + elapsed };
 }
 
-function BirdReplay({ archive, cohort, choiceKey, register, reportMap, showDiagnostics, layer, showUtc, openingTime, controlsLocked }: {
+function BirdReplay({ archive, cohort, choiceKey, register, reportMap, showDiagnostics, layer, showUtc, openingTime, replaySpeed, controlsLocked }: {
   archive: Archive; cohort: Cohort; choiceKey: string; register: RegisterReplay; showDiagnostics: boolean; layer?: ComparisonLayer;
   showUtc: boolean;
   openingTime: number;
+  replaySpeed: number;
   controlsLocked: boolean;
   reportMap?: ReportMap;
 }) {
@@ -55,7 +58,7 @@ function BirdReplay({ archive, cohort, choiceKey, register, reportMap, showDiagn
   const [projection, setProjection] = useState<MapProjection>('mercator');
   const { start, end } = archive;
   const { frame, time, playing, status, command, retry, readMetrics, observeFrames, reconnectStream, releaseStream, busy } =
-    useReplay(cohort.id, start, end, openingTime, bird.id, cohort.season.hasWind);
+    useReplay(cohort.id, start, end, openingTime, bird.id, cohort.season.hasWind, replaySpeed);
   const confirmedPosition = frame?.time === time ? frame.positions[bird.id] : undefined;
   const windFrame = confirmedPosition ? frame?.wind ?? null : undefined;
   const position = useMemo(() => confirmedPosition ?? positionAt(bird, time, archive.maxGapMillis),
@@ -145,10 +148,11 @@ function BirdReplay({ archive, cohort, choiceKey, register, reportMap, showDiagn
   );
 }
 
-function ReplayPane({ choice, colour, register, reportMap, showDiagnostics, layer, showUtc, openingTime, controlsLocked }: {
+function ReplayPane({ choice, colour, register, reportMap, showDiagnostics, layer, showUtc, openingTime, replaySpeed, controlsLocked }: {
   choice: JourneyChoice; colour: string; register: RegisterReplay; showDiagnostics: boolean; layer?: ComparisonLayer;
   showUtc: boolean;
   openingTime: number;
+  replaySpeed: number;
   controlsLocked: boolean;
   reportMap?: ReportMap;
 }) {
@@ -178,7 +182,8 @@ function ReplayPane({ choice, colour, register, reportMap, showDiagnostics, laye
       {namedArchive === 'failed' ? <p className="comparison-status" role="status">The track couldn’t load.
         <button type="button" onClick={() => { setLoaded(undefined); setAttempt(value => value + 1); }}>Try again</button>
       </p> : namedArchive ? <BirdReplay archive={namedArchive} cohort={cohort} choiceKey={choice.key} register={register} reportMap={reportMap}
-        showDiagnostics={showDiagnostics} layer={layer} showUtc={showUtc} openingTime={openingTime} controlsLocked={controlsLocked} />
+        showDiagnostics={showDiagnostics} layer={layer} showUtc={showUtc} openingTime={openingTime} replaySpeed={replaySpeed}
+        controlsLocked={controlsLocked} />
         : <p className="comparison-status" role="status">Loading {bird.name}’s track…</p>}
     </article>
   );
@@ -186,7 +191,7 @@ function ReplayPane({ choice, colour, register, reportMap, showDiagnostics, laye
 
 function ReplayPair({ left, right, showDiagnostics, onDiagnosticsChange, layer, onLayerChange, sharedMap, onSharedMapChange,
   positionView, crossingReplay, windSettings, daylightSettings, day, offsetMillis, onDayChange, calendar, startAt, shareLink, panels, onPanelChange,
-  writerOptions, onWriterOptionsChange }: DiagnosticPanels & {
+  writerOptions, onWriterOptionsChange, replaySpeed, onReplaySpeedChange }: DiagnosticPanels & ReplayPace & {
   left: JourneyChoice; right: JourneyChoice; showDiagnostics: boolean; layer?: ComparisonLayer;
   onDiagnosticsChange: (show: boolean) => void; onLayerChange: (layer?: ComparisonLayer) => void; shareLink: RenderShareLink;
   sharedMap: boolean; onSharedMapChange: (shared: boolean) => void;
@@ -205,6 +210,7 @@ function ReplayPair({ left, right, showDiagnostics, onDiagnosticsChange, layer, 
   const delivery = useRef<AbortController>(null);
   const playbackEnds = startAt && 'replayTimes' in startAt ? startAt.until : undefined;
   const appliedStart = useRef(playbackEnds ? undefined : startAt);
+  const appliedSpeed = useRef(replaySpeed);
   const maximum = lastSharedReplayDay(left.bird, right.bird);
   const utcTime = calendar?.time;
   const calendarEnd = calendar?.end;
@@ -251,12 +257,12 @@ function ReplayPair({ left, right, showDiagnostics, onDiagnosticsChange, layer, 
     });
   }, []);
 
-  const sendToBoth = useCallback(async (action: PairedReplayAction, target?: ReplayStart) => {
+  const sendToBoth = useCallback(async (action: PairedReplayAction, target?: ReplayStart, speed?: number) => {
     if (!ready) return;
     const times = action === 'seek' || action === 'play' ? replayTimesAt(left.bird, right.bird, target) : undefined;
     const until = action === 'play' && target && 'calendarTime' in target ? calendarEnd : undefined;
     const ends = action === 'play' && target && 'replayTimes' in target ? target.until : undefined;
-    const utcGap = action === 'resume' || (target !== undefined && !('elapsedMillis' in target));
+    const utcGap = action === 'resume' || action === 'speed' || (target !== undefined && !('elapsedMillis' in target));
     const pair = { leftId: leftReplay.id, rightId: rightReplay.id };
     setSending(true);
     setResult(undefined);
@@ -278,9 +284,13 @@ function ReplayPair({ left, right, showDiagnostics, onDiagnosticsChange, layer, 
     try {
       const frames = await commandReplayPair(action,
         { id: pair.leftId, time: times?.left, until: ends?.left },
-        { id: pair.rightId, time: times?.right, until: ends?.right }, until);
+        { id: pair.rightId, time: times?.right, until: ends?.right }, { until, speed });
       const roundTripMs = performance.now() - started;
       if (frames.left.id !== pair.leftId || frames.right.id !== pair.rightId) throw new Error('Unexpected replay in paired command response');
+      if (speed !== undefined) {
+        appliedSpeed.current = speed;
+        if (speed !== replaySpeed) onReplaySpeedChange(speed, replaySpeed);
+      }
       const originGap = utcGap ? 0 : left.bird.start - right.bird.start;
       const gapMs = Math.abs(frames.left.time - frames.right.time - originGap);
       setResult({ ...pair, sample: { action, gapMs, roundTripMs, utcGap } });
@@ -289,20 +299,25 @@ function ReplayPair({ left, right, showDiagnostics, onDiagnosticsChange, layer, 
       void Promise.all([leftDelivery, rightDelivery]).then(() => window.clearTimeout(deadline));
     } catch {
       monitor.abort();
+      if (speed === replaySpeed) onReplaySpeedChange(appliedSpeed.current, replaySpeed);
       setResult(pair);
     } finally {
       setSending(false);
     }
-  }, [calendarEnd, left.bird, leftReplay, ready, right.bird, rightReplay]);
+  }, [calendarEnd, left.bird, leftReplay, onReplaySpeedChange, ready, replaySpeed, right.bird, rightReplay]);
 
   useEffect(() => {
     if (!startAt) {
       appliedStart.current = undefined;
-    } else if (ready && appliedStart.current !== startAt) {
+    }
+    if (!ready) return;
+    if (appliedSpeed.current !== replaySpeed) {
+      void sendToBoth('speed', undefined, replaySpeed);
+    } else if (startAt && appliedStart.current !== startAt) {
       appliedStart.current = startAt;
       void sendToBoth(playbackEnds ? 'play' : 'seek', startAt);
     }
-  }, [playbackEnds, ready, sendToBoth, startAt]);
+  }, [playbackEnds, ready, replaySpeed, sendToBoth, startAt]);
 
   return (
     <>
@@ -340,6 +355,7 @@ function ReplayPair({ left, right, showDiagnostics, onDiagnosticsChange, layer, 
           <button type="button" onClick={() => sendToBoth('resume')}>Resume both</button>
           <button type="button" onClick={() => sendToBoth('pause', target)}>Pause both</button>
         </div>
+        <PairedReplaySpeed speed={replaySpeed} onChange={speed => void sendToBoth('speed', undefined, speed)} />
       </fieldset>
       {lastCommand && !lastCommand.sample && <p className="replay-status" role="status">Couldn’t confirm the command for both replays. Try again.</p>}
       <div className="paired-replay-toolbar">
@@ -407,10 +423,12 @@ function ReplayPair({ left, right, showDiagnostics, onDiagnosticsChange, layer, 
       <div className="paired-replay-grid">
         <ReplayPane key={left.key} choice={left} colour="#86e7b2" register={register}
           reportMap={sharedMap ? reportMap : undefined}
-          showDiagnostics={showDiagnostics} layer={layer} showUtc={utcTime !== undefined} openingTime={openingTimes.left} controlsLocked={sending} />
+          showDiagnostics={showDiagnostics} layer={layer} showUtc={utcTime !== undefined} openingTime={openingTimes.left} replaySpeed={replaySpeed}
+          controlsLocked={sending} />
         <ReplayPane key={right.key} choice={right} colour="#ffc28a" register={register}
           reportMap={sharedMap ? reportMap : undefined}
-          showDiagnostics={showDiagnostics} layer={layer} showUtc={utcTime !== undefined} openingTime={openingTimes.right} controlsLocked={sending} />
+          showDiagnostics={showDiagnostics} layer={layer} showUtc={utcTime !== undefined} openingTime={openingTimes.right} replaySpeed={replaySpeed}
+          controlsLocked={sending} />
       </div>
       {showDiagnostics && <ParallelSeasonAnalyses key={left.cohort.season.id} season={left.cohort.season} />}
     </>
@@ -419,7 +437,7 @@ function ReplayPair({ left, right, showDiagnostics, onDiagnosticsChange, layer, 
 
 export function SideBySideReplays({ left, right, view, onViewChange, layer, onLayerChange, sharedMap, onSharedMapChange, positionView, crossingReplay,
   windSettings, daylightSettings, day, offsetMillis, onDayChange, calendar, startAt, summaryRef, shareLink, panels, onPanelChange,
-  writerOptions, onWriterOptionsChange }: DiagnosticPanels & {
+  writerOptions, onWriterOptionsChange, replaySpeed, onReplaySpeedChange }: DiagnosticPanels & ReplayPace & {
   left: JourneyChoice; right: JourneyChoice; view: ComparisonView; onViewChange: (view: ComparisonView) => void;
   layer?: ComparisonLayer; onLayerChange: (layer?: ComparisonLayer) => void;
   sharedMap: boolean; onSharedMapChange: (shared: boolean) => void;
@@ -453,6 +471,7 @@ export function SideBySideReplays({ left, right, view, onViewChange, layer, onLa
           sharedMap={sharedMap} onSharedMapChange={onSharedMapChange} positionView={positionView} crossingReplay={crossingReplay}
           windSettings={windSettings}
           daylightSettings={daylightSettings}
+          replaySpeed={replaySpeed} onReplaySpeedChange={onReplaySpeedChange}
           day={day} offsetMillis={offsetMillis} onDayChange={onDayChange} calendar={calendar} startAt={startAt} shareLink={shareLink} />
       </>}
     </details>

@@ -2,6 +2,12 @@
 
 Add the newest dated entry at the top. Record the change or question, what we tried, what the evidence showed, and the next step. Link the relevant commit, demo, screenshot, or benchmark so a future reader can trace the outcome.
 
+## 2026-12-01 — Set a shared replay speed
+
+- **Playback.** At the default of one recorded day per second, Ana and Paqe both finish the equator-to-2° S leg in under a second. At 3 h/s, the longer leg takes about eight seconds. Set the pace before launch or from the shared replay controls. Both chart and replay links save the pace. [Local example](../README.md#bird-airspace)
+- **Java.** The paired speed command samples the monotonic clock once while holding both session locks. It anchors each clock at its current point and retains each playback boundary. The diagnostics record delivery from both streams. [Replay API](../README.md#replay-api)
+- **Verification.** Chrome at 1,440 and 320 pixels checked the mid-leg speed change, each exact finish, paused link restoration, command retry, and browser history. All 48 Java tests, two solar geometry tests, and six packaged smoke checks passed. The smoke checks exercised both virtual and platform stream writers. [Roadmap](ROADMAP.md#v225--set-a-shared-replay-speed)
+
 ## 2026-12-01 — Replay migration legs between custom latitudes
 
 - **Comparison.** The optional finish field adds a second parallel, and switching direction swaps the two latitudes. Ana took 21 h 45 min from the equator to 2° S, and Paqe took 22 h 56 min, rounded to the minute. The season map switches boundaries from one response. [Local example](../README.md#bird-airspace) · [Sampling method](../data/README.md#latitude-crossings)

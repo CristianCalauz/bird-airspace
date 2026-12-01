@@ -417,7 +417,8 @@ svg { flex-shrink: 0; }
 .crossing-readings dd { margin: .12rem 0 0; color: var(--muted); }
 .crossing-readings time { display: block; }
 .crossing-list button, .crossing-legs button { margin-top: .38rem; }
-.crossing-legs h3 { margin: .9rem 0 .4rem; color: var(--accent); font-size: 1rem; }
+.crossing-legs-heading { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem .8rem; margin: .9rem 0 .4rem; }
+.crossing-legs h3 { margin: 0; color: var(--accent); font-size: 1rem; }
 .crossing-leg-readings { margin-top: .35rem; }
 .crossing-leg-bar { display: block; overflow: hidden; height: .42rem; margin-block: .3rem .2rem; border-radius: .3rem; background: #e0e7de; }
 .crossing-leg-bar i { display: block; height: 100%; border-radius: inherit; }
@@ -566,6 +567,8 @@ svg { flex-shrink: 0; }
 .paired-shared-actions { display: flex; flex-wrap: wrap; gap: .35rem; }
 .paired-shared-actions button { min-height: 2.25rem; padding: .3rem .55rem; border: 1px solid var(--line); border-radius: .4rem; color: var(--accent); background: var(--panel); font-size: .85rem; font-weight: 650; }
 .paired-shared-actions button:hover { background: #e4eee3; }
+.paired-replay-speed { display: inline-flex; align-items: center; gap: .4rem; color: var(--accent); font-size: .85rem; font-weight: 650; }
+.paired-replay-speed select { min-height: 2.25rem; padding: .3rem .45rem; border: 1px solid var(--line); border-radius: .4rem; color: var(--ink); background: var(--panel); }
 .paired-replay-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .8rem; }
 .paired-replay { min-width: 0; border: 1px solid var(--line); border-radius: .65rem; background: #f7f9f3; }
 .paired-replay > header { display: flex; flex-wrap: wrap; align-items: baseline; gap: .2rem .5rem; padding: .55rem .7rem; }
