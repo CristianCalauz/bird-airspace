@@ -2,6 +2,13 @@
 
 Add the newest dated entry at the top. Record the change or question, what we tried, what the evidence showed, and the next step. Link the relevant commit, demo, screenshot, or benchmark so a future reader can trace the outcome.
 
+## 2026-12-01 — Show coverage changes in percentage points
+
+- **Change view.** **Percentage-point change** shows the comparison season’s share minus the primary season’s share in each band and latitude leg. The bars share a zero position and a scale from −100 to +100 percentage points.
+- **Totals.** Each season’s share uses all birds in that season, including birds without a measured leg. A leg with an unavailable interval shows an unavailable result.
+- **Verification.** Desktop and phone-width Chrome matched the signed values and bar widths to Java’s counts. The 90–100% band for the osprey leg from 38° N to 24.5° N was 6.7 percentage points higher in autumn 2008 than in autumn 2009. Checks covered season changes, unavailable and equal shares, custom northbound bounds, and the comparison CSV. All 51 Java tests, 18 frontend tests, and six packaged smoke checks passed.
+- **Next.** Add a CSV export for the percentage-point changes.
+
 ## 2026-12-01 — Export the season coverage comparison
 
 - **Export.** **Download comparison CSV** writes the primary and comparison seasons for each latitude leg in table order. The display and download use the same band counts and bird totals.

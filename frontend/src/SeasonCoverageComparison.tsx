@@ -4,7 +4,8 @@ import { loadSeasonCrossings, type CrossingDirection, type MigrationSeason, type
 import { latitudeLabel, seasonLegReading, type CrossingReference } from './crossingSamples';
 import { seasonCoverageComparisonDownload } from './legSummary';
 import { SeasonCoverageBreakdown } from './SeasonCoverageBreakdown';
-import { SEASON_HEATMAP_BANDS, seasonLegCoverageBandIndex, seasonLegCoverageCounts } from './seasonLegCoverage';
+import { SeasonCoverageChanges } from './SeasonCoverageChanges';
+import { SEASON_HEATMAP_BANDS, seasonLegCoverageBandIndex, seasonLegCoverageChanges, seasonLegCoverageCounts } from './seasonLegCoverage';
 
 type Leg = { from: number; to: number };
 type CoverageComparison = {
@@ -22,8 +23,8 @@ function legCounts(tracks: SeasonCrossingTrack[], { from, to }: Leg) {
   return seasonLegCoverageCounts(tracks.map(track => seasonLegReading(track.crossings, index)?.coverage));
 }
 
-function ComparisonResults({ primary, comparison, tracks, legs, direction, customLatitudes }:
-  CoverageComparison & { comparison: MigrationSeason }) {
+function ComparisonResults({ primary, comparison, tracks, legs, direction, customLatitudes, showChanges, onChangeView }:
+  CoverageComparison & { comparison: MigrationSeason; showChanges: boolean; onChangeView: (show: boolean) => void }) {
   const [comparedTracks, setComparedTracks] = useState<SeasonCrossingTrack[] | 'failed'>();
   const [attempt, setAttempt] = useState(0);
   const seasonId = comparison.id;
@@ -58,35 +59,54 @@ function ComparisonResults({ primary, comparison, tracks, legs, direction, custo
   }));
   const download = seasonCoverageComparisonDownload(direction, rows);
   return <>
-    {download && <a className="atlas-action season-coverage-comparison-download" href={download.href} download={download.filename}>
-      <Download size={14} aria-hidden="true" /> Download comparison CSV
-    </a>}
-    <ul className="season-matrix-key" aria-label="Coverage comparison legend">
-      {SEASON_HEATMAP_BANDS.map(({ id, label, colour }) => <li key={id}>
-        <span className="season-matrix-swatch" style={{ '--band-bg': colour } as CSSProperties} aria-hidden="true" />{label}
-      </li>)}
-    </ul>
-    <table className="season-coverage-comparison-table" aria-label="Coverage by season and latitude leg">
-      <thead>
-        <tr>{seasons.map(({ season }) => <th scope="col" key={season.id}>
-          <small>{season.species.name}</small>{season.label}
-        </th>)}</tr>
-      </thead>
-      {rows.map(({ from, to, seasons }) => {
+    <div className="season-coverage-comparison-actions">
+      {download && <a className="atlas-action" href={download.href} download={download.filename}>
+        <Download size={14} aria-hidden="true" /> Download comparison CSV
+      </a>}
+      <button className="atlas-action" type="button" aria-pressed={showChanges} onClick={() => onChangeView(!showChanges)}>
+        Percentage-point change
+      </button>
+    </div>
+    {showChanges ? <div className="season-coverage-changes" role="region" aria-label="Coverage change by latitude leg">
+      <p className="comparison-note">
+        {comparison.species.name} · {comparison.label} minus {primary.species.name} · {primary.label}.
+        {' '}Shares use all birds in each season. Values are in percentage points (pp).
+      </p>
+      <div className="season-coverage-change-scale" aria-hidden="true">
+        <span>−100 pp</span><span>0</span><span>+100 pp</span>
+      </div>
+      {rows.map(({ from, to, seasons: [left, right] }) => {
         const label = `${latitudeLabel(from)} to ${latitudeLabel(to)}`;
-        return <tbody key={label}>
-          <tr><th colSpan={2} scope="rowgroup">{label}</th></tr>
-          <tr>{seasons.map(({ season, total, summary }) => <td key={season.id}>
-              {summary ? <>
-                <div className="season-coverage-comparison-measured">
-                  {summary.measured} of {total} measured
-                </div>
-                <SeasonCoverageBreakdown label={`${season.species.name} · ${season.label}. ${label}`} counts={summary.counts} />
-              </> : <span className="season-coverage-comparison-measured">No matching latitude leg</span>}
-            </td>)}</tr>
-        </tbody>;
+        return <SeasonCoverageChanges key={label} label={label} changes={seasonLegCoverageChanges(left, right)} />;
       })}
-    </table>
+    </div> : <>
+      <ul className="season-matrix-key" aria-label="Coverage comparison legend">
+        {SEASON_HEATMAP_BANDS.map(({ id, label, colour }) => <li key={id}>
+          <span className="season-matrix-swatch" style={{ '--band-bg': colour } as CSSProperties} aria-hidden="true" />{label}
+        </li>)}
+      </ul>
+      <table className="season-coverage-comparison-table" aria-label="Coverage by season and latitude leg">
+        <thead>
+          <tr>{seasons.map(({ season }) => <th scope="col" key={season.id}>
+            <small>{season.species.name}</small>{season.label}
+          </th>)}</tr>
+        </thead>
+        {rows.map(({ from, to, seasons }) => {
+          const label = `${latitudeLabel(from)} to ${latitudeLabel(to)}`;
+          return <tbody key={label}>
+            <tr><th colSpan={2} scope="rowgroup">{label}</th></tr>
+            <tr>{seasons.map(({ season, total, summary }) => <td key={season.id}>
+                {summary ? <>
+                  <div className="season-coverage-comparison-measured">
+                    {summary.measured} of {total} measured
+                  </div>
+                  <SeasonCoverageBreakdown label={`${season.species.name} · ${season.label}. ${label}`} counts={summary.counts} />
+                </> : <span className="season-coverage-comparison-measured">No matching latitude leg</span>}
+              </td>)}</tr>
+          </tbody>;
+        })}
+      </table>
+    </>}
   </>;
 }
 
@@ -99,6 +119,7 @@ export function SeasonCoverageComparison({ seasons, open, seasonId, onOpenChange
     onSeasonChange: (season: string) => void;
   }) {
   const field = useId();
+  const [showChanges, setShowChanges] = useState(false);
   const options = seasons.filter(season => season.id !== props.primary.id);
   const comparison = options.find(season => season.id === seasonId);
   if (!options.length) return null;
@@ -113,7 +134,8 @@ export function SeasonCoverageComparison({ seasons, open, seasonId, onOpenChange
           {options.map(season => <option key={season.id} value={season.id}>{season.species.name} · {season.label}</option>)}
         </select>
       </div>
-      {comparison && <ComparisonResults key={comparison.id} {...props} comparison={comparison} />}
+      {comparison && <ComparisonResults key={comparison.id} {...props} comparison={comparison}
+        showChanges={showChanges} onChangeView={setShowChanges} />}
     </div>}
   </details>;
 }

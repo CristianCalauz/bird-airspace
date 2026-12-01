@@ -23,3 +23,15 @@ export function seasonLegCoverageCounts(coverages: readonly (number | undefined)
   for (const coverage of coverages) counts[seasonLegCoverageBandIndex(coverage)]++;
   return SEASON_HEATMAP_BANDS.map((band, index) => ({ ...band, count: counts[index] }));
 }
+
+type CoverageDistribution = { total: number; summary?: { counts: ReturnType<typeof seasonLegCoverageCounts> } };
+
+export function seasonLegCoverageChanges(primary: CoverageDistribution, comparison: CoverageDistribution) {
+  const before = primary.summary?.counts;
+  const after = comparison.summary?.counts;
+  if (!before || !after || primary.total <= 0 || comparison.total <= 0) return;
+  return SEASON_HEATMAP_BANDS.map((band, index) => ({
+    ...band,
+    percentagePoints: 100 * (after[index].count / comparison.total - before[index].count / primary.total),
+  }));
+}
