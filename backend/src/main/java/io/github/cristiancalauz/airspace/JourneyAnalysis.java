@@ -9,6 +9,7 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.NavigableMap;
 
 final class JourneyAnalysis {
     static final double STOPOVER_RADIUS_KM = 10;
@@ -128,6 +129,45 @@ final class JourneyAnalysis {
         return latitudes.stream()
                 .map(latitude -> new LatitudeCrossing(latitude, firstCrossing(observations, gapLimitMillis, latitude, northbound)))
                 .toList();
+    }
+
+    static List<LatitudeCrossing> withCrossingLegs(NavigableMap<Long, Observation> observations, long gapLimitMillis,
+            List<LatitudeCrossing> crossings) {
+        var measured = new ArrayList<>(crossings);
+        for (int index = 1; index < crossings.size(); index++) {
+            var start = crossings.get(index - 1);
+            var finish = crossings.get(index);
+            if (start.crossing() == null || finish.crossing() == null || start.crossing().time() >= finish.crossing().time()) {
+                continue;
+            }
+            var leg = crossingLeg(observations, gapLimitMillis, start, finish);
+            measured.set(index, new LatitudeCrossing(finish.latitude(), finish.crossing(), leg));
+        }
+        return List.copyOf(measured);
+    }
+
+    private static CrossingLeg crossingLeg(NavigableMap<Long, Observation> observations, long gapLimitMillis,
+            LatitudeCrossing start, LatitudeCrossing finish) {
+        long from = start.crossing().time();
+        long to = finish.crossing().time();
+        var previous = observations.floorEntry(from).getValue();
+        long lastFix = observations.ceilingKey(to);
+        long observedMillis = 0;
+        double km = 0;
+        for (var current : observations.subMap(previous.time(), false, lastFix, true).values()) {
+            var first = previous;
+            previous = current;
+            if (current.time() - first.time() > gapLimitMillis) continue;
+
+            boolean atStart = first.time() <= from;
+            boolean atFinish = current.time() >= to;
+            km += distanceKm(atStart ? start.crossing().longitude() : first.longitude(),
+                    atStart ? start.latitude() : first.latitude(),
+                    atFinish ? finish.crossing().longitude() : current.longitude(),
+                    atFinish ? finish.latitude() : current.latitude());
+            observedMillis += Math.min(to, current.time()) - Math.max(from, first.time());
+        }
+        return new CrossingLeg(km, observedMillis);
     }
 
     private static Crossing firstCrossing(Iterable<Observation> observations, long gapLimitMillis, double latitude,
@@ -347,8 +387,14 @@ final class JourneyAnalysis {
     public record MovementProfile(long maxGapMillis, List<DailyMovement> points) {}
     public record DailyDaylight(long time, int fixes, int nightFixes, Long firstNightAt, boolean gapBefore) {}
     public record DaylightProfile(List<DailyDaylight> points) {}
-    public record LatitudeCrossing(double latitude, Crossing crossing) {}
+    public record LatitudeCrossing(double latitude, Crossing crossing,
+            @JsonInclude(JsonInclude.Include.NON_NULL) CrossingLeg legFromPrevious) {
+        LatitudeCrossing(double latitude, Crossing crossing) {
+            this(latitude, crossing, null);
+        }
+    }
     public record Crossing(long time, double longitude, boolean estimated) {}
+    public record CrossingLeg(double km, long observedMillis) {}
     public record DailyGroundSpeed(long time, double kmPerHour, long observedMillis, int segments, boolean gapBefore) {}
     public record DailyGroundSpeedProfile(long maxGapMillis, List<DailyGroundSpeed> points) {}
     public record GroundSpeed(long from, long to, double kmPerHour) {}

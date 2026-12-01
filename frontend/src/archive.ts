@@ -89,9 +89,11 @@ export type DailyGroundSpeedProfile = {
 };
 export type GroundSpeedSegment = { from: number; to: number; kmPerHour: number };
 export type CrossingDirection = 'southbound' | 'northbound';
+export type CrossingLegMeasurement = { km: number; observedMillis: number };
 export type LatitudeCrossing = {
   latitude: number;
   crossing: { time: number; longitude: number; estimated: boolean } | null;
+  legFromPrevious?: CrossingLegMeasurement;
 };
 export type SeasonCrossingTrack = { track: string; name: string; crossings: LatitudeCrossing[] };
 export type DailySeparation = {
@@ -281,7 +283,7 @@ function setCrossingLatitudes(query: URLSearchParams, latitudes?: CrossingRefere
 
 export function loadLatitudeCrossings(cohort: string, birdId: string, direction: CrossingDirection, latitudes: CrossingReference | undefined,
   signal: AbortSignal): Promise<LatitudeCrossing[]> {
-  const query = new URLSearchParams({ cohort, direction });
+  const query = new URLSearchParams({ cohort, direction, includeLegs: 'true' });
   setCrossingLatitudes(query, latitudes);
   return readJson<LatitudeCrossing[]>(`/api/birds/${encodeURIComponent(birdId)}/latitude-crossings?${query}`, signal);
 }

@@ -1,8 +1,12 @@
 import { MapPin, Play } from 'lucide-react';
-import type { ReactNode } from 'react';
-import type { LatitudeCrossing } from './archive';
+import { useId, type ReactNode } from 'react';
+import type { CrossingLegMeasurement, LatitudeCrossing } from './archive';
 import { calendarReplayLabel } from './comparisonLinks';
-import { crossingLeg, latitudeLabel, longitudeLabel, pairedCrossing, type CrossingReplay } from './crossingSamples';
+import { crossingLeg, latitudeLabel, longitudeLabel, pairedCrossing, type CrossingLegMetric, type CrossingReplay } from './crossingSamples';
+
+const LEG_METRICS = { duration: 'Elapsed time', distance: 'Sampled distance', coverage: 'GPS coverage' };
+const kilometres = new Intl.NumberFormat('en-GB', { maximumFractionDigits: 1 });
+const percentages = new Intl.NumberFormat('en-GB', { style: 'percent', maximumFractionDigits: 1 });
 
 function elapsedLabel(millis: number) {
   const minutes = Math.round(millis / 60_000);
@@ -12,13 +16,35 @@ function elapsedLabel(millis: number) {
     .filter(Boolean).join(' ') || '<1 min';
 }
 
-export function LatitudeCrossings({ profiles, names, colours, onReplay, speedControl }: {
+function coverageLabel(coverage: number) {
+  if (coverage > 0 && coverage < 0.001) return '<0.1%';
+  if (coverage < 1 && coverage > 0.999) return '>99.9%';
+  return percentages.format(coverage);
+}
+
+function legReading(metric: CrossingLegMetric, elapsed: number, measurement?: CrossingLegMeasurement) {
+  if (metric === 'duration') return { value: elapsed, label: elapsedLabel(elapsed) };
+  if (!measurement) return { value: 0, label: 'Unavailable' };
+  const coverage = measurement.observedMillis / elapsed;
+  if (metric === 'coverage') {
+    const sampled = measurement.observedMillis ? elapsedLabel(measurement.observedMillis) : '0 min';
+    return { value: coverage, label: coverageLabel(coverage), detail: `${sampled} of ${elapsedLabel(elapsed)}` };
+  }
+  return { value: measurement.km, label: coverage ? `${kilometres.format(measurement.km)} km` : 'Unavailable',
+    detail: `${coverageLabel(coverage)} GPS coverage` };
+}
+
+export function LatitudeCrossings({ profiles, names, colours, onReplay, speedControl, metric, onMetricChange }: {
   profiles: [LatitudeCrossing[], LatitudeCrossing[]];
   names: [string, string];
   colours: readonly [string, string];
   onReplay: (crossing: CrossingReplay) => void;
   speedControl?: ReactNode;
+  metric: CrossingLegMetric;
+  onMetricChange: (metric: CrossingLegMetric) => void;
 }) {
+  const metricId = useId();
+  const legsHeading = useId();
   const longitudes = profiles.flatMap(profile => profile.flatMap(mark => mark.crossing ? [mark.crossing.longitude] : []));
   const plotted = longitudes.length > 0;
   const west = plotted ? Math.floor(Math.min(...longitudes) / 5) * 5 : 0;
@@ -28,9 +54,13 @@ export function LatitudeCrossings({ profiles, names, colours, onReplay, speedCon
   const legs = sampled.slice(0, -1).flatMap((from, index) => {
     const to = sampled[index + 1];
     const leg = from && to && crossingLeg(from, to);
-    return leg ? [{ leg, elapsed: [leg.to.times.left - leg.from.times.left, leg.to.times.right - leg.from.times.right] }] : [];
+    if (!leg) return [];
+    return [{ leg, readings: [
+      legReading(metric, leg.to.times.left - leg.from.times.left, first[index + 1]?.legFromPrevious),
+      legReading(metric, leg.to.times.right - leg.from.times.right, second[index + 1]?.legFromPrevious),
+    ] }];
   });
-  const longest = Math.max(1, ...legs.flatMap(leg => leg.elapsed));
+  const maximum = metric === 'coverage' ? 1 : Math.max(0, ...legs.flatMap(leg => leg.readings.map(reading => reading.value))) || 1;
 
   return <section className="latitude-crossings" aria-label="Latitude crossings">
     <p className="comparison-note">Java finds the first crossing in the chosen direction between fixes up to six hours apart.</p>
@@ -64,21 +94,30 @@ export function LatitudeCrossings({ profiles, names, colours, onReplay, speedCon
         </li>;
       })}
     </ol>
-    {legs.length > 0 && <section className="crossing-legs" aria-label="Time between crossings">
+    {legs.length > 0 && <section className="crossing-legs" aria-labelledby={legsHeading}>
       <div className="crossing-legs-heading">
-        <h3>Time between crossings</h3>
+        <h3 id={legsHeading}>Between crossings</h3>
+        <div className="crossing-leg-metric">
+          <label htmlFor={metricId}>Leg metric</label>
+          <select id={metricId} value={metric} onChange={event => onMetricChange(event.target.value as CrossingLegMetric)}>
+            {Object.entries(LEG_METRICS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+          </select>
+        </div>
         {speedControl}
       </div>
+      {metric === 'distance' && <p className="comparison-note crossing-leg-note">Sampled distance skips gaps longer than six hours.</p>}
+      {metric === 'coverage' && <p className="comparison-note crossing-leg-note">GPS coverage is the share of elapsed time between fixes up to six hours apart.</p>}
       <ul>
-        {legs.map(({ leg, elapsed }) => {
+        {legs.map(({ leg, readings }) => {
           const label = `${latitudeLabel(leg.from.latitude)} to ${latitudeLabel(leg.to.latitude)}`;
           return <li key={leg.from.latitude}>
             <h4>{label}</h4>
             <dl className="crossing-readings crossing-leg-readings">
-              {elapsed.map((millis, side) => <div key={side}>
+              {readings.map(({ value, label, detail }, side) => <div key={side}>
                 <dt><i aria-hidden="true" style={{ background: colours[side] }} />{names[side]}</dt>
-                <dd><strong>{elapsedLabel(millis)}</strong>
-                  <span className="crossing-leg-bar" aria-hidden="true"><i style={{ width: `${100 * millis / longest}%`, background: colours[side] }} /></span>
+                <dd><strong>{label}</strong>
+                  {detail && <span className="crossing-leg-detail">{detail}</span>}
+                  <span className="crossing-leg-bar" aria-hidden="true"><i style={{ width: `${100 * value / maximum}%`, background: colours[side] }} /></span>
                 </dd>
               </div>)}
             </dl>

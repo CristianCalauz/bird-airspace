@@ -91,8 +91,17 @@ final class MigrationArchive {
     }
 
     Optional<List<JourneyAnalysis.LatitudeCrossing>> latitudeCrossings(String birdId, boolean northbound, List<Double> latitudes) {
+        return latitudeCrossings(birdId, northbound, latitudes, false);
+    }
+
+    Optional<List<JourneyAnalysis.LatitudeCrossing>> latitudeCrossings(String birdId, boolean northbound, List<Double> latitudes,
+            boolean includeLegs) {
         return Optional.ofNullable(tracks.get(birdId))
-                .map(track -> JourneyAnalysis.latitudeCrossings(track.observations().values(), MAX_GAP_MILLIS, northbound, latitudes));
+                .map(track -> {
+                    var points = track.observations();
+                    var crossings = JourneyAnalysis.latitudeCrossings(points.values(), MAX_GAP_MILLIS, northbound, latitudes);
+                    return includeLegs ? JourneyAnalysis.withCrossingLegs(points, MAX_GAP_MILLIS, crossings) : crossings;
+                });
     }
 
     Map<String, Position> positionsAt(long time) {

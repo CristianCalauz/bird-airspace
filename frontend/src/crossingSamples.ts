@@ -2,6 +2,7 @@ import type { CrossingDirection, LatitudeCrossing } from './archive';
 import type { ReplayTimes } from './comparisonLinks';
 
 export type CrossingReference = { from: number; to?: number };
+export type CrossingLegMetric = 'duration' | 'distance' | 'coverage';
 type CrossingProfiles = [LatitudeCrossing[], LatitudeCrossing[]];
 type PairedCrossing = { latitude: number; times: ReplayTimes };
 export type CrossingReplay = { from: PairedCrossing; to?: PairedCrossing };

@@ -2,6 +2,13 @@
 
 Add the newest dated entry at the top. Record the change or question, what we tried, what the evidence showed, and the next step. Link the relevant commit, demo, screenshot, or benchmark so a future reader can trace the outcome.
 
+## 2026-12-01 — Compare distance and GPS coverage between crossings
+
+- **Leg comparison.** The chart switches between elapsed time, sampled distance, and GPS coverage using one response per bird. The selected metric is saved in comparison links. Ana’s sampled route from the equator to 2° S is 285.1 km, and Paqe’s is 317 km. Both have full coverage under the six-hour rule. [Local example](../README.md#bird-airspace)
+- **Java.** The bird crossing endpoint can include clipped leg measurements. The 2008 osprey leg from 24.5° N to 10° N contains 90 hours of longer GPS gaps, leaving 48.3% coverage and 2,053.3 sampled kilometres. An independent calculation from the archived CSVs matched the Java results. [Sampling method](../data/README.md#latitude-crossings)
+- **Verification.** Chrome at 1,440 and 320 pixels checked the coverage bars, metric switching, shared links, and bounded playback from the distance view. All 50 Java tests, two solar geometry tests, and six packaged smoke checks passed.
+- **Next.** Show where longer GPS gaps fall within a replayed leg.
+
 ## 2026-12-01 — Set a shared replay speed
 
 - **Playback.** At the default of one recorded day per second, Ana and Paqe both finish the equator-to-2° S leg in under a second. At 3 h/s, the longer leg takes about eight seconds. Set the pace before launch or from the shared replay controls. Both chart and replay links save the pace. [Local example](../README.md#bird-airspace)

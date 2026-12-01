@@ -199,7 +199,9 @@ The chart places each point at its first contributing fix. For elapsed alignment
 
 The chart uses the four reference latitudes from the osprey study. Java scans the archived fixes for the first pair that reaches each latitude in the selected direction. A pair must be no more than six hours apart. If the second fix lands on the latitude, Java returns that fix. Between fixes, it uses linear interpolation for longitude and time and rounds time to the nearest millisecond for replay. A missing crossing leaves its row open. [Study methods and reference latitudes](https://nsojournals.onlinelibrary.wiley.com/doi/10.1111/jav.03016)
 
-**Time between crossings** compares adjacent reference latitudes when both birds have sampled crossings in chronological order. The elapsed interval includes any time spent stopped and any GPS gaps within the leg. Playback uses the two crossing times as the limits for each Java session.
+**Between crossings** compares adjacent latitudes when both birds have sampled crossings in chronological order. The elapsed interval includes any time spent stopped and any GPS gaps within the leg. Playback uses the two crossing times as the limits for each Java session.
+
+**Sampled distance** sums the great-circle distances between consecutive fixes up to six hours apart. Java clips the boundary segments at the crossing coordinates. **GPS coverage** divides the duration of those clipped segments by the full elapsed time between crossings. Stationary intervals still count toward coverage when the fixes are close enough in time. The 2008 osprey leg from 24.5° N to 10° N has 90 hours of GPS gaps beyond the six-hour limit and 48.3% coverage.
 
 The map and globe draw latitude guides at those limits. Each progress bar shows how much of that bird’s elapsed UTC interval has passed at its confirmed replay time.
 

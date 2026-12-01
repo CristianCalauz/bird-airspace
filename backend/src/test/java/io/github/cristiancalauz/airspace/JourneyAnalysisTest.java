@@ -134,6 +134,40 @@ class JourneyAnalysisTest {
     }
 
     @Test
+    void measuresClippedCrossingLegsAndLeavesLongGpsGapsOut() {
+        long hour = Duration.ofHours(1).toMillis();
+        var points = new TreeMap<Long, Observation>();
+        for (var fix : List.of(new Observation(0, 0, 1), new Observation(2 * hour, 0, -1),
+                new Observation(4 * hour, 0, -1), new Observation(12 * hour, 0, -1.5),
+                new Observation(14 * hour, 0, -2.5))) {
+            points.put(fix.time(), fix);
+        }
+        var crossings = JourneyAnalysis.latitudeCrossings(points.values(), 6 * hour, false, List.of(0.0, -2.0, -3.0));
+        var measured = JourneyAnalysis.withCrossingLegs(points, 6 * hour, crossings);
+        var leg = measured.get(1).legFromPrevious();
+
+        assertThat(measured.getFirst()).isEqualTo(crossings.getFirst());
+        assertThat(measured.get(1).crossing()).isEqualTo(crossings.get(1).crossing());
+        assertThat(measured.getLast()).isEqualTo(crossings.getLast());
+        assertThat(leg.observedMillis()).isEqualTo(4 * hour);
+        assertThat(leg.km()).isCloseTo(166.7926, offset(0.001));
+    }
+
+    @Test
+    void measuresTwoBoundariesInsideOneSegmentAndRequiresChronologicalCrossings() {
+        long hour = Duration.ofHours(1).toMillis();
+        var points = new TreeMap<>(Map.of(0L, new Observation(0, 0, 3),
+                6 * hour, new Observation(6 * hour, 0, -3)));
+        var crossings = JourneyAnalysis.latitudeCrossings(points.values(), 6 * hour, false, List.of(2.0, -2.0));
+        var measured = JourneyAnalysis.withCrossingLegs(points, 6 * hour, crossings);
+        var leg = measured.getLast().legFromPrevious();
+
+        assertThat(leg.observedMillis()).isEqualTo(4 * hour);
+        assertThat(leg.km()).isCloseTo(444.7803, offset(0.001));
+        assertThat(JourneyAnalysis.withCrossingLegs(points, 6 * hour, crossings.reversed())).isEqualTo(crossings.reversed());
+    }
+
+    @Test
     void omitsDaysWithoutAContributingSegment() {
         assertThat(JourneyAnalysis.dailyMovement(List.of(fix(23, 0), fix(24, 1)), Duration.ofHours(6).toMillis()).points())
                 .isEmpty();

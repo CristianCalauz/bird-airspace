@@ -245,10 +245,11 @@ class MigrationController {
     List<JourneyAnalysis.LatitudeCrossing> latitudeCrossings(@PathVariable String birdId,
             @RequestParam(defaultValue = MigrationLibrary.DEFAULT_COHORT) String cohort,
             @RequestParam(defaultValue = "southbound") String direction,
-            @RequestParam(required = false) Double latitude, @RequestParam(required = false) Double toLatitude) {
+            @RequestParam(required = false) Double latitude, @RequestParam(required = false) Double toLatitude,
+            @RequestParam(defaultValue = "false") boolean includeLegs) {
         boolean northbound = northboundCrossings(direction);
         var requested = checkedLatitudes(latitude, toLatitude, northbound);
-        return archive(cohort).latitudeCrossings(birdId, northbound, requested)
+        return archive(cohort).latitudeCrossings(birdId, northbound, requested, includeLegs)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Unknown bird"));
     }
 

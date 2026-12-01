@@ -693,6 +693,11 @@ The local build now includes all 15 white storks and 28,249 retained fixes from 
 - Set the pace before playing a leg or while both clocks are running. Java updates both clocks at one monotonic timestamp and keeps each clock’s finish and play state. The stream diagnostics show when each session reports the new pace, and comparison links carry the selected speed.
 - **Release check.** Start Ana and Paqe at 3 h/s and switch to 6 h/s mid-leg. Confirm both stream revisions and exact finish times, then reopen the saved pace and paused starts on desktop and phone.
 
+## v2.26 — Compare distance and GPS coverage between crossings
+
+- Add sampled route distance and GPS coverage to each paired leg. Java clips segment endpoints to the crossing coordinates and excludes gaps over six hours. The chart can switch metrics using the same crossing response, and comparison links save the selection.
+- **Release check.** Match the route distances for Ana and Paqe to the archived fixes. Verify that an osprey leg with gaps fills less than half its coverage bar, and that the distance view can still start a bounded replay on desktop and phone.
+
 ## Frontend and deployment
 
 Use **React, TypeScript, Vite, and MapLibre GL JS**. React handles the timeline, filters, and bird inspector. MapLibre handles the basemap, trails, and moving markers with GeoJSON layers. Update the map layers directly between frames so the React interface only renders when its visible state changes. [Vite guide](https://vite.dev/guide/) · [MapLibre route animation example](https://maplibre.org/maplibre-gl-js/docs/examples/animate-a-point-along-a-route/)
