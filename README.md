@@ -80,6 +80,8 @@ Choose **Download comparison CSV** to export two rows per latitude leg, starting
 
 Choose **Percentage-point change** to subtract the primary season’s share from the comparison season’s share for each band and latitude leg. Each share uses that season’s total bird count. Choose the button again to return to the coverage counts.
 
+In the change view, choose **Download changes CSV** to export each latitude leg and coverage band. The file includes both seasons’ bird counts and shares, plus the percentage-point change at full precision. An unavailable change leaves that field blank and retains any known counts and shares.
+
 Choose **Download heatmap CSV** to export one row per bird and latitude leg. Rows follow the heatmap’s bird order and latitude columns. The file includes measured and missing legs, known crossing fixes, and the full precision of the distance and coverage measurements. The **leg_status** column distinguishes missing legs from measured zero coverage.
 
 Choose **Download season CSV** to export all measured tracks in the current ranking order. The file records rank, season, metric, track, direction, both UTC crossings, elapsed time, sampled distance, observed time, GPS coverage, and gap count. It uses the full numerical precision from the leg analysis, and row selections for replay leave the export intact. [Open the autumn 2018 distance ranking](http://localhost:8080/?left=first%2Flinus-b&right=more%2Fredrunner&chart=latitude-crossings&latitude=40&toLatitude=38&crossingSeason=autumn-2018&seasonLegMetric=distance&seasonLegFrom=40&seasonLegTo=38#season-crossings)

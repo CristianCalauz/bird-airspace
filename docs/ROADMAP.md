@@ -846,6 +846,11 @@ The local build now includes all 15 white storks and 28,249 retained fixes from 
 - Plot signed changes for all five coverage bands on each leg. Subtract the primary season’s share from the comparison season’s share using each season’s own total bird count.
 - **Release check.** Match signed values and bar widths to the autumn osprey counts. Check equal shares, an unavailable interval, and switching seasons with the change view open on desktop and phone.
 
+## v2.56 — Export coverage changes as CSV
+
+- Export one row per latitude leg and coverage band. Include both season identities, their bird totals and band counts, their shares, and the signed percentage-point change.
+- **Release check.** Compare all 15 osprey rows with Java’s readings. Verify custom northbound bounds, a zero change, and an unavailable interval. Check both CSV controls in the change view on desktop and phone.
+
 ## Frontend and deployment
 
 Use **React, TypeScript, Vite, and MapLibre GL JS**. React handles the timeline, filters, and bird inspector. MapLibre handles the basemap, trails, and moving markers with GeoJSON layers. Update the map layers directly between frames so the React interface only renders when its visible state changes. [Vite guide](https://vite.dev/guide/) · [MapLibre route animation example](https://maplibre.org/maplibre-gl-js/docs/examples/animate-a-point-along-a-route/)

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { seasonLegReading } from '../src/crossingSamples.ts';
-import { legSummaryDownload, seasonCoverageComparisonDownload, seasonCoverageDownload, seasonLegSummaryDownload } from '../src/legSummary.ts';
+import { legSummaryDownload, seasonCoverageChangesDownload, seasonCoverageComparisonDownload, seasonCoverageDownload, seasonLegSummaryDownload } from '../src/legSummary.ts';
 import { seasonLegCoverageCounts } from '../src/seasonLegCoverage.ts';
 
 test('exports a northbound leg and distinguishes missing measurements from known zeroes', () => {
@@ -90,4 +90,30 @@ test('exports both seasons per leg with exact counts and unavailable intervals',
     `2,"spring-2008","'=Spring 2008","Vit stork",northbound,0,2,matched,2,2,0,0,1,1,0`,
     '',
   ].join('\r\n'));
+});
+
+test('exports percentage-point changes with both seasons’ counts and shares', () => {
+  const primary = { id: 'spring-2009', label: 'Spring 2009', species: { name: 'Osprey' } };
+  const comparison = { id: 'spring-2008', label: 'Spring 2008', species: { name: 'Osprey' } };
+  const rows = [
+    { from: -2, to: 0, seasons: [
+      { season: primary, total: 2, summary: { measured: 1, counts: seasonLegCoverageCounts([0.5, undefined]) } },
+      { season: comparison, total: 4, summary: { measured: 2, counts: seasonLegCoverageCounts([0.5, 0.9, undefined, undefined]) } },
+    ] },
+    { from: 0, to: 2, seasons: [
+      { season: primary, total: 2, summary: { measured: 0, counts: seasonLegCoverageCounts([undefined, undefined]) } },
+      { season: comparison, total: 4 },
+    ] },
+  ];
+  assert.equal(seasonCoverageChangesDownload('northbound', []), undefined);
+  const file = seasonCoverageChangesDownload('northbound', rows);
+  assert.equal(file.filename, 'bird-airspace-season-coverage-changes-spring-2009-vs-spring-2008-2s-to-2n.csv');
+  const lines = decodeURIComponent(file.href.split(',')[1]).split('\r\n');
+  assert.equal(lines.length, 12);
+  assert.equal(lines[0], '\uFEFFleg_index,direction,from_latitude_deg,to_latitude_deg,coverage_band,coverage_band_label,change_status,primary_season,primary_season_label,primary_species,primary_total_birds,primary_band_birds,primary_share_pct,comparison_season,comparison_season_label,comparison_species,comparison_total_birds,comparison_band_birds,comparison_share_pct,change_pp');
+  assert.equal(lines[2], '1,northbound,-2,0,"50-to-75","50–<75%",available,"spring-2009","Spring 2009","Osprey",2,1,50,"spring-2008","Spring 2008","Osprey",4,1,25,-25');
+  assert.equal(lines[4], '1,northbound,-2,0,"90-to-100","90–100%",available,"spring-2009","Spring 2009","Osprey",2,0,0,"spring-2008","Spring 2008","Osprey",4,1,25,25');
+  assert.equal(lines[5], '1,northbound,-2,0,"missing","No measured leg",available,"spring-2009","Spring 2009","Osprey",2,1,50,"spring-2008","Spring 2008","Osprey",4,2,50,0');
+  assert.equal(lines[10], '2,northbound,0,2,"missing","No measured leg",unavailable,"spring-2009","Spring 2009","Osprey",2,2,100,"spring-2008","Spring 2008","Osprey",4,,,');
+  assert.equal(lines[11], '');
 });

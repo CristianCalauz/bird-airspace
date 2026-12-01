@@ -2,6 +2,13 @@
 
 Add the newest dated entry at the top. Record the change or question, what we tried, what the evidence showed, and the next step. Link the relevant commit, demo, screenshot, or benchmark so a future reader can trace the outcome.
 
+## 2026-12-01 — Export coverage changes as CSV
+
+- **Export.** **Download changes CSV** writes one row per latitude leg and coverage band. The file records both seasons’ counts and shares and uses the chart’s percentage-point calculation before display rounding.
+- **Intervals.** Each row carries its exact bounds and direction. An unavailable change retains the available season data and leaves the change field blank. Equal shares export a numeric zero.
+- **Verification.** Desktop and phone-width Chrome downloaded identical 15-row osprey files. The checks matched Java’s counts, both seasons’ shares, and the unrounded changes. They also covered a custom northbound leg, an unavailable interval, and the separate comparison CSV. All 51 Java tests, 19 frontend tests, and six packaged smoke checks passed.
+- **Next.** Restore the percentage-point view when opening a shared comparison link.
+
 ## 2026-12-01 — Show coverage changes in percentage points
 
 - **Change view.** **Percentage-point change** shows the comparison season’s share minus the primary season’s share in each band and latitude leg. The bars share a zero position and a scale from −100 to +100 percentage points.

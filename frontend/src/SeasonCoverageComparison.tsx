@@ -2,7 +2,7 @@ import { Download } from 'lucide-react';
 import { useEffect, useId, useState, type CSSProperties } from 'react';
 import { loadSeasonCrossings, type CrossingDirection, type MigrationSeason, type SeasonCrossingTrack } from './archive';
 import { latitudeLabel, seasonLegReading, type CrossingReference } from './crossingSamples';
-import { seasonCoverageComparisonDownload } from './legSummary';
+import { seasonCoverageChangesDownload, seasonCoverageComparisonDownload } from './legSummary';
 import { SeasonCoverageBreakdown } from './SeasonCoverageBreakdown';
 import { SeasonCoverageChanges } from './SeasonCoverageChanges';
 import { SEASON_HEATMAP_BANDS, seasonLegCoverageBandIndex, seasonLegCoverageChanges, seasonLegCoverageCounts } from './seasonLegCoverage';
@@ -16,11 +16,13 @@ type CoverageComparison = {
   customLatitudes?: CrossingReference;
 };
 
-function legCounts(tracks: SeasonCrossingTrack[], { from, to }: Leg) {
+function legCoverage(season: MigrationSeason, tracks: SeasonCrossingTrack[], { from, to }: Leg) {
   const marks = tracks[0]?.crossings;
   const index = marks?.findIndex((mark, position) => mark.latitude === from && marks[position + 1]?.latitude === to) ?? -1;
-  if (index < 0) return;
-  return seasonLegCoverageCounts(tracks.map(track => seasonLegReading(track.crossings, index)?.coverage));
+  const total = tracks.length;
+  if (index < 0) return { season, total };
+  const counts = seasonLegCoverageCounts(tracks.map(track => seasonLegReading(track.crossings, index)?.coverage));
+  return { season, total, summary: { measured: total - counts[seasonLegCoverageBandIndex(undefined)].count, counts } };
 }
 
 function ComparisonResults({ primary, comparison, tracks, legs, direction, customLatitudes, showChanges, onChangeView }:
@@ -47,17 +49,12 @@ function ComparisonResults({ primary, comparison, tracks, legs, direction, custo
     }}>Retry comparison</button>
   </p>;
 
-  const seasons = [{ season: primary, tracks }, { season: comparison, tracks: comparedTracks }];
   const rows = legs.map(leg => ({
     ...leg,
-    seasons: seasons.map(({ season, tracks }) => {
-      const counts = legCounts(tracks, leg);
-      const total = tracks.length;
-      const summary = counts ? { measured: total - counts[seasonLegCoverageBandIndex(undefined)].count, counts } : undefined;
-      return { season, total, summary };
-    }),
+    seasons: [legCoverage(primary, tracks, leg), legCoverage(comparison, comparedTracks, leg)] as const,
   }));
   const download = seasonCoverageComparisonDownload(direction, rows);
+  const changesDownload = showChanges ? seasonCoverageChangesDownload(direction, rows) : undefined;
   return <>
     <div className="season-coverage-comparison-actions">
       {download && <a className="atlas-action" href={download.href} download={download.filename}>
@@ -66,6 +63,9 @@ function ComparisonResults({ primary, comparison, tracks, legs, direction, custo
       <button className="atlas-action" type="button" aria-pressed={showChanges} onClick={() => onChangeView(!showChanges)}>
         Percentage-point change
       </button>
+      {changesDownload && <a className="atlas-action" href={changesDownload.href} download={changesDownload.filename}>
+        <Download size={14} aria-hidden="true" /> Download changes CSV
+      </a>}
     </div>
     {showChanges ? <div className="season-coverage-changes" role="region" aria-label="Coverage change by latitude leg">
       <p className="comparison-note">
@@ -87,7 +87,7 @@ function ComparisonResults({ primary, comparison, tracks, legs, direction, custo
       </ul>
       <table className="season-coverage-comparison-table" aria-label="Coverage by season and latitude leg">
         <thead>
-          <tr>{seasons.map(({ season }) => <th scope="col" key={season.id}>
+          <tr>{[primary, comparison].map(season => <th scope="col" key={season.id}>
             <small>{season.species.name}</small>{season.label}
           </th>)}</tr>
         </thead>
