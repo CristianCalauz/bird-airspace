@@ -29,6 +29,7 @@ type CoverageComparison = ComparisonInspectionProps & {
   activeLeg: number;
   onViewLeg: (position: number, hasMap: boolean) => void;
   onCompare: CompareSeasonCrossings;
+  routeSourceUrl: (inspection: ComparisonRouteInspection) => URL;
   showChanges: boolean;
   onChangeView: (show: boolean) => void;
   showMap: boolean;
@@ -44,7 +45,7 @@ function legCoverage(season: MigrationSeason, tracks: SeasonCrossingTrack[], { f
 }
 
 function ComparisonResults({ primary, comparison, tracks, legs, direction, customLatitudes,
-  showChanges, onChangeView, showMap, onToggleMap, inspection, onInspect, activeLeg, onViewLeg, onCompare }:
+  showChanges, onChangeView, showMap, onToggleMap, inspection, onInspect, activeLeg, onViewLeg, onCompare, routeSourceUrl }:
   CoverageComparison & { comparison: MigrationSeason }) {
   const mapId = useId();
   const [comparedTracks, setComparedTracks] = useState<SeasonCrossingTrack[] | 'failed'>();
@@ -95,7 +96,8 @@ function ComparisonResults({ primary, comparison, tracks, legs, direction, custo
       {showMap && <Suspense fallback={<p className="comparison-note" role="status">Loading comparison map…</p>}>
         <ComparisonMap key={`${primary.id}:${comparison.id}:${direction}:${leg.from}:${leg.to}`}
           primary={primary} comparison={comparison} primaryTracks={tracks} comparisonTracks={comparedTracks}
-          direction={direction} from={leg.from} to={leg.to} inspection={inspection} onInspect={onInspect} onCompare={onCompare} />
+          direction={direction} from={leg.from} to={leg.to} inspection={inspection} onInspect={onInspect} onCompare={onCompare}
+          routeSourceUrl={routeSourceUrl} />
       </Suspense>}
     </div>}
     {showChanges ? <div className="season-coverage-changes" role="region" aria-label="Coverage change by latitude leg">

@@ -2,6 +2,7 @@ import { Download, LocateFixed, Play, X } from 'lucide-react';
 import { LngLatBounds, Map, NavigationControl, ScaleControl, type ExpressionSpecification, type MapMouseEvent } from 'maplibre-gl';
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type CSSProperties } from 'react';
 import type { CrossingDirection, MigrationSeason, SeasonCrossingTrack, SeasonLegRoute } from './archive';
+import type { ComparisonRouteInspection } from './comparisonLinks';
 import { latitudeLabel, pairedCrossingLeg, seasonLegIndex, seasonLegReading } from './crossingSamples';
 import { seasonRouteComparisonDownload, seasonRouteComparisonGeoJson } from './legSummary';
 import { addShadedRelief, migrationMapStyle } from './MigrationMap';
@@ -22,13 +23,16 @@ const SAME_SEASON_ROUTE_COLOUR = '#d5beff';
 
 type RouteGroup = { season: MigrationSeason; routes: SeasonLegRoute[]; tracks: SeasonCrossingTrack[] };
 type Interval = { from: number; to: number };
-type ComparisonRouteActions = ComparisonInspectionProps & { onCompare: CompareSeasonCrossings };
+type ComparisonRouteActions = ComparisonInspectionProps & {
+  onCompare: CompareSeasonCrossings;
+  routeSourceUrl: (inspection: ComparisonRouteInspection) => URL;
+};
 
 function seasonName(season: MigrationSeason) {
   return `${season.species.name} · ${season.label}`;
 }
 
-function ComparisonCanvas({ groups, from, to, inspection, onInspect, onCompare, unavailableComparedTrack }:
+function ComparisonCanvas({ groups, from, to, inspection, onInspect, onCompare, routeSourceUrl, unavailableComparedTrack }:
   Interval & ComparisonRouteActions & { groups: RouteGroup[]; unavailableComparedTrack?: string }) {
   const container = useRef<HTMLDivElement>(null);
   const inspectId = useId();
@@ -320,14 +324,18 @@ function ComparisonCanvas({ groups, from, to, inspection, onInspect, onCompare, 
       {comparisonColumns && <button type="button" className="atlas-action" onClick={downloadGeoJson}>
         <Download size={14} aria-hidden="true" /> Download route GeoJSON
       </button>}
-      {comparisonColumns && <SeasonRoutePrintButton from={from} to={to} routes={comparisonColumns} />}
+      {comparisonColumns && <SeasonRoutePrintButton from={from} to={to} routes={comparisonColumns}
+        getSourceUrl={() => routeSourceUrl({
+          track: comparisonColumns[0].track, comparedTrack: comparisonColumns[1].track, gapId: activeGap?.id,
+        })} />}
     </section>}
     <SeasonLegGapInspector gaps={gaps} activeGap={activeGap} onSelect={inspectGap} label="Comparison GPS gap details"
       onFit={map && !unavailable ? gap => fitSeasonLegGap(map, gap) : undefined} />
   </>;
 }
 
-export function SeasonComparisonMap({ primary, comparison, primaryTracks, comparisonTracks, direction, from, to, inspection, onInspect, onCompare }:
+export function SeasonComparisonMap({ primary, comparison, primaryTracks, comparisonTracks, direction, from, to,
+  inspection, onInspect, onCompare, routeSourceUrl }:
   Interval & ComparisonRouteActions & {
   primary: MigrationSeason;
   comparison: MigrationSeason;
@@ -361,6 +369,6 @@ export function SeasonComparisonMap({ primary, comparison, primaryTracks, compar
     })}
     {pending ? <p className="comparison-note" role="status">Loading comparison routes…</p>
       : hasRoutes && <ComparisonCanvas groups={groups} from={from} to={to} unavailableComparedTrack={unavailableComparedTrack}
-        inspection={waitingForRetry ? undefined : inspection} onInspect={onInspect} onCompare={onCompare} />}
+        inspection={waitingForRetry ? undefined : inspection} onInspect={onInspect} onCompare={onCompare} routeSourceUrl={routeSourceUrl} />}
   </div>;
 }

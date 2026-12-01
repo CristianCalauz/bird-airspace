@@ -2,6 +2,12 @@
 
 Add the newest dated entry at the top. Record the change or question, what we tried, what the evidence showed, and the next step. Link the relevant commit, demo, screenshot, or benchmark so a future reader can trace the outcome.
 
+## 2026-12-01 — Reopen comparisons from the printed report
+
+- **Source link.** **Open this comparison in the atlas** uses the season-sharing URL for the displayed latitude leg and route order. It captures any open GPS gap when the preview opens. The preview opens the link in a new tab, and Chrome keeps the link in the PDF.
+- **Verification.** Desktop and 320-pixel Chrome produced one-page A4 and Letter PDFs. The destination stored in each PDF reopened the selected osprey or northbound stork and crane pair with the same readings. Checks covered an open gap, swapped routes, a same-season pair and parity with **Share season ranking**. All 51 Java tests, 24 frontend tests and six packaged smoke checks passed. [Open the osprey comparison locally](http://localhost:8080/?left=first%2Flinus-b&right=more%2Fredrunner&chart=latitude-crossings&crossingSeason=osprey-autumn-2009&seasonLegMetric=coverage&seasonLegFrom=24.5&seasonLegTo=10&seasonLegCompare=osprey-autumn-2008&seasonLegCompareMap=1&seasonLegCompareTrack=osprey-2008%2Fosprey-74991&seasonLegCompareGap=osprey-2008%2Fosprey-74991%2F1221674400000&seasonLegCompareWith=osprey-2009%2Fosprey-74991#season-crossings)
+- **Next.** Show both routes’ GPS gaps on a shared elapsed-time scale below the comparison table.
+
 ## 2026-12-01 — Print the selected route comparison
 
 - **Report.** **Print route comparison** opens a preview with one north-up map, both crossings in UTC and the same signed changes as the live table. The map uses Java’s route segments already loaded for the comparison, including the breaks and isolated fixes.

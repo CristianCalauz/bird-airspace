@@ -5,10 +5,11 @@ import { LegPrintPreview } from './LegPrintPreview';
 import { loadPrintBasemap, PRINT_ROUTE_COLOURS, renderSeasonRoutePrintMap } from './legPrintMap';
 import { SeasonRouteMeasurements, type SeasonComparisonRoutes } from './SeasonRouteMeasurements';
 
-type ReportSelection = { from: number; to: number; routes: SeasonComparisonRoutes };
+type RoutePair = { from: number; to: number; routes: SeasonComparisonRoutes };
+type ReportSelection = RoutePair & { sourceUrl: string };
 
 function SeasonRoutePrintPreview({ selection, close }: { selection: ReportSelection; close: () => void }) {
-  const { from, to, routes: [first, second] } = selection;
+  const { from, to, routes: [first, second], sourceUrl } = selection;
   const prepare = useCallback(async (signal: AbortSignal) => {
     const basemap = await loadPrintBasemap(signal);
     signal.throwIfAborted();
@@ -30,15 +31,17 @@ function SeasonRoutePrintPreview({ selection, close }: { selection: ReportSelect
         <p>Route lines break at GPS gaps longer than six hours. Sampled distance skips these gaps.
           GPS coverage is the observed share of elapsed time.</p>
         <p>GPS tracks from the Bird Airspace archive. Boundaries from Natural Earth.</p>
+        <p><a href={sourceUrl} target="_blank" rel="noreferrer">Open this comparison in the atlas</a></p>
       </footer>
     </div>}
   </LegPrintPreview>;
 }
 
-export function SeasonRoutePrintButton({ from, to, routes }: ReportSelection) {
+export function SeasonRoutePrintButton({ from, to, routes, getSourceUrl }: RoutePair & { getSourceUrl: () => URL }) {
   const [selection, setSelection] = useState<ReportSelection>();
   return <>
-    <button type="button" className="atlas-action" aria-haspopup="dialog" onClick={() => setSelection({ from, to, routes })}>
+    <button type="button" className="atlas-action" aria-haspopup="dialog"
+      onClick={() => setSelection({ from, to, routes, sourceUrl: getSourceUrl().href })}>
       <Printer size={14} aria-hidden="true" /> Print route comparison
     </button>
     {selection && <SeasonRoutePrintPreview selection={selection} close={() => setSelection(undefined)} />}

@@ -936,6 +936,11 @@ The local build now includes all 15 white storks and 28,249 retained fixes from 
 - Print a shared north-up map from the two selected routes’ Java geometry. Keep their table order, preserve GPS gaps and isolated fixes, and include crossing times and signed measurement changes.
 - **Release check.** Save a one-page A4 and Letter PDF for the osprey pair and a northbound stork and crane pair. Check swapped routes, a same-season pair, and recovery from a failed boundary load. Recheck the paired replay print preview.
 
+## v2.74 — Reopen comparisons from the printed report
+
+- Add a clickable atlas link to the preview and PDF. Use the existing season-sharing URL and capture the displayed route order, latitude leg and open GPS gap when the report opens.
+- **Release check.** Follow the destination stored in an A4 and Letter PDF to recover the same table. Check swapped routes, two routes from the same season, a custom northbound leg and an open GPS gap.
+
 ## Frontend and deployment
 
 Use **React, TypeScript, Vite, and MapLibre GL JS**. React handles the timeline, filters, and bird inspector. MapLibre handles the basemap, trails, and moving markers with GeoJSON layers. Update the map layers directly between frames so the React interface only renders when its visible state changes. [Vite guide](https://vite.dev/guide/) · [MapLibre route animation example](https://maplibre.org/maplibre-gl-js/docs/examples/animate-a-point-along-a-route/)

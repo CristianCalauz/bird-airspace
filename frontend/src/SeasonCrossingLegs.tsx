@@ -166,7 +166,7 @@ export function SeasonCrossingLegs({ tracks, season, seasons, direction, customL
       <SeasonLegHeatmap season={season} tracks={tracks} legs={legs} activeLeg={index} selected={selection} onChoose={chooseLeg}
         highlightedBand={highlightedBand} onHighlight={setHighlightedBand} linkedLeg={linkedHeatmap ? linkedIndex : undefined} />
     </details>}
-    {primary && legs.length > 0 && <SeasonCoverageComparison primary={primary} tracks={tracks} legs={legs} seasons={seasons}
+    {primary && sharedRanking && <SeasonCoverageComparison primary={primary} tracks={tracks} legs={legs} seasons={seasons}
       direction={direction} customLatitudes={customLatitudes} open={showComparison} seasonId={comparisonSeason}
       onOpenChange={open => {
         setShowComparison(open);
@@ -180,7 +180,8 @@ export function SeasonCrossingLegs({ tracks, season, seasons, direction, customL
         if (showComparisonMap) setComparisonInspection(undefined);
         setShowComparisonMap(!showComparisonMap);
       }} inspection={comparisonInspection} onInspect={setComparisonInspection} activeLeg={index} onViewLeg={viewChartLeg}
-      onCompare={(crossing, pair) => onCompare(crossing, pair, sharedRanking)} />}
+      onCompare={(crossing, pair) => onCompare(crossing, pair, sharedRanking)}
+      routeSourceUrl={inspection => rankingUrl({ ...sharedRanking, comparisonMap: { inspection } })} />}
     {ranking && <h4 ref={rankingHeading} tabIndex={-1} className="season-leg-ranking-heading">{legLabel(index)} ranking</h4>}
     <p className="comparison-note" role="status"><strong>{rows.length} of {tracks.length} birds have a measured {direction} leg.</strong>
       {rows.length > 1 && ' Select two birds to replay their legs.'}
