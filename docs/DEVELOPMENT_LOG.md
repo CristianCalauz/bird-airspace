@@ -2,6 +2,13 @@
 
 Add the newest dated entry at the top. Record the change or question, what we tried, what the evidence showed, and the next step. Link the relevant commit, demo, screenshot, or benchmark so a future reader can trace the outcome.
 
+## 2026-12-01 — Compare separate leg maps at the same scale
+
+- **Map control.** **Fit legs at same scale** frames each leg and uses the wider fit’s ground distance per pixel for both cameras. It measures each projection at the centre of its viewport. [Split stork example](../README.md#bird-airspace)
+- **Measurement.** Ana’s globe and Paqe’s flat map both measured about 1,039 metres per pixel in the desktop check. The two views of the longer osprey leg matched within 0.14%. The browser computed the fit from the two camera views.
+- **Verification.** Chrome at 1,440 and 320 pixels checked physical scales within 0.5%, complete leg extents, mixed projections, and switching layouts. All 51 Java tests, nine frontend tests, and six packaged smoke checks passed.
+- **Next.** Let a comparison link reopen a leg pair at the matched scale.
+
 ## 2026-12-01 — Highlight legs on the individual replay maps
 
 - **Layout.** The separate maps draw each route between its own Java crossing coordinates and provide independent **Fit leg** and projection controls. Ana's globe and Paqe's flat map can sit side by side. [Split stork example](../README.md#bird-airspace)

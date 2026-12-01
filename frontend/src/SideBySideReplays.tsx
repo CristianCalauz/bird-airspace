@@ -6,6 +6,7 @@ import { MapSummary } from './BirdInspector';
 import { CrossingLegProgress } from './CrossingLegProgress';
 import { gapFixTimes, legRouteWindows, remainingLeg, type CrossingReference, type CrossingReplay, type GapFixSelection } from './crossingSamples';
 import { useGroundSpeed } from './groundSpeed';
+import { fitLegsAtSameScale, type LegCamera } from './mapScale';
 import type { MapProjection, PositionView } from './MigrationMap';
 import { commandReplayPair, keyboardSeek, UTC_DAY_MS, useReplay, watchReplayDelivery, type PairedReplayAction, type WriterComparisonOptions } from './replay';
 import { PairedCommandMetrics, ReplayStreamMetrics, type PairedCommandSample } from './ReplayDiagnostics';
@@ -28,7 +29,10 @@ const date = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', 
 type ActiveReplay = ReplayFrameSource & { connected: boolean; busy: boolean; readTime: () => number | undefined };
 type RegisterReplay = (choiceKey: string, replay?: ActiveReplay) => void;
 type ReportMap = (choiceKey: string, state?: ReplayMapState) => void;
-type ReplayMapOptions = { latitudeGuides?: CrossingReference; legWindow?: RouteWindow; focusFix?: [number, number] };
+type ReplayMapOptions = {
+  latitudeGuides?: CrossingReference; legWindow?: RouteWindow; focusFix?: [number, number];
+  onLegCamera: (camera: LegCamera | undefined) => void;
+};
 type SharedCommandResult = {
   leftId: string; rightId: string; sample?: PairedCommandSample; gapFix?: GapFixSelection;
   revisions?: Record<ReplaySide, number>;
@@ -114,6 +118,7 @@ function BirdReplay({ archive, cohort, choiceKey, register, reportMap, mapView, 
           ? { enabled: true, available: true, day: new Date(time).toISOString().slice(0, 10) } : undefined}
         latitudeGuides={mapView.latitudeGuides} focusFix={mapView.focusFix}
         leg={legBounds && { bounds: legBounds, times: { [bird.id]: confirmedTime } }}
+        onLegCamera={mapView.onLegCamera}
         label={`${projection === 'globe' ? 'Globe' : 'Map'} of ${bird.name}’s migration route`}
         fallback={<MapSummary tracks={[{ bird, position }]} />} />}
       <div className="paired-replay-controls">
@@ -219,6 +224,9 @@ function ReplayPair({ left, right, showDiagnostics, onDiagnosticsChange, layer, 
   const [sessions, setSessions] = useState(() => new Map<string, ActiveReplay>());
   const [maps, setMaps] = useState(() => new Map<string, ReplayMapState>());
   const [sharedProjection, setSharedProjection] = useState<MapProjection>('mercator');
+  const [leftLegCamera, setLeftLegCamera] = useState<LegCamera>();
+  const [rightLegCamera, setRightLegCamera] = useState<LegCamera>();
+  const [scaleResult, setScaleResult] = useState<{ left: LegCamera; right: LegCamera; matched: boolean }>();
   const [sending, setSending] = useState(false);
   const [result, setResult] = useState<SharedCommandResult>();
   const delivery = useRef<AbortController>(null);
@@ -238,6 +246,12 @@ function ReplayPair({ left, right, showDiagnostics, onDiagnosticsChange, layer, 
   const rightMap = maps.get(right.key);
   const latitudeGuides = crossingReplay && { from: crossingReplay.from.latitude, to: crossingReplay.to?.latitude };
   const legBounds = useMemo(() => crossingReplay && legRouteWindows(crossingReplay), [crossingReplay]);
+  const visibleScaleResult = scaleResult && scaleResult.left === leftLegCamera && scaleResult.right === rightLegCamera
+    ? scaleResult.matched : undefined;
+  const matchScale = leftLegCamera && rightLegCamera ? () => {
+    const matched = fitLegsAtSameScale(leftLegCamera, rightLegCamera);
+    setScaleResult({ left: leftLegCamera, right: rightLegCamera, matched });
+  } : undefined;
   const sameTagAcrossSeasons = left.bird.id === right.bird.id && left.cohort.season.id !== right.cohort.season.id;
   const ready = !sending && leftReplay && rightReplay && !leftReplay.busy && !rightReplay.busy;
   const lastCommand = result && result.leftId === leftReplay?.id && result.rightId === rightReplay?.id ? result : undefined;
@@ -463,6 +477,7 @@ function ReplayPair({ left, right, showDiagnostics, onDiagnosticsChange, layer, 
       {crossingReplay?.to && <CrossingLegProgress crossing={crossingReplay} names={{ left: left.name, right: right.name }}
         times={{ left: leftMap?.confirmedTime, right: rightMap?.confirmedTime }}
         onInspect={ready ? inspectGapFix : undefined} gapFix={selectedGapFix}
+        scaleFit={!sharedMap && legBounds ? { fit: matchScale, matched: visibleScaleResult } : undefined}
         onResume={legToResume ? () => {
           const currentTimes = readTimes();
           const leg = currentTimes && remainingLeg(crossingReplay, currentTimes);
@@ -470,11 +485,13 @@ function ReplayPair({ left, right, showDiagnostics, onDiagnosticsChange, layer, 
         } : undefined} />}
       <div className="paired-replay-grid">
         <ReplayPane key={left.key} choice={left} colour="#86e7b2" register={register} reportMap={sharedMap || crossingReplay?.to ? reportMap : undefined}
-          mapView={sharedMap ? undefined : { latitudeGuides, legWindow: legBounds?.left, focusFix: selectedGapFix?.side === 'left' ? focusFix : undefined }}
+          mapView={sharedMap ? undefined : { latitudeGuides, legWindow: legBounds?.left,
+            focusFix: selectedGapFix?.side === 'left' ? focusFix : undefined, onLegCamera: setLeftLegCamera }}
           showDiagnostics={showDiagnostics} layer={layer} showUtc={utcTime !== undefined} openingTime={openingTimes.left} replaySpeed={replaySpeed}
           controlsLocked={sending} />
         <ReplayPane key={right.key} choice={right} colour="#ffc28a" register={register} reportMap={sharedMap || crossingReplay?.to ? reportMap : undefined}
-          mapView={sharedMap ? undefined : { latitudeGuides, legWindow: legBounds?.right, focusFix: selectedGapFix?.side === 'right' ? focusFix : undefined }}
+          mapView={sharedMap ? undefined : { latitudeGuides, legWindow: legBounds?.right,
+            focusFix: selectedGapFix?.side === 'right' ? focusFix : undefined, onLegCamera: setRightLegCamera }}
           showDiagnostics={showDiagnostics} layer={layer} showUtc={utcTime !== undefined} openingTime={openingTimes.right} replaySpeed={replaySpeed}
           controlsLocked={sending} />
       </div>

@@ -1,4 +1,4 @@
-import { Play } from 'lucide-react';
+import { Play, Ruler } from 'lucide-react';
 import { memo } from 'react';
 import type { CrossingGap } from './archive';
 import { calendarReplayLabel, type ReplaySide } from './comparisonLinks';
@@ -35,13 +35,14 @@ const LegGapTimes = memo(function LegGapTimes({ name, side, gaps, onInspect, sel
   </div>;
 });
 
-export function CrossingLegProgress({ crossing, names, times, onInspect, onResume, gapFix }: {
+export function CrossingLegProgress({ crossing, names, times, onInspect, onResume, gapFix, scaleFit }: {
   crossing: CrossingReplay;
   names: Record<ReplaySide, string>;
   times: Record<ReplaySide, number | undefined>;
   onInspect?: InspectGapFix;
   onResume?: () => void;
   gapFix?: GapFixSelection;
+  scaleFit?: { fit?: () => void; matched?: boolean };
 }) {
   const { from, to, measurements } = crossing;
   if (!to) return null;
@@ -53,10 +54,17 @@ export function CrossingLegProgress({ crossing, names, times, onInspect, onResum
   return <section className="shared-leg" aria-label="Leg progress">
     <div className="shared-leg-heading">
       <h3>{latitudeLabel(from.latitude)} to {latitudeLabel(to.latitude)} leg</h3>
-      <button className="atlas-action" type="button" disabled={!onResume} onClick={onResume}>
-        <Play size={14} aria-hidden="true" /> Resume legs
-      </button>
+      <div className="shared-leg-actions">
+        <button className="atlas-action" type="button" disabled={!onResume} onClick={onResume}>
+          <Play size={14} aria-hidden="true" /> Resume legs
+        </button>
+        {scaleFit && <button className="atlas-action" type="button" disabled={!scaleFit.fit} onClick={scaleFit.fit}>
+          <Ruler size={14} aria-hidden="true" /> Fit legs at same scale
+        </button>}
+      </div>
     </div>
+    {scaleFit && <p className="shared-leg-scale-status" role="status">{scaleFit.matched === undefined ? ''
+      : scaleFit.matched ? 'Both legs fitted at the same scale.' : 'Couldn’t match the map scales in this view. Try fitting the legs again.'}</p>}
     <div className="shared-leg-timeline-key">
       <span>Elapsed since each start crossing</span>
       <span><i className="shared-leg-key-cursor" aria-hidden="true" /> Confirmed replay time</span>

@@ -7,6 +7,7 @@ import { AltitudeFixInspector } from './AltitudeFixInspector';
 import type { PositionFocus } from './comparisonLinks';
 import { latitudeLabel, type CrossingReference } from './crossingSamples';
 import { GROUND_SPEED_BANDS, type GroundSpeedReading } from './groundSpeed';
+import type { LegCamera } from './mapScale';
 import { UTC_DAY_MS } from './replay';
 import { chunkRoute, clipRouteToLeg, routeInWindow, routeProgress, routeProgressAt, type RouteWindow } from './routeProgress';
 import { isSunlit, nightPolygons, sunPosition, type SunPosition } from './sunlight';
@@ -378,6 +379,19 @@ function positionPadding(map: Map, overlays: HTMLDivElement | null) {
   return { top, bottom: 46, left: 46, right: 46 };
 }
 
+function readMapScale(map: Map): ReturnType<LegCamera['readScale']> {
+  const { clientWidth, clientHeight } = map.getContainer();
+  const span = Math.min(32, clientWidth / 2);
+  if (span <= 0 || clientHeight <= 0) return;
+  const x = clientWidth / 2;
+  const y = clientHeight / 2;
+  const left = map.unproject([x - span / 2, y]);
+  const right = map.unproject([x + span / 2, y]);
+  const metresPerPixel = left.distanceTo(right) / span;
+  if (!Number.isFinite(metresPerPixel) || metresPerPixel <= 0) return;
+  return { metresPerPixel, zoom: map.getZoom() };
+}
+
 function fitPositions(map: Map, positions: ReplayConnector, overlays: HTMLDivElement | null, maxZoom = REPLAY_POSITION_ZOOM) {
   const [[x1, y1], [x2, y2]] = positions;
   const west = Math.min(x1, x2);
@@ -419,6 +433,7 @@ type Props = {
   focusFix?: [number, number];
   latitudeGuides?: CrossingReference;
   leg?: { bounds: Record<string, RouteWindow>; times: Record<string, number | undefined> };
+  onLegCamera?: (camera: LegCamera | undefined) => void;
   positionView?: PositionView;
   followView?: FollowView;
   label: string;
@@ -427,7 +442,8 @@ type Props = {
 };
 
 export function MigrationMap({ archive, positions, selected, onSelect, projection, onProjectionChange,
-  coverage, wind, movement, groundSpeed, direction, altitude, daylight, connector, focusFix, latitudeGuides, leg, positionView, followView, label, region, fallback }: Props) {
+  coverage, wind, movement, groundSpeed, direction, altitude, daylight, connector, focusFix, latitudeGuides, leg, onLegCamera,
+  positionView, followView, label, region, fallback }: Props) {
   const container = useRef<HTMLDivElement>(null);
   const overlayControls = useRef<HTMLDivElement>(null);
   const mapRef = useRef<Map | null>(null);
@@ -465,6 +481,18 @@ export function MigrationMap({ archive, positions, selected, onSelect, projectio
     }
     return bounds.isEmpty() ? undefined : bounds;
   }, [legTracks]);
+  const legCamera = useMemo<LegCamera | undefined>(() => {
+    if (!readyMap || !legExtent || unavailable) return;
+    return {
+      fit(maxZoom = 8) {
+        if (readyMap !== mapRef.current) return;
+        readyMap.fitBounds(legExtent, { padding: positionPadding(readyMap, overlayControls.current),
+          duration: 0, bearing: 0, pitch: 0, maxZoom: Math.min(8, maxZoom) });
+        changePositionFocus?.();
+      },
+      readScale: () => readyMap === mapRef.current ? readMapScale(readyMap) : undefined,
+    };
+  }, [changePositionFocus, legExtent, readyMap, unavailable]);
   const hasMovement = movement !== undefined;
   const hasGroundSpeed = groundSpeed !== undefined;
   const hasDaylight = daylight !== undefined;
@@ -696,6 +724,12 @@ export function MigrationMap({ archive, positions, selected, onSelect, projectio
       map.remove();
     };
   }, [archive, canFocusPositions, directionLayers, hasDaylight, hasGroundSpeed, hasMovement, onSelect, region, regional, shared, tracks]);
+
+  useEffect(() => {
+    if (!onLegCamera || !legCamera) return;
+    onLegCamera(legCamera);
+    return () => onLegCamera(undefined);
+  }, [legCamera, onLegCamera]);
 
   useEffect(() => {
     if (!readyMap || readyMap !== mapRef.current || !hasDaylight) return;
@@ -1023,12 +1057,8 @@ export function MigrationMap({ archive, positions, selected, onSelect, projectio
             </div>}
           </div>
           {(positionView || legExtent) && <div className="map-overlay-buttons">
-            {legExtent && <button className="map-overlay-toggle" type="button" disabled={!ready}
-              onClick={() => {
-                if (!readyMap || readyMap !== mapRef.current) return;
-                readyMap.fitBounds(legExtent, { padding: positionPadding(readyMap, overlayControls.current), duration: 0, maxZoom: 8 });
-                positionView?.onChange(undefined);
-              }}><Route size={15} aria-hidden="true" /> Fit leg</button>}
+            {legExtent && <button className="map-overlay-toggle" type="button" disabled={!legCamera}
+              onClick={() => legCamera?.fit()}><Route size={15} aria-hidden="true" /> Fit leg</button>}
             {positionView && <>
               <button className="map-overlay-toggle" type="button" disabled={!ready || !connector}
                 onClick={() => {

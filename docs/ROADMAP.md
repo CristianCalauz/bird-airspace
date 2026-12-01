@@ -728,6 +728,11 @@ The local build now includes all 15 white storks and 28,249 retained fixes from 
 - Keep the selected crossing and the paired leg timeline when switching between shared and separate maps. Each individual map can frame its leg and choose its projection. Preserve the leg and layout in comparison links.
 - **Release check.** Switch Ana and Paqe from the shared map to individual maps. Open one globe, resume both legs, and return to the shared map while the clocks run. Reopen the split link and inspect a GPS gap fix in its own map.
 
+## v2.33 — Compare separate leg maps at the same scale
+
+- Fit each leg in its own view, then bring both to the wider fit’s ground scale. Measure metres per pixel near each viewport centre so the control also works with different projections.
+- **Release check.** Match the stork and osprey legs on desktop and phone with a globe beside a flat map. Check that both complete legs stay visible and that fitting the cameras leaves the Java replay clocks where they are.
+
 ## Frontend and deployment
 
 Use **React, TypeScript, Vite, and MapLibre GL JS**. React handles the timeline, filters, and bird inspector. MapLibre handles the basemap, trails, and moving markers with GeoJSON layers. Update the map layers directly between frames so the React interface only renders when its visible state changes. [Vite guide](https://vite.dev/guide/) · [MapLibre route animation example](https://maplibre.org/maplibre-gl-js/docs/examples/animate-a-point-along-a-route/)
