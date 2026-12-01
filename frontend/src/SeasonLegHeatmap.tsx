@@ -1,23 +1,24 @@
 import { Download } from 'lucide-react';
-import { useMemo, useState, type CSSProperties } from 'react';
+import { useEffect, useMemo, useRef, type CSSProperties } from 'react';
 import type { SeasonCrossingTrack } from './archive';
 import { coverageLabel, latitudeLabel, sampledDistanceLabel, seasonLegReading } from './crossingSamples';
 import { seasonCoverageDownload } from './legSummary';
-import { SEASON_LEG_COVERAGE_BANDS, seasonLegCoverageBandIndex, seasonLegCoverageCounts } from './seasonLegCoverage';
+import { MISSING_SEASON_LEG_BAND, SEASON_HEATMAP_BANDS, seasonLegCoverageBandIndex, seasonLegCoverageCounts, type SeasonHeatmapBand } from './seasonLegCoverage';
 
 const alphabet = new Intl.Collator('en-GB', { numeric: true });
-const missingBand = { label: 'No measured leg', colour: 'var(--heatmap-missing)' };
-const heatmapBands = [...SEASON_LEG_COVERAGE_BANDS, missingBand];
 
-export function SeasonLegHeatmap({ season, tracks, legs, activeLeg, selected, onChoose }: {
+export function SeasonLegHeatmap({ season, tracks, legs, activeLeg, selected, onChoose, highlightedBand, onHighlight, linkedLeg }: {
   season: string;
   tracks: SeasonCrossingTrack[];
   legs: { from: number; to: number }[];
   activeLeg: number;
   selected: string[];
   onChoose: (index: number, track?: string) => void;
+  highlightedBand?: SeasonHeatmapBand;
+  onHighlight: (band?: SeasonHeatmapBand) => void;
+  linkedLeg?: number;
 }) {
-  const [highlightedBand, setHighlightedBand] = useState<number>();
+  const scrollArea = useRef<HTMLDivElement>(null);
   const birds = useMemo(() => [...tracks].sort((first, second) => alphabet.compare(first.name, second.name))
     .map(bird => ({ ...bird, readings: legs.map((_, index) => seasonLegReading(bird.crossings, index)) })), [tracks, legs]);
   const download = useMemo(() => seasonCoverageDownload(season, legs, birds), [season, legs, birds]);
@@ -26,28 +27,40 @@ export function SeasonLegHeatmap({ season, tracks, legs, activeLeg, selected, on
     return {
       label: `${latitudeLabel(from)} to ${latitudeLabel(to)}`,
       measured: birds.length - missing,
-      counts: [...bands, { ...missingBand, count: missing }],
+      counts: [...bands, { ...MISSING_SEASON_LEG_BAND, count: missing }],
     };
   }), [birds, legs]);
-  const matchingCells = highlightedBand === undefined ? 0
-    : columns.reduce((total, column) => total + column.counts[highlightedBand].count, 0);
+  const highlightedIndex = SEASON_HEATMAP_BANDS.findIndex(band => band.id === highlightedBand);
+  const matchingCells = highlightedIndex < 0 ? 0
+    : columns.reduce((total, column) => total + column.counts[highlightedIndex].count, 0);
+
+  useEffect(() => {
+    const area = scrollArea.current;
+    if (!area || linkedLeg === undefined) return;
+    const header = area.querySelector<HTMLTableRowElement>('thead tr');
+    const birdColumn = header?.cells[0];
+    const legColumn = header?.cells[linkedLeg + 1];
+    if (birdColumn && legColumn) {
+      area.scrollLeft += legColumn.getBoundingClientRect().left - birdColumn.getBoundingClientRect().right;
+    }
+  }, [linkedLeg]);
 
   return <div className="season-leg-heatmap-body">
     {download && <a className="atlas-action season-heatmap-download" href={download.href} download={download.filename}>
       <Download size={14} aria-hidden="true" /> Download heatmap CSV
     </a>}
     <ul className="season-matrix-key season-heatmap-key" aria-label="Season coverage heatmap legend">
-      {heatmapBands.map(({ label, colour }, index) => <li key={label}>
-        <button type="button" aria-pressed={index === highlightedBand}
-          onClick={() => setHighlightedBand(current => current === index ? undefined : index)}>
+      {SEASON_HEATMAP_BANDS.map(({ id, label, colour }) => <li key={id}>
+        <button type="button" aria-pressed={id === highlightedBand}
+          onClick={() => onHighlight(id === highlightedBand ? undefined : id)}>
           <span className="season-matrix-swatch" style={{ '--band-bg': colour } as CSSProperties} aria-hidden="true" />{label}
         </button>
       </li>)}
     </ul>
-    <p className="season-heatmap-match-status" role="status">{highlightedBand !== undefined &&
-      `${heatmapBands[highlightedBand].label} · ${matchingCells} matching ${matchingCells === 1 ? 'cell' : 'cells'}`}
+    <p className="season-heatmap-match-status" role="status">{highlightedIndex >= 0 &&
+      `${SEASON_HEATMAP_BANDS[highlightedIndex].label} · ${matchingCells} matching ${matchingCells === 1 ? 'cell' : 'cells'}`}
     </p>
-    <div className="season-matrix-scroll season-coverage-scroll" role="region" aria-label="Scrollable season coverage heatmap" tabIndex={0}>
+    <div ref={scrollArea} className="season-matrix-scroll season-coverage-scroll" role="region" aria-label="Scrollable season coverage heatmap" tabIndex={0}>
       <table className="season-matrix season-coverage-matrix" aria-label="GPS coverage by bird and latitude leg">
         <thead>
           <tr>
@@ -64,7 +77,7 @@ export function SeasonLegHeatmap({ season, tracks, legs, activeLeg, selected, on
                       <span key={band.label} style={{ backgroundColor: band.colour, flexGrow: band.count }} />)}
                   </div>
                   <div className="season-coverage-counts" aria-hidden="true">
-                    {counts.map((band, position) => <span key={band.label} data-highlighted={position === highlightedBand}
+                    {counts.map(band => <span key={band.id} data-highlighted={band.id === highlightedBand}
                       style={{ backgroundColor: band.colour }}>{band.count}</span>)}
                   </div>
                 </div>
@@ -79,7 +92,7 @@ export function SeasonLegHeatmap({ season, tracks, legs, activeLeg, selected, on
               const active = index === activeLeg;
               const interval = columns[index].label;
               const band = seasonLegCoverageBandIndex(reading?.coverage);
-              const matches = highlightedBand === undefined ? undefined : band === highlightedBand;
+              const matches = highlightedIndex < 0 ? undefined : band === highlightedIndex;
               if (!reading) return <td key={interval} className="season-matrix-gap" data-current={active} data-band-match={matches}>
                 <span aria-hidden="true">—</span><span className="season-matrix-gap-label">No measured leg</span>
               </td>;
@@ -90,7 +103,7 @@ export function SeasonLegHeatmap({ season, tracks, legs, activeLeg, selected, on
               return <td key={interval} data-current={active} data-band-match={matches}>
                 <button type="button" className="season-heatmap-cell" aria-pressed={checked}
                   aria-label={label} title={label} disabled={active && !checked && selected.length === 2}
-                  style={{ '--band-bg': heatmapBands[band].colour } as CSSProperties}
+                  style={{ '--band-bg': SEASON_HEATMAP_BANDS[band].colour } as CSSProperties}
                   onClick={() => onChoose(index, track)}>{coverage}</button>
               </td>;
             })}

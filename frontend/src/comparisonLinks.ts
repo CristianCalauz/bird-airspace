@@ -2,6 +2,7 @@ import type { Bird, Cohort, CrossingDirection, SeasonPair, SeparationSampling } 
 import { followsCrossingDirection, isCrossingLatitude, type CrossingLegMetric, type CrossingReference } from './crossingSamples';
 import type { MatchedLegView } from './mapScale';
 import { DEFAULT_REPLAY_SPEED, DEFAULT_WRITER_OPTIONS, PAIRED_REPLAY_SPEEDS, UTC_DAY_MS, type WriterComparisonOptions } from './replay';
+import { SEASON_HEATMAP_BANDS, type SeasonHeatmapBand } from './seasonLegCoverage';
 
 export type Alignment = 'calendar' | 'elapsed';
 export type Metric = 'distance' | 'movement' | 'ground-speed' | 'wind' | 'along-track-wind' | 'altitude' | 'night-fixes' | 'latitude-crossings' | 'separation';
@@ -18,6 +19,7 @@ export type SeasonRankingSelection = {
   from: number;
   to: number;
   map?: { tracks: string[]; gapId?: string; coverage?: boolean; minCoverage?: number };
+  heatmap?: { band?: SeasonHeatmapBand };
 };
 export type ComparisonSelection = {
   left: string;
@@ -125,6 +127,10 @@ function readSeasonRanking(query: URLSearchParams, cohorts: Cohort[], direction:
   if (from === undefined || to === undefined || !followsCrossingDirection(from, to, direction)) return;
   if (customLatitudes && (from !== customLatitudes.from || to !== customLatitudes.to)) return;
   const ranking: SeasonRankingSelection = { season, metric, from, to };
+  if (query.get('seasonLegHeatmap') === '1') {
+    const requestedBand = query.get('seasonLegHeatmapBand');
+    ranking.heatmap = { band: SEASON_HEATMAP_BANDS.find(band => band.id === requestedBand)?.id };
+  }
   if (query.get('seasonLegMap') !== '1') return ranking;
 
   const available = new Set(cohorts.filter(cohort => cohort.season.id === season)
@@ -267,6 +273,10 @@ export function comparisonUrl(selection: ComparisonSelection & { alignment: Alig
     url.searchParams.set('seasonLegMetric', ranking.metric);
     url.searchParams.set('seasonLegFrom', String(ranking.from));
     url.searchParams.set('seasonLegTo', String(ranking.to));
+    if (ranking.heatmap) {
+      url.searchParams.set('seasonLegHeatmap', '1');
+      if (ranking.heatmap.band) url.searchParams.set('seasonLegHeatmapBand', ranking.heatmap.band);
+    }
     if (ranking.map) {
       url.searchParams.set('seasonLegMap', '1');
       ranking.map.tracks.forEach(track => url.searchParams.append('seasonLegTrack', track));

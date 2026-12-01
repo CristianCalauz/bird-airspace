@@ -2,6 +2,13 @@
 
 Add the newest dated entry at the top. Record the change or question, what we tried, what the evidence showed, and the next step. Link the relevant commit, demo, screenshot, or benchmark so a future reader can trace the outcome.
 
+## 2026-12-01 — Share an open heatmap and highlighted band
+
+- **Share links.** **Share season ranking** saves the open heatmap and its chosen band. A link can restore an open heatmap alongside the leg map, selected routes, GPS gap, and coverage cutoff.
+- **Restoration.** The linked leg scrolls into view beside the sticky bird names on a narrow screen. A link with a valid heatmap flag and an unknown band opens the full-colour heatmap.
+- **Verification.** Desktop and phone-width Chrome checked copied links, Back and Forward, and combined heatmap and map settings. The 320-pixel view placed the saved 38° N to 24.5° N leg beside the bird names. All 51 Java tests, 16 frontend tests, and six packaged smoke checks passed.
+- **Next.** Compare two seasons’ coverage distributions across the same latitude legs.
+
 ## 2026-12-01 — Highlight a coverage band in the season heatmap
 
 - **Interaction.** Choose a legend entry to outline matching cells and their count tiles. The live match count includes all latitude legs. Choosing the entry again restores the full colour view.

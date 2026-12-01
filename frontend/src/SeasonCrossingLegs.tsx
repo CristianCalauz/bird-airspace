@@ -4,7 +4,7 @@ import type { CrossingDirection, SeasonCrossingTrack } from './archive';
 import type { SeasonRankingSelection } from './comparisonLinks';
 import { coverageLabel, elapsedLabel, latitudeLabel, pairedCrossingLeg, sampledDistanceLabel, seasonLegReading, type CrossingReplay } from './crossingSamples';
 import { seasonLegSummaryDownload } from './legSummary';
-import { SEASON_LEG_COVERAGE_BANDS, seasonLegCoverageColour } from './seasonLegCoverage';
+import { SEASON_LEG_COVERAGE_BANDS, seasonLegCoverageColour, type SeasonHeatmapBand } from './seasonLegCoverage';
 import { SeasonLegHeatmap } from './SeasonLegHeatmap';
 import { SeasonLegScatter } from './SeasonLegScatter';
 import { ShareLink } from './ShareLink';
@@ -40,6 +40,9 @@ export function SeasonCrossingLegs({ tracks, season, direction, latitude, metric
     return reading ? [{ ...track, ...reading, value: distanceMetric ? reading.leg.km : reading.coverage }] : [];
   }).sort((first, second) => second.value - first.value || first.name.localeCompare(second.name)), [tracks, index, distanceMetric]);
   const linkedMap = linkedIndex >= 0 ? initialRanking?.map : undefined;
+  const linkedHeatmap = linkedIndex >= 0 ? initialRanking?.heatmap : undefined;
+  const [showHeatmap, setShowHeatmap] = useState(() => Boolean(linkedHeatmap));
+  const [highlightedBand, setHighlightedBand] = useState<SeasonHeatmapBand | undefined>(linkedHeatmap?.band);
   const [selection, setSelection] = useState(() =>
     linkedMap?.tracks.filter(track => rows.some(row => row.track === track)).slice(0, 2) ?? []);
   const [showMap, setShowMap] = useState(() => Boolean(linkedMap && rows.length));
@@ -54,6 +57,7 @@ export function SeasonCrossingLegs({ tracks, season, direction, latitude, metric
   const visibleTracks = useMemo(() => minCoverage > 0
     ? rows.filter(row => row.coverage >= minCoverage / 100).map(row => row.track) : undefined, [rows, minCoverage]);
   const sharedMap = showMap && rows.length > 0 ? { tracks: selection, gapId, coverage: colourByCoverage, minCoverage } : undefined;
+  const sharedHeatmap = showHeatmap ? { band: highlightedBand } : undefined;
   const routeColours = useMemo(() => showMap && colourByCoverage
     ? Object.fromEntries(rows.map(row => [row.track, seasonLegCoverageColour(row.coverage)])) : undefined, [rows, showMap, colourByCoverage]);
   const routeReadings = useMemo(() => new globalThis.Map(rows.map(row => [row.track, row])), [rows]);
@@ -92,8 +96,9 @@ export function SeasonCrossingLegs({ tracks, season, direction, latitude, metric
         if (leg) onCompare(leg, { left: left.track, right: right.track });
       }}><Play size={14} aria-hidden="true" /> Replay selected legs</button>}
       {ranking && <ShareLink title="Share season ranking" label="Season ranking link"
-        description={sharedMap ? 'Open the leg map with this ranking’s current selection.' : 'Open this season and leg with the current ranking metric.'}
-        getUrl={() => rankingUrl({ ...ranking, map: sharedMap })} />}
+        description={sharedHeatmap ? `Open this ranking with ${sharedMap ? 'the leg map and ' : ''}the coverage heatmap.`
+          : sharedMap ? 'Open the leg map with this ranking’s current selection.' : 'Open this season and leg with the current ranking metric.'}
+        getUrl={() => rankingUrl({ ...ranking, map: sharedMap, heatmap: sharedHeatmap })} />}
       {download && <a className="atlas-action" href={download.href} download={download.filename}
         aria-label={`Download season CSV for ${legLabel(index)}`}>
         <Download size={14} aria-hidden="true" /> Download season CSV
@@ -110,9 +115,11 @@ export function SeasonCrossingLegs({ tracks, season, direction, latitude, metric
         <Palette size={14} aria-hidden="true" /> Colour by GPS coverage
       </button>}
     </div>
-    {legs.length > 0 && <details className="season-leg-heatmap">
+    {legs.length > 0 && <details className="season-leg-heatmap" open={showHeatmap}
+      onToggle={event => setShowHeatmap(event.currentTarget.open)}>
       <summary>Season coverage heatmap</summary>
-      <SeasonLegHeatmap season={season} tracks={tracks} legs={legs} activeLeg={index} selected={selection} onChoose={chooseLeg} />
+      <SeasonLegHeatmap season={season} tracks={tracks} legs={legs} activeLeg={index} selected={selection} onChoose={chooseLeg}
+        highlightedBand={highlightedBand} onHighlight={setHighlightedBand} linkedLeg={linkedHeatmap ? linkedIndex : undefined} />
     </details>}
     <p className="comparison-note" role="status"><strong>{rows.length} of {tracks.length} birds have a measured {direction} leg.</strong>
       {rows.length > 1 && ' Select two birds to replay their legs.'}
