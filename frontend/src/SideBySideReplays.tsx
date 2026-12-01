@@ -1,5 +1,5 @@
 import { Pause, Play, RotateCcw } from 'lucide-react';
-import { useCallback, useEffect, useId, useMemo, useRef, useState, type CSSProperties, type ReactNode, type Ref } from 'react';
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type Ref } from 'react';
 import { AltitudeProfile } from './AltitudeProfile';
 import { loadArchive, positionAt, type Archive, type Bird, type Cohort } from './archive';
 import { MapSummary } from './BirdInspector';
@@ -13,26 +13,30 @@ import { ReplayMap } from './ReplayMap';
 import { ReplayWriterComparison } from './ReplayWriterComparison';
 import { ReplayWriterPool } from './ReplayWriterPool';
 import { SharedReplayMap, type ReplayMapState } from './SharedReplayMap';
-import { calendarReplayLabel, lastSharedReplayDay, withinDayLabel, type ComparisonLayer, type ComparisonView, type WindReference } from './comparisonLinks';
+import { calendarReplayLabel, lastSharedReplayDay, withinDayLabel, type ComparisonLayer, type ComparisonView, type ReplayTimes, type WindReference } from './comparisonLinks';
 
 export type JourneyChoice = { cohort: Cohort; bird: Bird; key: string };
-export type ReplayStart = { elapsedMillis: number } | { calendarTime: number };
+export type ReplayStart = { elapsedMillis: number } | { calendarTime: number } | { replayTimes: ReplayTimes };
 type CalendarReplay = { start: number; end: number; time?: number; onChange: (time: number | undefined, seek: boolean) => void };
 
 const date = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
-type ActiveReplay = { id: string; busy: boolean; observeFrames: ObserveReplayFrames };
+type ActiveReplay = { id: string; connected: boolean; busy: boolean; observeFrames: ObserveReplayFrames; readTime: () => number | undefined };
 type RegisterReplay = (choiceKey: string, replay?: ActiveReplay) => void;
 type ReportMap = (choiceKey: string, state?: ReplayMapState) => void;
 type SharedCommandResult = { leftId: string; rightId: string; sample?: PairedCommandSample };
+type RenderShareLink = (readTimes: () => ReplayTimes | undefined) => ReactNode;
 
-function replayTimestamp(start: number, target?: ReplayStart) {
-  return target && 'calendarTime' in target ? target.calendarTime : start + (target?.elapsedMillis ?? 0);
+function replayTimesAt(left: Bird, right: Bird, target?: ReplayStart): ReplayTimes {
+  if (target && 'replayTimes' in target) return target.replayTimes;
+  if (target && 'calendarTime' in target) return { left: target.calendarTime, right: target.calendarTime };
+  const elapsed = target?.elapsedMillis ?? 0;
+  return { left: left.start + elapsed, right: right.start + elapsed };
 }
 
-function BirdReplay({ archive, cohort, choiceKey, register, reportMap, showDiagnostics, layer, showUtc, startAt, controlsLocked }: {
+function BirdReplay({ archive, cohort, choiceKey, register, reportMap, showDiagnostics, layer, showUtc, openingTime, controlsLocked }: {
   archive: Archive; cohort: Cohort; choiceKey: string; register: RegisterReplay; showDiagnostics: boolean; layer?: ComparisonLayer;
   showUtc: boolean;
-  startAt?: ReplayStart;
+  openingTime: number;
   controlsLocked: boolean;
   reportMap?: ReportMap;
 }) {
@@ -42,7 +46,6 @@ function BirdReplay({ archive, cohort, choiceKey, register, reportMap, showDiagn
   const speedTracks = useMemo(() => ({ [bird.id]: groundSpeed }), [bird.id, groundSpeed]);
   const [projection, setProjection] = useState<MapProjection>('mercator');
   const { start, end } = archive;
-  const openingTime = replayTimestamp(start, startAt);
   const { frame, time, playing, status, command, retry, readMetrics, observeFrames, reconnectStream, releaseStream, busy } = useReplay(cohort.id, start, end, openingTime, bird.id);
   const confirmedPosition = frame?.time === time ? frame.positions[bird.id] : undefined;
   const position = useMemo(() => confirmedPosition ?? positionAt(bird, time, archive.maxGapMillis),
@@ -53,13 +56,18 @@ function BirdReplay({ archive, cohort, choiceKey, register, reportMap, showDiagn
   const seek = useCallback((stamp: number) => command({ action: 'seek', time: stamp }), [command]);
   const progress = (time - start) / Math.max(end - start, 1) * 100;
   const elapsedDay = Math.floor((time - start) / UTC_DAY_MS);
-  const sessionId = status === 'connected' ? frame?.id : undefined;
+  const sessionId = frame?.id;
+  const connected = status === 'connected';
+  const confirmedTime = frame?.time;
+  const displayed = useRef(confirmedTime);
+  const readTime = useCallback(() => displayed.current, []);
+  useLayoutEffect(() => { displayed.current = confirmedTime; }, [confirmedTime]);
 
   useEffect(() => {
     if (!sessionId) return;
-    register(choiceKey, { id: sessionId, busy, observeFrames });
+    register(choiceKey, { id: sessionId, connected, busy, observeFrames, readTime });
     return () => register(choiceKey);
-  }, [busy, choiceKey, observeFrames, register, sessionId]);
+  }, [busy, choiceKey, connected, observeFrames, readTime, register, sessionId]);
 
   useEffect(() => {
     reportMap?.(choiceKey, { archive, position, time, groundSpeed, seek: disabled ? undefined : seek });
@@ -124,10 +132,10 @@ function BirdReplay({ archive, cohort, choiceKey, register, reportMap, showDiagn
   );
 }
 
-function ReplayPane({ choice, colour, register, reportMap, showDiagnostics, layer, showUtc, startAt, controlsLocked }: {
+function ReplayPane({ choice, colour, register, reportMap, showDiagnostics, layer, showUtc, openingTime, controlsLocked }: {
   choice: JourneyChoice; colour: string; register: RegisterReplay; showDiagnostics: boolean; layer?: ComparisonLayer;
   showUtc: boolean;
-  startAt?: ReplayStart;
+  openingTime: number;
   controlsLocked: boolean;
   reportMap?: ReportMap;
 }) {
@@ -152,7 +160,7 @@ function ReplayPane({ choice, colour, register, reportMap, showDiagnostics, laye
       {loaded === 'failed' ? <p className="comparison-status" role="status">The track couldn’t load.
         <button type="button" onClick={() => { setLoaded(undefined); setAttempt(value => value + 1); }}>Try again</button>
       </p> : loaded ? <BirdReplay archive={loaded} cohort={cohort} choiceKey={choice.key} register={register} reportMap={reportMap}
-        showDiagnostics={showDiagnostics} layer={layer} showUtc={showUtc} startAt={startAt} controlsLocked={controlsLocked} />
+        showDiagnostics={showDiagnostics} layer={layer} showUtc={showUtc} openingTime={openingTime} controlsLocked={controlsLocked} />
         : <p className="comparison-status" role="status">Loading {bird.name}’s track…</p>}
     </article>
   );
@@ -161,7 +169,7 @@ function ReplayPane({ choice, colour, register, reportMap, showDiagnostics, laye
 function ReplayPair({ left, right, showDiagnostics, onDiagnosticsChange, layer, onLayerChange, sharedMap, onSharedMapChange,
   positionView, windFrom, onWindFromChange, day, offsetMillis, onDayChange, calendar, startAt, shareLink }: {
   left: JourneyChoice; right: JourneyChoice; showDiagnostics: boolean; layer?: ComparisonLayer;
-  onDiagnosticsChange: (show: boolean) => void; onLayerChange: (layer?: ComparisonLayer) => void; shareLink: ReactNode;
+  onDiagnosticsChange: (show: boolean) => void; onLayerChange: (layer?: ComparisonLayer) => void; shareLink: RenderShareLink;
   sharedMap: boolean; onSharedMapChange: (shared: boolean) => void;
   positionView: PositionView;
   windFrom?: WindReference; onWindFromChange: (reference: WindReference) => void;
@@ -180,12 +188,21 @@ function ReplayPair({ left, right, showDiagnostics, onDiagnosticsChange, layer, 
   const calendarEnd = calendar?.end;
   const target: ReplayStart = utcTime === undefined ? { elapsedMillis: day * UTC_DAY_MS + offsetMillis } : { calendarTime: utcTime };
   const dayLabel = offsetMillis ? `Day ${day} + ${withinDayLabel(offsetMillis)}` : `Day ${day}`;
-  const leftReplay = sessions.get(left.key);
-  const rightReplay = sessions.get(right.key);
+  const leftSession = sessions.get(left.key);
+  const rightSession = sessions.get(right.key);
+  const leftReplay = leftSession?.connected ? leftSession : undefined;
+  const rightReplay = rightSession?.connected ? rightSession : undefined;
   const leftMap = maps.get(left.key);
   const rightMap = maps.get(right.key);
   const ready = !sending && leftReplay && rightReplay && !leftReplay.busy && !rightReplay.busy;
   const lastCommand = result && result.leftId === leftReplay?.id && result.rightId === rightReplay?.id ? result : undefined;
+  const openingTimes = replayTimesAt(left.bird, right.bird, startAt);
+
+  function readTimes() {
+    const leftTime = leftSession?.readTime();
+    const rightTime = rightSession?.readTime();
+    return leftTime !== undefined && rightTime !== undefined ? { left: leftTime, right: rightTime } : undefined;
+  }
 
   useEffect(() => () => {
     const active = delivery.current;
@@ -214,8 +231,7 @@ function ReplayPair({ left, right, showDiagnostics, onDiagnosticsChange, layer, 
   const sendToBoth = useCallback(async (action: PairedReplayAction, target: ReplayStart) => {
     if (!ready) return;
     const utcAligned = 'calendarTime' in target;
-    const leftTime = action === 'pause' ? undefined : replayTimestamp(left.bird.start, target);
-    const rightTime = action === 'pause' ? undefined : replayTimestamp(right.bird.start, target);
+    const times = action === 'pause' ? undefined : replayTimesAt(left.bird, right.bird, target);
     const until = utcAligned && action === 'play' ? calendarEnd : undefined;
     const pair = { leftId: leftReplay.id, rightId: rightReplay.id };
     setSending(true);
@@ -236,7 +252,7 @@ function ReplayPair({ left, right, showDiagnostics, onDiagnosticsChange, layer, 
     }
 
     try {
-      const frames = await commandReplayPair(action, { id: pair.leftId, time: leftTime }, { id: pair.rightId, time: rightTime }, until);
+      const frames = await commandReplayPair(action, { id: pair.leftId, time: times?.left }, { id: pair.rightId, time: times?.right }, until);
       const roundTripMs = performance.now() - started;
       if (frames.left.id !== pair.leftId || frames.right.id !== pair.rightId) throw new Error('Unexpected replay in paired command response');
       const originGap = utcAligned ? 0 : left.bird.start - right.bird.start;
@@ -251,7 +267,7 @@ function ReplayPair({ left, right, showDiagnostics, onDiagnosticsChange, layer, 
     } finally {
       setSending(false);
     }
-  }, [calendarEnd, left.bird.start, leftReplay, ready, right.bird.start, rightReplay]);
+  }, [calendarEnd, left.bird, leftReplay, ready, right.bird, rightReplay]);
 
   useEffect(() => {
     if (!startAt) {
@@ -331,7 +347,7 @@ function ReplayPair({ left, right, showDiagnostics, onDiagnosticsChange, layer, 
             Show both birds on one map
           </label>
         </div>
-        {shareLink}
+        {shareLink(readTimes)}
       </div>
       {showDiagnostics && lastCommand?.sample && <PairedCommandMetrics {...lastCommand.sample}
         leftName={left.bird.name} rightName={right.bird.name} />}
@@ -348,10 +364,10 @@ function ReplayPair({ left, right, showDiagnostics, onDiagnosticsChange, layer, 
       <div className="paired-replay-grid">
         <ReplayPane key={left.key} choice={left} colour="#86e7b2" register={register}
           reportMap={sharedMap ? reportMap : undefined}
-          showDiagnostics={showDiagnostics} layer={layer} showUtc={utcTime !== undefined} startAt={startAt} controlsLocked={sending} />
+          showDiagnostics={showDiagnostics} layer={layer} showUtc={utcTime !== undefined} openingTime={openingTimes.left} controlsLocked={sending} />
         <ReplayPane key={right.key} choice={right} colour="#ffc28a" register={register}
           reportMap={sharedMap ? reportMap : undefined}
-          showDiagnostics={showDiagnostics} layer={layer} showUtc={utcTime !== undefined} startAt={startAt} controlsLocked={sending} />
+          showDiagnostics={showDiagnostics} layer={layer} showUtc={utcTime !== undefined} openingTime={openingTimes.right} controlsLocked={sending} />
       </div>
       {showDiagnostics && <ParallelSeasonAnalyses key={left.cohort.season.id} season={left.cohort.season} />}
     </>
@@ -366,7 +382,7 @@ export function SideBySideReplays({ left, right, view, onViewChange, layer, onLa
   positionView: PositionView;
   windFrom?: WindReference; onWindFromChange: (reference: WindReference) => void;
   day: number; offsetMillis: number; onDayChange: (day: number) => void; calendar?: CalendarReplay; startAt?: ReplayStart;
-  summaryRef: Ref<HTMLElement>; shareLink: ReactNode;
+  summaryRef: Ref<HTMLElement>; shareLink: RenderShareLink;
 }) {
   const open = view !== 'chart';
 

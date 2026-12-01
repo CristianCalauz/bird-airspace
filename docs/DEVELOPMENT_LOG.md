@@ -2,12 +2,18 @@
 
 Add the newest dated entry at the top. Record the change or question, what we tried, what the evidence showed, and the next step. Link the relevant commit, demo, screenshot, or benchmark so a future reader can trace the outcome.
 
+## 2026-12-01 — Share two independent replay times
+
+- **Sharing.** The existing link uses the shared slider’s target. **Use both current replay times** adds both last confirmed Java timestamps, captured together when the dialog opens. A released stream contributes its last confirmed frame. The link stays fixed while playback continues. [Local replay example](../README.md#bird-airspace)
+- **Restoration.** A new tab opens two paused Java sessions. History navigation within the same bird pair reuses both sessions and sends one paired seek with the two saved times. Two valid archive timestamps are required for this mode. A missing or out-of-range value restores the shared target.
+- **Verification.** Chrome reopened the stork and crane at different timestamps, then used Back and Forward on the same sessions. A UTC-aligned pair restored the saved dates and kept its shared UTC target for **Seek both**. Checked clipboard copy on desktop and manual selection at 320 pixels. All 39 Java tests and six packaged smoke checks passed.
+
 ## 2026-12-01 — Inspect and replay an altitude fix
 
 - **Map.** Clicking or tapping picks the nearest plotted altitude fix within 12 screen pixels. The globe checks that the point is on its visible side. A ring marks the selection, and the card shows the recorded altitude, UTC time, and vertical reference. [MapLibre projection API](https://maplibre.org/maplibre-gl-js/docs/API/classes/Map/#project)
 - **Browsing.** At a crane stopover, two readings can fall within one pixel. **Browse fixes** starts at the last measured reading at or before the replay’s last fix, or at the first reading if the replay is earlier. The previous and next buttons step through measured points in timestamp order.
 - **Replay.** Inspecting a fix leaves the transport alone. **Pause at this fix** uses the existing Java seek command for the selected bird. On the shared map, seeking the osprey’s 0 m fix left the crane at its prior timestamp. The seek button becomes available again after a released stream resumes.
-- **Verification.** The layer controls covered the map’s centre at 320 pixels, so they now use two columns at phone widths. Chrome checked map and globe, the crane’s −81 m reading, keyboard browsing, and the paused Java responses on desktop and at 320 pixels. All 39 Java tests and six packaged smoke checks passed.
+- **Verification.** The layer controls covered the map’s centre at 320 pixels, so they now use two columns at phone widths. Chrome checked map and globe, the crane’s −81 m reading, keyboard browsing, and the paused Java responses on desktop and at 320 pixels. All 39 Java tests and six packaged smoke checks passed. [GitHub Actions run](https://github.com/CristianCalauz/bird-airspace/actions/runs/46570238037)
 
 ## 2026-12-01 — Map recorded GPS altitude
 

@@ -1,31 +1,39 @@
 import { Copy, Link2, X } from 'lucide-react';
 import { useId, useRef, useState } from 'react';
 
-export function ShareLink({ title, description, label, getUrl, disabled = false }: {
+export function ShareLink({ title, description, label, getUrl, alternate, disabled = false }: {
   title: string;
   description: string;
   label: string;
   getUrl: () => URL;
+  alternate?: { label: string; description: string; getUrl: () => URL | undefined };
   disabled?: boolean;
 }) {
   const titleId = useId();
   const fieldId = useId();
   const dialog = useRef<HTMLDialogElement>(null);
   const field = useRef<HTMLInputElement>(null);
-  const [url, setUrl] = useState('');
+  const copyAttempt = useRef(0);
+  const [urls, setUrls] = useState<{ base: string; alternate?: string }>({ base: '' });
+  const [chooseAlternate, setChooseAlternate] = useState(false);
   const [result, setResult] = useState('');
+  const url = chooseAlternate && urls.alternate ? urls.alternate : urls.base;
 
   function open() {
-    setUrl(getUrl().href);
+    copyAttempt.current++;
+    setUrls({ base: getUrl().href, alternate: alternate?.getUrl()?.href });
+    setChooseAlternate(false);
     setResult('');
     dialog.current?.showModal();
   }
 
   async function copy() {
+    const attempt = ++copyAttempt.current;
     try {
       await navigator.clipboard.writeText(url);
-      setResult('Link copied.');
+      if (attempt === copyAttempt.current) setResult('Link copied.');
     } catch {
+      if (attempt !== copyAttempt.current) return;
       field.current?.focus();
       field.current?.select();
       setResult('Link selected for copying.');
@@ -41,7 +49,15 @@ export function ShareLink({ title, description, label, getUrl, disabled = false 
         <h2 id={titleId}>{title}</h2>
         <button className="dialog-close" type="button" aria-label="Close share dialog" onClick={() => dialog.current?.close()}><X size={20} /></button>
       </div>
-      <p>{description}</p>
+      <p>{chooseAlternate && alternate ? alternate.description : description}</p>
+      {alternate && urls.alternate && <label className="share-option">
+        <input type="checkbox" checked={chooseAlternate} onChange={event => {
+          copyAttempt.current++;
+          setChooseAlternate(event.target.checked);
+          setResult('');
+        }} />
+        {alternate.label}
+      </label>}
       <label htmlFor={fieldId}>{label}</label>
       <div className="share-field">
         <input ref={field} id={fieldId} value={url} readOnly onFocus={event => event.currentTarget.select()} />

@@ -7,6 +7,7 @@ export type ComparisonView = 'chart' | 'paired' | 'streams';
 export type ComparisonLayer = 'movement' | 'speed' | 'wind' | 'direction' | 'altitude';
 export type WindReference = 'left' | 'right';
 export type PositionFocus = 'positions' | 'follow';
+export type ReplayTimes = { left: number; right: number };
 export type ComparisonSelection = {
   left: string;
   right: string;
@@ -23,6 +24,7 @@ export type ComparisonSelection = {
   offsetMillis?: number;
   calendarTime?: number;
   calendarDay?: number;
+  replayTimes?: ReplayTimes;
 };
 
 const replayDate = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
@@ -59,6 +61,12 @@ function unsignedInteger(value: string): number {
   return Number.isSafeInteger(parsed) ? parsed : NaN;
 }
 
+function boundedReplayTime(value: string | null, range?: { start: number; end: number }) {
+  if (value === null || !range) return undefined;
+  const time = Date.parse(value);
+  return time >= range.start && time <= range.end && new Date(time).toISOString() === value ? time : undefined;
+}
+
 export function readComparisonLink(search: string, cohorts: Cohort[]): ComparisonSelection | undefined {
   const query = new URLSearchParams(search);
   const left = query.get('left');
@@ -84,11 +92,10 @@ export function readComparisonLink(search: string, cohorts: Cohort[]): Compariso
   const offset = unsignedInteger(query.get('offset') ?? '');
   const offsetMillis = view !== 'chart' && requestedDay <= lastDay && offset > 0 && offset < UTC_DAY_MS
     && requestedDay * UTC_DAY_MS + offset <= sharedReplayDuration(first, second) ? offset : undefined;
-  const replayAt = query.get('replayAt');
-  const time = replayAt === null ? NaN : Date.parse(replayAt);
   const range = calendarReplayRange(first, second);
-  const calendarTime = view !== 'chart' && range && time >= range.start && time <= range.end
-    && new Date(time).toISOString() === replayAt ? time : undefined;
+  const calendarTime = view !== 'chart' ? boundedReplayTime(query.get('replayAt'), range) : undefined;
+  const leftTime = view !== 'chart' ? boundedReplayTime(query.get('leftAt'), first) : undefined;
+  const rightTime = view !== 'chart' ? boundedReplayTime(query.get('rightAt'), second) : undefined;
   const requestedCalendarDay = unsignedInteger(query.get('sampleDay') ?? '');
   const calendarDay = metric === 'separation' && align === 'calendar' && range
     && requestedCalendarDay <= utcDayIndex(range.end, range.start) ? requestedCalendarDay : undefined;
@@ -110,6 +117,7 @@ export function readComparisonLink(search: string, cohorts: Cohort[]): Compariso
     offsetMillis,
     calendarTime,
     calendarDay,
+    replayTimes: leftTime !== undefined && rightTime !== undefined ? { left: leftTime, right: rightTime } : undefined,
   };
 }
 
@@ -137,6 +145,10 @@ export function comparisonUrl(selection: ComparisonSelection & { alignment: Alig
     if (selection.day) url.searchParams.set('day', String(selection.day));
     if (selection.offsetMillis) url.searchParams.set('offset', String(selection.offsetMillis));
     if (selection.calendarTime !== undefined) url.searchParams.set('replayAt', new Date(selection.calendarTime).toISOString());
+    if (selection.replayTimes) {
+      url.searchParams.set('leftAt', new Date(selection.replayTimes.left).toISOString());
+      url.searchParams.set('rightAt', new Date(selection.replayTimes.right).toISOString());
+    }
   }
   return url;
 }

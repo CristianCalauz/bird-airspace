@@ -512,6 +512,11 @@ The local build now includes all 15 white storks and 28,249 retained fixes from 
 - Select a plotted fix on the map or globe, or browse a bird’s recorded readings with the keyboard. Show its timestamp and source reference, highlight the selected point, and pause the existing Java replay at the chosen fix.
 - **Release check.** Match the selected fixes and seek responses to the archived data. Verify zero and negative readings, keyboard and touch controls, and independent seeks on the shared map while both Java streams stay open.
 
+## v1.90 — Share two independent replay times
+
+- Offer a link to the latest confirmed time of each bird in **Share comparison**. Keep the shared slider setting in the link and restore both Java replays paused, even when their dates differ.
+- **Release check.** Open a snapshot in a new tab and from browser history. Check invalid timestamps, the shared-slider option, a released stream, and clipboard or manual copy at 320 pixels.
+
 ## Frontend and deployment
 
 Use **React, TypeScript, Vite, and MapLibre GL JS**. React handles the timeline, filters, and bird inspector. MapLibre handles the basemap, trails, and moving markers with GeoJSON layers. Update the map layers directly between frames so the React interface only renders when its visible state changes. [Vite guide](https://vite.dev/guide/) · [MapLibre route animation example](https://maplibre.org/maplibre-gl-js/docs/examples/animate-a-point-along-a-route/)

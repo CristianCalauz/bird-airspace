@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState, type CSSProperties } from 're
 import { altitudeReferenceLabel, loadAlongTrackWind, loadAltitudeProfile, loadDailyGroundSpeed, loadDailyMovement, loadJourney,
   loadJourneySeparation, loadWindProfile, type AlongTrackWindProfile, type Cohort, type DailyGroundSpeedProfile,
   type DailyMovementProfile, type DailySeparation, type Journey, type RouteAltitudeProfile, type RouteWindProfile, type SeparationSampling } from './archive';
-import { calendarReplayLabel, calendarReplayRange, comparisonUrl, readComparisonLink, utcDayIndex, withinDayLabel, type Alignment, type ComparisonSelection, type Metric } from './comparisonLinks';
+import { calendarReplayLabel, calendarReplayRange, comparisonUrl, readComparisonLink, utcDayIndex, withinDayLabel, type Alignment, type ComparisonSelection, type Metric, type ReplayTimes } from './comparisonLinks';
 import type { ReplayTarget } from './JourneyLinks';
 import { ShareLink } from './ShareLink';
 import { SeparationChart } from './SeparationChart';
@@ -299,15 +299,16 @@ function linkedAnchor(selection: ComparisonSelection | undefined) {
   if (window.location.hash === '#paired-replay' && selection.view !== 'chart') return 'paired-replay';
 }
 
-type ActiveComparison = ComparisonSelection & { startAt?: ReplayStart };
+type ActiveComparison = Omit<ComparisonSelection, 'replayTimes'> & { startAt?: ReplayStart };
 
 function linkedComparison(search: string, cohorts: Cohort[]): ActiveComparison | undefined {
   const linked = readComparisonLink(search, cohorts);
   if (linked && linked.view !== 'chart') {
-    const startAt = linked.calendarTime === undefined
-      ? { elapsedMillis: (linked.day ?? 0) * DAY_MS + (linked.offsetMillis ?? 0) }
-      : { calendarTime: linked.calendarTime };
-    return { ...linked, startAt };
+    const { replayTimes, ...comparison } = linked;
+    const startAt = replayTimes ? { replayTimes } : linked.calendarTime !== undefined
+      ? { calendarTime: linked.calendarTime }
+      : { elapsedMillis: (linked.day ?? 0) * DAY_MS + (linked.offsetMillis ?? 0) };
+    return { ...comparison, startAt };
   }
   return linked;
 }
@@ -444,8 +445,16 @@ export function JourneyComparison({ cohorts, replayReady, onReplay }: {
     ? `elapsed day ${selectedDay}${offsetMillis ? ` + ${withinDayLabel(offsetMillis)}` : ''}` : 'their first fixes';
   const shareDescription = view === 'chart' ? 'Open the same two birds, chart, and time alignment.'
     : `Open both replays paused at ${pausedAt}${sharedMap ? ' on a shared map' : ''}${sharedOptions.length ? ` with ${sharedOptions.join(' and ')}` : ''}.`;
-  const shareLink = <ShareLink title="Share comparison" label="Comparison link" description={shareDescription}
-    getUrl={() => comparisonUrl({ ...selection, alignment })} />;
+  const shareLink = (readTimes?: () => ReplayTimes | undefined) => <ShareLink title="Share comparison" label="Comparison link"
+    description={shareDescription} getUrl={() => comparisonUrl({ ...selection, alignment })}
+    alternate={readTimes && {
+      label: 'Use both current replay times',
+      description: 'Open each bird paused at the last time Java confirmed when this dialog opened.',
+      getUrl: () => {
+        const replayTimes = readTimes();
+        return replayTimes && comparisonUrl({ ...selection, alignment, replayTimes });
+      },
+    }} />;
   const failedSupplement = supplementResult === 'failed';
   const supplementStatus = <div className="comparison-status" role="status">{failedSupplement ? <>
     {status?.failed}{' '}
@@ -523,7 +532,7 @@ export function JourneyComparison({ cohorts, replayReady, onReplay }: {
           }}>{options(leftKey)}</select>
         </div>
       </div>
-      {view === 'chart' && <div className="comparison-actions">{shareLink}</div>}
+      {view === 'chart' && <div className="comparison-actions">{shareLink()}</div>}
       {separationSelected ? (separation
         ? <SeparationChart points={separation.points} calendar={calendarSeparation}
             day={calendarSeparation ? selectedCalendarDay : selectedDay}

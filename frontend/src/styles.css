@@ -206,6 +206,7 @@ svg { flex-shrink: 0; }
 .dialog-close:hover { background: #eaf2e8; }
 .share-dialog p { margin: .7rem 0; color: var(--muted); }
 .share-dialog label { display: block; margin-bottom: .35rem; font-size: .87rem; font-weight: 650; }
+.share-dialog .share-option { display: flex; align-items: center; gap: .45rem; min-height: 2.4rem; margin-bottom: .45rem; }
 .share-field { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .45rem; }
 .share-field input { min-width: 0; padding: .4rem .55rem; border: 1px solid var(--line); border-radius: .4rem; background: #fff; color: var(--ink); font-size: .91rem; }
 .share-field .play-button { white-space: nowrap; }
