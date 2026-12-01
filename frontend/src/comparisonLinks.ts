@@ -12,6 +12,7 @@ export type ComparisonLayer = 'movement' | 'speed' | 'wind' | 'direction' | 'alt
 export type ReplaySide = 'left' | 'right';
 export type PositionFocus = 'positions' | 'follow';
 export type ReplayTimes = { left: number; right: number };
+export type SeasonRankingSelection = { season: string; metric: 'distance' | 'coverage'; from: number; to: number };
 export type ComparisonSelection = {
   left: string;
   right: string;
@@ -30,6 +31,7 @@ export type ComparisonSelection = {
   crossingDirection?: CrossingDirection;
   legMetric?: CrossingLegMetric;
   customLatitudes?: CrossingReference;
+  seasonRanking?: SeasonRankingSelection;
   crossingReference?: CrossingReference;
   matchedLegView?: MatchedLegView;
   coverage?: 'day';
@@ -104,6 +106,19 @@ function crossingReference(query: URLSearchParams): CrossingReference | undefine
   const to = crossingLatitude(requestedEnd);
   if (from === undefined || (requestedEnd !== null && to === undefined)) return;
   return { from, to };
+}
+
+function readSeasonRanking(query: URLSearchParams, cohorts: Cohort[], direction: CrossingDirection,
+  customLatitudes?: CrossingReference): SeasonRankingSelection | undefined {
+  const season = query.get('crossingSeason');
+  const metric = query.get('seasonLegMetric');
+  const from = crossingLatitude(query.get('seasonLegFrom'));
+  const to = crossingLatitude(query.get('seasonLegTo'));
+  if (!season || !cohorts.some(cohort => cohort.season.id === season)) return;
+  if (metric !== 'distance' && metric !== 'coverage') return;
+  if (from === undefined || to === undefined || !followsCrossingDirection(from, to, direction)) return;
+  if (customLatitudes && (from !== customLatitudes.from || to !== customLatitudes.to)) return;
+  return { season, metric, from, to };
 }
 
 function requestedComparison(search: string) {
@@ -188,6 +203,8 @@ export function readComparisonLink(search: string, cohorts: Cohort[]): Compariso
     crossingDirection,
     legMetric: metric === 'latitude-crossings' && (legMetric === 'distance' || legMetric === 'coverage') ? legMetric : undefined,
     customLatitudes,
+    seasonRanking: view === 'chart' && metric === 'latitude-crossings'
+      ? readSeasonRanking(query, cohorts, crossingDirection ?? 'southbound', customLatitudes) : undefined,
     crossingReference: reference,
     matchedLegView: !layout && reference?.to !== undefined && query.get('scale') === 'matched' ? {
       left: query.get('leftProjection') === 'globe' ? 'globe' : 'mercator',
@@ -204,8 +221,9 @@ export function readComparisonLink(search: string, cohorts: Cohort[]): Compariso
 
 export function comparisonUrl(selection: ComparisonSelection & { alignment: Alignment }): URL {
   const url = new URL(window.location.href);
+  const ranking = selection.view === 'chart' && selection.metric === 'latitude-crossings' ? selection.seasonRanking : undefined;
   url.search = '';
-  url.hash = selection.view === 'chart' ? 'comparison-title' : 'paired-replay';
+  url.hash = ranking ? 'season-crossings' : selection.view === 'chart' ? 'comparison-title' : 'paired-replay';
   url.searchParams.set('left', selection.left);
   url.searchParams.set('right', selection.right);
   url.searchParams.set('chart', selection.metric);
@@ -222,6 +240,12 @@ export function comparisonUrl(selection: ComparisonSelection & { alignment: Alig
     const { from, to } = selection.customLatitudes;
     url.searchParams.set('latitude', String(from));
     if (to !== undefined) url.searchParams.set('toLatitude', String(to));
+  }
+  if (ranking) {
+    url.searchParams.set('crossingSeason', ranking.season);
+    url.searchParams.set('seasonLegMetric', ranking.metric);
+    url.searchParams.set('seasonLegFrom', String(ranking.from));
+    url.searchParams.set('seasonLegTo', String(ranking.to));
   }
   if (selection.metric === 'separation' && selection.coverage) url.searchParams.set('coverage', selection.coverage);
   if (selection.metric === 'separation' && selection.alignment === 'calendar' && selection.calendarDay !== undefined) {

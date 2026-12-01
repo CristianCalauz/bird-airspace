@@ -2,6 +2,13 @@
 
 Add the newest dated entry at the top. Record the change or question, what we tried, what the evidence showed, and the next step. Link the relevant commit, demo, screenshot, or benchmark so a future reader can trace the outcome.
 
+## 2026-12-01 — Share a season leg ranking
+
+- **Link.** **Share season ranking** saves the season, direction, bounds, and selected metric. The link retains the two birds from the comparison and opens the ranking directly. [Open the autumn 2018 coverage ranking](http://localhost:8080/?left=first%2Flinus-b&right=more%2Fredrunner&chart=latitude-crossings&latitude=40&toLatitude=38&crossingSeason=autumn-2018&seasonLegMetric=coverage&seasonLegFrom=40&seasonLegTo=38#season-crossings)
+- **Restore.** The panel finds a saved reference interval among the season’s available legs. A custom ranking restores its exact bounds in the custom latitude controls. The link opens the panel and focuses its heading after loading the comparison.
+- **Verification.** Chrome at 1,440 and 320 pixels checked copying, reopening a different season from the chart birds, preset and custom intervals, a northbound leg to the equator, malformed links, and Back and Forward. The ranking and replay regression checks passed, along with all 51 Java tests, 12 frontend tests, and six packaged smoke checks.
+- **Next.** Export the season leg ranking as a CSV with each track’s measurements and the selected interval.
+
 ## 2026-12-01 — Rank migration legs across a season
 
 - **Java.** Each cohort worker measures the requested legs with the same distance and gap rules as individual replay. The season response keeps kilometres, observed time, and gap counts. Concurrent preset requests share one batch per season, direction, and measurement option. [Sampling method](../data/README.md#latitude-crossings)

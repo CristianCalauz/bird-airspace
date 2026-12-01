@@ -1,6 +1,6 @@
-import { lazy, Suspense, useCallback, useEffect, useId, useMemo, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useId, useMemo, useState, type Ref } from 'react';
 import { loadSeasonCrossings, type Cohort, type CrossingDirection, type SeasonCrossingTrack } from './archive';
-import { calendarReplayLabel } from './comparisonLinks';
+import { calendarReplayLabel, type SeasonRankingSelection } from './comparisonLinks';
 import { latitudeLabel, longitudeLabel, type CrossingReference, type SeasonCrossingSample } from './crossingSamples';
 import { SeasonCrossingLegs, type CompareSeasonCrossings, type SeasonLegMetric } from './SeasonCrossingLegs';
 
@@ -15,8 +15,13 @@ type SeasonCrossingSelection = {
   direction: CrossingDirection; latitude: number; customLatitudes?: CrossingReference;
   onLatitude: (latitude: number) => void; onCompare: CompareSeasonCrossings;
 };
+type RankingLink = {
+  initialRanking?: SeasonRankingSelection;
+  rankingUrl: (ranking: SeasonRankingSelection) => URL;
+};
 
-function SeasonCrossingResults({ season, view, ...selection }: SeasonCrossingSelection & { season: string; view: SeasonView }) {
+function SeasonCrossingResults({ season, view, initialRanking, rankingUrl, ...selection }:
+  SeasonCrossingSelection & RankingLink & { season: string; view: SeasonView }) {
   const { direction, customLatitudes } = selection;
   const [tracks, setTracks] = useState<SeasonCrossingTrack[] | 'failed'>();
   const [attempt, setAttempt] = useState(0);
@@ -43,7 +48,9 @@ function SeasonCrossingResults({ season, view, ...selection }: SeasonCrossingSel
   </p>;
 
   return view === 'crossings' ? <SeasonCrossingTimeline {...selection} tracks={tracks} />
-    : <SeasonCrossingLegs tracks={tracks} direction={direction} latitude={selection.latitude} metric={view} onCompare={selection.onCompare} />;
+    : <SeasonCrossingLegs tracks={tracks} direction={direction} latitude={selection.latitude} metric={view}
+      initialRanking={initialRanking?.season === season ? initialRanking : undefined}
+      rankingUrl={(from, to) => rankingUrl({ season, from, to, metric: view })} onCompare={selection.onCompare} />;
 }
 
 function SeasonCrossingTimeline({ tracks, direction, latitude, customLatitudes, onLatitude, onCompare }: SeasonCrossingSelection & {
@@ -116,16 +123,17 @@ function SeasonCrossingTimeline({ tracks, direction, latitude, customLatitudes, 
   </>;
 }
 
-export function SeasonCrossings({ cohorts, defaultSeason, direction, customLatitudes, onCompare }: {
+export function SeasonCrossings({ cohorts, defaultSeason, direction, customLatitudes, onCompare, summaryRef, initialRanking, rankingUrl }: RankingLink & {
   cohorts: Cohort[]; defaultSeason: string; direction: CrossingDirection; customLatitudes?: CrossingReference; onCompare: CompareSeasonCrossings;
+  summaryRef: Ref<HTMLElement>;
 }) {
   const seasonId = useId();
   const viewId = useId();
-  const [open, setOpen] = useState(false);
-  const [season, setSeason] = useState(defaultSeason);
+  const [open, setOpen] = useState(Boolean(initialRanking));
+  const [season, setSeason] = useState(initialRanking?.season ?? defaultSeason);
   const [referenceLatitude, setReferenceLatitude] = useState(38);
   const [showFinish, setShowFinish] = useState(false);
-  const [view, setView] = useState<SeasonView>('crossings');
+  const [view, setView] = useState<SeasonView>(initialRanking?.metric ?? 'crossings');
   const hasLegs = !customLatitudes || customLatitudes.to !== undefined;
   const activeView = hasLegs ? view : 'crossings';
   const latitude = (showFinish ? customLatitudes?.to : undefined) ?? customLatitudes?.from ?? referenceLatitude;
@@ -134,7 +142,7 @@ export function SeasonCrossings({ cohorts, defaultSeason, direction, customLatit
   return <details className="season-pairs season-crossings" open={open} onToggle={event => {
     if (event.target === event.currentTarget) setOpen(event.currentTarget.open);
   }}>
-    <summary>Crossings by season</summary>
+    <summary id="season-crossings" ref={summaryRef}>Crossings by season</summary>
     {open && <div className="season-pairs-body">
       <div className="season-crossing-filters">
         <div className="compare-field">
@@ -154,6 +162,7 @@ export function SeasonCrossings({ cohorts, defaultSeason, direction, customLatit
       </div>
       <SeasonCrossingResults key={`${season}:${direction}:${customLatitudes?.from ?? 'references'}:${customLatitudes?.to ?? ''}:${activeView === 'crossings'}`}
         season={season} direction={direction} latitude={latitude} customLatitudes={customLatitudes} view={activeView}
+        initialRanking={initialRanking} rankingUrl={rankingUrl}
         onLatitude={customLatitudes ? value => setShowFinish(value === customLatitudes.to) : setReferenceLatitude} onCompare={onCompare} />
     </div>}
   </details>;

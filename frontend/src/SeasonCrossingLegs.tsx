@@ -1,15 +1,18 @@
 import { Play } from 'lucide-react';
 import { useId, useState } from 'react';
 import type { CrossingDirection, SeasonCrossingTrack } from './archive';
+import type { SeasonRankingSelection } from './comparisonLinks';
 import { coverageLabel, elapsedLabel, latitudeLabel, pairedCrossingLeg, type CrossingReplay } from './crossingSamples';
+import { ShareLink } from './ShareLink';
 
-export type SeasonLegMetric = 'distance' | 'coverage';
+export type SeasonLegMetric = SeasonRankingSelection['metric'];
 export type CompareSeasonCrossings = (crossing: CrossingReplay, pair: { left: string; right: string }) => void;
 const kilometres = new Intl.NumberFormat('en-GB', { maximumFractionDigits: 1 });
 
-export function SeasonCrossingLegs({ tracks, direction, latitude, metric, onCompare }: {
+export function SeasonCrossingLegs({ tracks, direction, latitude, metric, initialRanking, rankingUrl, onCompare }: {
   tracks: SeasonCrossingTrack[]; direction: CrossingDirection; latitude: number;
-  metric: SeasonLegMetric; onCompare: CompareSeasonCrossings;
+  metric: SeasonLegMetric; initialRanking?: SeasonRankingSelection; rankingUrl: (from: number, to: number) => URL;
+  onCompare: CompareSeasonCrossings;
 }) {
   const legId = useId();
   const [chosenIndex, setChosenIndex] = useState<number>();
@@ -17,7 +20,11 @@ export function SeasonCrossingLegs({ tracks, direction, latitude, metric, onComp
   const marks = tracks[0]?.crossings ?? [];
   const options = marks.slice(0, -1);
   const reference = marks.findIndex(mark => mark.latitude === latitude);
-  const index = chosenIndex ?? Math.max(0, Math.min(reference, options.length - 1));
+  const linkedIndex = initialRanking ? options.findIndex((mark, position) =>
+    mark.latitude === initialRanking.from && marks[position + 1].latitude === initialRanking.to) : -1;
+  const index = chosenIndex ?? (linkedIndex >= 0 ? linkedIndex : Math.max(0, Math.min(reference, options.length - 1)));
+  const from = marks[index]?.latitude;
+  const to = marks[index + 1]?.latitude;
   const distanceMetric = metric === 'distance';
   const rows = tracks.flatMap(track => {
     const start = track.crossings[index]?.crossing;
@@ -53,6 +60,8 @@ export function SeasonCrossingLegs({ tracks, direction, latitude, metric, onComp
         const leg = pairedCrossingLeg([left.crossings, right.crossings], index);
         if (leg) onCompare(leg, { left: left.track, right: right.track });
       }}><Play size={14} aria-hidden="true" /> Replay selected legs</button>}
+      {from !== undefined && to !== undefined && <ShareLink title="Share season ranking" label="Season ranking link"
+        description="Open this season and leg with the current ranking metric." getUrl={() => rankingUrl(from, to)} />}
     </div>
     <p className="comparison-note" role="status"><strong>{rows.length} of {tracks.length} birds have a measured {direction} leg.</strong>
       {rows.length > 1 && ' Select two birds to replay their legs.'}
