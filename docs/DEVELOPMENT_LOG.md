@@ -2,13 +2,20 @@
 
 Add the newest dated entry at the top. Record the change or question, what we tried, what the evidence showed, and the next step. Link the relevant commit, demo, screenshot, or benchmark so a future reader can trace the outcome.
 
+## 2026-12-01 — Add historical winds to the 2008 osprey routes
+
+- **Data.** Exported 50,508 NOAA daily vectors at 850 hPa from August through November. The 2008 and 2011 files reproduced byte for byte. The same grid covers both the Senegal and Chad endpoints. [Grid, source, and checksums](../data/README.md#historical-wind)
+- **Java.** Matched all 122 fields, 604 daily route samples, 142 along-track samples, and 209 readings across 54 stopovers to the vectors and GPS fixes.
+- **Browser.** Seeking Osprey 80938 changes its wind date while Osprey 74991 stays paused. The shared map can follow either bird’s date. A link with both current replay times also restores the wind source. [Local wind comparison](../README.md#bird-airspace)
+- **Verification.** Chrome checked independent wind dates, wind request recovery, map and globe views, stopover charts, and share links at desktop and 320-pixel widths. Both Java replay sessions stayed connected. All 39 Java tests and six packaged replay smoke checks passed.
+
 ## 2026-12-01 — Follow five more ospreys across Africa
 
 - **Archive.** Added 6,905 fixes from five tags in the pinned Dryad version. Both osprey exports reproduced byte for byte. An independent check matched every retained position and altitude field, including 68 fixes with missing altitude. [Source and reproduction](../data/README.md#autumn-2008)
 - **Java.** The cohort imports on its own virtual thread and contributes ten pairs to the autumn 2008 analysis. The atlas now holds 72,641 fixes for 32 birds.
 - **Browser.** The archive’s same-time comparison opens Osprey 74991 in Chad and Osprey 80938 in Senegal. The recorded positions are 3,421 km apart at 15:00 UTC on 30 November 2008. [Local comparison](../README.md#bird-airspace)
 - **Phone.** The longer track-group name widened the selector beyond 320 pixels, and the Chad position fell under the projection controls. The selector now fits the available width and the shared map leaves room for its controls.
-- **Verification.** Matched all 6,905 fixes in the packaged Java responses. Chrome checked the featured fix, the import timeline, and both replay sessions on map and globe at desktop and phone widths. All 39 Java tests and six packaged smoke checks passed.
+- **Verification.** Matched all 6,905 fixes in the packaged Java responses. Chrome checked the featured fix, the import timeline, and both replay sessions on map and globe at desktop and phone widths. All 39 Java tests and six packaged smoke checks passed. [GitHub Actions run](https://github.com/CristianCalauz/bird-airspace/actions/runs/46573118758)
 
 ## 2026-12-01 — Share two independent replay times
 

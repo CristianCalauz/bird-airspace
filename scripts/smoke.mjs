@@ -283,6 +283,20 @@ async function checkAutumn2008Ospreys() {
     ['osprey-74990', 1135], ['osprey-74991', 1053], ['osprey-80938', 1575], ['osprey-81339', 1625], ['osprey-81340', 1517],
   ]);
   assert.equal(observations, 6905);
+  const windDates = ['2008-08-01', '2008-11-30'];
+  const fields = await Promise.all(windDates.map(async day => {
+    const response = await request(`/api/wind?day=${day}`);
+    assert.equal(response.status, 200, `the osprey wind field ships for ${day}`);
+    const field = await response.json();
+    assert.deepEqual([field.day, field.pressureHpa, field.gridDegrees, field.vectors.length], [day, 850, 2.5, 414]);
+    return field.vectors;
+  }));
+  assert.deepEqual(fields[0].find(vector => vector.longitude === 12.5 && vector.latitude === 52.5),
+    { longitude: 12.5, latitude: 52.5, eastward: 0.3, northward: 4.825 });
+  assert.deepEqual(fields[1].find(vector => vector.longitude === 15 && vector.latitude === 10),
+    { longitude: 15, latitude: 10, eastward: -2.675, northward: -2.475 });
+  assert.deepEqual(fields[1].find(vector => vector.longitude === -17.5 && vector.latitude === 12.5),
+    { longitude: -17.5, latitude: 12.5, eastward: -0.725, northward: 1.125 });
   const { cohort, birdId, time } = centralOsprey;
   await withReplaySession({ cohort, birdId, time }, async (path, id) => {
     await withReplayStream(path, async next => {

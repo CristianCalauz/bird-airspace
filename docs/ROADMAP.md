@@ -522,6 +522,11 @@ The local build now includes all 15 white storks and 28,249 retained fixes from 
 - Add the reproducible Autumn 2008 tracks from the pinned Dryad study. Import the new group on its own Java virtual thread and offer a featured fix in Chad and a same-time comparison with an osprey in Senegal. [Source and sampling](../data/README.md#autumn-2008)
 - **Release check.** Reproduce both osprey exports and match the new catalogue, altitude, and replay frames to the fixes. Verify the two destinations on map and globe and the paired controls at 320 pixels.
 
+## v1.92 — Add historical winds to the 2008 osprey routes
+
+- Bundle NOAA daily winds at 850 hPa for all 122 UTC dates, using the same regional grid as the 2011 osprey archive. Enable the map overlay, daily and along-track charts, and wind during stopovers. [Historical wind](../data/README.md#historical-wind)
+- **Release check.** Match every field and route sample to NOAA and the archived fixes. Check both birds’ map dates and the shared wind selector while their Java replays stay connected at desktop and phone widths.
+
 ## Frontend and deployment
 
 Use **React, TypeScript, Vite, and MapLibre GL JS**. React handles the timeline, filters, and bird inspector. MapLibre handles the basemap, trails, and moving markers with GeoJSON layers. Update the map layers directly between frames so the React interface only renders when its visible state changes. [Vite guide](https://vite.dev/guide/) · [MapLibre route animation example](https://maplibre.org/maplibre-gl-js/docs/examples/animate-a-point-along-a-route/)
@@ -534,7 +539,7 @@ Open on a full-width map framed around the selected migration corridor. Put the 
 | --- | --- |
 | Better graphics | Explore height above terrain when a dataset supplies a compatible vertical reference. [MapLibre graphics capabilities](https://maplibre.org/projects/gl-js/) |
 | More birds | Add study regions or seasons for cranes, storks, and ospreys once suitable GPS archives are available. Keep filters and citations specific to each study. |
-| Environmental context | Add daily wind coverage for the 2008 osprey routes. Explore additional model variables with sampling rules tied to each variable's resolution. |
+| Environmental context | Explore additional model variables with sampling rules tied to each variable's resolution. |
 | Larger archives | Add repeatable batch imports and evaluate a spatial database or vector tiles when track density or query measurements justify them. Use profiling to decide which path to optimise. |
 
 ## Keeping the plan current
