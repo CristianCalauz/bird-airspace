@@ -2,11 +2,18 @@
 
 Add the newest dated entry at the top. Record the change or question, what we tried, what the evidence showed, and the next step. Link the relevant commit, demo, screenshot, or benchmark so a future reader can trace the outcome.
 
+## 2026-12-01 — Inspect and replay an altitude fix
+
+- **Map.** Clicking or tapping picks the nearest plotted altitude fix within 12 screen pixels. The globe checks that the point is on its visible side. A ring marks the selection, and the card shows the recorded altitude, UTC time, and vertical reference. [MapLibre projection API](https://maplibre.org/maplibre-gl-js/docs/API/classes/Map/#project)
+- **Browsing.** At a crane stopover, two readings can fall within one pixel. **Browse fixes** starts at the last measured reading at or before the replay’s last fix, or at the first reading if the replay is earlier. The previous and next buttons step through measured points in timestamp order.
+- **Replay.** Inspecting a fix leaves the transport alone. **Pause at this fix** uses the existing Java seek command for the selected bird. On the shared map, seeking the osprey’s 0 m fix left the crane at its prior timestamp. The seek button becomes available again after a released stream resumes.
+- **Verification.** The layer controls covered the map’s centre at 320 pixels, so they now use two columns at phone widths. Chrome checked map and globe, the crane’s −81 m reading, keyboard browsing, and the paused Java responses on desktop and at 320 pixels. All 39 Java tests and six packaged smoke checks passed.
+
 ## 2026-12-01 — Map recorded GPS altitude
 
 - **Map.** The new layer colours recorded crane and osprey fixes in four altitude bands. The shared map keeps each study’s vertical reference beside its bird name and uses the bird’s route colour for point outlines. Journey and comparison links restore the layer. [Data and colour bands](../data/README.md#gps-altitude)
 - **Verification.** Matched 2,934 plotted points for Crane 15015 and Osprey 52029 to Java’s track responses, including recorded zero and negative readings. The osprey’s ten fixes with missing altitude kept their horizontal positions. A comparison with Linus B displayed altitude for the crane only.
-- **Browser.** Chrome checked separate and shared maps, share links, and uninterrupted Java sessions on desktop and at 320 pixels. The globe’s overview feature query returned no hits, so the check matched source data and checked the palette in the rendered pixels. All 39 Java tests and six packaged replay smoke checks passed.
+- **Browser.** Chrome checked separate and shared maps, share links, and uninterrupted Java sessions on desktop and at 320 pixels. The globe’s overview feature query returned no hits, so the check matched source data and checked the palette in the rendered pixels. All 39 Java tests and six packaged replay smoke checks passed. [GitHub Actions run](https://github.com/CristianCalauz/bird-airspace/actions/runs/46568417078)
 
 ## 2026-12-01 — Change the platform pool size in the browser
 

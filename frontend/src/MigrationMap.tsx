@@ -1,8 +1,9 @@
-import type { FeatureCollection, LineString, Point, Polygon } from 'geojson';
+import type { Feature, FeatureCollection, LineString, Point, Polygon } from 'geojson';
 import { ChevronsRight, Gauge, Globe2, Layers, LocateFixed, Map as MapIcon, Mountain, Navigation, Route, Wind } from 'lucide-react';
-import { LngLat, LngLatBounds, Map, Marker, NavigationControl, ScaleControl, type ExpressionSpecification, type FilterSpecification, type GeoJSONSource, type LineLayerSpecification, type MapLibreEvent, type StyleSpecification } from 'maplibre-gl';
+import { LngLat, LngLatBounds, Map, Marker, NavigationControl, ScaleControl, type ExpressionSpecification, type FilterSpecification, type GeoJSONSource, type LineLayerSpecification, type MapLibreEvent, type MapMouseEvent, type StyleSpecification } from 'maplibre-gl';
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { altitudeReferenceLabel, loadWind, type AltitudeReference, type Archive, type MapRegion, type Observation, type Position, type TrackCoverage, type WindField } from './archive';
+import { AltitudeFixInspector } from './AltitudeFixInspector';
 import type { PositionFocus } from './comparisonLinks';
 import { GROUND_SPEED_BANDS, type GroundSpeedReading } from './groundSpeed';
 import { UTC_DAY_MS } from './replay';
@@ -185,23 +186,45 @@ function fixes(archive: MapArchive, positions: Record<string, Position>, selecte
   return { type: 'FeatureCollection', features };
 }
 
+type AltitudeFix = Feature<Point, { birdId: string; colour: string; altitudeM: number; time: number }>;
+type AltitudeTrack = { id: string; name: string; colour: string; fixes: AltitudeFix[] };
+type AltitudeInspection = { track: AltitudeTrack; index: number };
+
 function recordedAltitudes(tracks: MapArchive['tracks'], selected?: string) {
-  const data: FeatureCollection<Point, { birdId: string; colour: string; altitudeM: number; time: number }> = {
-    type: 'FeatureCollection', features: [],
-  };
-  const readings = tracks.filter(track => selected === undefined || track.id === selected).map(track => {
-    let count = 0;
+  const readings: AltitudeTrack[] = tracks.filter(track => selected === undefined || track.id === selected).map(track => {
+    const fixes: AltitudeFix[] = [];
     for (const { longitude, latitude, altitudeM, time } of track.points) {
       if (typeof altitudeM !== 'number' || !Number.isFinite(altitudeM)) continue;
-      data.features.push({
+      fixes.push({
         type: 'Feature', properties: { birdId: track.id, colour: track.colour, altitudeM, time },
         geometry: { type: 'Point', coordinates: [longitude, latitude] },
       });
-      count++;
     }
-    return { id: track.id, name: track.name, colour: track.colour, count };
+    return { id: track.id, name: track.name, colour: track.colour, fixes };
   });
+  const data: FeatureCollection<Point, AltitudeFix['properties']> = {
+    type: 'FeatureCollection', features: readings.flatMap(track => track.fixes),
+  };
   return { data, readings };
+}
+
+function nearestAltitudeFix(map: Map, point: MapMouseEvent['point'], readings: AltitudeTrack[]) {
+  const globe = map.getProjection()?.type === 'globe';
+  let bestDistance = 12 ** 2;
+  let nearest: AltitudeInspection | undefined;
+  for (const track of readings) {
+    for (const [index, fix] of track.fixes.entries()) {
+      const [longitude, latitude] = fix.geometry.coordinates;
+      const coordinate = new LngLat(longitude, latitude);
+      const projected = map.project(coordinate);
+      const distance = (projected.x - point.x) ** 2 + (projected.y - point.y) ** 2;
+      // A round trip keeps fixes on the far side of the globe out of the hit test.
+      if (distance > bestDistance || (globe && map.unproject(projected).distanceTo(coordinate) > 100)) continue;
+      bestDistance = distance;
+      nearest = { track, index };
+    }
+  }
+  return nearest;
 }
 
 function coveragePolygons(grid: TrackCoverage): FeatureCollection<Polygon, { birds: number }> {
@@ -249,6 +272,7 @@ export type RouteDirectionOverlay = { enabled: boolean; onToggle?: () => void };
 export type AltitudeOverlay = {
   enabled: boolean;
   references: Readonly<Record<string, AltitudeReference | undefined>>;
+  seekByBird?: Readonly<Record<string, ((time: number) => void) | undefined>>;
   onToggle?: () => void;
 };
 
@@ -319,6 +343,7 @@ export function MigrationMap({ archive, positions, selected, onSelect, projectio
   const ready = readyMap !== null;
   const [unavailable, setUnavailable] = useState(false);
   const [windResult, setWindResult] = useState<{ day: string; field?: WindField }>();
+  const [inspected, setInspected] = useState<AltitudeInspection>();
   const shared = selected === undefined;
   const directionLayers = shared ? SHARED_DIRECTION_LAYERS : SOLO_DIRECTION_LAYERS;
   const selectedPosition = selected === undefined ? undefined : positions[selected];
@@ -333,6 +358,9 @@ export function MigrationMap({ archive, positions, selected, onSelect, projectio
   const showAltitude = altitude?.enabled ?? false;
   const altitudeLayer = useMemo(() => showAltitude ? recordedAltitudes(archive.tracks, selected) : undefined,
     [archive.tracks, selected, showAltitude]);
+  const inspection = inspected && altitudeLayer?.readings.includes(inspected.track) ? inspected : undefined;
+  const activeAltitudeFix = inspection?.track.fixes[inspection.index].properties;
+  const seekAltitude = inspection && altitude?.seekByBird?.[inspection.track.id];
   const movementDay = movement?.enabled ? movement.day : undefined;
   const movementDays = movement?.enabled ? movement.daysByBird : undefined;
   const movementRoute = useMemo(() => {
@@ -470,6 +498,10 @@ export function MigrationMap({ archive, positions, selected, onSelect, projectio
           'circle-stroke-color': shared ? ['get', 'colour'] : '#193138',
         },
       });
+      map.addLayer({
+        id: 'inspected-altitude-fix', type: 'circle', source: 'altitude-fixes', filter: NO_TRACK,
+        paint: { 'circle-radius': 9, 'circle-opacity': 0, 'circle-stroke-color': '#f7fff6', 'circle-stroke-width': 2 },
+      });
       addRouteDirection(map, tracks, directionLayers);
       map.addSource('fixes', { type: 'geojson', data: EMPTY });
       map.addLayer({
@@ -599,6 +631,23 @@ export function MigrationMap({ archive, positions, selected, onSelect, projectio
   }, [altitudeLayer, readyMap]);
 
   useEffect(() => {
+    if (!readyMap || readyMap !== mapRef.current || !altitudeLayer?.data.features.length || unavailable) return;
+    const inspect = (event: MapMouseEvent) => {
+      const hit = nearestAltitudeFix(readyMap, event.point, altitudeLayer.readings);
+      if (hit) setInspected(hit);
+    };
+    readyMap.on('click', inspect);
+    return () => { readyMap.off('click', inspect); };
+  }, [altitudeLayer, readyMap, unavailable]);
+
+  useEffect(() => {
+    if (!readyMap || readyMap !== mapRef.current) return;
+    readyMap.setFilter('inspected-altitude-fix', activeAltitudeFix
+      ? ['all', ['==', ['get', 'birdId'], activeAltitudeFix.birdId], ['==', ['get', 'time'], activeAltitudeFix.time]]
+      : NO_TRACK);
+  }, [activeAltitudeFix, readyMap]);
+
+  useEffect(() => {
     const map = mapRef.current;
     if (!map || map !== readyMap) return;
     const completed = progress.flatMap<ExpressionSpecification>(({ id, finishedThrough }) =>
@@ -711,6 +760,14 @@ export function MigrationMap({ archive, positions, selected, onSelect, projectio
     changeFollow?.(false);
   }
 
+  function browseAltitude(track: AltitudeTrack) {
+    const position = positions[track.id];
+    const time = position && position.phase !== 'waiting' ? position.lastFix.time : track.fixes[0].properties.time;
+    let index = track.fixes.length - 1;
+    while (index > 0 && track.fixes[index].properties.time > time) index--;
+    setInspected({ track, index });
+  }
+
   return (<>
     <div className="map-frame" data-projection={projection}>
       <div className="map-canvas" ref={container} role="region"
@@ -814,10 +871,20 @@ export function MigrationMap({ archive, positions, selected, onSelect, projectio
           </span>)}
         </div>
       </div>}
-      {altitudeLayer.readings.map(({ id, name, colour, count }) => <div key={id} className="altitude-reference">
-        <strong><i aria-hidden="true" style={{ background: colour }} />{name}</strong>
-        <span>{count > 0 ? altitudeReferenceLabel(altitude?.references[id]) : 'No GPS altitude readings'}</span>
+      {altitudeLayer.readings.map(track => <div key={track.id} className="altitude-reference">
+        <strong><i aria-hidden="true" style={{ background: track.colour }} />{track.name}</strong>
+        <span>{track.fixes.length > 0 ? altitudeReferenceLabel(altitude?.references[track.id]) : 'No GPS altitude readings'}</span>
+        {track.fixes.length > 0 && <button type="button" className="atlas-action" aria-label={`Browse ${track.name} altitude fixes`}
+          onClick={() => browseAltitude(track)}>Browse fixes</button>}
       </div>)}
+      {altitudeLayer.data.features.length > 0 && !inspection && <span className="altitude-fix-hint">Select a point on the map to inspect its GPS reading.</span>}
+      {inspection && activeAltitudeFix && <AltitudeFixInspector bird={inspection.track.name}
+        time={activeAltitudeFix.time} altitudeM={activeAltitudeFix.altitudeM}
+        reference={altitudeReferenceLabel(altitude?.references[inspection.track.id])}
+        earlier={inspection.index > 0 ? () => setInspected({ ...inspection, index: inspection.index - 1 }) : undefined}
+        later={inspection.index + 1 < inspection.track.fixes.length ? () => setInspected({ ...inspection, index: inspection.index + 1 }) : undefined}
+        onSeek={seekAltitude ? () => seekAltitude(activeAltitudeFix.time) : undefined}
+        onClose={() => setInspected(undefined)} />}
     </div>}
     {!unavailable && showDirection && <div className="direction-key" role="group" aria-label="Route direction legend">
       <ChevronsRight size={15} aria-hidden="true" />

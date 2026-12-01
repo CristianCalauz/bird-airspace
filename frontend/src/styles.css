@@ -76,6 +76,14 @@ svg { flex-shrink: 0; }
 :is(.ground-speed-key, .wind-key, .altitude-key) .coverage-bands { margin-top: 0; }
 :is(.ground-speed-key, .wind-key, .altitude-key) .coverage-bands i { border: 1px solid #29413d66; }
 .altitude-key .coverage-bands i { border-radius: 50%; }
+.altitude-fix-hint { color: var(--muted); }
+.altitude-reference .atlas-action { margin-left: auto; }
+.altitude-fix-inspector { display: grid; gap: .55rem; padding: .65rem; border: 1px solid var(--line); border-radius: .45rem; background: var(--panel); }
+.altitude-fix-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: .4rem; }
+.altitude-fix-reading { display: grid; gap: .2rem; color: var(--muted); }
+.altitude-fix-reading strong { color: var(--ink); font-size: .95rem; }
+.altitude-fix-actions { display: flex; flex-wrap: wrap; gap: .35rem; }
+.altitude-fix-actions .altitude-seek { background: #e7f0df; }
 .map-dot { display: inline-block; width: 9px; height: 9px; border: 1.5px solid #a8e2bb; border-radius: 50%; }
 .map-dot.observed { background: #a8e2bb; }
 .map-dot.stale { border-color: #849a90; }
@@ -650,6 +658,9 @@ svg { flex-shrink: 0; }
   .intro h1 { font-size: 2.78rem; }
   .map-label { letter-spacing: .11em; }
   .map-overlays { top: .55rem; left: .55rem; }
+  .map-overlay-buttons { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .map-overlay-buttons .map-overlay-toggle { min-width: 0; gap: .25rem; padding: .25rem .36rem; text-align: left; font-size: .77rem; }
+  .map-overlay-buttons svg { flex-shrink: 0; }
   .map-legend { padding: .46rem .48rem; font-size: .72rem; }
   .map-legend-row { gap: .44rem; }
   .map-legend span { gap: .24rem; }

@@ -16,6 +16,8 @@ Turn on **Route direction** to see arrows along the selected bird’s GPS track 
 
 Turn on **GPS altitude** for cranes or ospreys to see where the tags recorded higher and lower readings. The legend shows the study’s vertical reference. Journey and comparison links save the layer, including on the shared map. [Crane 15015 and Osprey 52029](http://localhost:8080/?left=crane-2016%2Fcrane-15015&right=osprey-2011%2Fosprey-52029&chart=altitude&align=elapsed&view=paired&layer=altitude&layout=shared#paired-replay)
 
+Select a coloured point or use **Browse fixes** to inspect its UTC time and altitude. **Previous fix** and **Next fix** move through the recorded readings. **Pause at this fix** seeks that bird’s Java replay.
+
 Turn on **Ground speed** to colour the selected bird’s archived route by average kilometres per hour between consecutive fixes. The map leaves GPS gaps open, and the legend shows the average for the current interval. **Share journey** saves the layer. [Linus B at Gibraltar with ground speed](http://localhost:8080/?cohort=first&bird=linus-b&at=2018-09-12T14%3A00%3A32.000Z&layer=speed) · [Sampling method](data/README.md#ground-speed)
 
 In **Compare journeys**, choose **Ground speed** to compare daily averages by calendar date or days since the first fix. The sample list gives the hours covered and opens the first contributing interval on the speed map. [Linus B and Crane 15015 at the same stage of migration](http://localhost:8080/?left=first%2Flinus-b&right=crane-2016%2Fcrane-15015&chart=ground-speed&align=elapsed#comparison-title)

@@ -50,6 +50,7 @@ function BirdReplay({ archive, cohort, choiceKey, register, reportMap, showDiagn
   const positions = useMemo(() => ({ [bird.id]: position }), [bird.id, position]);
   const released = status === 'released';
   const disabled = controlsLocked || !frame || status === 'offline' || released;
+  const seek = useCallback((stamp: number) => command({ action: 'seek', time: stamp }), [command]);
   const progress = (time - start) / Math.max(end - start, 1) * 100;
   const elapsedDay = Math.floor((time - start) / UTC_DAY_MS);
   const sessionId = status === 'connected' ? frame?.id : undefined;
@@ -61,8 +62,8 @@ function BirdReplay({ archive, cohort, choiceKey, register, reportMap, showDiagn
   }, [busy, choiceKey, observeFrames, register, sessionId]);
 
   useEffect(() => {
-    reportMap?.(choiceKey, { archive, position, time, groundSpeed });
-  }, [archive, choiceKey, groundSpeed, position, reportMap, time]);
+    reportMap?.(choiceKey, { archive, position, time, groundSpeed, seek: disabled ? undefined : seek });
+  }, [archive, choiceKey, disabled, groundSpeed, position, reportMap, seek, time]);
 
   useEffect(() => () => reportMap?.(choiceKey), [choiceKey, reportMap]);
 
@@ -73,7 +74,8 @@ function BirdReplay({ archive, cohort, choiceKey, register, reportMap, showDiagn
         movement={{ enabled: layer === 'movement', day: Math.floor(time / UTC_DAY_MS) * UTC_DAY_MS }}
         groundSpeed={{ enabled: showGroundSpeed, tracks: speedTracks }}
         direction={{ enabled: layer === 'direction' }}
-        altitude={layer === 'altitude' ? { enabled: true, references: { [bird.id]: cohort.season.altitudeReference } } : undefined}
+        altitude={layer === 'altitude' ? { enabled: true, references: { [bird.id]: cohort.season.altitudeReference },
+          seekByBird: { [bird.id]: disabled ? undefined : seek } } : undefined}
         wind={layer === 'wind' && cohort.season.hasWind
           ? { enabled: true, available: true, day: new Date(time).toISOString().slice(0, 10) } : undefined}
         label={`${projection === 'globe' ? 'Globe' : 'Map'} of ${bird.name}’s migration route`}
@@ -116,7 +118,7 @@ function BirdReplay({ archive, cohort, choiceKey, register, reportMap, showDiagn
             release: releaseStream, canRelease: !playing, released }} />}
         <AltitudeProfile track={bird} time={time} position={position} start={start} end={end}
           maxGapMillis={archive.maxGapMillis} reference={cohort.season.altitudeReference}
-          canSeek={!disabled} onSeek={stamp => command({ action: 'seek', time: stamp })} />
+          canSeek={!disabled} onSeek={seek} />
       </div>
     </>
   );
@@ -338,6 +340,7 @@ function ReplayPair({ left, right, showDiagnostics, onDiagnosticsChange, layer, 
         ? <SharedReplayMap left={leftMap} right={rightMap} leftRegion={left.cohort.season.region}
             rightRegion={right.cohort.season.region} layer={layer} projection={sharedProjection}
             altitudeReferences={{ left: left.cohort.season.altitudeReference, right: right.cohort.season.altitudeReference }}
+            controlsLocked={sending}
             wind={layer === 'wind' ? { leftAvailable: left.cohort.season.hasWind, rightAvailable: right.cohort.season.hasWind,
               from: windFrom, onChange: onWindFromChange } : undefined}
             onProjectionChange={setSharedProjection} positionView={positionView} />

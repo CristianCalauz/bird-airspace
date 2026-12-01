@@ -62,6 +62,7 @@ function Replay({ archive, cohort, season, target, projection, onProjectionChang
   const appliedTarget = useRef(target);
   const focusedTarget = useRef<OpenJourney | null>(null);
   const controlsDisabled = !frame || status === 'offline';
+  const seek = (stamp: number) => command({ action: 'seek', time: stamp });
 
   useEffect(() => {
     if (appliedTarget.current === target) return;
@@ -97,7 +98,8 @@ function Replay({ archive, cohort, season, target, projection, onProjectionChang
           movement={{ ...movement, day: Math.floor(time / UTC_DAY_MS) * UTC_DAY_MS }}
           groundSpeed={{ ...groundSpeed, tracks: speedTracks }}
           direction={direction}
-          altitude={altitude && { ...altitude, references: { [selectedTrack.id]: season.altitudeReference } }}
+          altitude={altitude && { ...altitude, references: { [selectedTrack.id]: season.altitudeReference },
+            seekByBird: { [selectedTrack.id]: controlsDisabled ? undefined : seek } }}
           region={season.region}
           label={`${projection === 'globe' ? 'Globe' : 'Map'} of ${species.name.toLowerCase()} migration routes`}
           fallback={<MapSummary tracks={[{ bird: selectedTrack, position }]} />} />
@@ -147,7 +149,7 @@ function Replay({ archive, cohort, season, target, projection, onProjectionChang
           </div>
           <AltitudeProfile track={selectedTrack} time={time} position={position} start={start} end={end}
             maxGapMillis={archive.maxGapMillis} reference={season.altitudeReference}
-            canSeek={!controlsDisabled} onSeek={stamp => command({ action: 'seek', time: stamp })} />
+            canSeek={!controlsDisabled} onSeek={seek} />
           <ReplayDiagnostics readMetrics={readMetrics} connected={status === 'connected'} />
         </div>
       </section>

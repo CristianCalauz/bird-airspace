@@ -7,7 +7,7 @@ import type { AltitudeOverlay, MapProjection, PositionView } from './MigrationMa
 import { ReplayMap } from './ReplayMap';
 import { UTC_DAY_MS } from './replay';
 
-export type ReplayMapState = { archive: Archive; position: Position; time: number; groundSpeed?: GroundSpeedReading };
+export type ReplayMapState = { archive: Archive; position: Position; time: number; groundSpeed?: GroundSpeedReading; seek?: (time: number) => void };
 
 const kilometres = new Intl.NumberFormat('en-GB', { maximumFractionDigits: 0 });
 const radians = Math.PI / 180;
@@ -27,11 +27,13 @@ function distanceKm([firstLongitude, firstLatitude]: readonly [number, number],
   return earthRadiusKm * Math.acos(Math.max(-1, Math.min(1, cosine)));
 }
 
-export function SharedReplayMap({ left, right, leftRegion, rightRegion, layer, projection, onProjectionChange, positionView, altitudeReferences, wind }: {
+export function SharedReplayMap({ left, right, leftRegion, rightRegion, layer, projection, onProjectionChange, positionView,
+  altitudeReferences, controlsLocked, wind }: {
   left: ReplayMapState; right: ReplayMapState; leftRegion: MapRegion; rightRegion: MapRegion; layer?: ComparisonLayer;
   projection: MapProjection; onProjectionChange: (projection: MapProjection) => void;
   positionView: PositionView;
   altitudeReferences: AltitudeOverlay['references'];
+  controlsLocked: boolean;
   wind?: { leftAvailable: boolean; rightAvailable: boolean; from?: WindReference; onChange: (reference: WindReference) => void };
 }) {
   const windSelect = useId();
@@ -85,7 +87,8 @@ export function SharedReplayMap({ left, right, leftRegion, rightRegion, layer, p
       onProjectionChange={onProjectionChange} region={region} movement={{ enabled: layer === 'movement', daysByBird }}
       groundSpeed={{ enabled: layer === 'speed', tracks: speedTracks }}
       direction={{ enabled: layer === 'direction' }}
-      altitude={layer === 'altitude' ? { enabled: true, references: altitudeReferences } : undefined}
+      altitude={layer === 'altitude' ? { enabled: true, references: altitudeReferences,
+        seekByBird: controlsLocked ? undefined : { left: left.seek, right: right.seek } } : undefined}
       wind={windDate && { enabled: true, available: true, day: windDate.day }}
       connector={connector} positionView={positionView}
       label={`Shared ${projection === 'globe' ? 'globe' : 'map'} of both migration routes`}
