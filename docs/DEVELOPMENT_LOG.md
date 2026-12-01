@@ -2,6 +2,13 @@
 
 Add the newest dated entry at the top. Record the change or question, what we tried, what the evidence showed, and the next step. Link the relevant commit, demo, screenshot, or benchmark so a future reader can trace the outcome.
 
+## 2026-12-01 — Share the percentage-point chart
+
+- **Share links.** **Share season ranking** captures an open comparison’s percentage-point view. The copied link restores both seasons, the selected latitude settings, and the changes CSV control.
+- **Validation.** The change view requires a valid comparison season and a matching latitude leg. An unfamiliar view value opens the coverage counts.
+- **Verification.** Desktop and phone-width Chrome restored the osprey chart and CSV control from a copied link. Checks covered Back and Forward, combined map and heatmap settings, and a custom northbound chart. All 51 Java tests, 19 frontend tests, and six packaged smoke checks passed.
+- **Next.** Connect the latitude legs in the change chart to the season ranking and map.
+
 ## 2026-12-01 — Export coverage changes as CSV
 
 - **Export.** **Download changes CSV** writes one row per latitude leg and coverage band. The file records both seasons’ counts and shares and uses the chart’s percentage-point calculation before display rounding.

@@ -110,16 +110,17 @@ function ComparisonResults({ primary, comparison, tracks, legs, direction, custo
   </>;
 }
 
-export function SeasonCoverageComparison({ seasons, open, seasonId, onOpenChange, onSeasonChange, ...props }:
+export function SeasonCoverageComparison({ seasons, open, seasonId, onOpenChange, onSeasonChange, showChanges, onChangeView, ...props }:
   CoverageComparison & {
     seasons: MigrationSeason[];
     open: boolean;
     seasonId: string;
     onOpenChange: (open: boolean) => void;
     onSeasonChange: (season: string) => void;
+    showChanges: boolean;
+    onChangeView: (show: boolean) => void;
   }) {
   const field = useId();
-  const [showChanges, setShowChanges] = useState(false);
   const options = seasons.filter(season => season.id !== props.primary.id);
   const comparison = options.find(season => season.id === seasonId);
   if (!options.length) return null;
@@ -135,7 +136,7 @@ export function SeasonCoverageComparison({ seasons, open, seasonId, onOpenChange
         </select>
       </div>
       {comparison && <ComparisonResults key={comparison.id} {...props} comparison={comparison}
-        showChanges={showChanges} onChangeView={setShowChanges} />}
+        showChanges={showChanges} onChangeView={onChangeView} />}
     </div>}
   </details>;
 }
