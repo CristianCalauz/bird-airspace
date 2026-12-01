@@ -1,8 +1,8 @@
 import type { FeatureCollection, LineString, Point, Polygon } from 'geojson';
-import { ChevronsRight, Gauge, Globe2, Layers, LocateFixed, Map as MapIcon, Navigation, Route, Wind } from 'lucide-react';
+import { ChevronsRight, Gauge, Globe2, Layers, LocateFixed, Map as MapIcon, Mountain, Navigation, Route, Wind } from 'lucide-react';
 import { LngLat, LngLatBounds, Map, Marker, NavigationControl, ScaleControl, type ExpressionSpecification, type FilterSpecification, type GeoJSONSource, type LineLayerSpecification, type MapLibreEvent, type StyleSpecification } from 'maplibre-gl';
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { loadWind, type Archive, type MapRegion, type Observation, type Position, type TrackCoverage, type WindField } from './archive';
+import { altitudeReferenceLabel, loadWind, type AltitudeReference, type Archive, type MapRegion, type Observation, type Position, type TrackCoverage, type WindField } from './archive';
 import type { PositionFocus } from './comparisonLinks';
 import { GROUND_SPEED_BANDS, type GroundSpeedReading } from './groundSpeed';
 import { UTC_DAY_MS } from './replay';
@@ -37,6 +37,12 @@ const COVERAGE_BANDS = [
   { minimum: 3, label: '3–5', colour: '#8b70a8' },
   { minimum: 6, label: '6–9', colour: '#b896cf' },
   { minimum: 10, label: '10+', colour: '#efcfff' },
+];
+const ALTITUDE_BANDS = [
+  { minimum: -Infinity, label: '<500', colour: '#75caff' },
+  { minimum: 500, label: '500–<1,000', colour: '#81e3b7' },
+  { minimum: 1_000, label: '1,000–<1,500', colour: '#f6da74' },
+  { minimum: 1_500, label: '1,500+', colour: '#ff9f80' },
 ];
 type MapLabel = [string, number, number, boolean?];
 const WESTERN_LABELS: MapLabel[] = [
@@ -179,6 +185,25 @@ function fixes(archive: MapArchive, positions: Record<string, Position>, selecte
   return { type: 'FeatureCollection', features };
 }
 
+function recordedAltitudes(tracks: MapArchive['tracks'], selected?: string) {
+  const data: FeatureCollection<Point, { birdId: string; colour: string; altitudeM: number; time: number }> = {
+    type: 'FeatureCollection', features: [],
+  };
+  const readings = tracks.filter(track => selected === undefined || track.id === selected).map(track => {
+    let count = 0;
+    for (const { longitude, latitude, altitudeM, time } of track.points) {
+      if (typeof altitudeM !== 'number' || !Number.isFinite(altitudeM)) continue;
+      data.features.push({
+        type: 'Feature', properties: { birdId: track.id, colour: track.colour, altitudeM, time },
+        geometry: { type: 'Point', coordinates: [longitude, latitude] },
+      });
+      count++;
+    }
+    return { id: track.id, name: track.name, colour: track.colour, count };
+  });
+  return { data, readings };
+}
+
 function coveragePolygons(grid: TrackCoverage): FeatureCollection<Polygon, { birds: number }> {
   return {
     type: 'FeatureCollection',
@@ -221,6 +246,11 @@ export type GroundSpeedOverlay = {
   onToggle?: () => void;
 };
 export type RouteDirectionOverlay = { enabled: boolean; onToggle?: () => void };
+export type AltitudeOverlay = {
+  enabled: boolean;
+  references: Readonly<Record<string, AltitudeReference | undefined>>;
+  onToggle?: () => void;
+};
 
 type ReplayConnector = readonly [[number, number], [number, number]];
 export type PositionView = { focus?: PositionFocus; onChange: (focus?: PositionFocus) => void };
@@ -267,6 +297,7 @@ type Props = {
   movement?: MovementOverlay;
   groundSpeed?: GroundSpeedOverlay;
   direction?: RouteDirectionOverlay;
+  altitude?: AltitudeOverlay;
   connector?: ReplayConnector;
   positionView?: PositionView;
   followView?: FollowView;
@@ -276,7 +307,7 @@ type Props = {
 };
 
 export function MigrationMap({ archive, positions, selected, onSelect, projection, onProjectionChange,
-  coverage, wind, movement, groundSpeed, direction, connector, positionView, followView, label, region, fallback }: Props) {
+  coverage, wind, movement, groundSpeed, direction, altitude, connector, positionView, followView, label, region, fallback }: Props) {
   const container = useRef<HTMLDivElement>(null);
   const overlayControls = useRef<HTMLDivElement>(null);
   const mapRef = useRef<Map | null>(null);
@@ -299,6 +330,9 @@ export function MigrationMap({ archive, positions, selected, onSelect, projectio
   const hasMovement = movement !== undefined;
   const hasGroundSpeed = groundSpeed !== undefined;
   const showDirection = direction?.enabled ?? false;
+  const showAltitude = altitude?.enabled ?? false;
+  const altitudeLayer = useMemo(() => showAltitude ? recordedAltitudes(archive.tracks, selected) : undefined,
+    [archive.tracks, selected, showAltitude]);
   const movementDay = movement?.enabled ? movement.day : undefined;
   const movementDays = movement?.enabled ? movement.daysByBird : undefined;
   const movementRoute = useMemo(() => {
@@ -425,6 +459,17 @@ export function MigrationMap({ archive, positions, selected, onSelect, projectio
           },
         });
       }
+      map.addSource('altitude-fixes', { type: 'geojson', data: EMPTY });
+      map.addLayer({
+        id: 'altitude-fixes', type: 'circle', source: 'altitude-fixes',
+        paint: {
+          'circle-radius': ['interpolate', ['linear'], ['zoom'], 2, 2, 8, 4],
+          'circle-color': ['step', ['get', 'altitudeM'], ALTITUDE_BANDS[0].colour,
+            ...ALTITUDE_BANDS.slice(1).flatMap(band => [band.minimum, band.colour])] as ExpressionSpecification,
+          'circle-stroke-width': 0.7,
+          'circle-stroke-color': shared ? ['get', 'colour'] : '#193138',
+        },
+      });
       addRouteDirection(map, tracks, directionLayers);
       map.addSource('fixes', { type: 'geojson', data: EMPTY });
       map.addLayer({
@@ -547,6 +592,11 @@ export function MigrationMap({ archive, positions, selected, onSelect, projectio
       readyMap.setLayoutProperty(id, 'visibility', showDirection ? 'visible' : 'none');
     }
   }, [directionLayers, readyMap, selected, showDirection]);
+
+  useEffect(() => {
+    if (!readyMap || readyMap !== mapRef.current) return;
+    readyMap.getSource<GeoJSONSource>('altitude-fixes')?.setData(altitudeLayer?.data ?? EMPTY);
+  }, [altitudeLayer, readyMap]);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -699,7 +749,7 @@ export function MigrationMap({ archive, positions, selected, onSelect, projectio
           </div>}
           {followView && <button className="map-overlay-toggle" type="button" aria-pressed={following} disabled={!ready}
             onClick={() => changeFollow?.(!following)}><Navigation size={15} aria-hidden="true" /> Follow bird</button>}
-          {(coverage || (wind?.available && wind.onToggle) || movement?.onToggle || groundSpeed?.onToggle || direction?.onToggle)
+          {(coverage || (wind?.available && wind.onToggle) || movement?.onToggle || groundSpeed?.onToggle || direction?.onToggle || altitude?.onToggle)
             && <div className="map-overlay-buttons" role="group" aria-label="Map layers">
             {coverage && <button className="map-overlay-toggle" type="button" aria-pressed={coverage.enabled} disabled={!ready}
               onClick={coverage.onToggle}><Layers size={15} aria-hidden="true" /> Track overlap</button>}
@@ -714,6 +764,8 @@ export function MigrationMap({ archive, positions, selected, onSelect, projectio
               onClick={groundSpeed.onToggle}><Gauge size={15} aria-hidden="true" /> Ground speed</button>}
             {direction?.onToggle && <button className="map-overlay-toggle" type="button" aria-pressed={showDirection} disabled={!ready}
               onClick={direction.onToggle}><ChevronsRight size={15} aria-hidden="true" /> Route direction</button>}
+            {altitude?.onToggle && <button className="map-overlay-toggle" type="button" aria-pressed={showAltitude} disabled={!ready}
+              onClick={altitude.onToggle}><Mountain size={15} aria-hidden="true" /> GPS altitude</button>}
           </div>}
           {coverage?.enabled && <div className="map-overlay-key" role="status">
             {grid ? <>
@@ -753,6 +805,20 @@ export function MigrationMap({ archive, positions, selected, onSelect, projectio
         </div>
       </>}
     </div>
+    {!unavailable && altitudeLayer && <div className="altitude-key" role="group" aria-label="GPS altitude legend">
+      {altitudeLayer.data.features.length > 0 && <div className="altitude-key-scale">
+        <strong>Recorded GPS altitude · m</strong>
+        <div className="coverage-bands">
+          {ALTITUDE_BANDS.map(band => <span key={band.label}>
+            <i aria-hidden="true" style={{ background: band.colour }} />{band.label}
+          </span>)}
+        </div>
+      </div>}
+      {altitudeLayer.readings.map(({ id, name, colour, count }) => <div key={id} className="altitude-reference">
+        <strong><i aria-hidden="true" style={{ background: colour }} />{name}</strong>
+        <span>{count > 0 ? altitudeReferenceLabel(altitude?.references[id]) : 'No GPS altitude readings'}</span>
+      </div>)}
+    </div>}
     {!unavailable && showDirection && <div className="direction-key" role="group" aria-label="Route direction legend">
       <ChevronsRight size={15} aria-hidden="true" />
       {tracks.some(track => (selected === undefined || track.id === selected) && track.chunks.length > 0)

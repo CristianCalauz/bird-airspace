@@ -3,7 +3,7 @@ import { formatSeparation, type Archive, type MapRegion, type Position } from '.
 import { MapSummary } from './BirdInspector';
 import type { ComparisonLayer, WindReference } from './comparisonLinks';
 import type { GroundSpeedReading } from './groundSpeed';
-import type { MapProjection, PositionView } from './MigrationMap';
+import type { AltitudeOverlay, MapProjection, PositionView } from './MigrationMap';
 import { ReplayMap } from './ReplayMap';
 import { UTC_DAY_MS } from './replay';
 
@@ -27,10 +27,11 @@ function distanceKm([firstLongitude, firstLatitude]: readonly [number, number],
   return earthRadiusKm * Math.acos(Math.max(-1, Math.min(1, cosine)));
 }
 
-export function SharedReplayMap({ left, right, leftRegion, rightRegion, layer, projection, onProjectionChange, positionView, wind }: {
+export function SharedReplayMap({ left, right, leftRegion, rightRegion, layer, projection, onProjectionChange, positionView, altitudeReferences, wind }: {
   left: ReplayMapState; right: ReplayMapState; leftRegion: MapRegion; rightRegion: MapRegion; layer?: ComparisonLayer;
   projection: MapProjection; onProjectionChange: (projection: MapProjection) => void;
   positionView: PositionView;
+  altitudeReferences: AltitudeOverlay['references'];
   wind?: { leftAvailable: boolean; rightAvailable: boolean; from?: WindReference; onChange: (reference: WindReference) => void };
 }) {
   const windSelect = useId();
@@ -84,6 +85,7 @@ export function SharedReplayMap({ left, right, leftRegion, rightRegion, layer, p
       onProjectionChange={onProjectionChange} region={region} movement={{ enabled: layer === 'movement', daysByBird }}
       groundSpeed={{ enabled: layer === 'speed', tracks: speedTracks }}
       direction={{ enabled: layer === 'direction' }}
+      altitude={layer === 'altitude' ? { enabled: true, references: altitudeReferences } : undefined}
       wind={windDate && { enabled: true, available: true, day: windDate.day }}
       connector={connector} positionView={positionView}
       label={`Shared ${projection === 'globe' ? 'globe' : 'map'} of both migration routes`}

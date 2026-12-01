@@ -73,6 +73,7 @@ function BirdReplay({ archive, cohort, choiceKey, register, reportMap, showDiagn
         movement={{ enabled: layer === 'movement', day: Math.floor(time / UTC_DAY_MS) * UTC_DAY_MS }}
         groundSpeed={{ enabled: showGroundSpeed, tracks: speedTracks }}
         direction={{ enabled: layer === 'direction' }}
+        altitude={layer === 'altitude' ? { enabled: true, references: { [bird.id]: cohort.season.altitudeReference } } : undefined}
         wind={layer === 'wind' && cohort.season.hasWind
           ? { enabled: true, available: true, day: new Date(time).toISOString().slice(0, 10) } : undefined}
         label={`${projection === 'globe' ? 'Globe' : 'Map'} of ${bird.name}’s migration route`}
@@ -314,6 +315,11 @@ function ReplayPair({ left, right, showDiagnostics, onDiagnosticsChange, layer, 
             <input type="checkbox" checked={layer === 'direction'} onChange={event => onLayerChange(event.target.checked ? 'direction' : undefined)} />
             Show route direction
           </label>
+          {(left.cohort.season.altitudeReference || right.cohort.season.altitudeReference || layer === 'altitude') &&
+            <label className="paired-replay-toggle">
+              <input type="checkbox" checked={layer === 'altitude'} onChange={event => onLayerChange(event.target.checked ? 'altitude' : undefined)} />
+              Show GPS altitude
+            </label>}
           {(left.cohort.season.hasWind || right.cohort.season.hasWind) && <label className="paired-replay-toggle">
             <input type="checkbox" checked={layer === 'wind'} onChange={event => onLayerChange(event.target.checked ? 'wind' : undefined)} />
             Show historical winds
@@ -331,6 +337,7 @@ function ReplayPair({ left, right, showDiagnostics, onDiagnosticsChange, layer, 
       {sharedMap && (leftMap && rightMap
         ? <SharedReplayMap left={leftMap} right={rightMap} leftRegion={left.cohort.season.region}
             rightRegion={right.cohort.season.region} layer={layer} projection={sharedProjection}
+            altitudeReferences={{ left: left.cohort.season.altitudeReference, right: right.cohort.season.altitudeReference }}
             wind={layer === 'wind' ? { leftAvailable: left.cohort.season.hasWind, rightAvailable: right.cohort.season.hasWind,
               from: windFrom, onChange: onWindFromChange } : undefined}
             onProjectionChange={setSharedProjection} positionView={positionView} />

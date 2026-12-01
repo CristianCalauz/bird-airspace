@@ -502,6 +502,11 @@ The local build now includes all 15 white storks and 28,249 retained fixes from 
 - Let visitors choose one to three platform workers for the same three-stork writer comparison. Show how many measured tasks overlap on the shared Java time axis.
 - **Release check.** Verify each count, worker warm-up, input validation, and overlap while both replay streams stay open. Check the selector, retry, and the timelines at 320 pixels.
 
+## v1.88 — Map recorded GPS altitude
+
+- Colour individual crane and osprey fixes using the archived tag altitude. Use the same bands on map and globe, identify each study’s vertical reference, and restore the layer from journey and paired replay links.
+- **Release check.** Match the plotted GPS points to Java’s track response, including zero, negative, and missing readings. Check the separate and shared layouts, a mixed pair with a stork, and touch at 320 pixels.
+
 ## Frontend and deployment
 
 Use **React, TypeScript, Vite, and MapLibre GL JS**. React handles the timeline, filters, and bird inspector. MapLibre handles the basemap, trails, and moving markers with GeoJSON layers. Update the map layers directly between frames so the React interface only renders when its visible state changes. [Vite guide](https://vite.dev/guide/) · [MapLibre route animation example](https://maplibre.org/maplibre-gl-js/docs/examples/animate-a-point-along-a-route/)

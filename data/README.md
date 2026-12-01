@@ -100,6 +100,8 @@ Java returns optional `altitudeM` on the recorded fix, including `lastFix` in a 
 
 In **Compare journeys**, the GPS altitude chart uses the same recorded measurements and gaps. Java returns the measured points and the earliest highest reading for each bird. Elapsed alignment uses the first GPS fix of the track as the origin. Each bird’s card shows its source’s vertical reference. A bird without altitude contributes an empty series.
 
+The **GPS altitude** map layer marks the retained fixes with measured altitude, including zero and negative readings. It uses colour boundaries at 500, 1,000, and 1,500 metres. On the shared map each point’s outline follows the bird’s route colour, and the legend gives the reference for each source. Fixes with missing altitude still contribute to the underlying horizontal route. [MapLibre circle styles](https://maplibre.org/maplibre-style-spec/layers/#circle)
+
 ## Ground speed
 
 Java divides the great-circle distance between consecutive retained GPS fixes by the elapsed hours. The layer uses intervals longer than zero and at most six hours, including intervals that cross midnight UTC. Identical coordinates yield zero. The map shows the average across each whole segment. At an exact fix, the readout uses the interval starting at that fix if one is available. A GPS gap or final fix has no following interval.
