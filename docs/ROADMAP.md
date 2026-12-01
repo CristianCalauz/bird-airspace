@@ -966,6 +966,11 @@ The local build now includes all 15 white storks and 28,249 retained fixes from 
 - Select an overlap band or list entry to show its UTC window for each route in table order. Use the same time conversion as the overlap CSV.
 - **Release check.** Match the four UTC timestamps to Java-based intervals, select the same range from the band and list, and check keyboard and phone controls, swapped and same-season pairs, and a northbound pair.
 
+## v2.80 — Share a selected GPS gap overlap
+
+- Save both exact elapsed endpoints in the comparison link and restore the UTC windows when the loaded routes contain that interval. Carry the same selection in the PDF and paired replay source links.
+- **Release check.** Copy and reopen a selection at desktop and phone widths. Check swapped and same-season routes, a northbound pair, malformed or stale endpoints, and retrying either route request.
+
 ## Frontend and deployment
 
 Use **React, TypeScript, Vite, and MapLibre GL JS**. React handles the timeline, filters, and bird inspector. MapLibre handles the basemap, trails, and moving markers with GeoJSON layers. Update the map layers directly between frames so the React interface only renders when its visible state changes. [Vite guide](https://vite.dev/guide/) · [MapLibre route animation example](https://maplibre.org/maplibre-gl-js/docs/examples/animate-a-point-along-a-route/)

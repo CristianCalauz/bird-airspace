@@ -2,10 +2,12 @@ import { Download } from 'lucide-react';
 import { useId, useState, type CSSProperties } from 'react';
 import type { CrossingGap } from './archive';
 import { calendarReplayLabel } from './comparisonLinks';
-import { elapsedLabel, gapUtcWindow, overlappingGapIntervals } from './crossingSamples';
+import { elapsedLabel, gapUtcWindow } from './crossingSamples';
 import { seasonRouteGapDownload, seasonRouteGapOverlapDownload } from './legSummary';
 import type { SeasonMapGap } from './SeasonLegGapInspector';
 import type { SeasonComparisonRoutes } from './SeasonRouteMeasurements';
+
+export type RouteTimelineGap = SeasonMapGap & { elapsed: CrossingGap };
 
 function elapsedTime(millis: number) {
   return millis === 0 ? '0 h' : elapsedLabel(millis);
@@ -15,18 +17,18 @@ function overlapRange({ from, to }: CrossingGap) {
   return `${elapsedTime(from)} to ${elapsedTime(to)}`;
 }
 
-function RouteGapOverlapLane({ routes, overlaps, maximum }: {
+function RouteGapOverlapLane({ routes, overlaps, maximum, selected, onSelectOverlap }: {
   routes: SeasonComparisonRoutes;
   overlaps: readonly CrossingGap[];
   maximum: number;
+  selected?: CrossingGap;
+  onSelectOverlap: (overlap?: CrossingGap) => void;
 }) {
   const windowsId = useId();
-  const [selectedStart, setSelectedStart] = useState<number>();
-  const selected = overlaps.find(gap => gap.from === selectedStart);
   const duration = overlaps.reduce((total, gap) => total + gap.to - gap.from, 0);
 
-  function toggleOverlap(start: number) {
-    setSelectedStart(current => current === start ? undefined : start);
+  function toggleOverlap(gap: CrossingGap) {
+    onSelectOverlap(selected?.from === gap.from ? undefined : gap);
   }
 
   return <div className="season-route-gap-overlap" role="group" aria-label="GPS gap overlap">
@@ -37,13 +39,13 @@ function RouteGapOverlapLane({ routes, overlaps, maximum }: {
       {overlaps.map(gap => <button key={gap.from} type="button" className="season-route-gap-overlap-band"
         style={{ left: `${100 * gap.from / maximum}%`, width: `${100 * (gap.to - gap.from) / maximum}%` }}
         aria-label={`Overlap from ${overlapRange(gap)} elapsed`} title={overlapRange(gap)}
-        aria-pressed={selectedStart === gap.from} aria-controls={windowsId} onClick={() => toggleOverlap(gap.from)} />)}
+        aria-pressed={selected?.from === gap.from} aria-controls={windowsId} onClick={() => toggleOverlap(gap)} />)}
     </div>
     {overlaps.length > 0 && <details>
       <summary>Overlap intervals</summary>
       <ol>{overlaps.map(gap => <li key={gap.from}>
-        <button type="button" className="atlas-action season-route-gap-overlap-choice" aria-pressed={selectedStart === gap.from}
-          aria-controls={windowsId} onClick={() => toggleOverlap(gap.from)}>
+        <button type="button" className="atlas-action season-route-gap-overlap-choice" aria-pressed={selected?.from === gap.from}
+          aria-controls={windowsId} onClick={() => toggleOverlap(gap)}>
           <span>{overlapRange(gap)}</span><small>{elapsedLabel(gap.to - gap.from)}</small>
         </button>
       </li>)}</ol>
@@ -68,11 +70,14 @@ function RouteGapOverlapLane({ routes, overlaps, maximum }: {
   </div>;
 }
 
-export function SeasonRouteGapTimeline({ from, to, routes, routeGaps }: {
+export function SeasonRouteGapTimeline({ from, to, routes, routeGaps, overlaps, selectedOverlap, onSelectOverlap }: {
   from: number;
   to: number;
   routes: SeasonComparisonRoutes;
-  routeGaps: readonly [readonly SeasonMapGap[], readonly SeasonMapGap[]];
+  routeGaps: readonly [readonly RouteTimelineGap[], readonly RouteTimelineGap[]];
+  overlaps: readonly CrossingGap[];
+  selectedOverlap?: CrossingGap;
+  onSelectOverlap: (overlap?: CrossingGap) => void;
 }) {
   const headingId = useId();
   const fieldId = useId();
@@ -82,12 +87,11 @@ export function SeasonRouteGapTimeline({ from, to, routes, routeGaps }: {
     ...route,
     label: `${route.name} · ${route.season.label}`,
     gaps: routeGaps[index].map(gap => {
-      const elapsed = { from: gap.before.time - route.reading.start.time, to: gap.after.time - route.reading.start.time };
-      const duration = elapsed.to - elapsed.from;
-      const startsAt = elapsedTime(elapsed.from);
+      const duration = gap.elapsed.to - gap.elapsed.from;
+      const startsAt = elapsedTime(gap.elapsed.from);
       const length = elapsedLabel(duration);
       return {
-        ...gap, elapsed, duration,
+        ...gap, duration,
         label: `${length} gap at ${startsAt} elapsed`,
         option: `${length} · +${startsAt}`,
       };
@@ -95,7 +99,6 @@ export function SeasonRouteGapTimeline({ from, to, routes, routeGaps }: {
   }));
   const allGaps = lanes.flatMap(lane => lane.gaps);
   const selected = allGaps.find(gap => gap.id === selectedId);
-  const overlaps = overlappingGapIntervals(lanes[0].gaps.map(gap => gap.elapsed), lanes[1].gaps.map(gap => gap.elapsed));
   const interval = { from, to };
   const download = seasonRouteGapDownload(interval, routes, routeGaps);
   const overlapDownload = seasonRouteGapOverlapDownload(interval, routes, overlaps);
@@ -127,7 +130,8 @@ export function SeasonRouteGapTimeline({ from, to, routes, routeGaps }: {
             onClick={() => setSelectedId(current => current === gap.id ? '' : gap.id)} />)}
         </div>
       </div>)}
-      {allGaps.length > 0 && <RouteGapOverlapLane routes={routes} overlaps={overlaps} maximum={maximum} />}
+      {allGaps.length > 0 && <RouteGapOverlapLane routes={routes} overlaps={overlaps} maximum={maximum}
+        selected={selectedOverlap} onSelectOverlap={onSelectOverlap} />}
     </div>
     {allGaps.length > 0 ? <>
       <div className="compare-field season-route-gap-choice">

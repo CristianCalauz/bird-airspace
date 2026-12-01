@@ -2,6 +2,13 @@
 
 Add the newest dated entry at the top. Record the change or question, what we tried, what the evidence showed, and the next step. Link the relevant commit, demo, screenshot, or benchmark so a future reader can trace the outcome.
 
+## 2026-12-01 — Share a selected GPS gap overlap
+
+- **Links.** **Share season ranking** saves both exact elapsed endpoints with the route pair and any open map gap. The loaded pair must contain those endpoints before the atlas opens both UTC windows. A failed route request retains the pending selection for retry.
+- **PDF.** Chrome treated the source link as an internal destination when the report was printed from that same shared URL. The report now adds a source parameter in that case so the PDF link opens the atlas with the saved selection.
+- **Verification.** Desktop and 320-pixel Chrome restored the four exact UTC timestamps after copying a link, opening the one-page PDF’s source URL, and returning from paired replay. Checks covered swapped and same-season routes, the northbound pair, malformed and stale ranges, and retrying either route. All 51 Java tests, 27 frontend tests and six packaged smoke checks passed. [Open the first osprey overlap locally](http://localhost:8080/?left=first%2Flinus-b&right=more%2Fredrunner&chart=latitude-crossings&crossingSeason=osprey-autumn-2009&seasonLegMetric=coverage&seasonLegFrom=24.5&seasonLegTo=10&seasonLegCompare=osprey-autumn-2008&seasonLegCompareMap=1&seasonLegCompareTrack=osprey-2008%2Fosprey-74991&seasonLegCompareGap=osprey-2008%2Fosprey-74991%2F1221674400000&seasonLegCompareWith=osprey-2009%2Fosprey-74991&seasonLegCompareOverlap=29650458%2F69250458#season-crossings)
+- **Next.** Open the paired replay at the start of a selected overlap using one Java command.
+
 ## 2026-12-01 — Inspect both UTC windows from the overlap timeline
 
 - **Selection.** Choose a band or its entry under **Overlap intervals** to read both routes’ UTC start and end times in table order. The two controls show the same selection, and choosing it again clears the readout.

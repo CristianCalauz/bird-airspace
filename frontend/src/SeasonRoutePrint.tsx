@@ -39,9 +39,19 @@ function SeasonRoutePrintPreview({ selection, close }: { selection: ReportSelect
 
 export function SeasonRoutePrintButton({ from, to, routes, getSourceUrl }: RoutePair & { getSourceUrl: () => URL }) {
   const [selection, setSelection] = useState<ReportSelection>();
+
+  function openPreview() {
+    const source = getSourceUrl();
+    const current = new URL(window.location.href);
+    // Keep the atlas link external when Chromium prints a report from its own shared URL.
+    if (source.origin === current.origin && source.pathname === current.pathname && source.search === current.search) {
+      source.searchParams.set('fromReport', '1');
+    }
+    setSelection({ from, to, routes, sourceUrl: source.href });
+  }
+
   return <>
-    <button type="button" className="atlas-action" aria-haspopup="dialog"
-      onClick={() => setSelection({ from, to, routes, sourceUrl: getSourceUrl().href })}>
+    <button type="button" className="atlas-action" aria-haspopup="dialog" onClick={openPreview}>
       <Printer size={14} aria-hidden="true" /> Print route comparison
     </button>
     {selection && <SeasonRoutePrintPreview selection={selection} close={() => setSelection(undefined)} />}

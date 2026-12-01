@@ -85,6 +85,7 @@ export function SeasonCrossingLegs({ tracks, season, seasons, direction, customL
   if (sharedComparisonMap?.inspection) {
     comparisonMapDescription += sharedInspection?.comparedTrack ? ' with both selected routes' : ' with the inspected route';
     if (sharedInspection?.gapId) comparisonMapDescription += ' and GPS gap';
+    if (sharedInspection?.comparedTrack && sharedInspection.overlap) comparisonMapDescription += ' and overlap';
   }
   const sharedViews = [
     sharedMap ? 'the leg map' : undefined,

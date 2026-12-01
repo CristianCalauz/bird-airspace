@@ -1,15 +1,15 @@
 import { Download, LocateFixed, Play, X } from 'lucide-react';
 import { LngLatBounds, Map, NavigationControl, ScaleControl, type ExpressionSpecification, type MapMouseEvent } from 'maplibre-gl';
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type CSSProperties } from 'react';
-import type { CrossingDirection, MigrationSeason, SeasonCrossingTrack, SeasonLegRoute } from './archive';
+import type { CrossingDirection, CrossingGap, MigrationSeason, SeasonCrossingTrack, SeasonLegRoute } from './archive';
 import type { ComparisonRouteInspection } from './comparisonLinks';
-import { latitudeLabel, pairedCrossingLeg, seasonLegIndex, seasonLegReading } from './crossingSamples';
+import { latitudeLabel, overlappingGapIntervals, pairedCrossingLeg, seasonLegIndex, seasonLegReading } from './crossingSamples';
 import { seasonRouteComparisonDownload, seasonRouteComparisonGeoJson } from './legSummary';
 import { addShadedRelief, migrationMapStyle } from './MigrationMap';
 import type { ComparisonInspectionProps } from './SeasonCoverageComparison';
 import type { CompareSeasonCrossings } from './SeasonCrossingLegs';
-import { SeasonLegGapInspector } from './SeasonLegGapInspector';
-import { SeasonRouteGapTimeline } from './SeasonRouteGapTimeline';
+import { SeasonLegGapInspector, type SeasonMapGap } from './SeasonLegGapInspector';
+import { SeasonRouteGapTimeline, type RouteTimelineGap } from './SeasonRouteGapTimeline';
 import { routeMeasurements, SeasonRouteMeasurements } from './SeasonRouteMeasurements';
 import { SeasonRoutePrintButton } from './SeasonRoutePrint';
 import { addSeasonLegGuides, fitSeasonLegGap, fitSeasonLegRoutes, SEASON_CROSSING_POINTS, SEASON_GAP_COLOUR,
@@ -31,6 +31,10 @@ type ComparisonRouteActions = ComparisonInspectionProps & {
 
 function seasonName(season: MigrationSeason) {
   return `${season.species.name} · ${season.label}`;
+}
+
+function elapsedGaps(gaps: readonly SeasonMapGap[], start: number): RouteTimelineGap[] {
+  return gaps.map(gap => ({ ...gap, elapsed: { from: gap.before.time - start, to: gap.after.time - start } }));
 }
 
 function ComparisonCanvas({ groups, from, to, inspection, onInspect, onCompare, routeSourceUrl, unavailableComparedTrack }:
@@ -74,6 +78,16 @@ function ComparisonCanvas({ groups, from, to, inspection, onInspect, onCompare, 
     [inspectedLayer, inspectedTrack]);
   const comparedGaps = useMemo(() => comparedLayer?.data.gaps.filter(gap => gap.track === compared?.track) ?? [],
     [comparedLayer, compared?.track]);
+  const start = inspected?.reading.start.time;
+  const comparedStart = compared?.reading.start.time;
+  const timeline = useMemo(() => {
+    if (start === undefined || comparedStart === undefined) return;
+    const routeGaps = [elapsedGaps(gaps, start), elapsedGaps(comparedGaps, comparedStart)] as const;
+    const overlaps = overlappingGapIntervals(routeGaps[0].map(gap => gap.elapsed), routeGaps[1].map(gap => gap.elapsed));
+    return { routeGaps, overlaps };
+  }, [gaps, comparedGaps, start, comparedStart]);
+  const savedOverlap = inspection?.overlap;
+  const activeOverlap = savedOverlap && timeline?.overlaps.find(gap => gap.from === savedOverlap.from && gap.to === savedOverlap.to);
   const activeGap = gaps.find(gap => gap.id === inspection?.gapId);
   const gapLayer = inspectedLayer && gaps.length > 0 ? `${inspectedLayer.id}-gap-fixes` : undefined;
   const nearbyRoutes = visibleRoutes.filter(route => nearby.includes(route.track));
@@ -95,9 +109,13 @@ function ComparisonCanvas({ groups, from, to, inspection, onInspect, onCompare, 
   }, [compared?.track, inspectedTrack, onInspect]);
   const inspectGap = useCallback((gapId?: string) => {
     if (inspectedTrack) onInspect({ track: inspectedTrack, gapId, comparedTrack: compared?.track,
-      deferredComparedTrack: inspection?.deferredComparedTrack });
+      deferredComparedTrack: inspection?.deferredComparedTrack, overlap: savedOverlap });
     setNearby([]);
-  }, [compared?.track, inspectedTrack, inspection?.deferredComparedTrack, onInspect]);
+  }, [compared?.track, inspectedTrack, inspection?.deferredComparedTrack, savedOverlap, onInspect]);
+
+  function selectOverlap(overlap?: CrossingGap) {
+    if (compared) onInspect({ track: inspectedTrack, comparedTrack: compared.track, gapId: activeGap?.id, overlap });
+  }
 
   useEffect(() => {
     if (inspection?.pending || (inspection?.deferredComparedTrack && !unavailableComparedTrack)) {
@@ -106,9 +124,11 @@ function ComparisonCanvas({ groups, from, to, inspection, onInspect, onCompare, 
         gapId: activeGap?.id,
         comparedTrack: compared?.track,
         deferredComparedTrack: unavailableComparedTrack,
+        overlap: unavailableComparedTrack ? savedOverlap : activeOverlap,
       } : undefined);
     }
-  }, [activeGap, compared?.track, inspected, inspection?.deferredComparedTrack, inspection?.pending, onInspect, unavailableComparedTrack]);
+  }, [activeGap, activeOverlap, compared?.track, inspected, inspection?.deferredComparedTrack, inspection?.pending,
+    onInspect, savedOverlap, unavailableComparedTrack]);
 
   useEffect(() => {
     if (!container.current) return;
@@ -317,8 +337,9 @@ function ComparisonCanvas({ groups, from, to, inspection, onInspect, onCompare, 
           </dl>
         </>}
       </div>
-      {comparisonColumns && <SeasonRouteGapTimeline key={`${comparisonColumns[0].track}:${comparisonColumns[1].track}`}
-        from={from} to={to} routes={comparisonColumns} routeGaps={[gaps, comparedGaps]} />}
+      {comparisonColumns && timeline && <SeasonRouteGapTimeline key={`${comparisonColumns[0].track}:${comparisonColumns[1].track}`}
+        from={from} to={to} routes={comparisonColumns} routeGaps={timeline.routeGaps} overlaps={timeline.overlaps}
+        selectedOverlap={activeOverlap} onSelectOverlap={selectOverlap} />}
       {comparisonColumns && replay && <button type="button" className="atlas-action"
         onClick={() => onCompare(replay, { left: comparisonColumns[0].track, right: comparisonColumns[1].track })}>
         <Play size={14} aria-hidden="true" /> Replay compared legs
@@ -331,7 +352,7 @@ function ComparisonCanvas({ groups, from, to, inspection, onInspect, onCompare, 
       </button>}
       {comparisonColumns && <SeasonRoutePrintButton from={from} to={to} routes={comparisonColumns}
         getSourceUrl={() => routeSourceUrl({
-          track: comparisonColumns[0].track, comparedTrack: comparisonColumns[1].track, gapId: activeGap?.id,
+          track: comparisonColumns[0].track, comparedTrack: comparisonColumns[1].track, gapId: activeGap?.id, overlap: activeOverlap,
         })} />}
     </section>}
     <SeasonLegGapInspector gaps={gaps} activeGap={activeGap} onSelect={inspectGap} label="Comparison GPS gap details"
