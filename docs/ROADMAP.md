@@ -836,6 +836,11 @@ The local build now includes all 15 white storks and 28,249 retained fixes from 
 - Save the chosen comparison season in **Share season ranking** while the comparison panel is open. Restore the two seasons with the saved direction and latitude settings alongside any saved map or heatmap.
 - **Release check.** Copy and reopen the osprey comparison on desktop and phone. Traverse browser history, check duplicate or retired season IDs, and reopen a custom northbound leg.
 
+## v2.54 — Export the season coverage comparison
+
+- Export the side-by-side comparison as a CSV with two rows per latitude leg. Include season and species names, exact latitude bounds, direction, totals, and each coverage band count.
+- **Release check.** Download the autumn osprey comparison on desktop and phone and match all six rows to Java’s readings. Check a custom northbound leg, a matched leg with zero measured birds, and an unavailable interval.
+
 ## Frontend and deployment
 
 Use **React, TypeScript, Vite, and MapLibre GL JS**. React handles the timeline, filters, and bird inspector. MapLibre handles the basemap, trails, and moving markers with GeoJSON layers. Update the map layers directly between frames so the React interface only renders when its visible state changes. [Vite guide](https://vite.dev/guide/) · [MapLibre route animation example](https://maplibre.org/maplibre-gl-js/docs/examples/animate-a-point-along-a-route/)

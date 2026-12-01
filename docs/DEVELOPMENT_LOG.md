@@ -2,6 +2,13 @@
 
 Add the newest dated entry at the top. Record the change or question, what we tried, what the evidence showed, and the next step. Link the relevant commit, demo, screenshot, or benchmark so a future reader can trace the outcome.
 
+## 2026-12-01 — Export the season coverage comparison
+
+- **Export.** **Download comparison CSV** writes the primary and comparison seasons for each latitude leg in table order. The display and download use the same band counts and bird totals.
+- **Intervals.** The CSV records each season’s latitude bounds and direction. An unavailable interval keeps its season total with blank measurement fields. A matched interval with zero measured birds records zeroes and the missing-bird count.
+- **Verification.** Desktop and phone-width Chrome downloaded identical six-row osprey files with exact Java counts. Checks covered a custom northbound leg, an all-missing season, and an unavailable interval. All 51 Java tests, 17 frontend tests, and six packaged smoke checks passed.
+- **Next.** Show the percentage-point change in each coverage band between the two seasons.
+
 ## 2026-12-01 — Share a season coverage comparison
 
 - **Share links.** **Share season ranking** saves the second season when the comparison panel is open and a season is selected. The dialog lists the views included in the link.

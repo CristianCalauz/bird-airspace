@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { seasonLegReading } from '../src/crossingSamples.ts';
-import { legSummaryDownload, seasonCoverageDownload, seasonLegSummaryDownload } from '../src/legSummary.ts';
+import { legSummaryDownload, seasonCoverageComparisonDownload, seasonCoverageDownload, seasonLegSummaryDownload } from '../src/legSummary.ts';
+import { seasonLegCoverageCounts } from '../src/seasonLegCoverage.ts';
 
 test('exports a northbound leg and distinguishes missing measurements from known zeroes', () => {
   const from = { latitude: -2, times: { left: 100, right: 300 }, longitudes: { left: 37.5, right: 38 }, estimated: { left: false, right: true } };
@@ -60,6 +61,33 @@ test('exports every heatmap cell and preserves known crossings and measured zero
     '"spring-archive",2,measured,"study/a","Åse, ""A""",northbound,0,2,1970-01-01T00:00:00.500Z,1970-01-01T00:00:01.000Z,38.25,38.75,true,false,500,,0,0,1',
     `"spring-archive",1,missing,"study/b","'=B",northbound,-2,0,1970-01-01T00:00:00.100Z,,37.25,,false,,,,,,`,
     `"spring-archive",2,missing,"study/b","'=B",northbound,0,2,,1970-01-01T00:00:01.000Z,,38.75,,false,,,,,`,
+    '',
+  ].join('\r\n'));
+});
+
+test('exports both seasons per leg with exact counts and unavailable intervals', () => {
+  const first = { id: 'spring-2009', label: 'Spring, "2009"', species: { name: 'Osprey' } };
+  const second = { id: 'spring-2008', label: '=Spring 2008', species: { name: 'Vit stork' } };
+  const summary = (measured, coverage) => ({ measured, counts: seasonLegCoverageCounts(coverage) });
+  const rows = [
+    { from: -2, to: 0, seasons: [
+      { season: first, total: 3, summary: summary(2, [0, 0.6, undefined]) },
+      { season: second, total: 2 },
+    ] },
+    { from: 0, to: 2, seasons: [
+      { season: first, total: 3, summary: summary(0, [undefined, undefined, undefined]) },
+      { season: second, total: 2, summary: summary(2, [0.8, 1]) },
+    ] },
+  ];
+  assert.equal(seasonCoverageComparisonDownload('northbound', []), undefined);
+  const file = seasonCoverageComparisonDownload('northbound', rows);
+  assert.equal(file.filename, 'bird-airspace-season-coverage-comparison-spring-2009-vs-spring-2008-2s-to-2n.csv');
+  assert.equal(decodeURIComponent(file.href.split(',')[1]), [
+    '\uFEFFleg_index,season,season_label,species,direction,from_latitude_deg,to_latitude_deg,interval_status,total_birds,measured_birds,coverage_under_50_birds,coverage_50_to_under_75_birds,coverage_75_to_under_90_birds,coverage_90_to_100_birds,missing_birds',
+    '1,"spring-2009","Spring, ""2009""","Osprey",northbound,-2,0,matched,3,2,1,1,0,0,1',
+    `1,"spring-2008","'=Spring 2008","Vit stork",northbound,-2,0,unavailable,2,,,,,,`,
+    '2,"spring-2009","Spring, ""2009""","Osprey",northbound,0,2,matched,3,0,0,0,0,0,3',
+    `2,"spring-2008","'=Spring 2008","Vit stork",northbound,0,2,matched,2,2,0,0,1,1,0`,
     '',
   ].join('\r\n'));
 });

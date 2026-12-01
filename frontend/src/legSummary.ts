@@ -1,7 +1,8 @@
-import type { SeasonCrossingTrack } from './archive';
+import type { CrossingDirection, MigrationSeason, SeasonCrossingTrack } from './archive';
 import { csvDataUrl, csvText } from './csv.ts';
 import type { SeasonRankingSelection } from './comparisonLinks';
 import type { CrossingReplay, seasonLegReading } from './crossingSamples';
+import { SEASON_HEATMAP_BANDS, type SeasonHeatmapBand, type seasonLegCoverageCounts } from './seasonLegCoverage.ts';
 
 export type LegSummaryTrack = { key: string; name: string };
 export type LegSummaryTracks = readonly [LegSummaryTrack, LegSummaryTrack];
@@ -87,4 +88,39 @@ export function seasonCoverageDownload(season: string, legs: readonly LegInterva
   }));
   return legCsvDownload(['season', 'leg_index', 'leg_status', ...COLUMNS], records,
     `bird-airspace-season-coverage-${season}-${latitudeSlug(first.from)}-to-${latitudeSlug(last.to)}.csv`);
+}
+
+const COVERAGE_COMPARISON_COLUMNS = {
+  'under-50': 'coverage_under_50_birds',
+  '50-to-75': 'coverage_50_to_under_75_birds',
+  '75-to-90': 'coverage_75_to_under_90_birds',
+  '90-to-100': 'coverage_90_to_100_birds',
+  missing: 'missing_birds',
+} satisfies Record<SeasonHeatmapBand, string>;
+
+type CoverageComparisonRow = LegInterval & {
+  seasons: readonly {
+    season: Pick<MigrationSeason, 'id' | 'label' | 'species'>;
+    total: number;
+    summary?: { measured: number; counts: ReturnType<typeof seasonLegCoverageCounts> };
+  }[];
+};
+
+export function seasonCoverageComparisonDownload(direction: CrossingDirection, rows: readonly CoverageComparisonRow[]) {
+  const first = rows[0];
+  const last = rows.at(-1);
+  if (!first || !last) return;
+
+  const columns = [
+    'leg_index', 'season', 'season_label', 'species', 'direction', 'from_latitude_deg', 'to_latitude_deg',
+    'interval_status', 'total_birds', 'measured_birds', ...SEASON_HEATMAP_BANDS.map(band => COVERAGE_COMPARISON_COLUMNS[band.id]),
+  ];
+  const records = rows.flatMap(({ from, to, seasons }, index) => seasons.map(({ season, total, summary }) => [
+    index + 1, csvText(season.id), csvText(season.label), csvText(season.species.name), direction, from, to,
+    summary ? 'matched' : 'unavailable', total, summary?.measured,
+    ...SEASON_HEATMAP_BANDS.map((_, position) => summary?.counts[position].count),
+  ].join(',')));
+  const seasonPair = first.seasons.map(({ season }) => season.id).join('-vs-');
+  return legCsvDownload(columns, records,
+    `bird-airspace-season-coverage-comparison-${seasonPair}-${latitudeSlug(first.from)}-to-${latitudeSlug(last.to)}.csv`);
 }

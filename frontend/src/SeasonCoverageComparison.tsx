@@ -1,6 +1,8 @@
+import { Download } from 'lucide-react';
 import { useEffect, useId, useState, type CSSProperties } from 'react';
 import { loadSeasonCrossings, type CrossingDirection, type MigrationSeason, type SeasonCrossingTrack } from './archive';
 import { latitudeLabel, seasonLegReading, type CrossingReference } from './crossingSamples';
+import { seasonCoverageComparisonDownload } from './legSummary';
 import { SeasonCoverageBreakdown } from './SeasonCoverageBreakdown';
 import { SEASON_HEATMAP_BANDS, seasonLegCoverageBandIndex, seasonLegCoverageCounts } from './seasonLegCoverage';
 
@@ -45,7 +47,20 @@ function ComparisonResults({ primary, comparison, tracks, legs, direction, custo
   </p>;
 
   const seasons = [{ season: primary, tracks }, { season: comparison, tracks: comparedTracks }];
+  const rows = legs.map(leg => ({
+    ...leg,
+    seasons: seasons.map(({ season, tracks }) => {
+      const counts = legCounts(tracks, leg);
+      const total = tracks.length;
+      const summary = counts ? { measured: total - counts[seasonLegCoverageBandIndex(undefined)].count, counts } : undefined;
+      return { season, total, summary };
+    }),
+  }));
+  const download = seasonCoverageComparisonDownload(direction, rows);
   return <>
+    {download && <a className="atlas-action season-coverage-comparison-download" href={download.href} download={download.filename}>
+      <Download size={14} aria-hidden="true" /> Download comparison CSV
+    </a>}
     <ul className="season-matrix-key" aria-label="Coverage comparison legend">
       {SEASON_HEATMAP_BANDS.map(({ id, label, colour }) => <li key={id}>
         <span className="season-matrix-swatch" style={{ '--band-bg': colour } as CSSProperties} aria-hidden="true" />{label}
@@ -57,21 +72,18 @@ function ComparisonResults({ primary, comparison, tracks, legs, direction, custo
           <small>{season.species.name}</small>{season.label}
         </th>)}</tr>
       </thead>
-      {legs.map(leg => {
-        const label = `${latitudeLabel(leg.from)} to ${latitudeLabel(leg.to)}`;
+      {rows.map(({ from, to, seasons }) => {
+        const label = `${latitudeLabel(from)} to ${latitudeLabel(to)}`;
         return <tbody key={label}>
           <tr><th colSpan={2} scope="rowgroup">{label}</th></tr>
-          <tr>{seasons.map(({ season, tracks: seasonTracks }) => {
-            const counts = legCounts(seasonTracks, leg);
-            return <td key={season.id}>
-              {counts ? <>
+          <tr>{seasons.map(({ season, total, summary }) => <td key={season.id}>
+              {summary ? <>
                 <div className="season-coverage-comparison-measured">
-                  {seasonTracks.length - counts[seasonLegCoverageBandIndex(undefined)].count} of {seasonTracks.length} measured
+                  {summary.measured} of {total} measured
                 </div>
-                <SeasonCoverageBreakdown label={`${season.species.name} · ${season.label}. ${label}`} counts={counts} />
+                <SeasonCoverageBreakdown label={`${season.species.name} · ${season.label}. ${label}`} counts={summary.counts} />
               </> : <span className="season-coverage-comparison-measured">No matching latitude leg</span>}
-            </td>;
-          })}</tr>
+            </td>)}</tr>
         </tbody>;
       })}
     </table>
