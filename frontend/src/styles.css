@@ -57,6 +57,8 @@ svg { flex-shrink: 0; }
 .map-legend { display: grid; gap: .36rem; padding: .56rem .7rem; font-size: .78rem; }
 .map-legend-row { display: flex; align-items: center; gap: .85rem; color: #edf6ec; }
 .map-legend span { display: flex; gap: .36rem; align-items: center; white-space: nowrap; }
+.map-route-key { flex-wrap: wrap; row-gap: .25rem; }
+.map-trail.subdued { opacity: .45; }
 .latitude-guide-key { flex-wrap: wrap; gap: .22rem .7rem; }
 .map-trail { display: inline-block; width: 1.05rem; border-top: 3px solid var(--trail-colour, #a8e2bb); }
 .map-trail.later { border-top: 2px dashed var(--trail-colour, #a8e2bb); }

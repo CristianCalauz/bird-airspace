@@ -207,6 +207,8 @@ The map and globe draw latitude guides at those limits. Both timelines start at 
 
 Java records cumulative distance at each fix within the leg and at both clipped crossing coordinates. The browser uses the confirmed replay time and interpolates the distance linearly in time within a qualifying segment. The distance stays constant through a longer gap. At the finish, the reading matches the sampled leg total.
 
+The map clips the archived route segments to the crossing coordinates returned by Java. The dashed line shows the sampled route still ahead, and the solid line follows confirmed replay time. A GPS gap splits both lines into separate pieces.
+
 **Crossings by season** includes every track in the selected season. Java analyses each group in the season analysis pool and joins the results with `CompletableFuture`. Concurrent requests for the same season and direction share the reference batch. Choosing another reference latitude uses the same returned profiles. The autumn 2018 sample has eight southbound 38° N crossings across three groups.
 
 A custom latitude applies the same first-crossing rule to one parallel between 90° S and 90° N at up to two decimal places. The season analyses keep the reference profiles cached. Java runs a fresh batch for each custom request. In the Kosovo archive, Ana and Paqe have sampled southbound crossings at the equator and at 2° S.

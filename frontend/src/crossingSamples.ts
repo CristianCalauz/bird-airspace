@@ -4,7 +4,7 @@ import type { ReplaySide, ReplayTimes } from './comparisonLinks';
 export type CrossingReference = { from: number; to?: number };
 export type CrossingLegMetric = 'duration' | 'distance' | 'coverage';
 type CrossingProfiles = [LatitudeCrossing[], LatitudeCrossing[]];
-type PairedCrossing = { latitude: number; times: ReplayTimes };
+type PairedCrossing = { latitude: number; times: ReplayTimes; longitudes?: Record<ReplaySide, number> };
 export type CrossingReplay = {
   from: PairedCrossing;
   to?: PairedCrossing;
@@ -43,7 +43,8 @@ export function pairedCrossing([first, second]: CrossingProfiles, index: number)
   const left = first[index];
   const right = second[index];
   if (!left?.crossing || !right?.crossing || left.latitude !== right.latitude) return;
-  return { latitude: left.latitude, times: { left: left.crossing.time, right: right.crossing.time } };
+  return { latitude: left.latitude, times: { left: left.crossing.time, right: right.crossing.time },
+    longitudes: { left: left.crossing.longitude, right: right.crossing.longitude } };
 }
 
 export function crossingLeg(from: PairedCrossing, to: PairedCrossing) {

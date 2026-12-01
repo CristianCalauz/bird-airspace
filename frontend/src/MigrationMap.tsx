@@ -8,7 +8,7 @@ import type { PositionFocus } from './comparisonLinks';
 import { latitudeLabel, type CrossingReference } from './crossingSamples';
 import { GROUND_SPEED_BANDS, type GroundSpeedReading } from './groundSpeed';
 import { UTC_DAY_MS } from './replay';
-import { chunkRoute, routeInWindow, routeProgress } from './routeProgress';
+import { chunkRoute, clipRouteToLeg, routeInWindow, routeProgress, routeProgressAt, type RouteWindow } from './routeProgress';
 import { isSunlit, nightPolygons, sunPosition, type SunPosition } from './sunlight';
 import { formatWind, formatWindVector, WIND_BANDS, windArrows, windGrid } from './wind';
 import 'maplibre-gl/dist/maplibre-gl.css';
@@ -418,6 +418,7 @@ type Props = {
   connector?: ReplayConnector;
   focusFix?: [number, number];
   latitudeGuides?: CrossingReference;
+  leg?: { bounds: Record<string, RouteWindow>; times: Record<string, number | undefined> };
   positionView?: PositionView;
   followView?: FollowView;
   label: string;
@@ -426,7 +427,7 @@ type Props = {
 };
 
 export function MigrationMap({ archive, positions, selected, onSelect, projection, onProjectionChange,
-  coverage, wind, movement, groundSpeed, direction, altitude, daylight, connector, focusFix, latitudeGuides, positionView, followView, label, region, fallback }: Props) {
+  coverage, wind, movement, groundSpeed, direction, altitude, daylight, connector, focusFix, latitudeGuides, leg, positionView, followView, label, region, fallback }: Props) {
   const container = useRef<HTMLDivElement>(null);
   const overlayControls = useRef<HTMLDivElement>(null);
   const mapRef = useRef<Map | null>(null);
@@ -449,6 +450,21 @@ export function MigrationMap({ archive, positions, selected, onSelect, projectio
   const following = followView?.enabled ?? false;
   const changeFollow = followView?.onChange;
   const tracks = useMemo(() => archive.tracks.map(({ id, colour, segments }) => ({ id, colour, chunks: chunkRoute(segments) })), [archive]);
+  const legBounds = leg?.bounds;
+  const legTimes = leg?.times;
+  const legTracks = useMemo(() => legBounds && archive.tracks.map(({ id, colour, segments }) => ({
+    id, colour, chunks: chunkRoute(clipRouteToLeg(segments, legBounds[id])),
+  })), [archive.tracks, legBounds]);
+  const legExtent = useMemo(() => {
+    if (!legTracks) return undefined;
+    const bounds = new LngLatBounds();
+    for (const track of legTracks) {
+      for (const chunk of track.chunks) {
+        for (const point of chunk) bounds.extend([point.longitude, point.latitude]);
+      }
+    }
+    return bounds.isEmpty() ? undefined : bounds;
+  }, [legTracks]);
   const hasMovement = movement !== undefined;
   const hasGroundSpeed = groundSpeed !== undefined;
   const hasDaylight = daylight !== undefined;
@@ -479,12 +495,13 @@ export function MigrationMap({ archive, positions, selected, onSelect, projectio
     }
     return { bounds, data: lineFeatures(lines), count: lines.reduce((count, line) => count + line.length - 1, 0) };
   }, [archive, movementDay, movementDays, selected]);
-  const progress = useMemo(() => tracks.filter(track => selected === undefined || track.id === selected).map(track => {
+  const progress = useMemo(() => (legTracks ?? tracks).filter(track => selected === undefined || track.id === selected).map(track => {
     const position = positions[track.id];
     const lastFix = position?.phase === 'waiting' ? undefined : position?.lastFix;
-    return { id: track.id, colour: track.colour, lastFixTime: lastFix?.time, ...routeProgress(track.chunks, lastFix?.time,
-      position?.phase === 'estimated' ? position.coordinates : undefined) };
-  }), [positions, selected, tracks]);
+    const line = legTracks ? routeProgressAt(track.chunks, legTimes?.[track.id]) : routeProgress(track.chunks, lastFix?.time,
+      position?.phase === 'estimated' ? position.coordinates : undefined);
+    return { id: track.id, colour: track.colour, lastFixTime: lastFix?.time, ...line };
+  }), [legTimes, legTracks, positions, selected, tracks]);
   const regional = !shared
     && archive.bounds.west >= CORRIDOR_BOUNDS[0][0] && archive.bounds.south >= CORRIDOR_BOUNDS[0][1]
     && archive.bounds.east <= CORRIDOR_BOUNDS[1][0] && archive.bounds.north <= CORRIDOR_BOUNDS[1][1];
@@ -540,9 +557,14 @@ export function MigrationMap({ archive, positions, selected, onSelect, projectio
         ...WIND_LAYER, id: 'wind-arrows', minzoom: WIND_DETAIL_ZOOM,
         filter: ['==', ['get', 'overview'], false],
       });
-      map.addSource('routes', { type: 'geojson', data: routes(tracks) });
+      map.addSource('routes', { type: 'geojson', data: EMPTY });
       map.addSource('active-route', { type: 'geojson', data: EMPTY });
       if (shared) {
+        map.addSource('leg-context-routes', { type: 'geojson', data: EMPTY });
+        map.addLayer({
+          id: 'leg-context-routes', type: 'line', source: 'leg-context-routes', layout: ROUTE_LAYOUT,
+          paint: { 'line-color': ['get', 'colour'], 'line-width': 1.1, 'line-opacity': 0.24 },
+        });
         map.addSource('latitude-guides', { type: 'geojson', data: EMPTY, tolerance: 0 });
         map.addLayer({
           id: 'latitude-guides', type: 'line', source: 'latitude-guides',
@@ -738,6 +760,12 @@ export function MigrationMap({ archive, positions, selected, onSelect, projectio
     if (!focusFix || !readyMap || readyMap !== mapRef.current || unavailable) return;
     fitPositions(readyMap, [focusFix, focusFix], overlayControls.current, REPLAY_FIX_ZOOM);
   }, [focusFix, projection, readyMap, unavailable]);
+
+  useEffect(() => {
+    if (!readyMap || readyMap !== mapRef.current) return;
+    readyMap.getSource<GeoJSONSource>('routes')?.setData(routes(legTracks ?? tracks));
+    readyMap.getSource<GeoJSONSource>('leg-context-routes')?.setData(legTracks ? routes(tracks) : EMPTY);
+  }, [legTracks, readyMap, tracks]);
 
   useEffect(() => {
     if (positionFocus !== 'follow' || !readyMap || readyMap !== mapRef.current || !changePositionFocus || unavailable) return;
@@ -979,9 +1007,10 @@ export function MigrationMap({ archive, positions, selected, onSelect, projectio
               <span><i className="map-dot estimated" /> Estimated</span>
               <span><i className="map-dot stale" /> Last known</span>
             </div>
-            {!speedData.features.length && <div className="map-legend-row">
-              <span><i className="map-trail" /> To replay time</span>
-              <span><i className="map-trail later" /> Later in archive</span>
+            {(legTracks || !speedData.features.length) && <div className="map-legend-row map-route-key">
+              <span><i className="map-trail" /> {legTracks ? 'Covered in leg' : 'To replay time'}</span>
+              <span><i className="map-trail later" /> {legTracks ? 'Later in leg' : 'Later in archive'}</span>
+              {legTracks && <span><i className="map-trail subdued" /> Full routes</span>}
             </div>}
             {startLatitude !== undefined && <div className="map-legend-row latitude-guide-key">
               <span style={{ '--trail-colour': GUIDE_COLOURS.start } as CSSProperties}>
@@ -994,6 +1023,12 @@ export function MigrationMap({ archive, positions, selected, onSelect, projectio
             </div>}
           </div>
           {positionView && <div className="map-overlay-buttons">
+            {legExtent && <button className="map-overlay-toggle" type="button" disabled={!ready}
+              onClick={() => {
+                if (!readyMap || readyMap !== mapRef.current) return;
+                readyMap.fitBounds(legExtent, { padding: positionPadding(readyMap, overlayControls.current), duration: 0, maxZoom: 8 });
+                positionView.onChange(undefined);
+              }}><Route size={15} aria-hidden="true" /> Fit leg</button>}
             <button className="map-overlay-toggle" type="button" disabled={!ready || !connector}
               onClick={() => {
                 if (!readyMap || readyMap !== mapRef.current || !connector) return;

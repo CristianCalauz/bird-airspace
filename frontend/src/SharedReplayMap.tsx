@@ -8,6 +8,7 @@ import type { GroundSpeedReading } from './groundSpeed';
 import type { AltitudeOverlay, MapProjection, PositionView, ReplayWindReading } from './MigrationMap';
 import { ReplayMap } from './ReplayMap';
 import { UTC_DAY_MS } from './replay';
+import type { RouteWindow } from './routeProgress';
 
 export type ReplayMapState = {
   archive: Archive; position: Position; time: number; confirmedTime?: number; groundSpeed?: GroundSpeedReading; seek?: (time: number) => void;
@@ -76,6 +77,18 @@ export function SharedReplayMap({ left, right, leftRegion, rightRegion, layer, p
       },
     };
   }, [leftArchive, rightArchive]);
+  const legBounds = useMemo(() => {
+    const from = crossing?.from;
+    const to = crossing?.to;
+    const startLongitudes = from?.longitudes;
+    const finishLongitudes = to?.longitudes;
+    if (!from || !to || !startLongitudes || !finishLongitudes) return;
+    const windowFor = (side: ReplaySide): RouteWindow => ({
+      from: { time: from.times[side], longitude: startLongitudes[side], latitude: from.latitude },
+      to: { time: to.times[side], longitude: finishLongitudes[side], latitude: to.latitude },
+    });
+    return { left: windowFor('left'), right: windowFor('right') };
+  }, [crossing]);
   const region = useMemo(() => [leftRegion, rightRegion], [leftRegion, rightRegion]);
   const leftDay = Math.floor(left.time / UTC_DAY_MS) * UTC_DAY_MS;
   const rightDay = Math.floor(right.time / UTC_DAY_MS) * UTC_DAY_MS;
@@ -152,6 +165,7 @@ export function SharedReplayMap({ left, right, leftRegion, rightRegion, layer, p
       daylight={{ enabled: Boolean(daylight), time: shadingTime, readings: daylightReadings }}
       connector={connector} positionView={positionView} focusFix={focusFix}
       latitudeGuides={crossing && { from: crossing.from.latitude, to: crossing.to?.latitude }}
+      leg={legBounds && { bounds: legBounds, times: { left: left.confirmedTime, right: right.confirmedTime } }}
       label={`Shared ${projection === 'globe' ? 'globe' : 'map'} of both migration routes`}
       fallback={<MapSummary tracks={[{ bird: first, position: positions.left }, { bird: second, position: positions.right }]} />} />
     <dl className="shared-map-distance">

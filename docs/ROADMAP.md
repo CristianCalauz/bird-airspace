@@ -718,6 +718,11 @@ The local build now includes all 15 white storks and 28,249 retained fixes from 
 - Use Java’s clipped segments to report cumulative leg distance. Show kilometres covered alongside each elapsed timeline, using a shared distance scale and the confirmed time from each replay stream.
 - **Release check.** Follow the 2008 osprey before, during, and after its first long gap. Check that the clock advances during the gap while the distance stays flat. Replay Ana and Paqe from their start crossings to both sampled distance totals.
 
+## v2.31 — Highlight sampled legs on the map and globe
+
+- Clip each sampled route to the chosen crossing coordinates and draw progress from the confirmed clocks. Keep the full routes as faint context and add a control to frame both legs.
+- **Release check.** Compare visible route endpoints to Java’s crossing coordinates, verify progress on the map and globe during replay, and check that the highlight stays split at the osprey GPS gap. Reopen a single crossing to verify the whole-route view.
+
 ## Frontend and deployment
 
 Use **React, TypeScript, Vite, and MapLibre GL JS**. React handles the timeline, filters, and bird inspector. MapLibre handles the basemap, trails, and moving markers with GeoJSON layers. Update the map layers directly between frames so the React interface only renders when its visible state changes. [Vite guide](https://vite.dev/guide/) · [MapLibre route animation example](https://maplibre.org/maplibre-gl-js/docs/examples/animate-a-point-along-a-route/)

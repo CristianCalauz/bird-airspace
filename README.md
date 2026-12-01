@@ -44,6 +44,8 @@ Choose **Resume legs** beside the progress timelines to continue from the two co
 
 **Sampled distance** below each timeline shows kilometres covered at the last time confirmed by Java. Both distance bars use the same kilometre scale. In the 2008 osprey example, the reading stays at 259.3 km through the first 11-hour GPS gap while elapsed time advances. [Distance sampling method](data/README.md#latitude-crossings)
 
+On the shared map and globe, the selected leg is solid up to each confirmed replay time and dashed for the sampled route still ahead. The full migration trails remain faintly visible. Choose **Fit leg** to frame both highlighted routes. [Compare Ana and Paqe partway through the equator-to-2° S leg](http://localhost:8080/?left=kosova-2017%2Fana&right=kosova-2017%2Fpaqe&chart=latitude-crossings&latitude=0&toLatitude=-2&view=paired&layout=shared&crossingFrom=0&crossingTo=-2&leftAt=2017-12-26T10%3A40%3A00.000Z&rightAt=2017-12-29T10%3A10%3A00.000Z#paired-replay)
+
 Open **Crossings by season** in the latitude comparison to see when a whole season’s birds crossed the same latitude. Eight of the 15 autumn 2018 storks have a sampled southbound crossing at 38° N. Select Mirabell and Redrunner to replay crossings that Java estimates were less than four minutes apart. [Open the autumn stork comparison](http://localhost:8080/?left=first%2Flinus-b&right=more%2Fredrunner&chart=latitude-crossings#comparison-title)
 
 Choose **Show crossing map** to see where those crossings sit along the selected latitude. Select a bird on the map or timeline, then choose **Replay selected crossings** once you have two. Clicking overlapping points opens a list of the birds at that location.

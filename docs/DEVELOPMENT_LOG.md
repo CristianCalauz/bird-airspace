@@ -2,6 +2,13 @@
 
 Add the newest dated entry at the top. Record the change or question, what we tried, what the evidence showed, and the next step. Link the relevant commit, demo, screenshot, or benchmark so a future reader can trace the outcome.
 
+## 2026-12-01 — Highlight sampled legs on the map and globe
+
+- **Map.** The chosen leg uses Java’s exact crossing coordinates and the archive’s separate route segments. Solid colour shows the portion covered at each confirmed replay time. The route ahead is dashed, with faint full migration trails for context. **Fit leg** frames both highlighted routes. [Local stork example](../README.md#bird-airspace)
+- **Rendering.** MapLibre keeps the clipped route geometry in its source while playback updates the completed sections and moving tips. The first osprey gap separates the line at both recorded fixes. [Sampling method](../data/README.md#latitude-crossings)
+- **Verification.** Chrome at 1,440 and 320 pixels checked both projections, exact crossing endpoints, partial and finished routes, and the return to full migration trails. All 51 Java tests, six frontend tests, and six packaged smoke checks passed.
+- **Next.** Show the same leg highlight in the individual replay maps.
+
 ## 2026-12-01 — Show sampled distance during leg replay
 
 - **Java.** The leg analysis records the cumulative distance at each fix and both clipped crossing coordinates in the same pass that calculates the total. Gap boundaries have identical distances. [Sampling method](../data/README.md#latitude-crossings)
