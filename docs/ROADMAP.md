@@ -587,6 +587,11 @@ The local build now includes all 15 white storks and 28,249 retained fixes from 
 - Add a shared time slider for completed writer comparisons. Show both executors’ task counts beside the slider and mark the selected instant and task state on each stork’s timeline.
 - **Release check.** Match the counts and states at the start, end, and a point within the run to the Java report. Check keyboard, mouse, and touch input for the shared cursor.
 
+## v2.5 — Share a reproducible scheduling setup
+
+- Save the workload and platform worker count in comparison links. Provide direct portfolio links to the 15-stork trial with one and three workers. Let the recipient start a fresh measurement.
+- **Release check.** Reopen a shared comparison with the same scheduling settings and both replay times. Verify older links and invalid options, and check that browser history restores a setup during an in-flight trial.
+
 ## Frontend and deployment
 
 Use **React, TypeScript, Vite, and MapLibre GL JS**. React handles the timeline, filters, and bird inspector. MapLibre handles the basemap, trails, and moving markers with GeoJSON layers. Update the map layers directly between frames so the React interface only renders when its visible state changes. [Vite guide](https://vite.dev/guide/) · [MapLibre route animation example](https://maplibre.org/maplibre-gl-js/docs/examples/animate-a-point-along-a-route/)

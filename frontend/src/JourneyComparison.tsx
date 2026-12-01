@@ -4,6 +4,7 @@ import { altitudeReferenceLabel, loadAlongTrackWind, loadAltitudeProfile, loadDa
   loadJourneySeparation, loadWindProfile, type AlongTrackWindProfile, type Cohort, type DailyGroundSpeedProfile,
   type DailyMovementProfile, type DailySeparation, type Journey, type RouteAltitudeProfile, type RouteWindProfile, type SeparationSampling } from './archive';
 import { calendarReplayLabel, calendarReplayRange, comparisonUrl, readComparisonLink, utcDayIndex, withinDayLabel, type Alignment, type ComparisonSelection, type DiagnosticPanel, type Metric, type ReplayTimes } from './comparisonLinks';
+import { DEFAULT_WRITER_OPTIONS } from './replay';
 import type { ReplayTarget } from './JourneyLinks';
 import { ShareLink } from './ShareLink';
 import { SeparationChart } from './SeparationChart';
@@ -456,13 +457,15 @@ export function JourneyComparison({ cohorts, replayReady, onReplay }: {
   const selectCalendarDay = (calendarDay: number) => setSelection(current => ({ ...current, calendarDay }));
   const pausedAt = calendarTime !== undefined ? calendarReplayLabel(calendarTime) : selectedDay || offsetMillis
     ? `elapsed day ${selectedDay}${offsetMillis ? ` + ${withinDayLabel(offsetMillis)}` : ''}` : 'their first fixes';
+  const writerShare = view === 'streams' && selection.panels?.includes('scheduling')
+    ? ' The scheduling panel restores its workload and worker count.' : '';
   const shareDescription = view === 'chart' ? 'Open the same two birds, chart, and time alignment.'
     : `Open both replays paused at ${pausedAt}${sharedMap ? ' on a shared map' : ''}${sharedOptions.length ? ` with ${sharedOptions.join(' and ')}` : ''}.`;
   const shareLink = (readTimes?: () => ReplayTimes | undefined) => <ShareLink title="Share comparison" label="Comparison link"
-    description={shareDescription} getUrl={() => comparisonUrl({ ...selection, alignment })}
+    description={shareDescription + writerShare} getUrl={() => comparisonUrl({ ...selection, alignment })}
     alternate={readTimes && {
       label: 'Use both current replay times',
-      description: 'Open each bird paused at the last time Java confirmed when this dialog opened.',
+      description: 'Open each bird paused at the last time Java confirmed when this dialog opened.' + writerShare,
       getUrl: () => {
         const replayTimes = readTimes();
         return replayTimes && comparisonUrl({ ...selection, alignment, replayTimes });
@@ -575,6 +578,8 @@ export function JourneyComparison({ cohorts, replayReady, onReplay }: {
       <SideBySideReplays left={left} right={right} view={view} summaryRef={pairedHeading} shareLink={shareLink}
         layer={selection.layer}
         panels={selection.panels ?? []} onPanelChange={changeDiagnosticPanel}
+        writerOptions={selection.writerOptions ?? DEFAULT_WRITER_OPTIONS}
+        onWriterOptionsChange={writerOptions => setSelection(current => ({ ...current, writerOptions }))}
         sharedMap={sharedMap} positionView={{ focus: positionFocus, onChange: changePositionFocus }}
         windSettings={{ from: selection.windFrom, onChange: windFrom => setSelection(current => ({ ...current, windFrom })),
           replayDates: selection.replayWindDates,
@@ -585,7 +590,8 @@ export function JourneyComparison({ cohorts, replayReady, onReplay }: {
         onSharedMapChange={shared => setSelection(current => ({ ...current, layout: shared ? 'shared' : undefined,
           focus: shared ? current.focus : undefined }))}
         onViewChange={next => setSelection(current => next === 'chart'
-          ? { ...current, view: next, day: undefined, offsetMillis: undefined, calendarTime: undefined, startAt: undefined, focus: undefined, panels: undefined }
+          ? { ...current, view: next, day: undefined, offsetMillis: undefined, calendarTime: undefined, startAt: undefined,
+              focus: undefined, panels: undefined, writerOptions: undefined }
           : { ...current, view: next })} />
     </section>
   );

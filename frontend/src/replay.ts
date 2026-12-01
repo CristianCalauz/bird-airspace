@@ -21,7 +21,8 @@ export type WriterTask = {
   threadId: number;
   frames: { elapsedMs: number; replayTime: number }[];
 };
-export type WriterWorkload = 'sample' | 'season';
+export type WriterComparisonOptions = Readonly<{ workload: 'sample' | 'season'; platformWorkers: number }>;
+export const DEFAULT_WRITER_OPTIONS: WriterComparisonOptions = { workload: 'sample', platformWorkers: 1 };
 export type WriterComparisonReport = { framesPerBird: number; platformWorkers: number; virtual: WriterTask[]; platform: WriterTask[] };
 type Frame = {
   id: string;
@@ -69,7 +70,7 @@ export async function loadWriterPool(signal: AbortSignal): Promise<WriterPool> {
   return response.json() as Promise<WriterPool>;
 }
 
-export async function compareReplayWriters(platformWorkers: number, workload: WriterWorkload, signal: AbortSignal): Promise<WriterComparisonReport | 'busy'> {
+export async function compareReplayWriters({ platformWorkers, workload }: WriterComparisonOptions, signal: AbortSignal): Promise<WriterComparisonReport | 'busy'> {
   const query = new URLSearchParams({ platformWorkers: String(platformWorkers), workload });
   const response = await fetch(`/api/replays/writer-comparison?${query}`, { method: 'POST', signal });
   if (response.status === 429) return 'busy';

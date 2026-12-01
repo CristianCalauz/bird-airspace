@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState, type CSSProperties } from 'react';
-import { compareReplayWriters, type WriterComparisonReport, type WriterTask, type WriterWorkload } from './replay';
+import { compareReplayWriters, type WriterComparisonOptions, type WriterComparisonReport, type WriterTask } from './replay';
 
 const times = new Intl.NumberFormat('en-GB', { maximumFractionDigits: 1 });
 const millis = (value: number) => `${times.format(value)} ms`;
@@ -79,28 +79,37 @@ function ComparisonResults({ framesPerBird, platformWorkers, virtual, platform }
   </figure>;
 }
 
-export function ReplayWriterComparison({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
+type TrialResult = WriterComparisonReport | 'running' | 'busy' | 'failed';
+
+export function ReplayWriterComparison({ open, onOpenChange, options, onOptionsChange }: {
+  open: boolean; onOpenChange: (open: boolean) => void;
+  options: WriterComparisonOptions; onOptionsChange: (options: WriterComparisonOptions) => void;
+}) {
   const workerSelectId = useId();
   const workloadSelectId = useId();
-  const [workload, setWorkload] = useState<WriterWorkload>('sample');
-  const [platformWorkers, setPlatformWorkers] = useState(1);
-  const [result, setResult] = useState<WriterComparisonReport | 'running' | 'busy' | 'failed'>();
+  const [trial, setTrial] = useState<{ options: WriterComparisonOptions; result: TrialResult }>();
+  const result = trial?.options === options ? trial.result : undefined;
+  const { workload, platformWorkers } = options;
   const active = useRef<AbortController>(null);
-  useEffect(() => () => active.current?.abort(), []);
+  useEffect(() => () => {
+    const request = active.current;
+    active.current = null;
+    request?.abort();
+  }, [options]);
 
   async function run() {
     if (active.current) return;
     const request = new AbortController();
     active.current = request;
-    setResult('running');
+    setTrial({ options, result: 'running' });
     try {
       const signal = AbortSignal.any([request.signal, AbortSignal.timeout(10_000)]);
-      const report = await compareReplayWriters(platformWorkers, workload, signal);
-      if (!request.signal.aborted) setResult(report);
+      const report = await compareReplayWriters(options, signal);
+      if (!request.signal.aborted) setTrial({ options, result: report });
     } catch {
-      if (!request.signal.aborted) setResult('failed');
+      if (!request.signal.aborted) setTrial({ options, result: 'failed' });
     } finally {
-      active.current = null;
+      if (active.current === request) active.current = null;
     }
   }
 
@@ -111,20 +120,16 @@ export function ReplayWriterComparison({ open, onOpenChange }: { open: boolean; 
       <form className="writer-comparison-controls" onSubmit={event => { event.preventDefault(); void run(); }}>
         <div className="replay-load-archive">
           <label htmlFor={workloadSelectId}>Workload</label>
-          <select id={workloadSelectId} value={workload} disabled={result === 'running'} onChange={event => {
-            setWorkload(event.target.value === 'season' ? 'season' : 'sample');
-            setResult(undefined);
-          }}>
+          <select id={workloadSelectId} value={workload} disabled={result === 'running'} onChange={event =>
+            onOptionsChange({ ...options, workload: event.target.value === 'season' ? 'season' : 'sample' })}>
             <option value="sample">3 storks</option>
             <option value="season">15 autumn storks</option>
           </select>
         </div>
         <div className="replay-load-archive">
           <label htmlFor={workerSelectId}>Platform workers</label>
-          <select id={workerSelectId} value={platformWorkers} disabled={result === 'running'} onChange={event => {
-            setPlatformWorkers(Number(event.target.value));
-            setResult(undefined);
-          }}>
+          <select id={workerSelectId} value={platformWorkers} disabled={result === 'running'} onChange={event =>
+            onOptionsChange({ ...options, platformWorkers: Number(event.target.value) })}>
             <option value={1}>1</option>
             <option value={2}>2</option>
             <option value={3}>3</option>

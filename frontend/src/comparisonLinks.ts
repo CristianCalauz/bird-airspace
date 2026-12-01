@@ -1,5 +1,5 @@
 import type { Bird, Cohort, SeasonPair, SeparationSampling } from './archive';
-import { UTC_DAY_MS } from './replay';
+import { DEFAULT_WRITER_OPTIONS, UTC_DAY_MS, type WriterComparisonOptions } from './replay';
 
 export type Alignment = 'calendar' | 'elapsed';
 export type Metric = 'distance' | 'movement' | 'ground-speed' | 'wind' | 'along-track-wind' | 'altitude' | 'separation';
@@ -17,6 +17,7 @@ export type ComparisonSelection = {
   alignment?: Alignment;
   view: ComparisonView;
   panels?: DiagnosticPanel[];
+  writerOptions?: WriterComparisonOptions;
   layer?: ComparisonLayer;
   layout?: 'shared';
   focus?: PositionFocus;
@@ -101,6 +102,7 @@ export function readComparisonLink(search: string, cohorts: Cohort[]): Compariso
   const view = requestedView === 'paired' || requestedView === 'streams' ? requestedView : 'chart';
   const requestedPanels = query.get('panels')?.split(',');
   const panels = requestedPanels ? DIAGNOSTIC_PANELS.filter(panel => requestedPanels.includes(panel)) : demo?.panels;
+  const requestedWorkers = unsignedInteger(query.get('platformWorkers') ?? '');
   const layout = view !== 'chart' && query.get('layout') === 'shared' ? 'shared' : undefined;
   const focus = query.get('focus');
   const layer = query.get('layer');
@@ -126,6 +128,10 @@ export function readComparisonLink(search: string, cohorts: Cohort[]): Compariso
     alignment: align === 'calendar' || align === 'elapsed' ? align : undefined,
     view,
     panels: view === 'streams' ? panels : undefined,
+    writerOptions: view === 'streams' ? {
+      workload: query.get('workload') === 'season' ? 'season' : DEFAULT_WRITER_OPTIONS.workload,
+      platformWorkers: requestedWorkers >= 1 && requestedWorkers <= 3 ? requestedWorkers : DEFAULT_WRITER_OPTIONS.platformWorkers,
+    } : undefined,
     layer: view !== 'chart' && (layer === 'movement' || layer === 'speed' || layer === 'wind'
       || layer === 'direction' || layer === 'altitude') ? layer : undefined,
     layout,
@@ -157,8 +163,14 @@ export function comparisonUrl(selection: ComparisonSelection & { alignment: Alig
   }
   if (selection.view !== 'chart') {
     url.searchParams.set('view', selection.view);
-    if (selection.view === 'streams' && selection.panels?.length) {
-      url.searchParams.set('panels', DIAGNOSTIC_PANELS.filter(panel => selection.panels?.includes(panel)).join(','));
+    if (selection.view === 'streams') {
+      if (selection.panels?.length) {
+        url.searchParams.set('panels', DIAGNOSTIC_PANELS.filter(panel => selection.panels?.includes(panel)).join(','));
+      }
+      if (selection.writerOptions?.workload === 'season') url.searchParams.set('workload', 'season');
+      if (selection.writerOptions && selection.writerOptions.platformWorkers !== DEFAULT_WRITER_OPTIONS.platformWorkers) {
+        url.searchParams.set('platformWorkers', String(selection.writerOptions.platformWorkers));
+      }
     }
     if (selection.layer) url.searchParams.set('layer', selection.layer);
     if (selection.layout) url.searchParams.set('layout', selection.layout);

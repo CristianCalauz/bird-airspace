@@ -2,10 +2,16 @@
 
 Add the newest dated entry at the top. Record the change or question, what we tried, what the evidence showed, and the next step. Link the relevant commit, demo, screenshot, or benchmark so a future reader can trace the outcome.
 
+## 2026-12-01 — Share a reproducible scheduling setup
+
+- **Browser.** Comparison links now restore the workload and platform worker count along with the selected birds, times, and open panels. Added direct links to the 15-stork experiment with one and three workers. Visitors press **Run writer comparison** to collect fresh Java timings. [Local scheduling links](../README.md#bird-airspace)
+- **Navigation.** The scheduling panel uses the comparison’s route state. Following history to a different setup clears the previous result and aborts its browser request when still pending.
+- **Verification.** At 1,440 and 320 pixels, Chrome restored a 15-stork, three-worker share and matched each saved replay time to Java’s first paused frame. Older and invalid links opened with the default setup, and visiting or navigating between setups kept the trial idle until Run. All 39 Java tests and six packaged smoke checks passed.
+
 ## 2026-12-01 — Inspect task states at a shared time
 
 - **Browser.** Added an elapsed-time slider to completed writer comparisons. Both charts mark the chosen time, each stork’s row shows its state, and the table counts waiting, running, and finished tasks for both executors. The browser derives these values from the report’s start and finish timestamps. [Measurement method](REPLAY_BENCHMARK.md#live-writer-comparison)
-- **Verification.** In one 15-stork run at 204 ms, all 15 virtual tasks were running. The platform pool had one running and 14 waiting. Chrome matched the cursor, counts, and row labels to the Java timings at the start, finish, and intermediate points at 1,440 and 320 pixels. A shorter platform label kept the phone table readable. All 39 Java tests and six packaged smoke checks passed.
+- **Verification.** In one 15-stork run at 204 ms, all 15 virtual tasks were running. The platform pool had one running and 14 waiting. Chrome matched the cursor, counts, and row labels to the Java timings at the start, finish, and intermediate points at 1,440 and 320 pixels. A shorter platform label kept the phone table readable. All 39 Java tests and six packaged smoke checks passed. [GitHub Actions run](https://github.com/CristianCalauz/bird-airspace/actions/runs/46592776333)
 
 ## 2026-12-01 — Compare scheduling across the autumn stork archive
 
