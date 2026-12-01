@@ -199,6 +199,8 @@ The chart places each point at its first contributing fix. For elapsed alignment
 
 The chart uses the four reference latitudes from the osprey study. Java scans the archived fixes for the first pair that reaches each latitude in the selected direction. A pair must be no more than six hours apart. If the second fix lands on the latitude, Java returns that fix. Between fixes, it uses linear interpolation for longitude and time and rounds time to the nearest millisecond for replay. A missing crossing leaves its row open. [Study methods and reference latitudes](https://nsojournals.onlinelibrary.wiley.com/doi/10.1111/jav.03016)
 
+**Time between crossings** compares adjacent reference latitudes when both birds have sampled crossings in chronological order. The elapsed interval includes any time spent stopped and any GPS gaps within the leg. Playback uses the two crossing times as the limits for each Java session.
+
 ### Wind along track
 
 Java selects the first pair of consecutive fixes each UTC day that are at least 10 km apart and at most six hours apart. Both fixes must fall on the same UTC date. The 10 km threshold is an atlas choice to filter short changes in position. Java uses the initial great-circle bearing of the pair and looks up the daily 850 hPa wind at the grid point nearest the first fix. [Great-circle course formula](https://ntrs.nasa.gov/api/citations/20050186557/downloads/20050186557.pdf) · [NOAA wind source](#historical-wind)

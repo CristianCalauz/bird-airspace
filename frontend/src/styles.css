@@ -400,9 +400,9 @@ svg { flex-shrink: 0; }
 .journey-chart { display: block; width: 100%; height: clamp(230px, 33vw, 320px); margin-block: .6rem .55rem; }
 .latitude-crossings { margin-top: .65rem; }
 .crossing-axis { display: flex; justify-content: space-between; gap: .35rem; margin: .65rem .55rem .2rem; color: var(--muted); font-size: .83rem; }
-.crossing-list { display: grid; gap: .45rem; margin: 0; padding: 0; list-style: none; }
-.crossing-list > li { padding: .55rem .65rem; border: 1px solid var(--line); border-radius: .45rem; background: #f7f9f3; }
-.crossing-list h3 { margin: 0; color: var(--accent); font-size: .94rem; }
+.crossing-list, .crossing-legs ul { display: grid; gap: .45rem; margin: 0; padding: 0; list-style: none; }
+.crossing-list > li, .crossing-legs li { padding: .55rem .65rem; border: 1px solid var(--line); border-radius: .45rem; background: #f7f9f3; }
+.crossing-list h3, .crossing-legs h4 { margin: 0; color: var(--accent); font-size: .94rem; }
 .crossing-track { position: relative; height: 1.35rem; margin: .12rem 5px .35rem; background: linear-gradient(#d2ddd1, #d2ddd1) center / 100% 1px no-repeat; }
 .crossing-track i { position: absolute; top: 32%; width: .65rem; height: .65rem; border: 1px solid #fff; border-radius: 50%; transform: translate(-50%, -50%); }
 .crossing-track i[data-side="1"] { top: 68%; }
@@ -411,7 +411,11 @@ svg { flex-shrink: 0; }
 .crossing-readings dt i { flex: 0 0 .45rem; height: .45rem; border-radius: 50%; }
 .crossing-readings dd { margin: .12rem 0 0; color: var(--muted); }
 .crossing-readings time { display: block; }
-.crossing-list button { margin-top: .38rem; }
+.crossing-list button, .crossing-legs button { margin-top: .38rem; }
+.crossing-legs h3 { margin: .9rem 0 .4rem; color: var(--accent); font-size: 1rem; }
+.crossing-leg-readings { margin-top: .35rem; }
+.crossing-leg-bar { display: block; overflow: hidden; height: .42rem; margin-block: .3rem .2rem; border-radius: .3rem; background: #e0e7de; }
+.crossing-leg-bar i { display: block; height: 100%; border-radius: inherit; }
 .journey-summaries { display: grid; grid-template-columns: 1fr 1fr; align-items: start; gap: .85rem; }
 .journey-summary { min-width: 0; padding: .7rem .82rem; border: 1px solid var(--line); border-radius: .6rem; background: #f7f9f3; }
 .journey-totals { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: .3rem .6rem; }

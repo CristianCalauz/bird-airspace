@@ -86,7 +86,9 @@ async function postReplay<T>(path: string, payload: unknown, signal?: AbortSigna
   return response.json() as Promise<T>;
 }
 
-export function commandReplayPair(action: PairedReplayAction, left: { id: string; time?: number }, right: { id: string; time?: number }, until?: number) {
+type PairTarget = { id: string; time?: number; until?: number };
+
+export function commandReplayPair(action: PairedReplayAction, left: PairTarget, right: PairTarget, until?: number) {
   return postReplay<{ left: Frame; right: Frame }>('/api/replays/paired-commands', { action, left, right, until }, AbortSignal.timeout(10_000));
 }
 

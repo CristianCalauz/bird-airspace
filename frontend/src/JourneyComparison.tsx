@@ -544,10 +544,10 @@ export function JourneyComparison({ cohorts, replayReady, onReplay, primary = fa
     pairedHeading.current?.focus({ preventScroll: true });
   }
 
-  function replayCrossing(replayTimes: ReplayTimes) {
+  function replayCrossing(replayTimes: ReplayTimes, until?: ReplayTimes) {
     setSelection(current => ({
-      ...current, layout: 'shared', view: current.view === 'chart' ? 'paired' : current.view, focus: 'positions',
-      calendarTime: undefined, day: undefined, offsetMillis: undefined, startAt: { replayTimes },
+      ...current, layout: 'shared', view: current.view === 'chart' ? 'paired' : current.view, focus: until ? 'follow' : 'positions',
+      calendarTime: undefined, day: undefined, offsetMillis: undefined, startAt: { replayTimes, until },
     }));
     pairedHeading.current?.scrollIntoView({ block: 'start' });
     pairedHeading.current?.focus({ preventScroll: true });

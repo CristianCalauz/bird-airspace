@@ -2,6 +2,12 @@
 
 Add the newest dated entry at the top. Record the change or question, what we tried, what the evidence showed, and the next step. Link the relevant commit, demo, screenshot, or benchmark so a future reader can trace the outcome.
 
+## 2026-12-01 — Compare and replay the time between crossings
+
+- **Comparison.** Adjacent sampled crossings give elapsed times on a shared scale. From 24.5° N to 10° N, Osprey 74991 took 7 d 6 h 6 min in 2008 and 6 d 1 h 26 min in 2009, rounded to the minute. **Play both legs** follows both birds, and the default share link opens them paused at their leg starts. [Local comparison](../README.md#bird-airspace) · [Sampling method](../data/README.md#latitude-crossings)
+- **Java.** A paired `play` can now take distinct start and end times for each replay. Java validates both windows before restarting either clock and anchors both at the same monotonic instant. The shorter 2009 leg stopped at its interpolated 10° N crossing while the 2008 replay continued. [Replay API](../README.md#replay-api)
+- **Verification.** Chrome at 1,440 and 320 pixels checked both durations, map follow, missing crossings, both final positions, a restart in the same sessions, and saved start times. The packaged API check verifies that an out-of-range window leaves both sessions unchanged. All 45 Java tests, two solar geometry tests and six packaged smoke checks passed.
+
 ## 2026-12-01 — Resume two routes from their current positions
 
 - **Java.** One `resume` command samples both session clocks under their existing ordered locks. Each keeps its current position and playback speed and runs through its own final fix. A finished session stays at that fix. [Replay API](../README.md#replay-api)

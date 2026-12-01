@@ -662,6 +662,21 @@ async function checkPairedReplays(cohorts) {
           ]);
           assert.equal(leftContinued.writerConnection, leftReset.writerConnection);
           assert.equal(rightContinued.writerConnection, rightReset.writerConnection);
+
+          const window = { action: 'play', left: { id: leftId, time: left.time, until: left.time + 21_600_000 },
+            right: { id: rightId, time: resumed.time, until: resumed.time + 43_200_000 } };
+          await send('/api/replays/paired-commands', { ...window, right: { ...window.right, until: Date.UTC(2100, 0, 1) } }, 400);
+          const legs = await send('/api/replays/paired-commands', window, 200);
+          assert.equal(legs.left.revision, continued.left.revision + 1, 'invalid bounds leave the stork unchanged');
+          assert.equal(legs.right.revision, continued.right.revision + 1, 'invalid bounds leave the crane unchanged');
+          assert.equal(legs.left.time, window.left.time);
+          assert.equal(legs.right.time, window.right.time);
+          const [leftEnd, rightEnd] = await Promise.all([
+            leftNext(frame => frame.revision === legs.left.revision && !frame.playing),
+            rightNext(frame => frame.revision === legs.right.revision && !frame.playing),
+          ]);
+          assert.equal(leftEnd.time, window.left.until);
+          assert.equal(rightEnd.time, window.right.until);
           console.log(`Crane Java writer wait: ${heartbeat.writerWaitMs.toFixed(1)} ms initially, ${resumed.writerWaitMs.toFixed(1)} ms after reconnect`);
         }, streamTimeout);
       }, streamTimeout);

@@ -246,6 +246,36 @@ class ReplaySessionTest {
     }
 
     @Test
+    void pairedPlaybackStopsEachSessionAtItsOwnEnd() throws IOException {
+        var archive = archive();
+        long start = archive.catalogue().start();
+        var now = new AtomicLong();
+        var first = new ReplaySession(archive, null, start, now::get);
+        var second = new ReplaySession(archive, null, start, now::get);
+        long firstEnd = start + DAY / 2;
+        long secondEnd = start + DAY;
+
+        var started = ReplaySession.applyTogether(first, new ReplaySession.Command("play", start + DAY / 4, null, firstEnd),
+                second, new ReplaySession.Command("play", start + DAY / 2, null, secondEnd), now::get);
+        assertThat(started.left().time()).isEqualTo(start + DAY / 4);
+        assertThat(started.right().time()).isEqualTo(start + DAY / 2);
+
+        now.set(Duration.ofMillis(250).toNanos());
+        var firstFinished = first.initialState();
+        var secondAdvancing = second.initialState();
+        assertThat(firstFinished.time()).isEqualTo(firstEnd);
+        assertThat(firstFinished.playing()).isFalse();
+        assertThat(secondAdvancing.time()).isEqualTo(start + 3 * DAY / 4);
+        assertThat(secondAdvancing.playing()).isTrue();
+
+        now.set(Duration.ofSeconds(1).toNanos());
+        var secondFinished = second.initialState();
+        assertThat(secondFinished.time()).isEqualTo(secondEnd);
+        assertThat(secondFinished.playing()).isFalse();
+        assertThat(first.initialState().time()).isEqualTo(firstEnd);
+    }
+
+    @Test
     void aClosedSessionLeavesItsPartnerUntouched() throws IOException {
         var archive = archive();
         long start = archive.catalogue().start();

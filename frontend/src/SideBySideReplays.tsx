@@ -17,7 +17,7 @@ import { SharedReplayMap, type ReplayMapState, type SharedReplayClock, type Shar
 import { calendarReplayLabel, lastSharedReplayDay, withinDayLabel, type ComparisonLayer, type ComparisonView, type DiagnosticPanel, type ReplayTimes } from './comparisonLinks';
 
 export type JourneyChoice = { cohort: Cohort; bird: Bird; key: string; name: string };
-export type ReplayStart = { elapsedMillis: number } | { calendarTime: number } | { replayTimes: ReplayTimes };
+export type ReplayStart = { elapsedMillis: number } | { calendarTime: number } | { replayTimes: ReplayTimes; until?: ReplayTimes };
 type CalendarReplay = { start: number; end: number; time?: number; onChange: (time: number | undefined, seek: boolean) => void };
 
 const date = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
@@ -201,7 +201,8 @@ function ReplayPair({ left, right, showDiagnostics, onDiagnosticsChange, layer, 
   const [sending, setSending] = useState(false);
   const [result, setResult] = useState<SharedCommandResult>();
   const delivery = useRef<AbortController>(null);
-  const appliedStart = useRef(startAt);
+  const playbackEnds = startAt && 'replayTimes' in startAt ? startAt.until : undefined;
+  const appliedStart = useRef(playbackEnds ? undefined : startAt);
   const maximum = lastSharedReplayDay(left.bird, right.bird);
   const utcTime = calendar?.time;
   const calendarEnd = calendar?.end;
@@ -252,6 +253,7 @@ function ReplayPair({ left, right, showDiagnostics, onDiagnosticsChange, layer, 
     if (!ready) return;
     const times = action === 'seek' || action === 'play' ? replayTimesAt(left.bird, right.bird, target) : undefined;
     const until = action === 'play' && target && 'calendarTime' in target ? calendarEnd : undefined;
+    const ends = action === 'play' && target && 'replayTimes' in target ? target.until : undefined;
     const utcGap = action === 'resume' || (target !== undefined && !('elapsedMillis' in target));
     const pair = { leftId: leftReplay.id, rightId: rightReplay.id };
     setSending(true);
@@ -272,7 +274,9 @@ function ReplayPair({ left, right, showDiagnostics, onDiagnosticsChange, layer, 
     }
 
     try {
-      const frames = await commandReplayPair(action, { id: pair.leftId, time: times?.left }, { id: pair.rightId, time: times?.right }, until);
+      const frames = await commandReplayPair(action,
+        { id: pair.leftId, time: times?.left, until: ends?.left },
+        { id: pair.rightId, time: times?.right, until: ends?.right }, until);
       const roundTripMs = performance.now() - started;
       if (frames.left.id !== pair.leftId || frames.right.id !== pair.rightId) throw new Error('Unexpected replay in paired command response');
       const originGap = utcGap ? 0 : left.bird.start - right.bird.start;
@@ -294,9 +298,9 @@ function ReplayPair({ left, right, showDiagnostics, onDiagnosticsChange, layer, 
       appliedStart.current = undefined;
     } else if (ready && appliedStart.current !== startAt) {
       appliedStart.current = startAt;
-      void sendToBoth('seek', startAt);
+      void sendToBoth(playbackEnds ? 'play' : 'seek', startAt);
     }
-  }, [ready, sendToBoth, startAt]);
+  }, [playbackEnds, ready, sendToBoth, startAt]);
 
   return (
     <>
