@@ -430,6 +430,21 @@ svg { flex-shrink: 0; }
 .season-crossing-filters, .season-crossing-controls { display: flex; flex-wrap: wrap; align-items: end; gap: .45rem .65rem; }
 .season-crossing-controls { margin-top: .55rem; }
 .season-crossing-controls .atlas-action[aria-pressed="true"] { border-color: #a1beab; background: #dfeee2; }
+.season-leg-heatmap { width: fit-content; max-width: 100%; margin-block: .65rem; border: 1px solid var(--line); border-radius: .45rem; background: var(--panel); }
+.season-leg-heatmap > summary { padding: .55rem .68rem; color: var(--accent); font-size: .88rem; font-weight: 700; cursor: pointer; }
+.season-leg-heatmap-body { padding: 0 .65rem .65rem; }
+.season-leg-heatmap .season-matrix-key { margin-top: .2rem; }
+.season-coverage-matrix thead th { padding: 0; }
+.season-coverage-matrix thead th:first-child { padding: .32rem .42rem; }
+.season-coverage-matrix :is(th, td)[data-current="true"] { background-color: #dfece0; }
+.season-coverage-matrix button { width: 100%; min-height: 2.75rem; border: 0; color: var(--ink); }
+.season-coverage-matrix thead button { padding: .36rem .55rem; background: transparent; font-weight: 700; }
+.season-coverage-matrix thead button small { display: block; margin-top: .16rem; color: var(--muted); font-size: .73rem; font-weight: 400; white-space: nowrap; }
+.season-coverage-matrix td { min-width: 7rem; }
+.season-heatmap-cell { padding: .25rem; border-radius: .24rem; background: var(--band-bg, #edf1e6); font-weight: 700; font-variant-numeric: tabular-nums; }
+.season-heatmap-cell[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--accent); }
+.season-coverage-matrix button:enabled:hover { text-decoration: underline; }
+.season-coverage-matrix button:focus-visible { outline-offset: -3px; }
 .season-crossing-axis { display: flex; justify-content: space-between; gap: .35rem; margin: .6rem .72rem .25rem; color: var(--muted); font-size: .8rem; }
 .season-crossing-list { display: grid; gap: .32rem; margin: 0; padding: 0; list-style: none; }
 .season-crossing-list li { padding: .3rem .5rem; border: 1px solid var(--line); border-radius: .42rem; background: var(--panel); }

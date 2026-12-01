@@ -2,6 +2,13 @@
 
 Add the newest dated entry at the top. Record the change or question, what we tried, what the evidence showed, and the next step. Link the relevant commit, demo, screenshot, or benchmark so a future reader can trace the outcome.
 
+## 2026-12-01 — Compare coverage across latitude legs
+
+- **Heatmap.** The season panel shows coverage for each bird and latitude leg using the Java measurements already loaded for the ranking. Column headings count the measured birds. Missing measurements appear as dashes and measured zero coverage appears as 0%.
+- **Selection.** A column heading opens its leg, and a measured cell also selects the bird. Switching to another leg clears the previous pair. The ranking, chart, and map use the heatmap’s selection.
+- **Verification.** Chrome at 1,440 and 320 pixels matched Java’s values and coverage bands. The six autumn 2009 ospreys had two, four, and two measured birds across the three reference legs. The checks covered the sticky labels, keyboard and touch, empty columns, a northbound custom leg, and a measured zero fixture. All 51 Java tests, 14 frontend tests, and six packaged smoke checks passed.
+- **Next.** Export all latitude-leg readings for the selected season in one CSV.
+
 ## 2026-12-01 — Compare sampled distance and GPS coverage
 
 - **Chart.** The scatterplot shows the two Java measurements together. GPS coverage runs from 0% to 100% and sampled distance starts at zero. Birds with measured zero distance appear on the baseline. The ranking carries any birds whose distance is unavailable.

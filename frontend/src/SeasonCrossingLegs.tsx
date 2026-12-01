@@ -2,9 +2,10 @@ import { Download, Map, Palette, Play } from 'lucide-react';
 import { lazy, Suspense, useCallback, useId, useMemo, useRef, useState } from 'react';
 import type { CrossingDirection, SeasonCrossingTrack } from './archive';
 import type { SeasonRankingSelection } from './comparisonLinks';
-import { coverageLabel, elapsedLabel, latitudeLabel, pairedCrossingLeg, sampledDistanceLabel, type CrossingReplay } from './crossingSamples';
+import { coverageLabel, elapsedLabel, latitudeLabel, pairedCrossingLeg, sampledDistanceLabel, seasonLegReading, type CrossingReplay } from './crossingSamples';
 import { seasonLegSummaryDownload } from './legSummary';
 import { SEASON_LEG_COVERAGE_BANDS, seasonLegCoverageColour } from './seasonLegCoverage';
+import { SeasonLegHeatmap } from './SeasonLegHeatmap';
 import { SeasonLegScatter } from './SeasonLegScatter';
 import { ShareLink } from './ShareLink';
 
@@ -26,23 +27,15 @@ export function SeasonCrossingLegs({ tracks, season, direction, latitude, metric
   const cutoffControl = useRef<HTMLInputElement>(null);
   const [chosenIndex, setChosenIndex] = useState<number>();
   const marks = tracks[0]?.crossings ?? [];
-  const options = marks.slice(0, -1);
+  const legs = marks.slice(1).map((finish, position) => ({ from: marks[position].latitude, to: finish.latitude }));
   const reference = marks.findIndex(mark => mark.latitude === latitude);
-  const linkedIndex = initialRanking ? options.findIndex((mark, position) =>
-    mark.latitude === initialRanking.from && marks[position + 1].latitude === initialRanking.to) : -1;
-  const index = chosenIndex ?? (linkedIndex >= 0 ? linkedIndex : Math.max(0, Math.min(reference, options.length - 1)));
-  const from = marks[index]?.latitude;
-  const to = marks[index + 1]?.latitude;
-  const ranking = from !== undefined && to !== undefined ? { season, metric, from, to } : undefined;
+  const linkedIndex = initialRanking ? legs.findIndex(({ from, to }) => from === initialRanking.from && to === initialRanking.to) : -1;
+  const index = chosenIndex ?? (linkedIndex >= 0 ? linkedIndex : Math.max(0, Math.min(reference, legs.length - 1)));
+  const ranking = legs[index] && { season, metric, ...legs[index] };
   const distanceMetric = metric === 'distance';
   const rows = useMemo(() => tracks.flatMap(track => {
-    const start = track.crossings[index]?.crossing;
-    const finish = track.crossings[index + 1];
-    const leg = finish?.legFromPrevious;
-    if (!start || !finish?.crossing || !leg || finish.crossing.time <= start.time) return [];
-    const elapsed = finish.crossing.time - start.time;
-    const coverage = leg.observedMillis / elapsed;
-    return [{ ...track, start, finish: finish.crossing, leg, elapsed, coverage, value: distanceMetric ? leg.km : coverage }];
+    const reading = seasonLegReading(track.crossings, index);
+    return reading ? [{ ...track, ...reading, value: distanceMetric ? reading.leg.km : reading.coverage }] : [];
   }).sort((first, second) => second.value - first.value || first.name.localeCompare(second.name)), [tracks, index, distanceMetric]);
   const linkedMap = linkedIndex >= 0 ? initialRanking?.map : undefined;
   const [selection, setSelection] = useState(() =>
@@ -67,23 +60,30 @@ export function SeasonCrossingLegs({ tracks, season, direction, latitude, metric
   const left = rows.find(row => row.track === selection[0]);
   const right = rows.find(row => row.track === selection[1]);
 
+  function chooseLeg(position: number, track?: string) {
+    if (position === index) {
+      if (track) toggleTrack(track);
+      return;
+    }
+    setChosenIndex(position);
+    setSelection(track ? [track] : []);
+    setGapId(undefined);
+  }
+
   function legLabel(position: number) {
-    return `${latitudeLabel(marks[position].latitude)} to ${latitudeLabel(marks[position + 1].latitude)}`;
+    const { from, to } = legs[position];
+    return `${latitudeLabel(from)} to ${latitudeLabel(to)}`;
   }
 
   return <>
     <div className="season-crossing-controls">
-      {options.length > 1 && <div className="compare-field">
+      {legs.length > 1 && <div className="compare-field">
         <label htmlFor={legId}>Season leg</label>
-        <select id={legId} value={index} onChange={event => {
-          setChosenIndex(Number(event.target.value));
-          setSelection([]);
-          setGapId(undefined);
-        }}>
-          {options.map((mark, position) => <option key={mark.latitude} value={position}>{legLabel(position)}</option>)}
+        <select id={legId} value={index} onChange={event => chooseLeg(Number(event.target.value))}>
+          {legs.map(({ from }, position) => <option key={from} value={position}>{legLabel(position)}</option>)}
         </select>
       </div>}
-      {options.length === 1 && <strong>{legLabel(index)}</strong>}
+      {legs.length === 1 && <strong>{legLabel(index)}</strong>}
       {rows.length > 1 && <button type="button" className="atlas-action" disabled={!left || !right} onClick={() => {
         if (!left || !right) return;
         const leg = pairedCrossingLeg([left.crossings, right.crossings], index);
@@ -108,9 +108,13 @@ export function SeasonCrossingLegs({ tracks, season, direction, latitude, metric
         <Palette size={14} aria-hidden="true" /> Colour by GPS coverage
       </button>}
     </div>
+    {legs.length > 0 && <details className="season-leg-heatmap">
+      <summary>Season coverage heatmap</summary>
+      <SeasonLegHeatmap tracks={tracks} legs={legs} activeLeg={index} selected={selection} onChoose={chooseLeg} />
+    </details>}
     <p className="comparison-note" role="status"><strong>{rows.length} of {tracks.length} birds have a measured {direction} leg.</strong>
       {rows.length > 1 && ' Select two birds to replay their legs.'}
-      {rows.length === 0 && ' Choose another season or change the latitudes.'}</p>
+      {rows.length === 0 && (legs.length > 1 ? ' Choose another leg or season.' : ' Choose another season or change the latitudes.')}</p>
     {rows.length > 0 && <div id={mapId}>
       {showMap && ranking && <Suspense fallback={<p className="comparison-note" role="status">Loading the leg map…</p>}>
         <div className="season-leg-filter">

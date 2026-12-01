@@ -1,4 +1,4 @@
-import type { CrossingDirection, CrossingLegMeasurement, DistancePoint, LatitudeCrossing } from './archive';
+import type { CrossingDirection, CrossingLegMeasurement, DistancePoint, LatitudeCrossing, SeasonCrossingTrack } from './archive';
 import type { ReplaySide, ReplayTimes } from './comparisonLinks';
 import type { RouteWindow } from './routeProgress';
 
@@ -55,6 +55,15 @@ export function coverageLabel(coverage: number) {
 
 export function sampledDistanceLabel({ km, observedMillis }: Pick<CrossingLegMeasurement, 'km' | 'observedMillis'>) {
   return observedMillis ? `${kilometres.format(km)} km` : 'Distance unavailable';
+}
+
+export function seasonLegReading(crossings: SeasonCrossingTrack['crossings'], index: number) {
+  const start = crossings[index]?.crossing;
+  const finish = crossings[index + 1]?.crossing;
+  const leg = crossings[index + 1]?.legFromPrevious;
+  if (!start || !finish || !leg || finish.time <= start.time) return;
+  const elapsed = finish.time - start.time;
+  return { start, finish, leg, elapsed, coverage: leg.observedMillis / elapsed };
 }
 
 export function pairedCrossing([first, second]: CrossingProfiles, index: number): PairedCrossing | undefined {
