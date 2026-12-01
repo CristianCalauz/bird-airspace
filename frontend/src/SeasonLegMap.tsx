@@ -60,9 +60,10 @@ function fitRoutes(map: Map, bounds: LngLatBounds, maxZoom = 10) {
 type MapInterval = {
   from: number; to: number; selected: string[]; onToggle: (track: string) => void;
   gapId?: string; onGapChange: (id?: string) => void;
+  routeColours?: Record<string, string | undefined>;
 };
 
-function SeasonLegCanvas({ routes, from, to, selected, onToggle, gapId, onGapChange }: MapInterval & { routes: SeasonLegRoute[] }) {
+function SeasonLegCanvas({ routes, from, to, selected, onToggle, gapId, onGapChange, routeColours }: MapInterval & { routes: SeasonLegRoute[] }) {
   const container = useRef<HTMLDivElement>(null);
   const [map, setMap] = useState<Map>();
   const [unavailable, setUnavailable] = useState(false);
@@ -121,9 +122,17 @@ function SeasonLegCanvas({ routes, from, to, selected, onToggle, gapId, onGapCha
 
   useEffect(() => {
     if (!map) return;
-    HIGHLIGHTS.forEach(({ layer }, index) => map.setFilter(layer, ['==', ['get', 'track'], selected[index] ?? '']));
+    const paint = routeColours ? Object.entries(routeColours).flatMap(([track, colour]) => colour ? [track, colour] : []) : [];
+    map.setPaintProperty(ROUTES, 'line-color', paint.length ? ['match', ['get', 'track'], ...paint, ROUTE_COLOUR] : ROUTE_COLOUR);
+    map.setPaintProperty(ROUTES, 'line-opacity', routeColours ? 0.94 : 0.72);
+    HIGHLIGHTS.forEach(({ layer, colour }, index) => {
+      const track = selected[index] ?? '';
+      map.setFilter(layer, ['==', ['get', 'track'], track]);
+      map.setPaintProperty(layer, 'line-color', routeColours?.[track] ?? colour);
+      map.setPaintProperty(layer, 'line-width', routeColours ? 4.5 : 3.15);
+    });
     map.setFilter(GAP_FIXES, ['all', ['==', ['get', 'kind'], 'gap'], ['in', ['get', 'track'], ['literal', selected]]]);
-  }, [map, selected]);
+  }, [map, routeColours, selected]);
 
   useEffect(() => {
     if (gapId && !activeGap) onGapChange(undefined);
@@ -181,16 +190,16 @@ function SeasonLegCanvas({ routes, from, to, selected, onToggle, gapId, onGapCha
       {unavailable ? <p className="map-message" role="status">The leg map couldn’t load. The ranking still shows the leg measurements.</p> : <>
         <div className="map-overlays">
           <div className="map-legend" role="group" aria-label="Season leg map legend" style={{ '--trail-colour': ROUTE_COLOUR } as CSSProperties}>
-            <div className="map-legend-row">
+            {!routeColours && <div className="map-legend-row">
               <span><i className="map-trail" /> Sampled route</span>
-            </div>
+            </div>}
             <div className="map-legend-row map-route-key season-leg-map-points">
               <span><i className="map-dot" /> Start</span>
               <span><i className="map-dot observed" /> Finish</span>
               {selectedGaps.length > 0 && <span><i className="map-dot" style={{ borderColor: GAP_COLOUR }} /> GPS gap fix</span>}
             </div>
             {selected.length > 0 && <div className="map-legend-row map-route-key map-bird-key">
-              {selected.map((track, index) => <span key={track} style={{ color: HIGHLIGHTS[index].colour }}>
+              {selected.map((track, index) => <span key={track} style={{ color: routeColours?.[track] ?? HIGHLIGHTS[index].colour }}>
                 {routes.find(route => route.track === track)?.name}
               </span>)}
             </div>}

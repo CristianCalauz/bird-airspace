@@ -429,6 +429,7 @@ svg { flex-shrink: 0; }
 .crossing-leg-bar i { display: block; height: 100%; border-radius: inherit; }
 .season-crossing-filters, .season-crossing-controls { display: flex; flex-wrap: wrap; align-items: end; gap: .45rem .65rem; }
 .season-crossing-controls { margin-top: .55rem; }
+.season-crossing-controls .atlas-action[aria-pressed="true"] { border-color: #a1beab; background: #dfeee2; }
 .season-crossing-axis { display: flex; justify-content: space-between; gap: .35rem; margin: .6rem .72rem .25rem; color: var(--muted); font-size: .8rem; }
 .season-crossing-list { display: grid; gap: .32rem; margin: 0; padding: 0; list-style: none; }
 .season-crossing-list li { padding: .3rem .5rem; border: 1px solid var(--line); border-radius: .42rem; background: var(--panel); }
@@ -443,6 +444,10 @@ svg { flex-shrink: 0; }
 .season-crossing-list .crossing-track i { top: 50%; background: var(--accent); }
 .season-crossing-map { height: clamp(280px, 39vh, 415px); margin-block: .55rem .65rem; border-radius: .55rem; }
 .map-frame.season-leg-map { height: clamp(320px, 49vh, 500px); margin-block: .55rem .65rem; border-radius: .55rem; }
+.season-leg-coverage-key { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem .85rem; margin: .55rem 0 .35rem; font-size: .83rem; }
+.season-leg-coverage-key .coverage-bands { margin: 0; }
+.season-leg-coverage-key .coverage-bands i, .season-leg-swatch { border: 1px solid #2b4a3b50; }
+.season-leg-swatch { width: .65rem; height: .65rem; flex: 0 0 .65rem; border-radius: .17rem; }
 .season-leg-map-points .map-dot { border-color: var(--trail-colour); }
 .season-leg-map-points .map-dot.observed { background: var(--trail-colour); }
 .season-gap-open, .season-gap-inspector { margin-bottom: .6rem; }

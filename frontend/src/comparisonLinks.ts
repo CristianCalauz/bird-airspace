@@ -17,7 +17,7 @@ export type SeasonRankingSelection = {
   metric: 'distance' | 'coverage';
   from: number;
   to: number;
-  map?: { tracks: string[]; gapId?: string };
+  map?: { tracks: string[]; gapId?: string; coverage?: boolean };
 };
 export type ComparisonSelection = {
   left: string;
@@ -136,7 +136,7 @@ function readSeasonRanking(query: URLSearchParams, cohorts: Cohort[], direction:
   const time = unsignedInteger(stamp);
   const gapId = tracks.includes(requestedGap.slice(0, separator)) && Number.isFinite(time) && String(time) === stamp
     ? requestedGap : undefined;
-  return { ...ranking, map: { tracks, gapId } };
+  return { ...ranking, map: { tracks, gapId, coverage: query.get('seasonLegColours') === 'coverage' } };
 }
 
 function requestedComparison(search: string) {
@@ -268,6 +268,7 @@ export function comparisonUrl(selection: ComparisonSelection & { alignment: Alig
       url.searchParams.set('seasonLegMap', '1');
       ranking.map.tracks.forEach(track => url.searchParams.append('seasonLegTrack', track));
       if (ranking.map.gapId) url.searchParams.set('seasonLegGap', ranking.map.gapId);
+      if (ranking.map.coverage) url.searchParams.set('seasonLegColours', 'coverage');
     }
   }
   if (selection.metric === 'separation' && selection.coverage) url.searchParams.set('coverage', selection.coverage);

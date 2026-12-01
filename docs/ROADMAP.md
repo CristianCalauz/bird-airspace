@@ -779,6 +779,11 @@ The local build now includes all 15 white storks and 28,249 retained fixes from 
 - Let a ranking link reopen the map with the selected routes in their original order and the saved gap inspector. Check the saved choices against the requested leg and its Java route segments.
 - **Release check.** Copy an osprey map with two selected routes and an inspected gap. Reopen it at desktop and phone widths, traverse browser history, and check the behaviour of stale choices and links copied with the map closed.
 
+## v2.43 — Compare GPS coverage on the season map
+
+- Colour each sampled route using its whole-leg GPS coverage. Add a four-band key and matching ranking swatches, and keep the gap markers and route selection readable.
+- **Release check.** Match all eight autumn stork colours to Java’s measurements. Check the camera and geometry while switching the overlay and ranking order, then reopen a shared coverage map on desktop and phone.
+
 ## Frontend and deployment
 
 Use **React, TypeScript, Vite, and MapLibre GL JS**. React handles the timeline, filters, and bird inspector. MapLibre handles the basemap, trails, and moving markers with GeoJSON layers. Update the map layers directly between frames so the React interface only renders when its visible state changes. [Vite guide](https://vite.dev/guide/) · [MapLibre route animation example](https://maplibre.org/maplibre-gl-js/docs/examples/animate-a-point-along-a-route/)

@@ -1,9 +1,10 @@
-import { Download, Map, Play } from 'lucide-react';
+import { Download, Map, Palette, Play } from 'lucide-react';
 import { lazy, Suspense, useCallback, useId, useState } from 'react';
 import type { CrossingDirection, SeasonCrossingTrack } from './archive';
 import type { SeasonRankingSelection } from './comparisonLinks';
 import { coverageLabel, elapsedLabel, latitudeLabel, pairedCrossingLeg, type CrossingReplay } from './crossingSamples';
 import { seasonLegSummaryDownload } from './legSummary';
+import { SEASON_LEG_COVERAGE_BANDS, seasonLegCoverageColour } from './seasonLegCoverage';
 import { ShareLink } from './ShareLink';
 
 export type SeasonLegMetric = SeasonRankingSelection['metric'];
@@ -45,13 +46,15 @@ export function SeasonCrossingLegs({ tracks, season, direction, latitude, metric
   const [selection, setSelection] = useState(() =>
     linkedMap?.tracks.filter(track => rows.some(row => row.track === track)).slice(0, 2) ?? []);
   const [showMap, setShowMap] = useState(() => Boolean(linkedMap && rows.length));
+  const [colourByCoverage, setColourByCoverage] = useState(() => Boolean(linkedMap?.coverage));
   const linkedGap = linkedMap?.gapId;
   const [gapId, setGapId] = useState(() => selection.some(track => linkedGap?.startsWith(`${track}/`)) ? linkedGap : undefined);
   const toggleTrack = useCallback((track: string) => {
     setSelection(current => current.includes(track) ? current.filter(key => key !== track)
       : current.length < 2 ? [...current, track] : current);
   }, []);
-  const sharedMap = showMap && rows.length > 0 ? { tracks: selection, gapId } : undefined;
+  const sharedMap = showMap && rows.length > 0 ? { tracks: selection, gapId, coverage: colourByCoverage } : undefined;
+  const routeColours = sharedMap?.coverage ? Object.fromEntries(rows.map(row => [row.track, seasonLegCoverageColour(row.coverage)])) : undefined;
   const download = ranking && seasonLegSummaryDownload(ranking, rows);
   const maximum = distanceMetric ? rows[0]?.value || 1 : 1;
   const left = rows.find(row => row.track === selection[0]);
@@ -93,14 +96,25 @@ export function SeasonCrossingLegs({ tracks, season, direction, latitude, metric
         }}>
         <Map size={14} aria-hidden="true" /> {showMap ? 'Hide leg map' : 'Show leg map'}
       </button>}
+      {sharedMap && <button type="button" className="atlas-action" aria-pressed={colourByCoverage}
+        onClick={() => setColourByCoverage(current => !current)}>
+        <Palette size={14} aria-hidden="true" /> Colour by GPS coverage
+      </button>}
     </div>
     <p className="comparison-note" role="status"><strong>{rows.length} of {tracks.length} birds have a measured {direction} leg.</strong>
       {rows.length > 1 && (showMap ? ' Select up to two routes on the map or in the ranking.' : ' Select two birds to replay their legs.')}
       {rows.length === 0 && ' Choose another season or change the latitudes.'}</p>
     {rows.length > 0 && <div id={mapId}>
       {showMap && ranking && <Suspense fallback={<p className="comparison-note" role="status">Loading the leg map…</p>}>
+        {routeColours && <div className="season-leg-coverage-key" role="group" aria-label="Leg GPS coverage colours">
+          <strong>Leg GPS coverage</strong>
+          <div className="coverage-bands">
+            {SEASON_LEG_COVERAGE_BANDS.map(({ label, colour }) =>
+              <span key={label}><i aria-hidden="true" style={{ background: colour }} />{label}</span>)}
+          </div>
+        </div>}
         <LegMap key={index} season={season} direction={direction} from={ranking.from} to={ranking.to}
-          selected={selection} onToggle={toggleTrack} gapId={gapId} onGapChange={setGapId} />
+          selected={selection} onToggle={toggleTrack} gapId={gapId} onGapChange={setGapId} routeColours={routeColours} />
       </Suspense>}
     </div>}
     {rows.length > 0 && <>
@@ -116,6 +130,7 @@ export function SeasonCrossingLegs({ tracks, season, direction, latitude, metric
               {rows.length > 1 || showMap ? <label>
                 <input type="checkbox" checked={checked} disabled={selection.length === 2 && !checked}
                   onChange={() => toggleTrack(track)} />
+                {routeColours?.[track] && <i className="season-leg-swatch" aria-hidden="true" style={{ background: routeColours[track] }} />}
                 {name}
               </label> : <strong>{name}</strong>}
               <strong>{distanceMetric ? distance : percentage}</strong>

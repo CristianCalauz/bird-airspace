@@ -2,6 +2,13 @@
 
 Add the newest dated entry at the top. Record the change or question, what we tried, what the evidence showed, and the next step. Link the relevant commit, demo, screenshot, or benchmark so a future reader can trace the outcome.
 
+## 2026-12-01 — Compare GPS coverage on the season map
+
+- **Map.** **Colour by GPS coverage** uses the observed share of elapsed time from Java’s leg measurements. The four bands use cutoffs at 50%, 75%, and 90%. Ranking swatches use the same bands, and selecting a route thickens its line. [Autumn 2018 coverage map](http://localhost:8080/?left=first%2Flinus-b&right=more%2Fredrunner&chart=latitude-crossings&latitude=40&toLatitude=38&crossingSeason=autumn-2018&seasonLegMetric=coverage&seasonLegFrom=40&seasonLegTo=38&seasonLegMap=1&seasonLegColours=coverage#season-crossings)
+- **Sharing.** The link stores the colour setting with the selected routes and inspected gap. The coverage view updates the paint of the existing route segments, including their breaks at GPS gaps.
+- **Verification.** Chrome at 1,440 and 320 pixels matched all eight autumn stork colours to Java’s readings. The checks covered all four bands, ranking swatches, route selection, camera position, gap details, shared links, and toggling the colours. All 51 Java tests, 14 frontend tests, and six packaged smoke checks passed.
+- **Next.** Let readers filter the map by GPS coverage and see how many measured routes match.
+
 ## 2026-12-01 — Share a season map and inspected gap
 
 - **Link.** A link copied with the map open carries the birds in selection order and the inspected gap, identified by its track and first UTC fix. Opening the link fits the map to the leg interval with the saved markers highlighted. [Open the 11-hour osprey gap](http://localhost:8080/?left=osprey-2008%2Fosprey-74991&right=osprey-2009%2Fosprey-74991&chart=latitude-crossings&crossingSeason=osprey-autumn-2008&seasonLegMetric=coverage&seasonLegFrom=24.5&seasonLegTo=10&seasonLegMap=1&seasonLegTrack=osprey-2008%2Fosprey-74991&seasonLegTrack=osprey-2008%2Fosprey-74990&seasonLegGap=osprey-2008%2Fosprey-74991%2F1221674400000#season-crossings)
