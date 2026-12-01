@@ -7,7 +7,7 @@ import { seasonLegSummaryDownload } from './legSummary';
 import { SEASON_LEG_COVERAGE_BANDS, seasonLegCoverageColour, type SeasonHeatmapBand } from './seasonLegCoverage';
 import { SeasonLegHeatmap } from './SeasonLegHeatmap';
 import { SeasonLegScatter } from './SeasonLegScatter';
-import { SeasonCoverageComparison } from './SeasonCoverageComparison';
+import { SeasonCoverageComparison, type ComparisonInspectionProps } from './SeasonCoverageComparison';
 import { ShareLink } from './ShareLink';
 
 export type SeasonLegMetric = SeasonRankingSelection['metric'];
@@ -50,6 +50,10 @@ export function SeasonCrossingLegs({ tracks, season, seasons, direction, customL
   const [comparisonSeason, setComparisonSeason] = useState(linkedComparisonSeason ?? '');
   const [showChanges, setShowChanges] = useState(() => Boolean(linkedComparisonSeason && initialRanking?.comparisonView === 'changes'));
   const [showComparisonMap, setShowComparisonMap] = useState(() => Boolean(linkedComparisonSeason && initialRanking?.comparisonMap));
+  const [comparisonInspection, setComparisonInspection] = useState<ComparisonInspectionProps['inspection']>(() => {
+    const saved = linkedComparisonSeason ? initialRanking?.comparisonMap?.inspection : undefined;
+    return saved ? { ...saved, pending: true } : undefined;
+  });
   const [showHeatmap, setShowHeatmap] = useState(() => Boolean(linkedHeatmap));
   const [highlightedBand, setHighlightedBand] = useState<SeasonHeatmapBand | undefined>(linkedHeatmap?.band);
   const [selection, setSelection] = useState(() =>
@@ -69,13 +73,18 @@ export function SeasonCrossingLegs({ tracks, season, seasons, direction, customL
   const sharedHeatmap = showHeatmap ? { band: highlightedBand } : undefined;
   const sharedComparison = showComparison ? comparisonSeason || undefined : undefined;
   const sharedComparisonView = sharedComparison && showChanges ? 'changes' : undefined;
-  const sharedComparisonMap = Boolean(sharedComparison && showComparisonMap);
+  const sharedInspection = comparisonInspection?.pending ? undefined : comparisonInspection;
+  const sharedComparisonMap = sharedComparison && showComparisonMap ? { inspection: sharedInspection } : undefined;
   const comparisonDescription = sharedComparisonView ? 'the percentage-point chart' : 'the season coverage comparison';
+  let comparisonMapDescription = 'the comparison map';
+  if (sharedComparisonMap?.inspection) {
+    comparisonMapDescription += sharedInspection?.gapId ? ' with the inspected route and GPS gap' : ' with the inspected route';
+  }
   const sharedViews = [
     sharedMap ? 'the leg map' : undefined,
     sharedHeatmap ? 'the coverage heatmap' : undefined,
     sharedComparison ? comparisonDescription : undefined,
-    sharedComparisonMap ? 'the comparison map' : undefined,
+    sharedComparisonMap ? comparisonMapDescription : undefined,
   ].filter(view => view !== undefined);
   const shareDescription = sharedHeatmap || sharedComparison ? `Open this ranking with ${shareViewList.format(sharedViews)}.`
     : sharedMap ? 'Open the leg map with this ranking’s current selection.' : 'Open this season and leg with the current ranking metric.';
@@ -96,6 +105,7 @@ export function SeasonCrossingLegs({ tracks, season, seasons, direction, customL
     setChosenIndex(position);
     setSelection(track ? [track] : []);
     setGapId(undefined);
+    setComparisonInspection(undefined);
   }
 
   function viewChartLeg(position: number, hasMap: boolean) {
@@ -156,9 +166,18 @@ export function SeasonCrossingLegs({ tracks, season, seasons, direction, customL
     </details>}
     {primary && legs.length > 0 && <SeasonCoverageComparison primary={primary} tracks={tracks} legs={legs} seasons={seasons}
       direction={direction} customLatitudes={customLatitudes} open={showComparison} seasonId={comparisonSeason}
-      onOpenChange={setShowComparison} onSeasonChange={setComparisonSeason}
+      onOpenChange={open => {
+        setShowComparison(open);
+        if (!open) setComparisonInspection(undefined);
+      }} onSeasonChange={season => {
+        setComparisonSeason(season);
+        setComparisonInspection(undefined);
+      }}
       showChanges={showChanges} onChangeView={setShowChanges} showMap={showComparisonMap}
-      onToggleMap={() => setShowComparisonMap(value => !value)} activeLeg={index} onViewLeg={viewChartLeg} />}
+      onToggleMap={() => {
+        if (showComparisonMap) setComparisonInspection(undefined);
+        setShowComparisonMap(!showComparisonMap);
+      }} inspection={comparisonInspection} onInspect={setComparisonInspection} activeLeg={index} onViewLeg={viewChartLeg} />}
     {ranking && <h4 ref={rankingHeading} tabIndex={-1} className="season-leg-ranking-heading">{legLabel(index)} ranking</h4>}
     <p className="comparison-note" role="status"><strong>{rows.length} of {tracks.length} birds have a measured {direction} leg.</strong>
       {rows.length > 1 && ' Select two birds to replay their legs.'}

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState, type CSSPrope
 import type { CrossingDirection, MigrationSeason, SeasonCrossingTrack, SeasonLegRoute } from './archive';
 import { coverageLabel, elapsedLabel, latitudeLabel, sampledDistanceLabel, seasonLegIndex, seasonLegReading } from './crossingSamples';
 import { addShadedRelief, migrationMapStyle } from './MigrationMap';
+import type { ComparisonInspectionProps } from './SeasonCoverageComparison';
 import { SeasonLegGapInspector } from './SeasonLegGapInspector';
 import { addSeasonLegGuides, fitSeasonLegGap, fitSeasonLegRoutes, SEASON_CROSSING_POINTS, SEASON_GAP_COLOUR,
   seasonLegGapAtPoint, seasonLegMapData } from './seasonLegMapData';
@@ -21,13 +22,12 @@ function seasonName(season: MigrationSeason) {
   return `${season.species.name} · ${season.label}`;
 }
 
-function ComparisonCanvas({ groups, from, to }: Interval & { groups: RouteGroup[] }) {
+function ComparisonCanvas({ groups, from, to, inspection, onInspect }: Interval & ComparisonInspectionProps & { groups: RouteGroup[] }) {
   const container = useRef<HTMLDivElement>(null);
   const inspectId = useId();
   const [map, setMap] = useState<Map>();
   const [unavailable, setUnavailable] = useState(false);
   const [hidden, setHidden] = useState<string[]>([]);
-  const [{ track: inspectedTrack, gapId }, setInspection] = useState<{ track: string; gapId?: string }>({ track: '' });
   const [nearby, setNearby] = useState<string[]>([]);
   const layers = useMemo(() => groups.flatMap(({ season, routes, tracks }, index) => {
     if (!routes.length) return [];
@@ -41,11 +41,12 @@ function ComparisonCanvas({ groups, from, to }: Interval & { groups: RouteGroup[
   }), [groups, from, to]);
   const visibleLayers = useMemo(() => layers.filter(layer => !hidden.includes(layer.id)), [hidden, layers]);
   const visibleRoutes = useMemo(() => visibleLayers.flatMap(layer => layer.inspectable), [visibleLayers]);
-  const inspected = visibleRoutes.find(route => route.track === inspectedTrack);
+  const inspected = visibleRoutes.find(route => route.track === inspection?.track);
+  const inspectedTrack = inspected?.track ?? '';
   const inspectedLayer = visibleLayers.find(layer => layer.season.id === inspected?.season.id);
   const gaps = useMemo(() => inspectedLayer?.data.gaps.filter(gap => gap.track === inspectedTrack) ?? [],
     [inspectedLayer, inspectedTrack]);
-  const activeGap = gaps.find(gap => gap.id === gapId);
+  const activeGap = gaps.find(gap => gap.id === inspection?.gapId);
   const gapLayer = inspectedLayer && gaps.length > 0 ? `${inspectedLayer.id}-gap-fixes` : undefined;
   const nearbyRoutes = visibleRoutes.filter(route => nearby.includes(route.track));
   const bounds = useMemo(() => {
@@ -59,13 +60,17 @@ function ComparisonCanvas({ groups, from, to }: Interval & { groups: RouteGroup[
     return visible;
   }, [visibleLayers]);
   const inspectRoute = useCallback((track: string) => {
-    setInspection(current => current.track === track ? current : { track });
+    if (track !== inspectedTrack) onInspect(track ? { track } : undefined);
     setNearby([]);
-  }, []);
+  }, [inspectedTrack, onInspect]);
   const inspectGap = useCallback((gapId?: string) => {
-    setInspection(current => ({ ...current, gapId }));
+    if (inspectedTrack) onInspect({ track: inspectedTrack, gapId });
     setNearby([]);
-  }, []);
+  }, [inspectedTrack, onInspect]);
+
+  useEffect(() => {
+    if (inspection?.pending) onInspect(inspected ? { track: inspected.track, gapId: activeGap?.id } : undefined);
+  }, [activeGap, inspected, inspection?.pending, onInspect]);
 
   useEffect(() => {
     if (!container.current) return;
@@ -240,7 +245,8 @@ function ComparisonCanvas({ groups, from, to }: Interval & { groups: RouteGroup[
   </>;
 }
 
-export function SeasonComparisonMap({ primary, comparison, primaryTracks, comparisonTracks, direction, from, to }: Interval & {
+export function SeasonComparisonMap({ primary, comparison, primaryTracks, comparisonTracks, direction, from, to, inspection, onInspect }:
+  Interval & ComparisonInspectionProps & {
   primary: MigrationSeason;
   comparison: MigrationSeason;
   primaryTracks: SeasonCrossingTrack[];
@@ -255,6 +261,8 @@ export function SeasonComparisonMap({ primary, comparison, primaryTracks, compar
   ], [primary, comparison, primaryTracks, comparisonTracks, left.routes, right.routes]);
   const pending = left.routes === undefined || right.routes === undefined;
   const hasRoutes = groups.some(group => group.routes.length > 0);
+  const failedTracks = left.routes === 'failed' ? primaryTracks : right.routes === 'failed' ? comparisonTracks : undefined;
+  const waitingForRetry = inspection?.pending && failedTracks?.some(track => track.track === inspection.track);
   const requests = [{ season: primary, result: left }, { season: comparison, result: right }];
   return <div className="season-comparison-map-panel">
     <h4>{latitudeLabel(from)} to {latitudeLabel(to)} routes</h4>
@@ -268,6 +276,7 @@ export function SeasonComparisonMap({ primary, comparison, primaryTracks, compar
       </p> : null;
     })}
     {pending ? <p className="comparison-note" role="status">Loading comparison routes…</p>
-      : hasRoutes && <ComparisonCanvas groups={groups} from={from} to={to} />}
+      : hasRoutes && <ComparisonCanvas groups={groups} from={from} to={to}
+        inspection={waitingForRetry ? undefined : inspection} onInspect={onInspect} />}
   </div>;
 }

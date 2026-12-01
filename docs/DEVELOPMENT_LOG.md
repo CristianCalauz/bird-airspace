@@ -2,6 +2,13 @@
 
 Add the newest dated entry at the top. Record the change or question, what we tried, what the evidence showed, and the next step. Link the relevant commit, demo, screenshot, or benchmark so a future reader can trace the outcome.
 
+## 2026-12-01 — Share an inspected comparison route and gap
+
+- **Share links.** **Share season ranking** can save the inspected bird and an open GPS gap on the comparison map. Opening the link restores the highlighted route and gap with the full leg in view. It can also restore a separate gap in the ranking map. [Osprey 74991’s 11-hour gap](http://localhost:8080/?left=first%2Flinus-b&right=more%2Fredrunner&chart=latitude-crossings&crossingSeason=osprey-autumn-2009&seasonLegMetric=coverage&seasonLegFrom=24.5&seasonLegTo=10&seasonLegCompare=osprey-autumn-2008&seasonLegCompareMap=1&seasonLegCompareTrack=osprey-2008%2Fosprey-74991&seasonLegCompareGap=osprey-2008%2Fosprey-74991%2F1221674400000#season-crossings)
+- **Validation.** The link checks the route against both selected seasons and the loaded latitude leg. A stale gap still opens the inspected bird. If its season’s route request fails, retrying can restore the saved inspection.
+- **Verification.** Desktop and 320-pixel Chrome copied and reopened route and gap links from both seasons. Checks covered the 11-hour osprey gap, Back and Forward, a stale route or gap, retrying a failed season, and restoring two different gaps on the two maps. The existing gap controls, 51 Java tests, 19 frontend tests and six packaged smoke checks passed.
+- **Next.** Compare two selected routes’ measurements side by side.
+
 ## 2026-12-01 — Inspect GPS gaps on the comparison map
 
 - **Gap details.** Gold markers show the fixes on either side of gaps on the inspected route. Select a marker or use **Inspect GPS gaps** to see the duration and both UTC timestamps. **Fit gap fixes** frames that pair, and **Fit visible routes** restores the overview.

@@ -13,6 +13,7 @@ export type ComparisonLayer = 'movement' | 'speed' | 'wind' | 'direction' | 'alt
 export type ReplaySide = 'left' | 'right';
 export type PositionFocus = 'positions' | 'follow';
 export type ReplayTimes = { left: number; right: number };
+export type ComparisonRouteInspection = { track: string; gapId?: string };
 export type SeasonRankingSelection = {
   season: string;
   metric: 'distance' | 'coverage';
@@ -22,7 +23,7 @@ export type SeasonRankingSelection = {
   heatmap?: { band?: SeasonHeatmapBand };
   comparisonSeason?: string;
   comparisonView?: 'changes';
-  comparisonMap?: boolean;
+  comparisonMap?: { inspection?: ComparisonRouteInspection };
 };
 export type ComparisonSelection = {
   left: string;
@@ -119,6 +120,14 @@ function crossingReference(query: URLSearchParams): CrossingReference | undefine
   return { from, to };
 }
 
+function readSeasonGap(value: string | null, tracks: string[]) {
+  if (!value) return;
+  const separator = value.lastIndexOf('/');
+  const stamp = value.slice(separator + 1);
+  const time = unsignedInteger(stamp);
+  if (tracks.includes(value.slice(0, separator)) && Number.isFinite(time) && String(time) === stamp) return value;
+}
+
 function readSeasonRanking(query: URLSearchParams, cohorts: Cohort[], direction: CrossingDirection,
   customLatitudes?: CrossingReference): SeasonRankingSelection | undefined {
   const season = query.get('crossingSeason');
@@ -134,7 +143,13 @@ function readSeasonRanking(query: URLSearchParams, cohorts: Cohort[], direction:
   if (comparisonSeason && comparisonSeason !== season && cohorts.some(cohort => cohort.season.id === comparisonSeason)) {
     ranking.comparisonSeason = comparisonSeason;
     if (query.get('seasonLegCompareView') === 'changes') ranking.comparisonView = 'changes';
-    if (query.get('seasonLegCompareMap') === '1') ranking.comparisonMap = true;
+    if (query.get('seasonLegCompareMap') === '1') {
+      const track = query.get('seasonLegCompareTrack');
+      const inspection = track && cohorts.some(cohort => (cohort.season.id === season || cohort.season.id === comparisonSeason)
+        && cohort.birds.some(bird => `${cohort.id}/${bird.id}` === track))
+        ? { track, gapId: readSeasonGap(query.get('seasonLegCompareGap'), [track]) } : undefined;
+      ranking.comparisonMap = { inspection };
+    }
   }
   if (query.get('seasonLegHeatmap') === '1') {
     const requestedBand = query.get('seasonLegHeatmapBand');
@@ -145,12 +160,7 @@ function readSeasonRanking(query: URLSearchParams, cohorts: Cohort[], direction:
   const available = new Set(cohorts.filter(cohort => cohort.season.id === season)
     .flatMap(cohort => cohort.birds.map(bird => `${cohort.id}/${bird.id}`)));
   const tracks = [...new Set(query.getAll('seasonLegTrack').filter(track => available.has(track)))];
-  const requestedGap = query.get('seasonLegGap') ?? '';
-  const separator = requestedGap.lastIndexOf('/');
-  const stamp = requestedGap.slice(separator + 1);
-  const time = unsignedInteger(stamp);
-  const gapId = tracks.includes(requestedGap.slice(0, separator)) && Number.isFinite(time) && String(time) === stamp
-    ? requestedGap : undefined;
+  const gapId = readSeasonGap(query.get('seasonLegGap'), tracks);
   const minimum = unsignedInteger(query.get('seasonLegMinCoverage') ?? '');
   return { ...ranking, map: {
     tracks, gapId, coverage: query.get('seasonLegColours') === 'coverage', minCoverage: minimum <= 100 ? minimum : undefined,
@@ -285,7 +295,14 @@ export function comparisonUrl(selection: ComparisonSelection & { alignment: Alig
     if (ranking.comparisonSeason) {
       url.searchParams.set('seasonLegCompare', ranking.comparisonSeason);
       if (ranking.comparisonView === 'changes') url.searchParams.set('seasonLegCompareView', 'changes');
-      if (ranking.comparisonMap) url.searchParams.set('seasonLegCompareMap', '1');
+      if (ranking.comparisonMap) {
+        url.searchParams.set('seasonLegCompareMap', '1');
+        const inspection = ranking.comparisonMap.inspection;
+        if (inspection) {
+          url.searchParams.set('seasonLegCompareTrack', inspection.track);
+          if (inspection.gapId) url.searchParams.set('seasonLegCompareGap', inspection.gapId);
+        }
+      }
     }
     if (ranking.heatmap) {
       url.searchParams.set('seasonLegHeatmap', '1');
