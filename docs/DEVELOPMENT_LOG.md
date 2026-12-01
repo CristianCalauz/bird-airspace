@@ -2,6 +2,12 @@
 
 Add the newest dated entry at the top. Record the change or question, what we tried, what the evidence showed, and the next step. Link the relevant commit, demo, screenshot, or benchmark so a future reader can trace the outcome.
 
+## 2026-12-01 — Inspect the live Java writer pool
+
+- **Java.** The writer executor tracks when each task starts and exits. The new endpoint reports active tasks and samples the platform queue alongside its fixed capacity. [Live writer pool method](REPLAY_BENCHMARK.md#live-writer-pool)
+- **Browser.** **Live Java writer pool** is available in the main diagnostics and paired replay demo. It retries failed reads and stops polling when closed.
+- **Verification.** Two streams showed one active task and one queued task with a one-worker platform pool. Ending the first stream let the second attach and drained the queue. Virtual mode showed two active tasks and an empty executor queue for the same setup. Chrome verified both at 320 pixels, automatic recovery, cancellation of a pending read, and the paired panel. All 39 Java tests and packaged smoke checks in both modes passed.
+
 ## 2026-12-01 — Show ground speed in paired replays
 
 - **Replay.** **Show ground speed** loads each bird’s profile independently. The separate maps share a colour scale, and the shared map labels both readings. At elapsed day 20 plus 12 hours, Linus B’s interval reads 27.3 km/h and Crane 15015’s reads 52.6 km/h. [Local comparison](../README.md#bird-airspace)

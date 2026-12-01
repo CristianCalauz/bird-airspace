@@ -212,6 +212,24 @@ async function checkSingleReplay(expected) {
   });
 }
 
+async function checkWriterPool(writer) {
+  const response = await request('/api/replays/writer-pool');
+  assert.equal(response.status, 200, 'writer pool responds while both replay streams are open');
+  assert.equal(response.headers.get('cache-control'), 'no-store', 'writer pool counts come from the current process');
+  const pool = await response.json();
+  assert.equal(pool.writer, writer);
+  assert.ok(Number.isInteger(pool.activeTasks) && pool.activeTasks >= 2, 'both replay writers are active');
+  if (writer === 'virtual') {
+    assert.equal(pool.queuedTasks, 0);
+    assert.equal(pool.workerLimit, null);
+    assert.equal(pool.queueLimit, null);
+  } else {
+    assert.ok(Number.isInteger(pool.workerLimit) && pool.workerLimit >= pool.activeTasks);
+    assert.ok(Number.isInteger(pool.queueLimit) && pool.queueLimit > 0);
+    assert.ok(Number.isInteger(pool.queuedTasks) && pool.queuedTasks >= 0 && pool.queuedTasks <= pool.queueLimit);
+  }
+}
+
 function rankingTiming(response, metric = 'season-rank') {
   const header = response.headers.get('server-timing') ?? '';
   const timing = /^season-index;desc=(built|shared|cached);dur=(\d+\.\d{3}), (season-rank|season-count|season-repeat|season-history);dur=(\d+\.\d{3})$/.exec(header);
@@ -309,6 +327,7 @@ async function checkPairedReplays() {
           assertStartingFix(right, craneFirstFix.birdId, craneFirstFix.time, craneFirstFix);
           assert.equal(left.writerConnection, 1, 'stork starts on its first connection');
           assert.equal(right.writerConnection, 1, 'crane starts on its first connection');
+          await checkWriterPool(left.writer);
           await checkSeasonRanking();
 
           const started = await send(`${leftPath}/commands`, { action: 'play' }, 200);

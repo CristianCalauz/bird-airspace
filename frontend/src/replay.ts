@@ -6,6 +6,13 @@ export type ReplayCommand = { action: 'play'; time?: number } | { action: 'pause
 export type PairedReplayAction = 'seek' | 'play' | 'pause';
 export const UTC_DAY_MS = 86_400_000;
 type Writer = 'virtual' | 'platform';
+export type WriterPool = {
+  writer: Writer;
+  activeTasks: number;
+  queuedTasks: number;
+  workerLimit: number | null;
+  queueLimit: number | null;
+};
 type Frame = {
   id: string;
   sequence: number;
@@ -32,6 +39,12 @@ type StreamReceipt = { id: string; revision: number; receivedAt: number };
 export type ObserveReplayFrames = (listener: (receipt: StreamReceipt) => void) => () => void;
 type Status = 'connecting' | 'connected' | 'reconnecting' | 'offline';
 const EMPTY_METRICS: ReplayMetrics = { frames: 0, playingFrames: 0, reconnects: 0 };
+
+export async function loadWriterPool(signal: AbortSignal): Promise<WriterPool> {
+  const response = await fetch('/api/replays/writer-pool', { signal });
+  if (!response.ok) throw new Error(`Writer pool request returned HTTP ${response.status}`);
+  return response.json() as Promise<WriterPool>;
+}
 
 async function postReplay<T>(path: string, payload: unknown, signal?: AbortSignal): Promise<T> {
   const response = await fetch(path, {

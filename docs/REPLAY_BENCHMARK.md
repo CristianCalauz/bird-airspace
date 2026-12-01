@@ -26,6 +26,12 @@ After a shared command, **Elapsed clock gap** shows the absolute difference betw
 
 Open **Paired command load test** to compare the recorded delivery counts across writer configurations. The trial selector shows either repeat or the sum of both repeats for each configuration. The atlas builds the chart from the same JSON linked below. [Paired command workload](#paired-command-workload)
 
+## Live writer pool
+
+Open **Live Java writer pool** inside **Java replay diagnostics** or in the paired replay demo with diagnostics enabled. The browser waits two seconds between readings while the panel is open. Active tasks include paused streams waiting for their next snapshot. The platform queue count comes from the writer executor’s queue. The JVM also runs virtual tasks through its own scheduler, so the virtual writer shows zero for the application’s executor queue.
+
+To see a queue form locally, start the jar with `--bird.replay.writer=platform --bird.replay.platform-threads=1`. Open the atlas in one tab and wait for its stream to connect. Open the atlas and its writer pool panel in a second tab. The pool shows an occupied worker and the new stream waiting. Close the first tab and the second stream can attach to the freed worker.
+
 ## GPS archive imports
 
 Open **GPS archive imports** inside **Java replay diagnostics**. The JVM takes one monotonic timestamp before submitting the GPS files to its virtual-thread executor. Each bar spans the task’s entry through parsing, track indexing, and closing its reader. The batch duration ends when the startup code has collected every result. The report captures `Thread.currentThread().isVirtual()` in each task and keeps the importer’s observation, bird, invalid-row, and duplicate-timestamp counts.

@@ -6,6 +6,7 @@ import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.UUID;
 
+import org.springframework.http.CacheControl;
 import org.springframework.http.MediaType;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -27,11 +28,18 @@ class ReplayController {
     private final ReplaySessions sessions;
     private final MigrationLibrary library;
     private final ObjectMapper json;
+    private final ReplayWebConfig replayWeb;
 
-    ReplayController(ReplaySessions sessions, MigrationLibrary library, ObjectMapper json) {
+    ReplayController(ReplaySessions sessions, MigrationLibrary library, ObjectMapper json, ReplayWebConfig replayWeb) {
         this.sessions = sessions;
         this.library = library;
         this.json = json;
+        this.replayWeb = replayWeb;
+    }
+
+    @GetMapping("/writer-pool")
+    ResponseEntity<ReplayWebConfig.WriterPool> writerPool() {
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(replayWeb.writerPool());
     }
 
     @PostMapping

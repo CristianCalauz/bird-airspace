@@ -16,6 +16,8 @@ The project pairs **React, TypeScript, and MapLibre GL JS** with **Java 25 and S
 
 Open **Java replay diagnostics** below the timeline to see the thread serving your stream, time to the first frame, frames received, and reconnects. The panel compares virtual writers with platform pools of 32 and 64 across eight stork, osprey, and crane replay profiles. Select an archive to see its playback coverage. [Benchmark method and results](docs/REPLAY_BENCHMARK.md#all-species-replay-results)
 
+Open **Live Java writer pool** in the replay diagnostics or paired demo to see active and queued writer tasks for the running Java process. In platform mode the panel shows each count alongside its configured capacity. [Writer pool method](docs/REPLAY_BENCHMARK.md#live-writer-pool)
+
 Open **GPS archive imports** inside those diagnostics to see the seven startup imports on a common timeline. The bars show when each Java task opened and processed its file. The readout gives the retained fixes and birds per group, the observed virtual-thread count, and the counts of invalid rows and duplicate timestamps. [Startup timing method](docs/REPLAY_BENCHMARK.md#gps-archive-imports)
 
 Open **Side-by-side replay** in **Compare journeys** to run the selected birds on separate maps. Each map can be played, restarted, or scrubbed independently. Use **Both replays** to seek or start both birds at the same elapsed day, or pause them together. Java applies each shared action to both sessions at one monotonic timestamp. The shared slider covers the days present in both journeys. The panel opens two Java sessions on demand and closes them when you collapse it.
@@ -144,6 +146,7 @@ Choose **Along-track** in the **Chart** menu to see when regional wind points wi
 | Endpoint | Response |
 | --- | --- |
 | `GET /api/cohorts` | Track groups, season and species metadata, and birds. Seasons with GPS altitude include `altitudeReference`. |
+| `GET /api/replays/writer-pool` | The current Java writer configuration, active and queued task counts, and the platform pool and queue capacities when configured. |
 | `GET /api/archive-imports` | The current Java process’s GPS import batch duration and each track group’s start and finish offsets, observed thread type, and import counts. |
 | `GET /api/season-pairs?season=autumn-2018` | Returns the season’s bird count and ranked pairs with a usable UTC sample. Optional `bird=first/linus-b` limits the ranking and possible pair count to pairs containing that track. Unknown track keys and tracks in another season return HTTP 404. Optional `from` and `through` filters are inclusive UTC dates in `YYYY-MM-DD` form. Each result gives both track keys, the closest sampled timestamp, its day index in the pair’s full chart, kilometres, and whether it includes an estimated position. |
 | `GET /api/season-pair-days?season=autumn-2018` | Reuses the season pair index and accepts the same bird and UTC date filters. Returns the number of possible pairs and a row for each date within the archive and requested range, including dates with zero shared samples. `sampledPairs` counts pairs with any usable sample. `within1Km`, `within10Km`, and `within100Km` count pairs at or below each threshold using their shortest sample that day. |

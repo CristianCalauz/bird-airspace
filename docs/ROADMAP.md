@@ -452,6 +452,11 @@ The local build now includes all 15 white storks and 28,249 retained fixes from 
 - Load both birds’ speed profiles alongside the Java replay streams. Use one colour scale on the separate maps and on the shared map, with a current interval readout for each bird. Keep the profiles available when changing layouts and restore the layer from comparison links.
 - **Release check.** Check both routes against Java’s samples, seek one bird into a gap, retry a failed profile, replace a bird, and verify that switching map layouts preserves both streams. Reopen the comparison at 320 pixels.
 
+## v1.78 — Inspect the live Java writer pool
+
+- Show how many writer tasks are active and waiting in the running Java process. Display the platform pool and queue capacities and refresh the counts while the panel is open.
+- **Release check.** Occupy a one-worker platform pool, queue another stream, and verify it starts when the first ends. Compare the live counts with virtual mode and check retry, polling cleanup, and 320-pixel touch.
+
 ## Frontend and deployment
 
 Use **React, TypeScript, Vite, and MapLibre GL JS**. React handles the timeline, filters, and bird inspector. MapLibre handles the basemap, trails, and moving markers with GeoJSON layers. Update the map layers directly between frames so the React interface only renders when its visible state changes. [Vite guide](https://vite.dev/guide/) · [MapLibre route animation example](https://maplibre.org/maplibre-gl-js/docs/examples/animate-a-point-along-a-route/)
