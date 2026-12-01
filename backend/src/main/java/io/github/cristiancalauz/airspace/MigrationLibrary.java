@@ -12,6 +12,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.BiFunction;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -66,13 +67,25 @@ final class MigrationLibrary implements AutoCloseable {
     }
 
     private CompletableFuture<List<CrossingTrack>> crossingsForSeason(CrossingRequest request) {
-        var tasks = cohorts.stream().filter(cohort -> cohort.season().id().equals(request.season()))
-                .map(cohort -> CompletableFuture.supplyAsync(() -> {
-                    var archive = datasets.get(cohort.id()).archive();
-                    return cohort.birds().stream().map(bird -> new CrossingTrack(cohort.id() + "/" + bird.id(), bird.name(),
-                            archive.latitudeCrossings(bird.id(), request.northbound(), request.latitudes(), request.includeLegs())
-                                    .orElseThrow().stream().map(SeasonCrossing::from).toList())).toList();
-                }, rankingWorkers)).toList();
+        return analyzeCohorts(request.season(), (cohort, archive) -> cohort.birds().stream()
+                .map(bird -> new CrossingTrack(cohort.id() + "/" + bird.id(), bird.name(),
+                        archive.latitudeCrossings(bird.id(), request.northbound(), request.latitudes(), request.includeLegs())
+                                .orElseThrow().stream().map(SeasonCrossing::from).toList()))
+                .toList());
+    }
+
+    Optional<CompletionStage<List<SeasonLegRoute>>> seasonLegRoutes(String season, boolean northbound, List<Double> latitudes) {
+        if (!coverage.containsKey(season)) return Optional.empty();
+        return Optional.of(analyzeCohorts(season, (cohort, archive) -> cohort.birds().stream()
+                .flatMap(bird -> archive.crossingRoute(bird.id(), northbound, latitudes).stream()
+                        .map(route -> new SeasonLegRoute(cohort.id() + "/" + bird.id(), bird.name(), route)))
+                .toList()));
+    }
+
+    private <T> CompletableFuture<List<T>> analyzeCohorts(String season, BiFunction<Cohort, MigrationArchive, List<T>> analyze) {
+        var tasks = cohorts.stream().filter(cohort -> cohort.season().id().equals(season))
+                .map(cohort -> CompletableFuture.supplyAsync(
+                        () -> analyze.apply(cohort, datasets.get(cohort.id()).archive()), rankingWorkers)).toList();
         return CompletableFuture.allOf(tasks.toArray(CompletableFuture<?>[]::new))
                 .thenApply(ignored -> tasks.stream().flatMap(task -> task.join().stream()).toList());
     }
@@ -169,4 +182,5 @@ final class MigrationLibrary implements AutoCloseable {
     }
 
     public record SeasonLeg(double km, long observedMillis, int gapCount) {}
+    public record SeasonLegRoute(String track, String name, JourneyAnalysis.CrossingRoute route) {}
 }

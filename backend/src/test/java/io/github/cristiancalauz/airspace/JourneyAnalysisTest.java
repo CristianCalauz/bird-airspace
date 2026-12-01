@@ -159,6 +159,13 @@ class JourneyAnalysisTest {
         assertThat(leg.distancePoints().getFirst().km()).isZero();
         assertThat(leg.distancePoints().get(2).km()).isEqualTo(leg.distancePoints().get(3).km());
         assertThat(leg.distancePoints().getLast().km()).isEqualTo(leg.km());
+
+        var route = JourneyAnalysis.crossingRoute(points, measured.getFirst(), measured.get(1));
+        assertThat(route.from()).isEqualTo(new Observation(hour, 0, 0));
+        assertThat(route.to()).isEqualTo(new Observation(13 * hour, 0, -2));
+        assertThat(route.segments()).containsExactly(
+                List.of(route.from(), points.get(2 * hour), points.get(4 * hour)),
+                List.of(points.get(12 * hour), route.to()));
     }
 
     @Test
@@ -188,11 +195,15 @@ class JourneyAnalysisTest {
             points.put(fix.time(), fix);
         }
         var crossings = JourneyAnalysis.latitudeCrossings(points.values(), 6 * hour, false, List.of(0.0, -3.0));
-        var leg = JourneyAnalysis.withCrossingLegs(points, 6 * hour, crossings).getLast().legFromPrevious();
+        var measured = JourneyAnalysis.withCrossingLegs(points, 6 * hour, crossings);
+        var leg = measured.getLast().legFromPrevious();
 
         assertThat(leg.observedMillis()).isEqualTo(hour / 2);
         assertThat(leg.gaps()).containsExactly(new JourneyAnalysis.CrossingGap(hour, 9 * hour),
                 new JourneyAnalysis.CrossingGap(9 * hour, 17 * hour));
+        var route = JourneyAnalysis.crossingRoute(points, measured.getFirst(), measured.getLast());
+        assertThat(route.segments()).containsExactly(
+                List.of(route.from()), List.of(points.get(9 * hour)), List.of(points.get(17 * hour), route.to()));
     }
 
     @Test

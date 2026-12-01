@@ -2,6 +2,13 @@
 
 Add the newest dated entry at the top. Record the change or question, what we tried, what the evidence showed, and the next step. Link the relevant commit, demo, screenshot, or benchmark so a future reader can trace the outcome.
 
+## 2026-12-01 — Map the measured legs across a season
+
+- **Java.** An on-demand endpoint uses the existing cohort workers and measured-leg distance points to split each route at the recorded gap boundaries. Interpolated start and finish fixes use the same coordinates as the ranking and paired replay. [Sampling method](../data/README.md#latitude-crossings)
+- **Map.** **Show leg map** plots the whole ranking. The two selected tracks get coloured highlights and rings at their GPS gap fixes. Changing the ranking metric keeps the same routes and camera. [Map instructions](../README.md#bird-airspace)
+- **Verification.** Chrome at 1,440 and 320 pixels matched the rendered segments and crossing markers to Java’s eight autumn stork routes. It checked the 11-hour osprey break, route highlighting, camera fit, interval changes, and a failed request retry. All 51 Java tests, 13 frontend tests, six packaged smoke checks, and the season CSV regression passed.
+- **Next.** Let readers select a route or inspect a gap directly on the season map.
+
 ## 2026-12-01 — Download a season leg ranking
 
 - **Export.** **Download season CSV** records the season, metric, bounds, and every measured track in the visible ranking order. Each row includes both UTC crossings and the full-precision leg readings. The filename identifies the season, interval, and metric. [Export instructions](../README.md#bird-airspace)

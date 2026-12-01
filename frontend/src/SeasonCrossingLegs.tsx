@@ -1,5 +1,5 @@
-import { Download, Play } from 'lucide-react';
-import { useId, useState } from 'react';
+import { Download, Map, Play } from 'lucide-react';
+import { lazy, Suspense, useId, useState } from 'react';
 import type { CrossingDirection, SeasonCrossingTrack } from './archive';
 import type { SeasonRankingSelection } from './comparisonLinks';
 import { coverageLabel, elapsedLabel, latitudeLabel, pairedCrossingLeg, type CrossingReplay } from './crossingSamples';
@@ -9,6 +9,10 @@ import { ShareLink } from './ShareLink';
 export type SeasonLegMetric = SeasonRankingSelection['metric'];
 export type CompareSeasonCrossings = (crossing: CrossingReplay, pair: { left: string; right: string }) => void;
 const kilometres = new Intl.NumberFormat('en-GB', { maximumFractionDigits: 1 });
+const LegMap = lazy(() => import('./SeasonLegMap').then(
+  module => ({ default: module.SeasonLegMap }),
+  () => ({ default: () => <p className="comparison-note" role="status">The leg map couldn’t load.</p> }),
+));
 
 export function SeasonCrossingLegs({ tracks, season, direction, latitude, metric, initialRanking, rankingUrl, onCompare }: {
   tracks: SeasonCrossingTrack[]; season: string; direction: CrossingDirection; latitude: number;
@@ -16,8 +20,10 @@ export function SeasonCrossingLegs({ tracks, season, direction, latitude, metric
   onCompare: CompareSeasonCrossings;
 }) {
   const legId = useId();
+  const mapId = useId();
   const [chosenIndex, setChosenIndex] = useState<number>();
   const [selection, setSelection] = useState<string[]>([]);
+  const [showMap, setShowMap] = useState(false);
   const marks = tracks[0]?.crossings ?? [];
   const options = marks.slice(0, -1);
   const reference = marks.findIndex(mark => mark.latitude === latitude);
@@ -69,10 +75,19 @@ export function SeasonCrossingLegs({ tracks, season, direction, latitude, metric
         aria-label={`Download season CSV for ${legLabel(index)}`}>
         <Download size={14} aria-hidden="true" /> Download season CSV
       </a>}
+      {rows.length > 0 && <button type="button" className="atlas-action" aria-expanded={showMap} aria-controls={mapId}
+        onClick={() => setShowMap(current => !current)}>
+        <Map size={14} aria-hidden="true" /> {showMap ? 'Hide leg map' : 'Show leg map'}
+      </button>}
     </div>
     <p className="comparison-note" role="status"><strong>{rows.length} of {tracks.length} birds have a measured {direction} leg.</strong>
       {rows.length > 1 && ' Select two birds to replay their legs.'}
       {rows.length === 0 && ' Choose another season or change the latitudes.'}</p>
+    {rows.length > 0 && <div id={mapId}>
+      {showMap && ranking && <Suspense fallback={<p className="comparison-note" role="status">Loading the leg map…</p>}>
+        <LegMap key={index} season={season} direction={direction} from={ranking.from} to={ranking.to} selected={selection} />
+      </Suspense>}
+    </div>}
     {rows.length > 0 && <>
       <p className="comparison-note">{distanceMetric ? 'Sampled distance skips GPS gaps longer than six hours.'
         : 'GPS coverage is the share of elapsed time between fixes up to six hours apart.'}</p>

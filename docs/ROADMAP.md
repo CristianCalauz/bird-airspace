@@ -763,6 +763,11 @@ The local build now includes all 15 white storks and 28,249 retained fixes from 
 - Export each measured track with its rank, season, metric, interval, crossings, and leg readings. Use the current ranking order and preserve the measurements from Java.
 - **Release check.** Compare both autumn 2018 CSVs with the season API. Download after selecting replay tracks and reopening a shared link. Check single-row rankings and desktop and phone downloads.
 
+## v2.40 — Map the measured legs across a season
+
+- Load one interval on demand through Java’s cohort workers. Draw separate sampled segments, crossing markers, and selected gap fixes on the season map.
+- **Release check.** Compare the eight autumn stork routes and the 2008 osprey gap boundaries with the Java analysis. Check selection, interval changes, fit, and recovery from a failed route request at desktop and phone widths.
+
 ## Frontend and deployment
 
 Use **React, TypeScript, Vite, and MapLibre GL JS**. React handles the timeline, filters, and bird inspector. MapLibre handles the basemap, trails, and moving markers with GeoJSON layers. Update the map layers directly between frames so the React interface only renders when its visible state changes. [Vite guide](https://vite.dev/guide/) · [MapLibre route animation example](https://maplibre.org/maplibre-gl-js/docs/examples/animate-a-point-along-a-route/)

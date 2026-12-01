@@ -100,6 +100,14 @@ final class MigrationArchive {
                 });
     }
 
+    Optional<JourneyAnalysis.CrossingRoute> crossingRoute(String birdId, boolean northbound, List<Double> latitudes) {
+        return latitudeCrossings(birdId, northbound, latitudes, true).flatMap(marks -> {
+            var finish = marks.getLast();
+            if (finish.legFromPrevious() == null) return Optional.empty();
+            return Optional.of(JourneyAnalysis.crossingRoute(tracks.get(birdId).observations(), marks.getFirst(), finish));
+        });
+    }
+
     Map<String, Position> positionsAt(long time) {
         var result = new LinkedHashMap<String, Position>();
         for (var bird : catalogue.birds()) {

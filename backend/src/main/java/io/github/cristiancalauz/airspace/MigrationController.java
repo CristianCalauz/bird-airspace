@@ -264,6 +264,16 @@ class MigrationController {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Unknown season"));
     }
 
+    @GetMapping("/season-leg-routes")
+    CompletionStage<List<MigrationLibrary.SeasonLegRoute>> seasonLegRoutes(
+            @RequestParam(defaultValue = MigrationLibrary.DEFAULT_SEASON) String season,
+            @RequestParam(defaultValue = "southbound") String direction,
+            @RequestParam Double latitude, @RequestParam Double toLatitude) {
+        boolean northbound = northboundCrossings(direction);
+        return library.seasonLegRoutes(season, northbound, checkedLatitudes(latitude, toLatitude, northbound))
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Unknown season"));
+    }
+
     private static List<Double> checkedLatitudes(Double latitude, Double toLatitude, boolean northbound) {
         Double start = checkedLatitude(latitude);
         if (toLatitude == null) return start == null ? List.of() : List.of(start);

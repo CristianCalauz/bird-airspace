@@ -442,6 +442,9 @@ svg { flex-shrink: 0; }
 .season-crossing-list .crossing-track { height: .75rem; margin-block: .05rem .1rem; }
 .season-crossing-list .crossing-track i { top: 50%; background: var(--accent); }
 .season-crossing-map { height: clamp(280px, 39vh, 415px); margin-block: .55rem .65rem; border-radius: .55rem; }
+.map-frame.season-leg-map { height: clamp(320px, 49vh, 500px); margin-block: .55rem .65rem; border-radius: .55rem; }
+.season-leg-map-points .map-dot { border-color: var(--trail-colour); }
+.season-leg-map-points .map-dot.observed { background: var(--trail-colour); }
 .season-crossing-choices { max-height: 12rem; overflow: auto; }
 .season-crossing-choices > div { display: flex; justify-content: space-between; align-items: center; gap: .45rem; }
 .season-crossing-choices > div button { display: grid; padding: .22rem; border: 0; color: inherit; background: transparent; }

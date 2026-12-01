@@ -657,6 +657,19 @@ async function checkAutumnStorkCrossings() {
       km: ospreyFinish.legFromPrevious.km, observedMillis: ospreyFinish.legFromPrevious.observedMillis, gapCount: gaps.length,
     } },
   ]);
+  const mappedOspreys = await request('/api/season-leg-routes?season=osprey-autumn-2008&latitude=24.5&toLatitude=10');
+  assert.equal(mappedOspreys.status, 200);
+  const { route } = (await mappedOspreys.json()).find(track => track.track === 'osprey-2008/osprey-74991');
+  assert.deepEqual(route.from, { time: ospreyStart.crossing.time, longitude: ospreyStart.crossing.longitude, latitude: 24.5 });
+  assert.deepEqual(route.to, { time: ospreyFinish.crossing.time, longitude: ospreyFinish.crossing.longitude, latitude: 10 });
+  assert.deepEqual(route.segments.slice(1).map((segment, index) => ({
+    from: route.segments[index].at(-1).time, to: segment[0].time,
+  })), gaps);
+  assert.ok(route.segments.every(segment => segment.slice(1).every((fix, index) =>
+    fix.time > segment[index].time && fix.time - segment[index].time <= 6 * 3_600_000)));
+  assert.equal((await request('/api/season-leg-routes?latitude=0&toLatitude=2')).status, 400);
+  assert.equal((await request('/api/season-leg-routes?latitude=0')).status, 400);
+  assert.equal((await request('/api/season-leg-routes?season=missing&latitude=0&toLatitude=-2')).status, 404);
   assert.equal((await request('/api/season-crossings?latitude=0&toLatitude=2')).status, 400);
   assert.equal((await request('/api/season-crossings?latitude=91')).status, 400);
 }

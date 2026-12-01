@@ -100,6 +100,11 @@ export type LatitudeCrossing = {
 type SeasonLegSummary = Pick<CrossingLegMeasurement, 'km' | 'observedMillis'> & { gapCount: number };
 type SeasonCrossing = Omit<LatitudeCrossing, 'legFromPrevious'> & { legFromPrevious?: SeasonLegSummary };
 export type SeasonCrossingTrack = { track: string; name: string; crossings: SeasonCrossing[] };
+export type SeasonLegRoute = {
+  track: string;
+  name: string;
+  route: { from: Observation; to: Observation; segments: Observation[][] };
+};
 export type DailySeparation = {
   day: number;
   leftTime: number;
@@ -298,6 +303,11 @@ export function loadSeasonCrossings(season: string, direction: CrossingDirection
   if (includeLegs) query.set('includeLegs', 'true');
   setCrossingLatitudes(query, latitudes);
   return readJson<SeasonCrossingTrack[]>(`/api/season-crossings?${query}`, signal);
+}
+
+export function loadSeasonLegRoutes(season: string, direction: CrossingDirection, from: number, to: number, signal: AbortSignal) {
+  const query = new URLSearchParams({ season, direction, latitude: String(from), toLatitude: String(to) });
+  return readJson<SeasonLegRoute[]>(`/api/season-leg-routes?${query}`, signal);
 }
 
 export function loadJourneySeparation(left: string, right: string, sample: SeparationSampling, calendar: boolean, signal: AbortSignal): Promise<DailySeparation[]> {

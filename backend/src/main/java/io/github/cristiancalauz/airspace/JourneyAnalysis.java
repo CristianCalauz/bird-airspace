@@ -180,6 +180,23 @@ final class JourneyAnalysis {
         return new CrossingLeg(km, observedMillis, List.copyOf(gaps), List.copyOf(distancePoints));
     }
 
+    static CrossingRoute crossingRoute(NavigableMap<Long, Observation> observations, LatitudeCrossing start, LatitudeCrossing finish) {
+        var from = new Observation(start.crossing().time(), start.crossing().longitude(), start.latitude());
+        var to = new Observation(finish.crossing().time(), finish.crossing().longitude(), finish.latitude());
+        var segments = new ArrayList<List<Observation>>();
+        var segment = new ArrayList<Observation>();
+        for (var point : finish.legFromPrevious().distancePoints()) {
+            if (point.gapBefore()) {
+                segments.add(List.copyOf(segment));
+                segment.clear();
+            }
+            long time = point.time();
+            segment.add(time == from.time() ? from : time == to.time() ? to : observations.get(time));
+        }
+        segments.add(List.copyOf(segment));
+        return new CrossingRoute(from, to, List.copyOf(segments));
+    }
+
     private static Crossing firstCrossing(Iterable<Observation> observations, long gapLimitMillis, double latitude,
             boolean northbound) {
         Observation previous = null;
@@ -406,6 +423,7 @@ final class JourneyAnalysis {
     public record Crossing(long time, double longitude, boolean estimated) {}
     public record CrossingLeg(double km, long observedMillis, List<CrossingGap> gaps, List<Distance> distancePoints) {}
     public record CrossingGap(long from, long to) {}
+    public record CrossingRoute(Observation from, Observation to, List<List<Observation>> segments) {}
     public record DailyGroundSpeed(long time, double kmPerHour, long observedMillis, int segments, boolean gapBefore) {}
     public record DailyGroundSpeedProfile(long maxGapMillis, List<DailyGroundSpeed> points) {}
     public record GroundSpeed(long from, long to, double kmPerHour) {}
