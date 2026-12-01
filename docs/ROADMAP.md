@@ -457,6 +457,11 @@ The local build now includes all 15 white storks and 28,249 retained fixes from 
 - Show how many writer tasks are active and waiting in the running Java process. Display the platform pool and queue capacities and refresh the counts while the panel is open.
 - **Release check.** Occupy a one-worker platform pool, queue another stream, and verify it starts when the first ends. Compare the live counts with virtual mode and check retry, polling cleanup, and 320-pixel touch.
 
+## v1.79 — Release a Java writer from the paired replay
+
+- Release a paused bird’s Java stream and resume it at the same replay position. Scope the release to the writer connection so a repeated request leaves a newer writer attached.
+- **Release check.** Watch a queued bird start when a platform worker is released. Verify the paused time and session on resuming, check a repeated release, and compare the live counts against virtual writers at desktop and phone widths.
+
 ## Frontend and deployment
 
 Use **React, TypeScript, Vite, and MapLibre GL JS**. React handles the timeline, filters, and bird inspector. MapLibre handles the basemap, trails, and moving markers with GeoJSON layers. Update the map layers directly between frames so the React interface only renders when its visible state changes. [Vite guide](https://vite.dev/guide/) · [MapLibre route animation example](https://maplibre.org/maplibre-gl-js/docs/examples/animate-a-point-along-a-route/)

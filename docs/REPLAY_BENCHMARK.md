@@ -32,6 +32,10 @@ Open **Live Java writer pool** inside **Java replay diagnostics** or in the pair
 
 To see a queue form locally, start the jar with `--bird.replay.writer=platform --bird.replay.platform-threads=1`. Open the atlas in one tab and wait for its stream to connect. Open the atlas and its writer pool panel in a second tab. The pool shows an occupied worker and the new stream waiting. Close the first tab and the second stream can attach to the freed worker.
 
+To pass a worker between birds in one tab, start the jar with `--bird.replay.writer=platform --bird.replay.platform-threads=2`. Wait for the main atlas stream to connect, then choose **Try the Java replay demo** and open **Live Java writer pool**. One bird receives frames and the other waits. Choose **Release stream** on the connected bird and the waiting bird can receive its first frame. Choose **Resume stream**, then release the other bird to give the first one a worker again. In virtual mode all three streams can attach at once and releasing one drops the active count without a queue.
+
+The browser closes its event connection when releasing the stream and asks Java to detach that connection number. Java wakes a writer waiting for its next frame and frees the pool slot when the task exits. Resuming opens a new connection to the same session and reports the time to its first fresh frame. An unattached session can expire after two idle minutes. If it expires, **Reconnect** starts a new session at the displayed replay time. [Browser connection close](https://developer.mozilla.org/en-US/docs/Web/API/EventSource/close)
+
 ## GPS archive imports
 
 Open **GPS archive imports** inside **Java replay diagnostics**. The JVM takes one monotonic timestamp before submitting the GPS files to its virtual-thread executor. Each bar spans the task’s entry through parsing, track indexing, and closing its reader. The batch duration ends when the startup code has collected every result. The report captures `Thread.currentThread().isVirtual()` in each task and keeps the importer’s observation, bird, invalid-row, and duplicate-timestamp counts.

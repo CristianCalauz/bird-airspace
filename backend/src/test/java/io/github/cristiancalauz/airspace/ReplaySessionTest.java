@@ -88,8 +88,12 @@ class ReplaySessionTest {
         assertThat(after.sequence()).isGreaterThan(before.sequence());
         assertThat(partner.next(partnerWriter, -1)).isNotNull();
 
-        session.detach(replacementWriter);
+        session.stopStreaming(1);
+        assertThat(session.next(replacementWriter, -1)).isNotNull();
+        session.stopStreaming(2);
+        assertThat(session.next(replacementWriter, -1)).isNull();
         assertThat(session.attach(replacementWriter)).isEqualTo(3L);
+        assertThat(session.next(replacementWriter, -1).time()).isEqualTo(before.time());
     }
 
     @Test

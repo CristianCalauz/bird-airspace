@@ -2,6 +2,12 @@
 
 Add the newest dated entry at the top. Record the change or question, what we tried, what the evidence showed, and the next step. Link the relevant commit, demo, screenshot, or benchmark so a future reader can trace the outcome.
 
+## 2026-12-01 — Release a Java writer from the paired replay
+
+- **Java.** A release request detaches the specified writer and wakes it if it is waiting for the next frame. The session retains its paused time and revision. Repeating the old request after reconnection leaves the new writer attached. [Replay API](../README.md#replay-api)
+- **Browser.** A paused bird can release and resume its stream from the paired diagnostics. The map holds its displayed position while the stream is released. Each new connection records its own time to a fresh frame. [Writer handoff steps](REPLAY_BENCHMARK.md#live-writer-pool)
+- **Verification.** At 320 pixels the platform pool showed two active writers and one queued. Releasing a bird moved the queued stream onto the freed worker, and resuming restored the original session and paused time. In virtual mode all three streams attached without a queue. Chrome also checked keyboard operation, resuming with diagnostics closed, and recovery after session removal. All 39 Java tests and both packaged smoke checks passed in both writer modes.
+
 ## 2026-12-01 — Inspect the live Java writer pool
 
 - **Java.** The writer executor tracks when each task starts and exits. The new endpoint reports active tasks and samples the platform queue alongside its fixed capacity. [Live writer pool method](REPLAY_BENCHMARK.md#live-writer-pool)

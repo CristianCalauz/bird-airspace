@@ -41,12 +41,13 @@ function BirdReplay({ archive, cohort, choiceKey, register, reportMap, showDiagn
   const [projection, setProjection] = useState<MapProjection>('mercator');
   const { start, end } = archive;
   const openingTime = replayTimestamp(start, startAt);
-  const { frame, time, playing, status, command, retry, readMetrics, observeFrames, reconnectStream, busy } = useReplay(cohort.id, start, end, openingTime, bird.id);
+  const { frame, time, playing, status, command, retry, readMetrics, observeFrames, reconnectStream, releaseStream, busy } = useReplay(cohort.id, start, end, openingTime, bird.id);
   const confirmedPosition = frame?.time === time ? frame.positions[bird.id] : undefined;
   const position = useMemo(() => confirmedPosition ?? positionAt(bird, time, archive.maxGapMillis),
     [archive.maxGapMillis, bird, confirmedPosition, time]);
   const positions = useMemo(() => ({ [bird.id]: position }), [bird.id, position]);
-  const disabled = controlsLocked || !frame || status === 'offline';
+  const released = status === 'released';
+  const disabled = controlsLocked || !frame || status === 'offline' || released;
   const progress = (time - start) / Math.max(end - start, 1) * 100;
   const elapsedDay = Math.floor((time - start) / UTC_DAY_MS);
   const sessionId = status === 'connected' ? frame?.id : undefined;
@@ -101,10 +102,12 @@ function BirdReplay({ archive, cohort, choiceKey, register, reportMap, showDiagn
           }} />
         {status !== 'connected' && <div className="replay-status" role="status">
           {status === 'offline' ? <>Replay connection lost. <button type="button" disabled={controlsLocked} onClick={retry}>Reconnect</button></> :
+            released ? <>Java stream released. {!showDiagnostics && <button type="button" onClick={reconnectStream}>Resume stream</button>}</> :
             status === 'reconnecting' ? 'Reconnecting to the replay…' : 'Connecting to the replay…'}
         </div>}
         {showDiagnostics && <ReplayStreamMetrics readMetrics={readMetrics} connected={status === 'connected'} playbackOnly
-          reconnect={{ bird: bird.name, disabled: controlsLocked || busy, open: reconnectStream }} />}
+          reconnect={{ bird: bird.name, disabled: controlsLocked || busy, open: reconnectStream,
+            release: releaseStream, canRelease: !playing, released }} />}
         <AltitudeProfile track={bird} time={time} position={position} start={start} end={end}
           maxGapMillis={archive.maxGapMillis} reference={cohort.season.altitudeReference}
           canSeek={!disabled} onSeek={stamp => command({ action: 'seek', time: stamp })} />
@@ -348,7 +351,7 @@ export function SideBySideReplays({ left, right, view, onViewChange, layer, onLa
         <p>{calendar?.time !== undefined
           ? 'Play both starts the clocks together and stops them at the end of the shared recording span.'
           : view === 'streams'
-          ? 'Play one bird and watch its Java stream’s frame count rise while the other bird stays paused. Reconnect either stream to time its next fresh frame.'
+          ? 'Play one bird to count its Java frames. Pause it to release its stream and watch the live writer pool.'
           : 'Each bird has its own Java replay clock. Use the shared slider to choose an elapsed day for both.'}</p>
         <ReplayPair left={left} right={right} showDiagnostics={view === 'streams'}
           onDiagnosticsChange={show => onViewChange(show ? 'streams' : 'paired')}

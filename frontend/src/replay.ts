@@ -37,7 +37,7 @@ export type ReplayMetrics = {
 };
 type StreamReceipt = { id: string; revision: number; receivedAt: number };
 export type ObserveReplayFrames = (listener: (receipt: StreamReceipt) => void) => () => void;
-type Status = 'connecting' | 'connected' | 'reconnecting' | 'offline';
+type Status = 'connecting' | 'connected' | 'reconnecting' | 'released' | 'offline';
 const EMPTY_METRICS: ReplayMetrics = { frames: 0, playingFrames: 0, reconnects: 0 };
 
 export async function loadWriterPool(signal: AbortSignal): Promise<WriterPool> {
@@ -117,6 +117,7 @@ export function useReplay(cohort: string, start: number, end: number, initialTim
   const retryTime = useRef(initialTime);
   const send = useRef<(command: ReplayCommand) => void>(() => {});
   const reopen = useRef<() => void>(() => {});
+  const release = useRef<() => void>(() => {});
   const metrics = useRef(EMPTY_METRICS);
   const streamObserver = useRef<((receipt: StreamReceipt) => void) | undefined>(undefined);
 
@@ -241,10 +242,20 @@ export function useReplay(cohort: string, start: number, end: number, initialTim
     }
 
     reopen.current = () => {
-      if (!id || failed || lifetime.signal.aborted || source?.readyState !== EventSource.OPEN) return;
-      source.close();
+      if (!id || failed || lifetime.signal.aborted || (source && source.readyState !== EventSource.OPEN)) return;
+      source?.close();
       setStatus('reconnecting');
       openStream(id, true);
+    };
+
+    release.current = () => {
+      const connection = metrics.current.writerConnection;
+      if (!id || failed || lifetime.signal.aborted || source?.readyState !== EventSource.OPEN
+          || connection === undefined || latest?.playing || sending || queue.length > 0) return;
+      source.close();
+      source = undefined;
+      setStatus('released');
+      void fetch(`/api/replays/${id}/events/${connection}`, { method: 'DELETE', signal: lifetime.signal }).catch(() => {});
     };
 
     void postReplay<Frame>('/api/replays', { cohort, time: retryTime.current, birdId }).then(initial => {
@@ -268,6 +279,7 @@ export function useReplay(cohort: string, start: number, end: number, initialTim
 
   const command = useCallback((next: ReplayCommand) => send.current(next), []);
   const reconnectStream = useCallback(() => reopen.current(), []);
+  const releaseStream = useCallback(() => release.current(), []);
   const readMetrics = useCallback(() => metrics.current, []);
   const observeFrames: ObserveReplayFrames = useCallback(listener => {
     streamObserver.current = listener;
@@ -289,7 +301,7 @@ export function useReplay(cohort: string, start: number, end: number, initialTim
       case 'speed': speed = next.speed; break;
     }
   }
-  return { frame, time, playing, speed, status, command, reducedMotion, readMetrics, observeFrames, reconnectStream, busy: pending.length > 0, retry: () => {
+  return { frame, time, playing, speed, status, command, reducedMotion, readMetrics, observeFrames, reconnectStream, releaseStream, busy: pending.length > 0, retry: () => {
     retryTime.current = frame?.time ?? initialTime;
     setAttempt(value => value + 1);
   } };

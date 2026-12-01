@@ -191,6 +191,9 @@ async function checkSingleReplay(expected) {
       assert.equal(frame.time, bird.end, 'stream reflects a seek');
       assert.ok(frame.sequence > start.sequence, 'frames are ordered');
       assert.equal(frame.writerConnection, start.writerConnection, 'seeking keeps the same connection');
+      const released = await request(`${path}/events/${frame.writerConnection}`, { method: 'DELETE' });
+      assert.equal(released.status, 204, 'release a writer without deleting the replay');
+      await assert.rejects(next(() => false), /replay stream closed before a matching frame/);
       return frame;
     });
 
@@ -202,6 +205,8 @@ async function checkSingleReplay(expected) {
       assert.equal(resumed.revision, sought.revision, 'reconnection resumes the current revision');
       assert.equal(resumed.playing, false, 'reconnection preserves the paused state');
       assert.ok(resumed.sequence > sought.sequence, 'reconnection receives a fresh frame');
+      const repeated = await request(`${path}/events/${sought.writerConnection}`, { method: 'DELETE' });
+      assert.equal(repeated.status, 204, 'a repeated release leaves the new writer attached');
       const heartbeat = await next(frame => frame.id === id && frame.sequence > resumed.sequence);
       assert.equal(heartbeat.time, resumed.time, 'paused heartbeat preserves the time');
       assert.equal(heartbeat.revision, resumed.revision, 'paused heartbeat preserves the revision');

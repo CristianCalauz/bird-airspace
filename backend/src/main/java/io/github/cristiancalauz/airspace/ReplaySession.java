@@ -114,7 +114,12 @@ final class ReplaySession {
         if (writer == thread) {
             writer = null;
             lastActive = nanoTime.getAsLong();
+            notifyAll();
         }
+    }
+
+    synchronized void stopStreaming(long connection) {
+        if (writer != null && writerConnection == connection) detach(writer);
     }
 
     synchronized State next(Thread thread, long previousRevision) throws InterruptedException {

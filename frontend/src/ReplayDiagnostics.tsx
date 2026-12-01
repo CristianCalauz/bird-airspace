@@ -85,7 +85,7 @@ export function PairedCommandMetrics(sample: PairedCommandReadout) {
 export function ReplayStreamMetrics({ readMetrics, connected, active = true, playbackOnly = false, reconnect }: StreamMetricsSource & {
   active?: boolean;
   playbackOnly?: boolean;
-  reconnect?: { bird: string; disabled: boolean; open: () => void };
+  reconnect?: { bird: string; disabled: boolean; open: () => void; release: () => void; canRelease: boolean; released: boolean };
 }) {
   const [metrics, setMetrics] = useState<ReplayMetrics>();
 
@@ -108,8 +108,14 @@ export function ReplayStreamMetrics({ readMetrics, connected, active = true, pla
         <div><dt>Reconnects</dt><dd>{numbers.format(metrics?.reconnects ?? 0)}</dd></div>
       </dl>
       {reconnect && <div className="replay-stream-recovery">
-        <button className="atlas-action" type="button" aria-label={`Reconnect stream for ${reconnect.bird}`}
-          disabled={!connected || reconnect.disabled} onClick={reconnect.open}>Reconnect stream</button>
+        {!reconnect.released && <button className="atlas-action" type="button" aria-label={`Reconnect stream for ${reconnect.bird}`}
+          disabled={!connected || reconnect.disabled} onClick={reconnect.open}>Reconnect stream</button>}
+        <button className="atlas-action" type="button"
+          aria-label={`${reconnect.released ? 'Resume' : 'Release'} stream for ${reconnect.bird}`}
+          disabled={reconnect.disabled || (!reconnect.released && (!connected || !reconnect.canRelease || metrics?.writerConnection === undefined))}
+          onClick={reconnect.released ? reconnect.open : reconnect.release}>
+          {reconnect.released ? 'Resume stream' : 'Release stream'}
+        </button>
         {metrics?.writerConnection !== undefined &&
           <span>Writer connection {numbers.format(metrics.writerConnection)}</span>}
         {metrics?.writerWaitMs !== undefined &&

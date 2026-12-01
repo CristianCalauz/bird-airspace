@@ -96,6 +96,12 @@ class ReplayController {
                 .body(output -> stream(session, output, response, acceptedAt));
     }
 
+    @DeleteMapping("/{id}/events/{connection}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void stopStreaming(@PathVariable UUID id, @PathVariable long connection) {
+        replay(id).stopStreaming(connection);
+    }
+
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void delete(@PathVariable UUID id) {
