@@ -2,11 +2,17 @@
 
 Add the newest dated entry at the top. Record the change or question, what we tried, what the evidence showed, and the next step. Link the relevant commit, demo, screenshot, or benchmark so a future reader can trace the outcome.
 
+## 2026-12-01 — Download a frozen Java frame trace
+
+- **Capture.** Added a browser CSV download for the displayed ten-second window. It includes Java’s writer mode, connection, wait, and elapsed time, alongside the historical replay time and browser arrival. [Trace columns](REPLAY_BENCHMARK.md#frame-trace-csv)
+- **Intervals.** The chart and CSV use the same pairing logic. The download sorts both lanes by arrival and keeps blank interval cells where a playing pair crosses a pause, writer change, or command boundary.
+- **Verification.** Matched all 50 desktop rows and 51 phone rows to decoded Java events and plotted marks. A second download matched byte for byte during playback. Replacing one bird removed its lane from the export and kept the other lane’s rows. All 39 Java tests and six packaged replay smoke checks passed.
+
 ## 2026-12-01 — Compare Java and browser frame spacing
 
 - **Java.** Each event frame now carries the elapsed time from writer start to frame assembly. The monotonic clock starts again with each writer connection. Creation and command responses keep their existing format.
 - **Browser.** The live timeline can plot intervals between consecutive playback frames in the same writer and revision. Java and browser intervals share a scale, and freezing the timeline holds both series. [Measurement method](REPLAY_BENCHMARK.md#browser-diagnostics)
-- **Verification.** Held a batch of crane events in the browser before delivering them together. The largest desktop intervals for that bird were 110.9 ms in Java and 612.7 ms in the browser. At 320 pixels they were 76.3 ms and 633.4 ms. Matched the bars to the decoded events and checked that the first frame on a new writer draws no interval. All 39 Java tests and six packaged replay smoke checks passed.
+- **Verification.** Held a batch of crane events in the browser before delivering them together. The largest desktop intervals for that bird were 110.9 ms in Java and 612.7 ms in the browser. At 320 pixels they were 76.3 ms and 633.4 ms. Matched the bars to the decoded events and checked that the first frame on a new writer draws no interval. All 39 Java tests and six packaged replay smoke checks passed. [GitHub Actions run](https://github.com/CristianCalauz/bird-airspace/actions/runs/46580319327)
 
 ## 2026-12-01 — Watch two Java streams on one timeline
 

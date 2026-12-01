@@ -1,17 +1,17 @@
-import { useEffect, useRef, useState } from 'react';
-import type { ObserveReplayFrames, StreamReceipt } from './replay';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { frameTraceCsv, playbackIntervals, type FrameInterval, type FrameMark } from './frameTrace';
+import type { ObserveReplayFrames } from './replay';
 
 const WINDOW_SECONDS = 10;
 const WINDOW_MS = WINDOW_SECONDS * 1_000;
 const MAX_FRAME_MARKS = 256;
 const REFRESH_MS = 250;
 const milliseconds = new Intl.NumberFormat('en-GB', { maximumFractionDigits: 1 });
+const EMPTY_FRAMES: readonly FrameMark[] = [];
 
 type ReplaySource = { id: string; observeFrames: ObserveReplayFrames };
-type FrameMark = StreamReceipt & { writerChanged: boolean };
-type Lane = { id: string; frames: FrameMark[] };
+type Lane = { id: string; frames: readonly FrameMark[] };
 type Timeline = { now: number; left?: Lane; right?: Lane };
-type FrameInterval = { frame: FrameMark; javaMs: number; browserMs: number };
 
 function useFrameHistory(source?: ReplaySource) {
   const history = useRef<Lane>(undefined);
@@ -39,21 +39,6 @@ function recentFrames(lane: Lane | undefined, now: number): Lane | undefined {
   return lane && { id: lane.id, frames: lane.frames.filter(frame => frame.receivedAt >= now - WINDOW_MS) };
 }
 
-function playbackIntervals(frames: FrameMark[]): FrameInterval[] {
-  const intervals: FrameInterval[] = [];
-  for (let index = 1; index < frames.length; index++) {
-    const before = frames[index - 1];
-    const frame = frames[index];
-    if (!before.playing || !frame.playing || frame.writerConnection === undefined
-      || frame.writerConnection !== before.writerConnection || frame.revision !== before.revision
-      || frame.sequence <= before.sequence || frame.writerElapsedMs === undefined || before.writerElapsedMs === undefined) continue;
-    const javaMs = frame.writerElapsedMs - before.writerElapsedMs;
-    if (javaMs < 0) continue;
-    intervals.push({ frame, javaMs, browserMs: frame.receivedAt - before.receivedAt });
-  }
-  return intervals;
-}
-
 const framePosition = (receivedAt: number, now: number) => `${100 * (1 - (now - receivedAt) / WINDOW_MS)}%`;
 
 function FrameSpacing({ name, intervals, scale, now }: {
@@ -76,7 +61,7 @@ function FrameSpacing({ name, intervals, scale, now }: {
 }
 
 function FrameLane({ name, side, frames, intervals, scale, now }: {
-  name: string; side: 'left' | 'right'; frames: FrameMark[]; intervals?: FrameInterval[]; scale: number; now: number;
+  name: string; side: 'left' | 'right'; frames: readonly FrameMark[]; intervals?: FrameInterval[]; scale: number; now: number;
 }) {
   const playing = frames.filter(frame => frame.playing).length;
   const writerChanges = frames.filter(frame => frame.writerChanged).length;
@@ -117,14 +102,22 @@ function LiveTimeline({ left, right, leftName, rightName }: Props) {
     return () => window.clearInterval(timer);
   }, [frozen, leftHistory, rightHistory]);
 
-  const leftFrames = view?.left?.id === left?.id ? view?.left?.frames ?? [] : [];
-  const rightFrames = view?.right?.id === right?.id ? view?.right?.frames ?? [] : [];
+  const leftFrames = view?.left?.id === left?.id ? view?.left?.frames ?? EMPTY_FRAMES : EMPTY_FRAMES;
+  const rightFrames = view?.right?.id === right?.id ? view?.right?.frames ?? EMPTY_FRAMES : EMPTY_FRAMES;
   const leftIntervals = showSpacing ? playbackIntervals(leftFrames) : undefined;
   const rightIntervals = showSpacing ? playbackIntervals(rightFrames) : undefined;
   const intervals = [...(leftIntervals ?? []), ...(rightIntervals ?? [])];
   const peak = intervals.reduce((longest, interval) => Math.max(longest, interval.javaMs, interval.browserMs), 0);
   const scale = Math.max(100, Math.ceil(peak / 50) * 50);
   const now = view?.now ?? 0;
+  const traceUrl = useMemo(() => {
+    if (!frozen || (!leftFrames.length && !rightFrames.length)) return undefined;
+    const csv = frameTraceCsv(now - WINDOW_MS, [
+      { side: 'left', name: leftName, frames: leftFrames },
+      { side: 'right', name: rightName, frames: rightFrames },
+    ]);
+    return `data:text/csv;charset=utf-8,${encodeURIComponent(csv)}`;
+  }, [frozen, leftFrames, leftName, now, rightFrames, rightName]);
 
   return <div className="frame-timeline-body">
     <div className="frame-timeline-heading">
@@ -137,6 +130,7 @@ function LiveTimeline({ left, right, leftName, rightName }: Props) {
         <button className="atlas-action" type="button" onClick={() => setFrozen(value => !value)}>
           {frozen ? 'Resume timeline' : 'Freeze timeline'}
         </button>
+        {traceUrl && <a className="atlas-action" href={traceUrl} download="bird-airspace-frame-trace.csv">Download frame trace CSV</a>}
       </div>
     </div>
     <div className="frame-timeline-legend" role="group" aria-label="Frame marks">

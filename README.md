@@ -48,6 +48,8 @@ Open **Live Java frame timeline** in the paired diagnostics to see when the brow
 
 Turn on **Compare frame spacing** to see the interval between consecutive Java playback frames beside the interval between their browser arrivals. Both charts use the same scale. [Measurement method](docs/REPLAY_BENCHMARK.md#browser-diagnostics)
 
+Choose **Freeze timeline**, then **Download frame trace CSV** to save both visible lanes in browser arrival order. The file includes replay times, writer modes, connection numbers, and the Java and browser intervals used in the charts. [Trace columns](docs/REPLAY_BENCHMARK.md#frame-trace-csv)
+
 Use **Reconnect stream** on either bird to open a fresh event connection for its existing Java replay. Its clock keeps running according to its current play or pause setting. **Writer connection** is the attachment number assigned by Java for that replay. It advances for the reconnected bird while the other bird keeps its number. **Java writer wait** measures the time from Java accepting the stream request to its writer task starting. **Fresh frame in** measures the browser’s wait for a newer frame.
 
 With a bird paused, use **Release stream** to free its Java writer. **Resume stream** requests a new writer at the same paused position. In a local two-worker platform pool you can use this to pass a worker between the two birds while **Live Java writer pool** shows the queue. [Try the writer handoff](docs/REPLAY_BENCHMARK.md#live-writer-pool)

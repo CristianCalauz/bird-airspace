@@ -26,6 +26,19 @@ After a shared command, **Elapsed clock gap** shows the absolute difference betw
 
 In **Live Java frame timeline**, **Compare frame spacing** plots consecutive playing frames in the displayed ten-second window. Java records monotonic elapsed time from each writer's start to the beginning of frame assembly. The browser records its own monotonic time after decoding the event. Each bar is a difference between two readings from the same clock, and both bars are placed at the later frame's browser arrival. Pairs share a writer connection and command revision. Both birds use one interval scale, and freezing the timeline keeps the bars and scale together.
 
+### Frame trace CSV
+
+Freeze a populated timeline and choose **Download frame trace CSV**. Each row is one displayed event. The browser sorts both lanes by arrival and writes the same capture while playback continues.
+
+| Columns | Meaning |
+| --- | --- |
+| `lane`, `bird`, `replay_time_utc` | The displayed lane, bird name, and UTC timestamp in the historical replay. |
+| `sequence`, `command_revision`, `playing` | The sequence number, revision, and playback state from Java. |
+| `writer`, `writer_connection`, `writer_changed` | The Java thread mode, connection number within the replay, and the timeline’s writer-change marker. |
+| `writer_wait_ms`, `writer_elapsed_ms` | Wait to start the Java writer, and elapsed time on its clock when frame assembly starts. |
+| `arrival_ms_from_window_start` | Decoded arrival measured from the start of the frozen ten-second window on the browser clock. |
+| `java_playback_interval_ms`, `browser_playback_interval_ms` | The two chart intervals in milliseconds. The cells stay blank until two consecutive playing frames in the capture share a connection and revision. |
+
 Open **Paired command load test** to compare the recorded delivery counts across writer configurations. The trial selector shows either repeat or the sum of both repeats for each configuration. The atlas builds the chart from the same JSON linked below. [Paired command workload](#paired-command-workload)
 
 ## Live writer pool

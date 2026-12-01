@@ -582,6 +582,7 @@ svg { flex-shrink: 0; }
 .frame-timeline-heading, .frame-timeline-controls, .frame-timeline-legend, .frame-timeline-lane-label, .frame-spacing-label { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .65rem; }
 .frame-timeline-heading, .frame-timeline-lane-label { justify-content: space-between; }
 .frame-timeline-heading p { margin: 0; color: var(--muted); }
+.frame-timeline-controls a { text-decoration: none; }
 .frame-timeline-legend { color: var(--muted); }
 .frame-timeline-legend span { display: inline-flex; align-items: center; gap: .27rem; }
 .frame-timeline-axis { display: grid; grid-template-columns: repeat(3, 1fr); margin-top: .14rem; color: var(--muted); font-size: .78rem; }
