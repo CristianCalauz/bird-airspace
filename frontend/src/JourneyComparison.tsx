@@ -1,5 +1,5 @@
 import { MapPin } from 'lucide-react';
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
 import { altitudeReferenceLabel, loadAlongTrackWind, loadAltitudeProfile, loadDailyMovement, loadJourney, loadJourneySeparation, loadWindProfile, type AlongTrackWindProfile, type Cohort, type DailyMovementProfile, type DailySeparation, type Journey, type RouteAltitudeProfile, type RouteWindProfile, type SeparationSampling } from './archive';
 import { calendarReplayLabel, calendarReplayRange, comparisonUrl, readComparisonLink, utcDayIndex, withinDayLabel, type Alignment, type ComparisonSelection, type Metric } from './comparisonLinks';
 import type { ReplayTarget } from './JourneyLinks';
@@ -405,9 +405,12 @@ export function JourneyComparison({ cohorts, replayReady, onReplay }: {
   const showMovement = selection.layer === 'movement';
   const coverageOpen = selection.coverage === 'day';
   const sharedMap = selection.layout === 'shared';
-  const positionsFocused = sharedMap && selection.focus === 'positions';
+  const positionFocus = sharedMap ? selection.focus : undefined;
+  const changePositionFocus = useCallback((focus: ComparisonSelection['focus']) => {
+    setSelection(current => current.focus === focus ? current : { ...current, focus });
+  }, []);
   const sharedOptions = [view === 'streams' && 'Java stream diagnostics', showMovement && 'daily route highlights',
-    positionsFocused && 'both positions framed'].filter(Boolean);
+    positionFocus === 'positions' && 'both positions framed', positionFocus === 'follow' && 'the camera following both birds'].filter(Boolean);
   const selectedDay = selection.day ?? 0;
   const offsetMillis = selection.offsetMillis ?? 0;
   const calendarTime = selection.calendarTime;
@@ -524,8 +527,7 @@ export function JourneyComparison({ cohorts, replayReady, onReplay }: {
       </div> : <p className="comparison-status" role="status">Loading journey profiles…</p>}
       <SideBySideReplays left={left} right={right} view={view} summaryRef={pairedHeading} shareLink={shareLink}
         showMovement={showMovement}
-        sharedMap={sharedMap} positionView={{ preferred: positionsFocused,
-          onChange: preferred => setSelection(current => ({ ...current, focus: preferred ? 'positions' : undefined })) }}
+        sharedMap={sharedMap} positionView={{ focus: positionFocus, onChange: changePositionFocus }}
         day={selectedDay} offsetMillis={offsetMillis} onDayChange={selectDay} startAt={selection.startAt}
         calendar={sharedCalendar && { ...sharedCalendar, time: calendarTime, onChange: selectCalendar }}
         onMovementChange={show => setSelection(current => ({ ...current, layer: show ? 'movement' : undefined }))}

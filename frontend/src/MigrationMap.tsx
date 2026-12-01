@@ -1,8 +1,9 @@
 import type { FeatureCollection, LineString, Point, Polygon } from 'geojson';
 import { Globe2, Layers, LocateFixed, Map as MapIcon, Navigation, Route, Wind } from 'lucide-react';
-import { LngLatBounds, Map, Marker, NavigationControl, ScaleControl, type ExpressionSpecification, type FilterSpecification, type GeoJSONSource, type LineLayerSpecification, type MapLibreEvent, type StyleSpecification } from 'maplibre-gl';
+import { LngLat, LngLatBounds, Map, Marker, NavigationControl, ScaleControl, type ExpressionSpecification, type FilterSpecification, type GeoJSONSource, type LineLayerSpecification, type MapLibreEvent, type StyleSpecification } from 'maplibre-gl';
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { loadWind, type Archive, type MapRegion, type Observation, type Position, type TrackCoverage, type WindField } from './archive';
+import type { PositionFocus } from './comparisonLinks';
 import { UTC_DAY_MS } from './replay';
 import { chunkRoute, routeInWindow, routeProgress } from './routeProgress';
 import { WIND_BANDS, windArrows } from './wind';
@@ -168,8 +169,14 @@ export type MovementOverlay = { enabled: boolean; onToggle?: () => void } &
   ({ day: number; daysByBird?: never } | { day?: never; daysByBird: Record<string, number> });
 
 type ReplayConnector = readonly [[number, number], [number, number]];
-export type PositionView = { preferred: boolean; onChange: (preferred: boolean) => void };
+export type PositionView = { focus?: PositionFocus; onChange: (focus?: PositionFocus) => void };
 type FollowView = { enabled: boolean; onChange: (enabled: boolean) => void };
+
+function positionPadding(map: Map, overlays: HTMLDivElement | null) {
+  const { clientHeight } = map.getContainer();
+  const top = Math.max(0, Math.min(Math.max(54, (overlays?.offsetHeight ?? 0) + 24), clientHeight - 108));
+  return { top, bottom: 46, left: 46, right: 46 };
+}
 
 function fitPositions(map: Map, positions: ReplayConnector, overlays: HTMLDivElement | null) {
   const [[x1, y1], [x2, y2]] = positions;
@@ -178,9 +185,20 @@ function fitPositions(map: Map, positions: ReplayConnector, overlays: HTMLDivEle
   const crossesAntimeridian = east - west > 180;
   const bounds = new LngLatBounds([crossesAntimeridian ? east : west, Math.min(y1, y2)],
     [crossesAntimeridian ? west : east, Math.max(y1, y2)]);
-  const { clientHeight } = map.getContainer();
-  const top = Math.max(0, Math.min(Math.max(54, (overlays?.offsetHeight ?? 0) + 24), clientHeight - 108));
-  map.fitBounds(bounds, { padding: { top, bottom: 46, left: 46, right: 46 }, duration: 0, maxZoom: REPLAY_POSITION_ZOOM });
+  map.fitBounds(bounds, { padding: positionPadding(map, overlays), duration: 0, maxZoom: REPLAY_POSITION_ZOOM });
+}
+
+function pairInView(map: Map, positions: ReplayConnector, overlays: HTMLDivElement | null, projection: MapProjection) {
+  const { clientWidth, clientHeight } = map.getContainer();
+  const { top, bottom, left, right } = positionPadding(map, overlays);
+  const tolerance = 16;
+  return positions.every(coordinate => {
+    const point = map.project(coordinate);
+    if (point.x < left - tolerance || point.x > clientWidth - right + tolerance ||
+        point.y < top - tolerance || point.y > clientHeight - bottom + tolerance) return false;
+    // Round-tripping also checks that a point on the globe is on the visible side.
+    return projection !== 'globe' || map.unproject(point).distanceTo(LngLat.convert(coordinate)) < 100;
+  });
 }
 
 type Props = {
@@ -206,9 +224,10 @@ export function MigrationMap({ archive, positions, selected, onSelect, projectio
   const container = useRef<HTMLDivElement>(null);
   const overlayControls = useRef<HTMLDivElement>(null);
   const mapRef = useRef<Map | null>(null);
-  const positionFit = useRef<{ map: Map; projection: MapProjection }>(null);
+  const positionFit = useRef<{ map: Map; projection: MapProjection; mode: PositionFocus; pair: ReplayConnector }>(null);
   const canFocusPositions = positionView !== undefined;
-  const preferPositions = positionView?.preferred ?? false;
+  const positionFocus = positionView?.focus;
+  const changePositionFocus = positionView?.onChange;
   const [readyMap, setReadyMap] = useState<Map | null>(null);
   const ready = readyMap !== null;
   const [unavailable, setUnavailable] = useState(false);
@@ -403,15 +422,41 @@ export function MigrationMap({ archive, positions, selected, onSelect, projectio
   }, [archive, projection, readyMap, regional, shared]);
 
   useEffect(() => {
-    if (!preferPositions) {
+    if (!positionFocus || (positionFocus === 'follow' && !connector)) {
       positionFit.current = null;
       return;
     }
-    if (!readyMap || readyMap !== mapRef.current || !connector) return;
-    if (positionFit.current?.map === readyMap && positionFit.current.projection === projection) return;
-    fitPositions(readyMap, connector, overlayControls.current);
-    positionFit.current = { map: readyMap, projection };
-  }, [connector, preferPositions, projection, readyMap]);
+    const map = readyMap;
+    const pair = connector;
+    const mode = positionFocus;
+    if (!map || map !== mapRef.current || !pair || unavailable) return;
+
+    const framePair = (resized: boolean) => {
+      const previous = positionFit.current;
+      if (previous?.map === map && previous.projection === projection && previous.mode === mode) {
+        if (mode === 'positions' || map.isMoving()) return;
+        const samePair = pair.every(([x, y], i) => previous.pair[i][0] === x && previous.pair[i][1] === y);
+        if ((!resized && samePair) || pairInView(map, pair, overlayControls.current, projection)) return;
+      }
+      fitPositions(map, pair, overlayControls.current);
+      positionFit.current = { map, projection, mode, pair };
+    };
+
+    framePair(false);
+    if (mode !== 'follow') return;
+    const reframeOnResize = () => framePair(true);
+    map.on('resize', reframeOnResize);
+    return () => { map.off('resize', reframeOnResize); };
+  }, [connector, positionFocus, projection, readyMap, unavailable]);
+
+  useEffect(() => {
+    if (positionFocus !== 'follow' || !readyMap || readyMap !== mapRef.current || !changePositionFocus || unavailable) return;
+    const releaseForGesture = (event: MapLibreEvent<unknown>) => {
+      if (event.originalEvent) changePositionFocus();
+    };
+    readyMap.on('movestart', releaseForGesture);
+    return () => { readyMap.off('movestart', releaseForGesture); };
+  }, [changePositionFocus, positionFocus, readyMap, unavailable]);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -517,7 +562,7 @@ export function MigrationMap({ archive, positions, selected, onSelect, projectio
       ? Math.min((overlayControls.current?.offsetHeight ?? 0) + 24, clientHeight - 110)
       : 112;
     map.fitBounds(movementRoute.bounds, { padding: { top, bottom: 52, left: 46, right: 46 }, duration: 0, maxZoom: 7 });
-    positionView?.onChange(false);
+    changePositionFocus?.();
     changeFollow?.(false);
   }
 
@@ -550,9 +595,12 @@ export function MigrationMap({ archive, positions, selected, onSelect, projectio
               onClick={() => {
                 if (!readyMap || readyMap !== mapRef.current || !connector) return;
                 fitPositions(readyMap, connector, overlayControls.current);
-                positionFit.current = { map: readyMap, projection };
-                positionView.onChange(true);
+                positionFit.current = { map: readyMap, projection, mode: 'positions', pair: connector };
+                positionView.onChange('positions');
               }}><LocateFixed size={15} aria-hidden="true" /> Fit both positions</button>
+            <button className="map-overlay-toggle" type="button" aria-pressed={positionFocus === 'follow'} disabled={!ready}
+              onClick={() => positionView.onChange(positionFocus === 'follow' ? undefined : 'follow')}>
+              <Navigation size={15} aria-hidden="true" /> Follow both birds</button>
           </div>}
           {followView && <button className="map-overlay-toggle" type="button" aria-pressed={following} disabled={!ready}
             onClick={() => changeFollow?.(!following)}><Navigation size={15} aria-hidden="true" /> Follow bird</button>}
@@ -606,7 +654,7 @@ export function MigrationMap({ archive, positions, selected, onSelect, projectio
           onClick={() => {
             if (!mapRef.current) return;
             fitRoutes(mapRef.current, archive, shared ? overlayControls.current : undefined);
-            positionView?.onChange(false);
+            changePositionFocus?.();
             changeFollow?.(false);
           }}><LocateFixed size={17} /></button>
         <div className="map-projection" role="group" aria-label="Map projection">

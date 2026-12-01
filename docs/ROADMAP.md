@@ -432,6 +432,11 @@ The local build now includes all 15 white storks and 28,249 retained fixes from 
 - Record when each GPS import task starts and finishes during startup and capture its observed thread type and validation counts. Plot the real import intervals on a common timeline in **Java replay diagnostics**.
 - **Release check.** Match the report to the seven CSV files and catalogue. Check the bars against their recorded times, both replay writer modes, loading on demand, retry, and 320-pixel touch.
 
+## v1.74 — Follow both birds on the shared map
+
+- Reframe the shared camera when either usable replay position approaches the viewport edge. Hold through GPS gaps and give manual map gestures priority. Save the follow setting in comparison links.
+- **Release check.** Track both Java streams through a shared seek, independent playback, a GPS gap, and recovery. Verify map and globe, resize, manual controls, older close-up links, and 320-pixel touch.
+
 ## Frontend and deployment
 
 Use **React, TypeScript, Vite, and MapLibre GL JS**. React handles the timeline, filters, and bird inspector. MapLibre handles the basemap, trails, and moving markers with GeoJSON layers. Update the map layers directly between frames so the React interface only renders when its visible state changes. [Vite guide](https://vite.dev/guide/) · [MapLibre route animation example](https://maplibre.org/maplibre-gl-js/docs/examples/animate-a-point-along-a-route/)

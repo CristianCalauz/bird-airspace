@@ -4,6 +4,7 @@ import { UTC_DAY_MS } from './replay';
 export type Alignment = 'calendar' | 'elapsed';
 export type Metric = 'distance' | 'movement' | 'wind' | 'along-track-wind' | 'altitude' | 'separation';
 export type ComparisonView = 'chart' | 'paired' | 'streams';
+export type PositionFocus = 'positions' | 'follow';
 export type ComparisonSelection = {
   left: string;
   right: string;
@@ -12,7 +13,7 @@ export type ComparisonSelection = {
   view: ComparisonView;
   layer?: 'movement';
   layout?: 'shared';
-  focus?: 'positions';
+  focus?: PositionFocus;
   sample?: Exclude<SeparationSampling, 'day-start'>;
   coverage?: 'day';
   day?: number;
@@ -71,6 +72,7 @@ export function readComparisonLink(search: string, cohorts: Cohort[]): Compariso
   const requestedView = query.get('view');
   const view = requestedView === 'paired' || requestedView === 'streams' ? requestedView : 'chart';
   const layout = view !== 'chart' && query.get('layout') === 'shared' ? 'shared' : undefined;
+  const focus = query.get('focus');
   const requestedDay = unsignedInteger(query.get('day') ?? '0');
   const lastDay = lastSharedReplayDay(first, second);
   const day = view !== 'chart' && requestedDay > 0 ? Math.min(requestedDay, lastDay) : undefined;
@@ -93,7 +95,7 @@ export function readComparisonLink(search: string, cohorts: Cohort[]): Compariso
     view,
     layer: view !== 'chart' && query.get('layer') === 'movement' ? 'movement' : undefined,
     layout,
-    focus: layout && query.get('focus') === 'positions' ? 'positions' : undefined,
+    focus: layout && (focus === 'positions' || focus === 'follow') ? focus : undefined,
     sample: metric === 'separation' && (sample === 'first-available' || sample === 'closest') ? sample : undefined,
     coverage: metric === 'separation' && query.get('coverage') === 'day' ? 'day' : undefined,
     day,

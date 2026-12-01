@@ -2,6 +2,12 @@
 
 Add the newest dated entry at the top. Record the change or question, what we tried, what the evidence showed, and the next step. Link the relevant commit, demo, screenshot, or benchmark so a future reader can trace the outcome.
 
+## 2026-12-01 — Follow both birds on the shared map
+
+- **Camera.** **Follow both birds** uses the two replay positions and reframes as a bird approaches the edge. The shared view holds its framing while a position is unavailable. A pan, zoom, or route fit gives the visitor control. [Local comparison link](../README.md#bird-airspace)
+- **Playback.** Chrome tracked Linus B and Redrunner from their 135 m sample to Gibraltar, held through Redrunner’s GPS gap, and reframed when both positions returned. Playing Linus B left Redrunner paused and preserved both Java stream connections.
+- **Verification.** Checked Map and Globe, resize, manual zoom and keyboard pan, one-time fits, old and new comparison links, and the packaged atlas at 320 pixels. Single-bird follow, all 37 Java tests, and the packaged smoke checks in both writer modes passed.
+
 ## 2026-12-01 — Show Java’s GPS archive imports
 
 - **Java.** Startup now keeps the observed thread type, elapsed times, and validation counts from each GPS import. The atlas exposes the report for the current process at `/api/archive-imports`. All seven tasks reported virtual threads, and their recorded intervals overlapped in both local starts. [Startup timing method](REPLAY_BENCHMARK.md#gps-archive-imports)
