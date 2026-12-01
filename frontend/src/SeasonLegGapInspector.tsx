@@ -12,8 +12,8 @@ export type SeasonMapGap = {
   after: Observation;
 };
 
-export function SeasonLegGapInspector({ gaps, activeGap, onSelect, onFit }: {
-  gaps: SeasonMapGap[]; activeGap?: SeasonMapGap; onSelect: (id?: string) => void; onFit: (gap: SeasonMapGap) => void;
+export function SeasonLegGapInspector({ gaps, activeGap, onSelect, onFit, label = 'GPS gap details' }: {
+  gaps: SeasonMapGap[]; activeGap?: SeasonMapGap; onSelect: (id?: string) => void; onFit?: (gap: SeasonMapGap) => void; label?: string;
 }) {
   const fieldId = useId();
   const panelId = useId();
@@ -34,7 +34,7 @@ export function SeasonLegGapInspector({ gaps, activeGap, onSelect, onFit }: {
         {open ? <X size={15} aria-hidden="true" /> : 'Inspect GPS gaps'}
       </button>
     </div>
-    <section ref={panel} id={panelId} hidden={!open} aria-label="GPS gap details">
+    <section ref={panel} id={panelId} hidden={!open} aria-label={label}>
       {activeGap && <>
         {gaps.length > 1 && <div className="compare-field">
           <label htmlFor={fieldId}>GPS gap</label>
@@ -51,9 +51,9 @@ export function SeasonLegGapInspector({ gaps, activeGap, onSelect, onFit }: {
             <div><dt>After gap</dt><dd><time dateTime={new Date(activeGap.after.time).toISOString()}>
               {calendarReplayLabel(activeGap.after.time)}</time></dd></div>
           </dl>
-          <button className="atlas-action" type="button" onClick={() => onFit(activeGap)}>
+          {onFit && <button className="atlas-action" type="button" onClick={() => onFit(activeGap)}>
             <LocateFixed size={14} aria-hidden="true" /> Fit gap fixes
-          </button>
+          </button>}
         </div>
       </>}
     </section>

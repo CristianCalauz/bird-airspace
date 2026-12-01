@@ -5,7 +5,8 @@ import type { CrossingDirection, CrossingLegMeasurement, SeasonLegRoute } from '
 import { coverageLabel, latitudeLabel, sampledDistanceLabel } from './crossingSamples';
 import { addShadedRelief, migrationMapStyle } from './MigrationMap';
 import { SeasonLegGapInspector } from './SeasonLegGapInspector';
-import { addSeasonLegGuides, coordinates, fitSeasonLegRoutes, SEASON_CROSSING_POINTS, seasonLegMapData } from './seasonLegMapData';
+import { addSeasonLegGuides, fitSeasonLegGap, fitSeasonLegRoutes, SEASON_CROSSING_POINTS, SEASON_GAP_COLOUR,
+  seasonLegGapAtPoint, seasonLegMapData } from './seasonLegMapData';
 import { useSeasonLegRoutes } from './useSeasonLegRoutes';
 
 const ROUTES = 'season-leg-routes';
@@ -17,7 +18,6 @@ const HIGHLIGHTS = [
   { layer: 'season-leg-second', colour: '#ffc28a' },
 ];
 const ROUTE_COLOUR = '#a8c5d0';
-const GAP_COLOUR = '#f8d789';
 type MapInterval = {
   from: number; to: number; selected: string[]; onToggle: (track: string) => void;
   gapId?: string; onGapChange: (id?: string) => void;
@@ -94,7 +94,7 @@ function SeasonLegCanvas({ routes, from, to, selected, onToggle, gapId, onGapCha
         paint: { 'circle-radius': 3.6, 'circle-stroke-width': 1.4, 'circle-stroke-color': ROUTE_COLOUR,
           'circle-color': ['case', ['==', ['get', 'kind'], 'finish'], ROUTE_COLOUR, '#182d35'] } });
       current.addLayer({ id: GAP_FIXES, source: POINTS, type: 'circle', filter: ['==', ['get', 'track'], ''],
-        paint: { 'circle-radius': 2.7, 'circle-stroke-width': 1.25, 'circle-stroke-color': GAP_COLOUR, 'circle-color': '#182d35' } });
+        paint: { 'circle-radius': 2.7, 'circle-stroke-width': 1.25, 'circle-stroke-color': SEASON_GAP_COLOUR, 'circle-color': '#182d35' } });
       fitSeasonLegRoutes(current, data.bounds);
       setMap(current);
     });
@@ -138,21 +138,11 @@ function SeasonLegCanvas({ routes, from, to, selected, onToggle, gapId, onGapCha
     const layers = [ROUTES, POINTS, GAP_FIXES];
     const inspect = ({ point }: MapMouseEvent) => {
       const { x, y } = point;
-      const gapHits = map.queryRenderedFeatures([[x - 6, y - 6], [x + 6, y + 6]], { layers: [GAP_FIXES] });
-      const closest = gapHits.flatMap(feature => {
-        if (feature.geometry.type !== 'Point') return [];
-        const [longitude, latitude] = feature.geometry.coordinates;
-        const pixel = map.project([longitude, latitude]);
-        return [{ track: String(feature.properties.track), time: Number(feature.properties.time), distance: point.dist(pixel) }];
-      }).sort((first, second) => first.distance - second.distance)[0];
-      if (closest) {
-        const gap = selectedGaps.find(item => item.track === closest.track
-          && (item.before.time === closest.time || item.after.time === closest.time));
-        if (gap) {
-          setNearby([]);
-          onGapChange(gap.id);
-          return;
-        }
+      const gap = seasonLegGapAtPoint(map, point, GAP_FIXES, selectedGaps);
+      if (gap) {
+        setNearby([]);
+        onGapChange(gap.id);
+        return;
       }
       const hits = map.queryRenderedFeatures([[x - 9, y - 9], [x + 9, y + 9]], { layers: [ROUTES, POINTS] });
       const tracks = [...new Set(hits.map(feature => String(feature.properties.track)))]
@@ -189,7 +179,7 @@ function SeasonLegCanvas({ routes, from, to, selected, onToggle, gapId, onGapCha
             <div className="map-legend-row map-route-key season-leg-map-points">
               <span><i className="map-dot" /> Start</span>
               <span><i className="map-dot observed" /> Finish</span>
-              {selectedGaps.length > 0 && <span><i className="map-dot" style={{ borderColor: GAP_COLOUR }} /> GPS gap fix</span>}
+              {selectedGaps.length > 0 && <span><i className="map-dot" style={{ borderColor: SEASON_GAP_COLOUR }} /> GPS gap fix</span>}
             </div>
             {visibleSelection.length > 0 && <div className="map-legend-row map-route-key map-bird-key">
               {selected.map((track, index) => visibleSelection.includes(track) && <span key={track} style={{ color: routeColours?.[track] ?? HIGHLIGHTS[index].colour }}>
@@ -229,11 +219,8 @@ function SeasonLegCanvas({ routes, from, to, selected, onToggle, gapId, onGapCha
         </dl>}
       </div>
     </section>}
-    {map && !unavailable && <SeasonLegGapInspector gaps={selectedGaps} activeGap={activeGap} onSelect={onGapChange} onFit={gap => {
-      const bounds = new LngLatBounds(coordinates(gap.before), coordinates(gap.after));
-      fitSeasonLegRoutes(map, bounds, 12);
-      map.getContainer().scrollIntoView({ block: 'nearest' });
-    }} />}
+    {map && !unavailable && <SeasonLegGapInspector gaps={selectedGaps} activeGap={activeGap}
+      onSelect={onGapChange} onFit={gap => fitSeasonLegGap(map, gap)} />}
   </>;
 }
 

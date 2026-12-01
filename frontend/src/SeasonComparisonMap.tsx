@@ -1,10 +1,12 @@
 import { LocateFixed, X } from 'lucide-react';
 import { LngLatBounds, Map, NavigationControl, ScaleControl, type ExpressionSpecification, type MapMouseEvent } from 'maplibre-gl';
-import { useEffect, useId, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type CSSProperties } from 'react';
 import type { CrossingDirection, MigrationSeason, SeasonCrossingTrack, SeasonLegRoute } from './archive';
 import { coverageLabel, elapsedLabel, latitudeLabel, sampledDistanceLabel, seasonLegIndex, seasonLegReading } from './crossingSamples';
 import { addShadedRelief, migrationMapStyle } from './MigrationMap';
-import { addSeasonLegGuides, fitSeasonLegRoutes, SEASON_CROSSING_POINTS, seasonLegMapData } from './seasonLegMapData';
+import { SeasonLegGapInspector } from './SeasonLegGapInspector';
+import { addSeasonLegGuides, fitSeasonLegGap, fitSeasonLegRoutes, SEASON_CROSSING_POINTS, SEASON_GAP_COLOUR,
+  seasonLegGapAtPoint, seasonLegMapData } from './seasonLegMapData';
 import { useSeasonLegRoutes } from './useSeasonLegRoutes';
 
 const routeStyles = [
@@ -25,7 +27,7 @@ function ComparisonCanvas({ groups, from, to }: Interval & { groups: RouteGroup[
   const [map, setMap] = useState<Map>();
   const [unavailable, setUnavailable] = useState(false);
   const [hidden, setHidden] = useState<string[]>([]);
-  const [inspectedTrack, setInspectedTrack] = useState('');
+  const [{ track: inspectedTrack, gapId }, setInspection] = useState<{ track: string; gapId?: string }>({ track: '' });
   const [nearby, setNearby] = useState<string[]>([]);
   const layers = useMemo(() => groups.flatMap(({ season, routes, tracks }, index) => {
     if (!routes.length) return [];
@@ -40,6 +42,11 @@ function ComparisonCanvas({ groups, from, to }: Interval & { groups: RouteGroup[
   const visibleLayers = useMemo(() => layers.filter(layer => !hidden.includes(layer.id)), [hidden, layers]);
   const visibleRoutes = useMemo(() => visibleLayers.flatMap(layer => layer.inspectable), [visibleLayers]);
   const inspected = visibleRoutes.find(route => route.track === inspectedTrack);
+  const inspectedLayer = visibleLayers.find(layer => layer.season.id === inspected?.season.id);
+  const gaps = useMemo(() => inspectedLayer?.data.gaps.filter(gap => gap.track === inspectedTrack) ?? [],
+    [inspectedLayer, inspectedTrack]);
+  const activeGap = gaps.find(gap => gap.id === gapId);
+  const gapLayer = inspectedLayer && gaps.length > 0 ? `${inspectedLayer.id}-gap-fixes` : undefined;
   const nearbyRoutes = visibleRoutes.filter(route => nearby.includes(route.track));
   const bounds = useMemo(() => {
     const all = new LngLatBounds();
@@ -51,6 +58,14 @@ function ComparisonCanvas({ groups, from, to }: Interval & { groups: RouteGroup[
     for (const layer of visibleLayers) visible.extend(layer.data.bounds);
     return visible;
   }, [visibleLayers]);
+  const inspectRoute = useCallback((track: string) => {
+    setInspection(current => current.track === track ? current : { track });
+    setNearby([]);
+  }, []);
+  const inspectGap = useCallback((gapId?: string) => {
+    setInspection(current => ({ ...current, gapId }));
+    setNearby([]);
+  }, []);
 
   useEffect(() => {
     if (!container.current) return;
@@ -89,6 +104,10 @@ function ComparisonCanvas({ groups, from, to }: Interval & { groups: RouteGroup[
             'circle-color': ['case', ['==', ['get', 'kind'], 'finish'], colour, '#182d35'],
           } });
       }
+      for (const { id } of layers) {
+        current.addLayer({ id: `${id}-gap-fixes`, source: `${id}-points`, type: 'circle', filter: ['==', ['get', 'track'], ''],
+          paint: { 'circle-radius': 2.7, 'circle-stroke-width': 1.4, 'circle-stroke-color': SEASON_GAP_COLOUR, 'circle-color': '#182d35' } });
+      }
       fitSeasonLegRoutes(current, bounds);
       setMap(current);
     });
@@ -104,6 +123,7 @@ function ComparisonCanvas({ groups, from, to }: Interval & { groups: RouteGroup[
       const visibility = hidden.includes(id) ? 'none' : 'visible';
       map.setLayoutProperty(`${id}-routes`, 'visibility', visibility);
       map.setLayoutProperty(`${id}-points`, 'visibility', visibility);
+      map.setLayoutProperty(`${id}-gap-fixes`, 'visibility', visibility);
     }
   }, [hidden, layers, map]);
 
@@ -115,44 +135,49 @@ function ComparisonCanvas({ groups, from, to }: Interval & { groups: RouteGroup[
       map.setPaintProperty(`${id}-routes`, 'line-opacity', inspectedTrack ? ['case', selected, 1, .5] : .9);
       map.setPaintProperty(`${id}-points`, 'circle-radius', ['case', selected, 5.3, 3.5]);
       map.setPaintProperty(`${id}-points`, 'circle-stroke-width', ['case', selected, 2.2, 1.4]);
+      map.setFilter(`${id}-gap-fixes`, ['all', ['==', ['get', 'kind'], 'gap'], selected]);
+      map.setPaintProperty(`${id}-gap-fixes`, 'circle-radius', activeGap
+        ? ['case', ['in', ['get', 'time'], ['literal', [activeGap.before.time, activeGap.after.time]]], 5.3, 2.7] : 2.7);
     }
-  }, [inspectedTrack, layers, map]);
+  }, [activeGap, inspectedTrack, layers, map]);
 
   useEffect(() => {
     if (!map || !visibleRoutes.length) return;
     const hitLayers = visibleLayers.flatMap(({ id }) => [`${id}-routes`, `${id}-points`]);
-    const inspect = ({ point: { x, y } }: MapMouseEvent) => {
+    const hoverLayers = gapLayer ? [...hitLayers, gapLayer] : hitLayers;
+    const inspect = ({ point }: MapMouseEvent) => {
+      const gap = gapLayer && seasonLegGapAtPoint(map, point, gapLayer, gaps);
+      if (gap) {
+        inspectGap(gap.id);
+        return;
+      }
+      const { x, y } = point;
       const hits = new Set(map.queryRenderedFeatures([[x - 9, y - 9], [x + 9, y + 9]], { layers: hitLayers })
         .map(feature => String(feature.properties.track)));
       const tracks = visibleRoutes.filter(route => hits.has(route.track)).map(route => route.track);
-      if (tracks.length === 1) setInspectedTrack(tracks[0]);
-      setNearby(tracks.length > 1 ? tracks : []);
+      if (tracks.length === 1) inspectRoute(tracks[0]);
+      else setNearby(tracks);
     };
     const enter = () => { map.getCanvas().style.cursor = 'pointer'; };
     const leave = () => { map.getCanvas().style.cursor = ''; };
     map.on('click', inspect);
-    map.on('mouseenter', hitLayers, enter);
-    map.on('mouseleave', hitLayers, leave);
+    map.on('mouseenter', hoverLayers, enter);
+    map.on('mouseleave', hoverLayers, leave);
     return () => {
       map.off('click', inspect);
-      map.off('mouseenter', hitLayers, enter);
-      map.off('mouseleave', hitLayers, leave);
+      map.off('mouseenter', hoverLayers, enter);
+      map.off('mouseleave', hoverLayers, leave);
       leave();
     };
-  }, [map, visibleLayers, visibleRoutes]);
-
-  function inspectRoute(track: string) {
-    setInspectedTrack(track);
-    setNearby([]);
-  }
+  }, [gapLayer, gaps, inspectGap, inspectRoute, map, visibleLayers, visibleRoutes]);
 
   return <>
     <div className="season-comparison-map-controls" role="group" aria-label="Seasons on comparison map">
       {layers.map(({ id, season, routes, colour, dashed }) => <button key={id} type="button" className="atlas-action"
         aria-pressed={!hidden.includes(id)} onClick={() => {
           setHidden(current => current.includes(id) ? current.filter(layer => layer !== id) : [...current, id]);
-          if (inspected?.season.id === season.id) setInspectedTrack('');
-          setNearby([]);
+          if (inspected?.season.id === season.id) inspectRoute('');
+          else setNearby([]);
         }}>
         <span className="season-comparison-map-swatch" aria-hidden="true">
           <i className={dashed ? 'map-trail later' : 'map-trail'} style={{ '--trail-colour': colour } as CSSProperties} />
@@ -166,7 +191,10 @@ function ComparisonCanvas({ groups, from, to }: Interval & { groups: RouteGroup[
       {unavailable ? <p className="map-message" role="status">The comparison map couldn’t load.</p> : <>
         <div className="map-overlays">
           <div className="map-legend" role="group" aria-label="Comparison route markers">
-            <div className="map-legend-row"><span><i className="map-dot" /> Start</span><span><i className="map-dot observed" /> Finish</span></div>
+            <div className="map-legend-row map-route-key">
+              <span><i className="map-dot" /> Start</span><span><i className="map-dot observed" /> Finish</span>
+              {gaps.length > 0 && <span><i className="map-dot" style={{ borderColor: SEASON_GAP_COLOUR }} /> GPS gap fix</span>}
+            </div>
           </div>
           {nearbyRoutes.length > 0 && <div className="season-crossing-choices map-overlay-key" role="group" aria-label="Nearby comparison routes">
             <div><strong>Nearby routes</strong><button className="icon-button" type="button" aria-label="Close route choices" onClick={() => setNearby([])}>
@@ -207,6 +235,8 @@ function ComparisonCanvas({ groups, from, to }: Interval & { groups: RouteGroup[
         </>}
       </div>
     </section>}
+    <SeasonLegGapInspector gaps={gaps} activeGap={activeGap} onSelect={inspectGap} label="Comparison GPS gap details"
+      onFit={map && !unavailable ? gap => fitSeasonLegGap(map, gap) : undefined} />
   </>;
 }
 

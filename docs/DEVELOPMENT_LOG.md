@@ -2,6 +2,13 @@
 
 Add the newest dated entry at the top. Record the change or question, what we tried, what the evidence showed, and the next step. Link the relevant commit, demo, screenshot, or benchmark so a future reader can trace the outcome.
 
+## 2026-12-01 — Inspect GPS gaps on the comparison map
+
+- **Gap details.** Gold markers show the fixes on either side of gaps on the inspected route. Select a marker or use **Inspect GPS gaps** to see the duration and both UTC timestamps. **Fit gap fixes** frames that pair, and **Fit visible routes** restores the overview.
+- **Selection.** Changing the bird or leg, or hiding the inspected season, clears the gap. The comparison and ranking maps use the same gap inspector and camera fitting.
+- **Verification.** Desktop and 320-pixel Chrome located Osprey 74991’s gap from 17 September 2008 at 18:00 UTC to 18 September at 05:00 UTC and framed both Java fixes. Checks covered touch, keyboard, changing legs and seasons, and a route without gaps. The original ranking map, 51 Java tests, 19 frontend tests and six packaged smoke checks passed.
+- **Next.** Share the inspected comparison route and GPS gap in season links.
+
 ## 2026-12-01 — Inspect birds on the comparison map
 
 - **Inspection.** Pick a route beneath the map or select it on the map. The picker groups birds by season, and nearby routes show their seasons when several pass through the same spot. The inspected route and crossing markers stand out without moving the camera.

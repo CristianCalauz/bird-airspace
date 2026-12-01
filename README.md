@@ -90,6 +90,8 @@ Choose **Show comparison map** to overlay both seasons’ routes for the active 
 
 Use **Inspect comparison route** or click a route to highlight one bird and see its GPS coverage, sampled distance, elapsed time and gap count for the active leg. If several routes are close, **Nearby routes** shows the bird and season of each. Try Osprey 74991 in both years to see how the readings differ for the same leg.
 
+Choose **Inspect GPS gaps** or select a gold gap marker on the inspected comparison route. The panel shows when the tag last reported before the gap and when it next reported, in UTC. Use **Fit gap fixes** to frame that pair or **Fit visible routes** to return to the overview.
+
 Choose **Download heatmap CSV** to export one row per bird and latitude leg. Rows follow the heatmap’s bird order and latitude columns. The file includes measured and missing legs, known crossing fixes, and the full precision of the distance and coverage measurements. The **leg_status** column distinguishes missing legs from measured zero coverage.
 
 Choose **Download season CSV** to export all measured tracks in the current ranking order. The file records rank, season, metric, track, direction, both UTC crossings, elapsed time, sampled distance, observed time, GPS coverage, and gap count. It uses the full numerical precision from the leg analysis, and row selections for replay leave the export intact. [Open the autumn 2018 distance ranking](http://localhost:8080/?left=first%2Flinus-b&right=more%2Fredrunner&chart=latitude-crossings&latitude=40&toLatitude=38&crossingSeason=autumn-2018&seasonLegMetric=distance&seasonLegFrom=40&seasonLegTo=38#season-crossings)

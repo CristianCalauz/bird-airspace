@@ -1,14 +1,15 @@
 import type { FeatureCollection, LineString, Point } from 'geojson';
-import { LngLatBounds, type ExpressionSpecification, type Map } from 'maplibre-gl';
+import { LngLatBounds, type ExpressionSpecification, type Map, type MapMouseEvent } from 'maplibre-gl';
 import type { Observation, SeasonLegRoute } from './archive';
 import { lineFeatures } from './MigrationMap';
 import type { SeasonMapGap } from './SeasonLegGapInspector';
 
 export const SEASON_CROSSING_POINTS: ExpressionSpecification = ['!=', ['get', 'kind'], 'gap'];
+export const SEASON_GAP_COLOUR = '#f8d789';
 
 type PointKind = 'start' | 'finish' | 'gap';
 
-export const coordinates = ({ longitude, latitude }: Observation): [number, number] => [longitude, latitude];
+const coordinates = ({ longitude, latitude }: Observation): [number, number] => [longitude, latitude];
 
 export function seasonLegMapData(routes: SeasonLegRoute[]) {
   const bounds = new LngLatBounds();
@@ -49,6 +50,24 @@ export function seasonLegMapData(routes: SeasonLegRoute[]) {
 
 export function fitSeasonLegRoutes(map: Map, bounds: LngLatBounds, maxZoom = 10) {
   map.fitBounds(bounds, { padding: { top: 98, bottom: 43, left: 32, right: 42 }, maxZoom, duration: 0 });
+}
+
+export function fitSeasonLegGap(map: Map, { before, after }: SeasonMapGap) {
+  fitSeasonLegRoutes(map, new LngLatBounds(coordinates(before), coordinates(after)), 12);
+  map.getContainer().scrollIntoView({ block: 'nearest' });
+}
+
+export function seasonLegGapAtPoint(map: Map, point: MapMouseEvent['point'], layer: string, gaps: SeasonMapGap[]) {
+  const { x, y } = point;
+  const hits = map.queryRenderedFeatures([[x - 6, y - 6], [x + 6, y + 6]], { layers: [layer] });
+  const closest = hits.flatMap(feature => {
+    if (feature.geometry.type !== 'Point') return [];
+    const [longitude, latitude] = feature.geometry.coordinates;
+    const pixel = map.project([longitude, latitude]);
+    return [{ track: String(feature.properties.track), time: Number(feature.properties.time), distance: point.dist(pixel) }];
+  }).sort((first, second) => first.distance - second.distance)[0];
+  if (closest) return gaps.find(gap => gap.track === closest.track
+    && (gap.before.time === closest.time || gap.after.time === closest.time));
 }
 
 export function addSeasonLegGuides(map: Map, from: number, to: number) {
