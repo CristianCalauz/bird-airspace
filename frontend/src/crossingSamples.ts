@@ -12,6 +12,10 @@ export function latitudeLabel(latitude: number) {
   return `${degrees.format(latitude)}° N`;
 }
 
+export function longitudeLabel(longitude: number) {
+  return longitude === 0 ? '0°' : `${degrees.format(Math.abs(longitude))}° ${longitude < 0 ? 'W' : 'E'}`;
+}
+
 export function pairedCrossing([first, second]: CrossingProfiles, index: number): PairedCrossing | undefined {
   const left = first[index];
   const right = second[index];

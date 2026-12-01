@@ -2,6 +2,12 @@
 
 Add the newest dated entry at the top. Record the change or question, what we tried, what the evidence showed, and the next step. Link the relevant commit, demo, screenshot, or benchmark so a future reader can trace the outcome.
 
+## 2026-12-01 — Compare latitude crossings across a whole season
+
+- **White storks.** Eight of the 15 autumn 2018 tracks have sampled southbound crossings at 38° N. Mirabell and Redrunner’s estimated times differ by 3 min 44 s. The season timeline puts both on one UTC scale and opens their exact times on the shared map. [Local example](../README.md#bird-airspace) · [Sampling method](../data/README.md#latitude-crossings)
+- **Java.** Each group runs in the existing bounded analysis pool. `CompletableFuture` joins the group profiles, and matching requests share one batch per season and direction. The timeline requests the profiles when opened and reuses them when changing latitude. [Replay API](../README.md#replay-api)
+- **Verification.** Matched 74 sampled crossings and 246 empty entries across all 40 tracks in eight seasons. Chrome at 1,440 and 320 pixels checked chronological order, retry, filters, exact paired replay times, and the saved guide. All 46 Java tests, two solar geometry tests and six packaged smoke checks passed.
+
 ## 2026-12-01 — Show selected crossings and leg progress on the map
 
 - **Map and globe.** A single crossing draws one latitude guide. Playing a leg draws distinct start and finish guides, and a shared link restores them alongside the two paused times. The comparison checks saved latitudes against the sampled crossings for the selected birds and direction. [Local example](../README.md#bird-airspace)

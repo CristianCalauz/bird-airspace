@@ -23,6 +23,7 @@ final class MigrationLibrary implements AutoCloseable {
     private final List<Cohort> cohorts;
     private final Map<String, TrackCoverage.Grid> coverage;
     private final ConcurrentHashMap<String, CompletableFuture<IndexedSeason>> pairIndexes = new ConcurrentHashMap<>();
+    private final ConcurrentHashMap<CrossingRequest, CompletableFuture<List<CrossingTrack>>> crossingIndexes = new ConcurrentHashMap<>();
     private final ExecutorService rankingWorkers;
 
     MigrationLibrary(List<Dataset> datasets) {
@@ -51,6 +52,26 @@ final class MigrationLibrary implements AutoCloseable {
 
     Optional<MigrationArchive> archive(String id) {
         return Optional.ofNullable(datasets.get(id)).map(Dataset::archive);
+    }
+
+    Optional<CompletionStage<List<CrossingTrack>>> seasonCrossings(String season, boolean northbound) {
+        if (!coverage.containsKey(season)) return Optional.empty();
+        var key = new CrossingRequest(season, northbound);
+        var result = crossingIndexes.computeIfAbsent(key, this::crossingsForSeason);
+        return Optional.of(result.whenComplete((crossings, error) -> {
+            if (error != null) crossingIndexes.remove(key, result);
+        }));
+    }
+
+    private CompletableFuture<List<CrossingTrack>> crossingsForSeason(CrossingRequest request) {
+        var tasks = cohorts.stream().filter(cohort -> cohort.season().id().equals(request.season()))
+                .map(cohort -> CompletableFuture.supplyAsync(() -> {
+                    var archive = datasets.get(cohort.id()).archive();
+                    return cohort.birds().stream().map(bird -> new CrossingTrack(cohort.id() + "/" + bird.id(), bird.name(),
+                            archive.latitudeCrossings(bird.id(), request.northbound()).orElseThrow())).toList();
+                }, rankingWorkers)).toList();
+        return CompletableFuture.allOf(tasks.toArray(CompletableFuture<?>[]::new))
+                .thenApply(ignored -> tasks.stream().flatMap(task -> task.join().stream()).toList());
     }
 
     Optional<CompletionStage<PairAnalysis<SeasonPairs.Ranking>>> closestPairs(
@@ -122,6 +143,7 @@ final class MigrationLibrary implements AutoCloseable {
     }
 
     private record IndexedSeason(SeasonPairs.Index data, double buildMs) {}
+    private record CrossingRequest(String season, boolean northbound) {}
     enum IndexAccess { BUILT, SHARED, CACHED }
     record PairAnalysis<T>(T data, IndexAccess access, double buildMs, double analysisMs) {}
     record Dataset(String id, String label, Season season, MigrationArchive archive) {}
@@ -132,4 +154,5 @@ final class MigrationLibrary implements AutoCloseable {
             Species species, String region, @JsonInclude(JsonInclude.Include.NON_NULL) String altitudeReference) {}
 
     public record Cohort(String id, String label, Season season, List<MigrationArchive.Bird> birds) {}
+    public record CrossingTrack(String track, String name, List<JourneyAnalysis.LatitudeCrossing> crossings) {}
 }

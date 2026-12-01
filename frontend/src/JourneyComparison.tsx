@@ -11,6 +11,7 @@ import type { ReplayTarget } from './JourneyLinks';
 import { LatitudeCrossings } from './LatitudeCrossings';
 import { ShareLink } from './ShareLink';
 import { SeparationChart } from './SeparationChart';
+import { SeasonCrossings } from './SeasonCrossings';
 import { SeasonPairComparison } from './SeasonPairComparison';
 import { SideBySideReplays, type JourneyChoice, type ReplayStart } from './SideBySideReplays';
 import { StopoverWeather } from './StopoverWeather';
@@ -549,9 +550,9 @@ export function JourneyComparison({ cohorts, replayReady, onReplay, primary = fa
     pairedHeading.current?.focus({ preventScroll: true });
   }
 
-  function replayCrossing({ from, to }: CrossingReplay) {
+  function replayCrossing({ from, to }: CrossingReplay, pair?: Pick<ComparisonSelection, 'left' | 'right'>) {
     setSelection(current => ({
-      ...current, layout: 'shared', view: current.view === 'chart' ? 'paired' : current.view, focus: to ? 'follow' : 'positions',
+      ...current, ...pair, layout: 'shared', view: current.view === 'chart' ? 'paired' : current.view, focus: to ? 'follow' : 'positions',
       calendarTime: undefined, day: undefined, offsetMillis: undefined, startAt: { replayTimes: from.times, until: to?.times },
       crossingReference: { from: from.latitude, to: to?.latitude },
     }));
@@ -602,6 +603,8 @@ export function JourneyComparison({ cohorts, replayReady, onReplay, primary = fa
         </div>
       </div>
       <SeasonPairComparison cohorts={cohorts} defaultSeason={left.cohort.season.id} replayReady={replayReady} />
+      {crossingsSelected && <SeasonCrossings cohorts={cohorts} defaultSeason={left.cohort.season.id} direction={crossingDirection}
+        onCompare={(latitude, times, pair) => replayCrossing({ from: { latitude, times } }, pair)} />}
       <div className="compare-birds">
         <div className="compare-field" style={{ '--series-colour': COLOURS[0] } as CSSProperties}>
           <label htmlFor="journey-first"><i aria-hidden="true" />First bird</label>

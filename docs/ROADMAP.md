@@ -668,6 +668,11 @@ The local build now includes all 15 white storks and 28,249 retained fixes from 
 - Draw latitude guides at the selected crossing or both ends of a leg. Show each bird’s elapsed progress from its own Java clock and save the guides in comparison links.
 - **Release check.** Match the guide geometry on the map and globe to the selected latitudes. Confirm that each progress bar reaches 100% at its own end frame, and that a shared link restores the guides and paused times. Check phone width, changed selections, and invalid saved latitudes.
 
+## v2.21 — Compare latitude crossings across a whole season
+
+- Bring all track groups for a season into one UTC crossing timeline. Java runs one analysis task per group and combines the results with `CompletableFuture`. Requests for the same season and direction share the analysis.
+- **Release check.** Match all autumn 2018 crossing samples to the stork archives. Verify the eight southbound 38° N samples, another latitude with no samples, direction changes, and two replays at their individual crossing times on desktop and phone.
+
 ## Frontend and deployment
 
 Use **React, TypeScript, Vite, and MapLibre GL JS**. React handles the timeline, filters, and bird inspector. MapLibre handles the basemap, trails, and moving markers with GeoJSON layers. Update the map layers directly between frames so the React interface only renders when its visible state changes. [Vite guide](https://vite.dev/guide/) · [MapLibre route animation example](https://maplibre.org/maplibre-gl-js/docs/examples/animate-a-point-along-a-route/)

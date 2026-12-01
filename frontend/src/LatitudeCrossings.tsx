@@ -1,13 +1,7 @@
 import { MapPin, Play } from 'lucide-react';
 import type { LatitudeCrossing } from './archive';
 import { calendarReplayLabel } from './comparisonLinks';
-import { crossingLeg, latitudeLabel, pairedCrossing, type CrossingReplay } from './crossingSamples';
-
-const numbers = new Intl.NumberFormat('en-GB', { maximumFractionDigits: 2 });
-
-function longitudeLabel(longitude: number) {
-  return longitude === 0 ? '0°' : `${numbers.format(Math.abs(longitude))}° ${longitude < 0 ? 'W' : 'E'}`;
-}
+import { crossingLeg, latitudeLabel, longitudeLabel, pairedCrossing, type CrossingReplay } from './crossingSamples';
 
 function elapsedLabel(millis: number) {
   const minutes = Math.round(millis / 60_000);

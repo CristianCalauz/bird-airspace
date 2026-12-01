@@ -580,6 +580,21 @@ async function checkSeasonRanking() {
   console.log(`Java season index ${warm.buildMs} ms (${timings.map(timing => timing.access).join(', ')}), cached bird ranking ${warm.rankMs} ms`);
 }
 
+async function checkAutumnStorkCrossings() {
+  const response = await request('/api/season-crossings?season=autumn-2018');
+  assert.equal(response.status, 200);
+  const season = await response.json();
+  assert.equal(season.length, 15);
+  const samples = season.flatMap(({ track, crossings }) => {
+    const crossing = crossings.find(point => point.latitude === 38)?.crossing;
+    return crossing ? [{ track, ...crossing }] : [];
+  }).sort((first, second) => first.time - second.time);
+  assert.equal(samples.length, 8);
+  assert.equal(samples[0].track, 'iberia/linus-a');
+  assert.equal(samples.at(-1).track, 'more/redrunner');
+  assert.equal(samples.at(-1).time, Date.parse('2018-09-11T16:47:04.499Z'));
+}
+
 async function checkPairedReplays(cohorts) {
   // A full platform pool can wait for the paused writer to detect the old transport closing.
   const streamTimeout = 25_000;
@@ -687,6 +702,7 @@ async function checkPairedReplays(cohorts) {
 await checkBrowserAssets();
 const cohorts = await checkArchiveImports();
 if (values.paired) {
+  await checkAutumnStorkCrossings();
   await checkKosovaReplay();
   await checkAutumn2008Ospreys();
   await checkAutumn2009Ospreys();

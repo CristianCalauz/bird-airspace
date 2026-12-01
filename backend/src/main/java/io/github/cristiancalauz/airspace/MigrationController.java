@@ -244,13 +244,25 @@ class MigrationController {
     List<JourneyAnalysis.LatitudeCrossing> latitudeCrossings(@PathVariable String birdId,
             @RequestParam(defaultValue = MigrationLibrary.DEFAULT_COHORT) String cohort,
             @RequestParam(defaultValue = "southbound") String direction) {
-        boolean northbound = switch (direction) {
+        boolean northbound = northboundCrossings(direction);
+        return archive(cohort).latitudeCrossings(birdId, northbound)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Unknown bird"));
+    }
+
+    @GetMapping("/season-crossings")
+    CompletionStage<List<MigrationLibrary.CrossingTrack>> seasonCrossings(
+            @RequestParam(defaultValue = MigrationLibrary.DEFAULT_SEASON) String season,
+            @RequestParam(defaultValue = "southbound") String direction) {
+        return library.seasonCrossings(season, northboundCrossings(direction))
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Unknown season"));
+    }
+
+    private static boolean northboundCrossings(String direction) {
+        return switch (direction) {
             case "northbound" -> true;
             case "southbound" -> false;
             default -> throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unknown crossing direction");
         };
-        return archive(cohort).latitudeCrossings(birdId, northbound)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Unknown bird"));
     }
 
     @GetMapping("/journey-separation")

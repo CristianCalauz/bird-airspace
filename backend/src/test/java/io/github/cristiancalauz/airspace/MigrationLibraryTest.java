@@ -13,6 +13,7 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executors;
+import java.util.concurrent.ThreadPoolExecutor;
 
 import org.junit.jupiter.api.Test;
 
@@ -106,6 +107,47 @@ class MigrationLibraryTest {
             assertTrue(library.closestPairs(autumn.id(), "more/bird-c", null, null).isEmpty());
             assertEquals(new SeasonPairs.Ranking(1, 0, List.of()),
                     library.closestPairs(spring.id(), "east/bird-e", null, null).orElseThrow().toCompletableFuture().join().data());
+        }
+    }
+
+    @Test
+    void sharesOneCrossingBatchPerSeasonAndDirectionAcrossRequests() throws IOException {
+        var stork = new MigrationLibrary.Species("white-stork", "White stork", "storks", "Ciconia ciconia");
+        var autumn = new MigrationLibrary.Season("autumn", "Autumn", "Autumn", "Western flyway", false, stork, "western-flyway", null);
+        var spring = new MigrationLibrary.Season("spring", "Spring", "Spring", "Eastern flyway", false, stork, "eastern-flyway", null);
+        var crossing = TrackImporter.read(new StringReader("""
+                bird_id,name,timestamp,longitude,latitude
+                bird-a,Bird A,2018-09-12T14:00:00Z,-4,39
+                bird-a,Bird A,2018-09-12T15:00:00Z,-3,38
+                """)).archive();
+        var workers = (ThreadPoolExecutor) Executors.newFixedThreadPool(2);
+        var startBuild = new CompletableFuture<Void>();
+        try (var library = new MigrationLibrary(List.of(
+                new MigrationLibrary.Dataset("first", "First", autumn, crossing),
+                new MigrationLibrary.Dataset("more", "More", autumn, archive("bird-a", 1.2)),
+                new MigrationLibrary.Dataset("east", "East", spring, crossing)), workers)) {
+            workers.execute(startBuild::join);
+            workers.execute(startBuild::join);
+            CompletableFuture<List<MigrationLibrary.CrossingTrack>> first;
+            CompletableFuture<List<MigrationLibrary.CrossingTrack>> second;
+            try {
+                first = library.seasonCrossings(autumn.id(), false).orElseThrow().toCompletableFuture();
+                second = library.seasonCrossings(autumn.id(), false).orElseThrow().toCompletableFuture();
+                assertFalse(first.isDone());
+                assertEquals(2, workers.getQueue().size());
+                assertTrue(library.seasonCrossings("unknown", false).isEmpty());
+            } finally {
+                startBuild.complete(null);
+            }
+            var built = first.join();
+            assertSame(built, second.join());
+            assertSame(built, library.seasonCrossings(autumn.id(), false).orElseThrow().toCompletableFuture().join());
+            assertEquals(List.of("first/bird-a", "more/bird-a"), built.stream().map(MigrationLibrary.CrossingTrack::track).toList());
+            assertEquals(new JourneyAnalysis.Crossing(Instant.parse("2018-09-12T15:00:00Z").toEpochMilli(), -3, false),
+                    built.getFirst().crossings().get(1).crossing());
+            assertNull(built.getLast().crossings().get(1).crossing());
+            var north = library.seasonCrossings(autumn.id(), true).orElseThrow().toCompletableFuture().join();
+            assertNull(north.getFirst().crossings().get(2).crossing());
         }
     }
 
