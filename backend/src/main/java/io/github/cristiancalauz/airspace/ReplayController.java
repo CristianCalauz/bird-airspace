@@ -53,14 +53,22 @@ class ReplayController {
 
     @PostMapping("/writer-comparison")
     ResponseEntity<WriterComparison.Report> compareWriters(
-            @RequestParam(name = "platformWorkers", defaultValue = "1") int platformWorkers)
+            @RequestParam(name = "platformWorkers", defaultValue = "1") int platformWorkers,
+            @RequestParam(name = "workload", defaultValue = "sample") String workload)
             throws InterruptedException, ExecutionException {
-        if (platformWorkers < 1 || platformWorkers > WriterComparison.BIRD_COUNT) {
+        if (platformWorkers < 1 || platformWorkers > WriterComparison.MAX_PLATFORM_WORKERS) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Choose one to three platform workers");
         }
-        var archive = library.archive(MigrationLibrary.DEFAULT_COHORT).orElseThrow();
+        var seasonTracks = library.seasonTracks(MigrationLibrary.DEFAULT_SEASON);
+        var tracks = switch (workload) {
+            case "sample" -> seasonTracks.stream()
+                    .filter(track -> track.key().startsWith(MigrationLibrary.DEFAULT_COHORT + "/"))
+                    .limit(WriterComparison.SAMPLE_BIRDS).toList();
+            case "season" -> seasonTracks.stream().limit(WriterComparison.MAX_BIRDS).toList();
+            default -> throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Choose the sample or season workload");
+        };
         try {
-            return comparison.run(archive, platformWorkers)
+            return comparison.run(tracks, platformWorkers)
                     .map(result -> ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(result))
                     .orElseGet(() -> ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS).cacheControl(CacheControl.noStore())
                             .header(HttpHeaders.RETRY_AFTER, "1").build());

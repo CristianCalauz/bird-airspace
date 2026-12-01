@@ -100,13 +100,16 @@ final class MigrationLibrary implements AutoCloseable {
 
     private IndexedSeason indexSeason(String season) {
         long startedAt = System.nanoTime();
-        var tracks = cohorts.stream().filter(cohort -> cohort.season().id().equals(season))
-                .flatMap(cohort -> cohort.birds().stream().map(bird -> new SeasonPairs.Track(
-                        cohort.id() + "/" + bird.id(), datasets.get(cohort.id()).archive(), bird)))
-                .sorted(Comparator.comparing(SeasonPairs.Track::key))
-                .toList();
+        var tracks = seasonTracks(season).stream().sorted(Comparator.comparing(SeasonPairs.Track::key)).toList();
         var index = SeasonPairs.index(tracks);
         return new IndexedSeason(index, elapsedMs(startedAt));
+    }
+
+    List<SeasonPairs.Track> seasonTracks(String season) {
+        return cohorts.stream().filter(cohort -> cohort.season().id().equals(season))
+                .flatMap(cohort -> cohort.birds().stream().map(bird -> new SeasonPairs.Track(
+                        cohort.id() + "/" + bird.id(), datasets.get(cohort.id()).archive(), bird)))
+                .toList();
     }
 
     private static double elapsedMs(long startedAt) {

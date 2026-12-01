@@ -2,11 +2,17 @@
 
 Add the newest dated entry at the top. Record the change or question, what we tried, what the evidence showed, and the next step. Link the relevant commit, demo, screenshot, or benchmark so a future reader can trace the outcome.
 
+## 2026-12-01 — Compare scheduling across the autumn stork archive
+
+- **Java.** Added a workload containing all 15 Autumn 2018 storks across the four cohorts. Each executor receives the same track keys and builds five frames per bird. The full season has a seven-second budget and shares the same one-run limit as the three-stork trial. [Measurement method](REPLAY_BENCHMARK.md#live-writer-comparison)
+- **Browser.** Added the workload selector and hatched the time from submission to task entry. Wide screens show both executors side by side with matching axes. The two charts stack on phones. [Local scheduling demo](../README.md#bird-airspace)
+- **Verification.** In one local 15-stork run, the virtual executor finished in 305.9 ms with 15 tasks overlapping. The single platform worker reused one thread and finished in 4,068.5 ms. Chrome matched the waits and frame dots to Java at 1,440 and 320 pixels. A simultaneous trial received HTTP 429 and a fresh trial succeeded after completion. All 39 Java tests and six packaged smoke checks passed.
+
 ## 2026-12-01 — Trace Java threads and frames in the scheduling experiment
 
 - **Java.** The existing three-stork experiment now reports the JVM thread ID for each task. It records the monotonic generation time and archived replay time for each of the five frames, using the same timing origin for both executors. [Measurement method](REPLAY_BENCHMARK.md#live-writer-comparison)
 - **Browser.** Labelled each bar with its Java thread ID and placed a dot at every frame generation time. The charts show which storks shared a platform thread and how long each waited to start. [Local scheduling demo](../README.md#bird-airspace)
-- **Verification.** One platform worker reused its thread for all three storks. The virtual executor used three distinct threads. At 1,440 and 320 pixels, Chrome matched each displayed thread ID, dot position, and replay timestamp to the Java response for all three pool sizes. All 39 Java tests and six packaged replay smoke checks passed.
+- **Verification.** One platform worker reused its thread for all three storks. The virtual executor used three distinct threads. At 1,440 and 320 pixels, Chrome matched each displayed thread ID, dot position, and replay timestamp to the Java response for all three pool sizes. All 39 Java tests and six packaged replay smoke checks passed. [GitHub Actions run](https://github.com/CristianCalauz/bird-airspace/actions/runs/46589709811)
 
 ## 2026-12-01 — Play each bird from its live frame timeline
 

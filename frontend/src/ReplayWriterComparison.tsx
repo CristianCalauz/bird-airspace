@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import { compareReplayWriters, type WriterComparisonReport, type WriterTask } from './replay';
+import { compareReplayWriters, type WriterComparisonReport, type WriterTask, type WriterWorkload } from './replay';
 
 const times = new Intl.NumberFormat('en-GB', { maximumFractionDigits: 1 });
 const millis = (value: number) => `${times.format(value)} ms`;
@@ -12,12 +12,16 @@ function Timeline({ label, tasks, limit, kind }: { label: string; tasks: WriterT
   const threads = new Set(tasks.map(task => task.threadId)).size;
   return <section className="writer-comparison-mode" data-writer={kind} aria-label={label}>
     <h4>{label} <span>{peak} at once · {threads} {threads === 1 ? 'thread' : 'threads'} used · {millis(elapsed)} to finish</span></h4>
+    <div className="writer-comparison-axis" aria-hidden="true">
+      <span>0 ms</span><span>{millis(limit / 2)}</span><span>{millis(limit)}</span>
+    </div>
     <ul>
-      {tasks.map(task => <li key={task.bird}>
+      {tasks.map(task => <li key={task.track}>
         <div><strong>{task.bird}</strong><span>Thread {task.threadId} · {times.format(task.startedMs)}–{millis(task.finishedMs)}</span></div>
         <div className="writer-comparison-track" role="img"
-          aria-label={`Frame generation at ${task.frames.map(frame => times.format(frame.elapsedMs)).join(', ')} milliseconds`}>
-          <i style={{ left: `${100 * task.startedMs / limit}%`, width: `${100 * (task.finishedMs - task.startedMs) / limit}%` }} />
+          aria-label={`Waited ${millis(task.startedMs)} to start. Frames at ${task.frames.map(frame => times.format(frame.elapsedMs)).join(', ')} milliseconds after submission.`}>
+          <i className="writer-comparison-wait" style={{ width: `${100 * task.startedMs / limit}%` }} />
+          <i className="writer-comparison-active" style={{ left: `${100 * task.startedMs / limit}%`, width: `${100 * (task.finishedMs - task.startedMs) / limit}%` }} />
           {task.frames.map((frame, index) => <span key={frame.elapsedMs} className="writer-comparison-frame"
             title={`Frame ${index + 1} · ${millis(frame.elapsedMs)} · ${new Date(frame.replayTime).toISOString()}`}
             style={{ left: `${100 * frame.elapsedMs / limit}%` }} />)}
@@ -31,17 +35,18 @@ function ComparisonResults({ framesPerBird, platformWorkers, virtual, platform }
   const limit = 100 * Math.ceil(Math.max(1, ...virtual.map(task => task.finishedMs), ...platform.map(task => task.finishedMs)) / 100);
   const platformLabel = `${platformWorkers} platform ${platformWorkers === 1 ? 'worker' : 'workers'}`;
   return <figure className="writer-comparison-results">
-    <figcaption>Each dot is one of {framesPerBird} frames generated per bird. Times start when Java submits the work.</figcaption>
-    <div className="writer-comparison-axis" aria-hidden="true">
-      <span>0 ms</span><span>{millis(limit / 2)}</span><span>{millis(limit)}</span>
+    <figcaption>{virtual.length} storks · {framesPerBird} frames per bird. Hatching shows the wait to start. Dots mark generated frames.</figcaption>
+    <div className="writer-comparison-timelines">
+      <Timeline label="Virtual threads" kind="virtual" tasks={virtual} limit={limit} />
+      <Timeline label={platformLabel} kind="platform" tasks={platform} limit={limit} />
     </div>
-    <Timeline label="Virtual threads" kind="virtual" tasks={virtual} limit={limit} />
-    <Timeline label={platformLabel} kind="platform" tasks={platform} limit={limit} />
   </figure>;
 }
 
 export function ReplayWriterComparison({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
   const workerSelectId = useId();
+  const workloadSelectId = useId();
+  const [workload, setWorkload] = useState<WriterWorkload>('sample');
   const [platformWorkers, setPlatformWorkers] = useState(1);
   const [result, setResult] = useState<WriterComparisonReport | 'running' | 'busy' | 'failed'>();
   const active = useRef<AbortController>(null);
@@ -54,7 +59,7 @@ export function ReplayWriterComparison({ open, onOpenChange }: { open: boolean; 
     setResult('running');
     try {
       const signal = AbortSignal.any([request.signal, AbortSignal.timeout(10_000)]);
-      const report = await compareReplayWriters(platformWorkers, signal);
+      const report = await compareReplayWriters(platformWorkers, workload, signal);
       if (!request.signal.aborted) setResult(report);
     } catch {
       if (!request.signal.aborted) setResult('failed');
@@ -66,8 +71,18 @@ export function ReplayWriterComparison({ open, onOpenChange }: { open: boolean; 
   return <details className="writer-comparison" open={open} onToggle={event => onOpenChange(event.currentTarget.open)}>
     <summary>Compare Java writer scheduling</summary>
     <div className="writer-comparison-body">
-      <p>Java generates frames in memory for the same three storks in both executors. Each bar includes waiting for the next frame.</p>
+      <p>Both executors generate frames in memory for the same storks. Each task holds its thread while waiting for the next frame.</p>
       <form className="writer-comparison-controls" onSubmit={event => { event.preventDefault(); void run(); }}>
+        <div className="replay-load-archive">
+          <label htmlFor={workloadSelectId}>Workload</label>
+          <select id={workloadSelectId} value={workload} disabled={result === 'running'} onChange={event => {
+            setWorkload(event.target.value === 'season' ? 'season' : 'sample');
+            setResult(undefined);
+          }}>
+            <option value="sample">3 storks</option>
+            <option value="season">15 autumn storks</option>
+          </select>
+        </div>
         <div className="replay-load-archive">
           <label htmlFor={workerSelectId}>Platform workers</label>
           <select id={workerSelectId} value={platformWorkers} disabled={result === 'running'} onChange={event => {

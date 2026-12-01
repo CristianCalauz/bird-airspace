@@ -18,11 +18,12 @@ import org.springframework.stereotype.Component;
 @Component
 final class WriterComparison {
     private static final int FRAME_COUNT = 5;
-    static final int BIRD_COUNT = 3;
-    private static final long BUDGET_NANOS = Duration.ofSeconds(5).toNanos();
+    static final int SAMPLE_BIRDS = 3;
+    static final int MAX_BIRDS = 15;
+    static final int MAX_PLATFORM_WORKERS = 3;
     private final AtomicBoolean running = new AtomicBoolean();
 
-    Optional<Report> run(MigrationArchive archive, int platformWorkers)
+    Optional<Report> run(List<SeasonPairs.Track> tracks, int platformWorkers)
             throws InterruptedException, ExecutionException, TimeoutException {
         if (!running.compareAndSet(false, true)) return Optional.empty();
 
@@ -30,7 +31,7 @@ final class WriterComparison {
                 var platform = Executors.newFixedThreadPool(platformWorkers,
                         Thread.ofPlatform().name("comparison-platform-", 0).factory())) {
             try {
-                long deadline = System.nanoTime() + BUDGET_NANOS;
+                long deadline = System.nanoTime() + Duration.ofSeconds(tracks.size() <= SAMPLE_BIRDS ? 5 : 7).toNanos();
                 var virtualReady = virtual.submit(() -> {});
                 // Require every platform worker to reach the barrier before measuring replay tasks.
                 var ready = new CyclicBarrier(platformWorkers);
@@ -40,10 +41,9 @@ final class WriterComparison {
                 }
                 await(virtualReady, deadline);
                 for (var worker : platformReady) await(worker, deadline);
-                var birds = archive.catalogue().birds().stream().limit(BIRD_COUNT).toList();
                 long submittedAt = System.nanoTime();
-                var virtualTasks = submit(archive, birds, virtual, submittedAt);
-                var platformTasks = submit(archive, birds, platform, submittedAt);
+                var virtualTasks = submit(tracks, virtual, submittedAt);
+                var platformTasks = submit(tracks, platform, submittedAt);
                 return Optional.of(new Report(FRAME_COUNT, platformWorkers,
                         collect(virtualTasks, deadline), collect(platformTasks, deadline)));
             } finally {
@@ -55,11 +55,10 @@ final class WriterComparison {
         }
     }
 
-    private static List<Future<Task>> submit(MigrationArchive archive, List<MigrationArchive.Bird> birds,
-            ExecutorService executor, long submittedAt) {
-        var tasks = new ArrayList<Future<Task>>(birds.size());
-        for (var bird : birds) {
-            tasks.add(executor.submit(() -> sample(archive, bird, submittedAt)));
+    private static List<Future<Task>> submit(List<SeasonPairs.Track> tracks, ExecutorService executor, long submittedAt) {
+        var tasks = new ArrayList<Future<Task>>(tracks.size());
+        for (var track : tracks) {
+            tasks.add(executor.submit(() -> sample(track, submittedAt)));
         }
         return tasks;
     }
@@ -77,10 +76,10 @@ final class WriterComparison {
         return task.get(Math.max(0, deadline - System.nanoTime()), TimeUnit.NANOSECONDS);
     }
 
-    private static Task sample(MigrationArchive archive, MigrationArchive.Bird bird, long submittedAt)
-            throws InterruptedException {
+    private static Task sample(SeasonPairs.Track track, long submittedAt) throws InterruptedException {
         double startedMs = millisSince(submittedAt);
-        var replay = new ReplaySession(archive, bird, bird.start(), System::nanoTime);
+        var bird = track.bird();
+        var replay = new ReplaySession(track.archive(), bird, bird.start(), System::nanoTime);
         var thread = Thread.currentThread();
         replay.attach(thread);
         try {
@@ -92,7 +91,7 @@ final class WriterComparison {
                 frames.add(new FrameTiming(millisSince(submittedAt), frame.time()));
                 revision = frame.revision();
             }
-            return new Task(bird.name(), thread.isVirtual(), startedMs, millisSince(submittedAt),
+            return new Task(track.key(), bird.name(), thread.isVirtual(), startedMs, millisSince(submittedAt),
                     frames.getFirst().replayTime(), frames.getLast().replayTime(), thread.threadId(), List.copyOf(frames));
         } finally {
             replay.detach(thread);
@@ -105,7 +104,7 @@ final class WriterComparison {
 
     public record Report(int framesPerBird, int platformWorkers, List<Task> virtual, List<Task> platform) {}
 
-    public record Task(String bird, boolean virtual, double startedMs, double finishedMs, long firstTime, long lastTime,
+    public record Task(String track, String bird, boolean virtual, double startedMs, double finishedMs, long firstTime, long lastTime,
             long threadId, List<FrameTiming> frames) {}
 
     public record FrameTiming(double elapsedMs, long replayTime) {}

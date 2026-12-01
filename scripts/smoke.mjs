@@ -152,6 +152,7 @@ async function checkArchiveImports() {
   assert.deepEqual(report.tasks.map(({ cohort, label, observations, birds }) => ({ cohort, label, observations, birds })),
     cohorts.map(({ id, label, birds }) => ({ cohort: id, label, observations: birds.reduce((sum, bird) => sum + bird.observations, 0),
       birds: birds.length })), 'the import report covers the same birds and fixes as the catalogue');
+  return cohorts;
 }
 
 async function withReplaySession(selection, check) {
@@ -375,18 +376,21 @@ async function checkSpringCranes() {
   });
 }
 
-async function checkWriterComparison(platformWorkers) {
-  const query = platformWorkers === undefined ? '' : `?platformWorkers=${platformWorkers}`;
-  const response = await request('/api/replays/writer-comparison' + query, { method: 'POST' });
+async function checkWriterComparison(tracks, { platformWorkers, workload } = {}) {
+  const query = new URLSearchParams();
+  if (platformWorkers !== undefined) query.set('platformWorkers', platformWorkers);
+  if (workload !== undefined) query.set('workload', workload);
+  const response = await request(`/api/replays/writer-comparison?${query}`, { method: 'POST' });
   assert.equal(response.status, 200, 'the comparison responds while both replay streams are open');
   assert.equal(response.headers.get('cache-control'), 'no-store', 'the comparison reports a fresh run');
   const report = await response.json();
   assert.equal(report.framesPerBird, 5);
   assert.equal(report.platformWorkers, platformWorkers ?? 1);
-  assert.equal(report.virtual.length, 3);
-  assert.equal(report.platform.length, 3);
-  assert.deepEqual(report.virtual.map(task => task.bird), report.platform.map(task => task.bird),
-    'both executors receive the same storks');
+  const expected = tracks.map(({ key, name }) => ({ track: key, bird: name }));
+  for (const tasks of [report.virtual, report.platform]) {
+    assert.deepEqual(tasks.map(({ track, bird }) => ({ track, bird })), expected, 'each executor receives the expected storks');
+  }
+  const byKey = new Map(tracks.map(track => [track.key, track]));
   assert.ok(report.virtual.every(task => task.virtual === true), 'virtual tasks observed virtual threads');
   assert.ok(report.platform.every(task => task.virtual === false), 'platform tasks observed platform threads');
   assert.equal(new Set(report.virtual.map(task => task.threadId)).size, report.virtual.length,
@@ -396,6 +400,8 @@ async function checkWriterComparison(platformWorkers) {
   for (const task of [...report.virtual, ...report.platform]) {
     assert.ok(task.startedMs >= 0 && task.finishedMs > task.startedMs, 'each task reports its elapsed interval');
     assert.ok(task.lastTime > task.firstTime, 'each task reads an advancing replay');
+    const track = byKey.get(task.track);
+    assert.ok(task.firstTime >= track.start && task.lastTime <= track.end, 'frame times belong to the selected track');
     assert.ok(Number.isSafeInteger(task.threadId) && task.threadId > 0, 'each task identifies its Java thread');
     assert.equal(task.frames.length, report.framesPerBird);
     assert.equal(task.frames[0].replayTime, task.firstTime);
@@ -416,22 +422,28 @@ async function checkWriterComparison(platformWorkers) {
     assert.equal(new Set(active.map(task => task.threadId)).size, active.length, 'one platform thread runs one task at a time');
   }
   if (report.platformWorkers === 1) {
-    assert.equal(platformThreads.size, 1, 'one worker uses the same thread for all three birds');
+    assert.equal(platformThreads.size, 1, 'one worker uses the same thread for every bird');
     assert.ok(report.platform.every((task, index) => index === 0 || task.startedMs >= report.platform[index - 1].finishedMs),
       'one platform worker runs the tasks in order');
   }
 }
 
-async function checkWriterComparisons() {
-  const invalid = await Promise.all([0, 4, 'invalid'].map(count =>
-    request(`/api/replays/writer-comparison?platformWorkers=${count}`, { method: 'POST' })));
+async function checkWriterComparisons(cohorts) {
+  const invalid = await Promise.all(['platformWorkers=0', 'platformWorkers=4', 'platformWorkers=invalid', 'workload=invalid']
+    .map(query => request(`/api/replays/writer-comparison?${query}`, { method: 'POST' })));
   for (const response of invalid) {
-    assert.equal(response.status, 400, 'the comparison rejects invalid platform worker counts');
+    assert.equal(response.status, 400, 'the comparison rejects invalid writer options');
     await response.arrayBuffer();
   }
-  await checkWriterComparison();
-  await checkWriterComparison(2);
-  await checkWriterComparison(3);
+  const season = cohorts.filter(cohort => cohort.season.id === 'autumn-2018')
+    .flatMap(cohort => cohort.birds.map(bird => ({ ...bird, key: `${cohort.id}/${bird.id}` })));
+  assert.equal(season.length, 15, 'the season workload includes the full western autumn archive');
+  const sample = season.filter(track => track.key.startsWith('first/')).slice(0, 3);
+  await checkWriterComparison(sample);
+  await checkWriterComparison(sample, { platformWorkers: 2 });
+  await checkWriterComparison(sample, { platformWorkers: 3 });
+  await checkWriterComparison(season, { workload: 'season', platformWorkers: 1 });
+  await checkWriterComparison(season, { workload: 'season', platformWorkers: 3 });
 }
 
 function rankingTiming(response, metric = 'season-rank') {
@@ -516,7 +528,7 @@ async function checkSeasonRanking() {
   console.log(`Java season index ${warm.buildMs} ms (${timings.map(timing => timing.access).join(', ')}), cached bird ranking ${warm.rankMs} ms`);
 }
 
-async function checkPairedReplays() {
+async function checkPairedReplays(cohorts) {
   // A full platform pool can wait for the paused writer to detect the old transport closing.
   const streamTimeout = 25_000;
   await withReplaySession({ cohort: linusFirstFix.cohort, birdId: linusFirstFix.birdId }, async (leftPath, leftId) => {
@@ -538,7 +550,7 @@ async function checkPairedReplays() {
           const [playing, heartbeat] = await Promise.all([
             leftNext(frame => frame.revision >= started.revision && frame.time > started.time),
             rightNext(frame => frame.sequence > right.sequence && frame.emittedAt >= started.emittedAt),
-            checkWriterComparisons(),
+            checkWriterComparisons(cohorts),
           ]);
           assert.equal(playing.id, leftId, 'advancing frame comes from the stork session');
           assert.equal(playing.playing, true, 'stork stream advances during playback');
@@ -590,12 +602,12 @@ async function checkPairedReplays() {
 }
 
 await checkBrowserAssets();
-await checkArchiveImports();
+const cohorts = await checkArchiveImports();
 if (values.paired) {
   await checkKosovaReplay();
   await checkAutumn2008Ospreys();
   await checkSpringCranes();
-  await checkPairedReplays();
+  await checkPairedReplays(cohorts);
   console.log(`Verified independent stork and crane streams and same-session crane recovery for ${new URL(pairedPath, base)}`);
 } else {
   await checkSingleReplay(values.crane ? featuredCrane : undefined);
