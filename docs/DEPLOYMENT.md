@@ -43,7 +43,7 @@ The public launch command starts the featured Crane 15015 replay at `2016-11-29T
 
 The paired smoke check also verifies the Kosovo to Tanzania catalogue, reads its wind fields on both sides of the year boundary, and opens Paqe’s southernmost fix on its Java stream. It matches the five Autumn 2008 osprey counts and checks Osprey 74991’s featured coordinates and altitude on its Java stream. It matches Java frame wind samples to the archived fields at a recorded fix and an estimated position, then seeks into a GPS gap and checks for a frame without a sample. During paired playback it runs the in-memory writer comparison with each pool size and checks the observed thread types and task overlap against the selected capacity. It checks that one worker runs the tasks in order and that invalid worker counts return HTTP 400.
 
-The paired check matches the spring 2017 crane counts and opens Crane 15015’s 1 March fix over Germany. It seeks the same replay to the final March fix in Lithuania and verifies both recorded altitudes.
+The paired check matches the spring 2017 crane counts and wind fields over Spain, Germany, and Lithuania. It opens Crane 15015’s 1 March fix and seeks the same replay to its final March fix. Both Java frames are checked against the archived altitude and daily wind vector.
 
 If the check reports that Render has no service assigned to the hostname, open the service dashboard and use the URL shown there. The smoke check detects this case from Render’s `no-server` routing header.
 

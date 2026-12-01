@@ -46,7 +46,7 @@ public class BirdAirspaceApplication {
             "Follow three GPS-tagged cranes from Lithuania through western Europe.", true, COMMON_CRANE, "baltic-flyway", "mean-sea-level");
     private static final MigrationLibrary.Season CRANE_SPRING_2017 = new MigrationLibrary.Season(
             "crane-spring-2017", "Spring 2017", "The cranes return north",
-            "Follow two GPS-tagged cranes from Spain back to Lithuania.", false, COMMON_CRANE, "baltic-flyway", "mean-sea-level");
+            "Follow two GPS-tagged cranes from Spain back to Lithuania.", true, COMMON_CRANE, "baltic-flyway", "mean-sea-level");
 
     public static void main(String[] args) {
         SpringApplication.run(BirdAirspaceApplication.class, args);
@@ -89,15 +89,18 @@ public class BirdAirspaceApplication {
         var autumn = new ClassPathResource("data/wind-2018.csv");
         var kosova = new ClassPathResource("data/wind-2017-kosova.csv");
         var cranes = new ClassPathResource("data/wind-2016-cranes.csv");
+        var springCranes = new ClassPathResource("data/wind-2017-cranes.csv");
         var ospreys = new ClassPathResource("data/wind-2011-ospreys.csv");
         var ospreys2008 = new ClassPathResource("data/wind-2008-ospreys.csv");
         try (var springReader = new InputStreamReader(spring.getInputStream(), StandardCharsets.UTF_8);
                 var autumnReader = new InputStreamReader(autumn.getInputStream(), StandardCharsets.UTF_8);
                 var kosovaReader = new InputStreamReader(kosova.getInputStream(), StandardCharsets.UTF_8);
                 var craneReader = new InputStreamReader(cranes.getInputStream(), StandardCharsets.UTF_8);
+                var springCraneReader = new InputStreamReader(springCranes.getInputStream(), StandardCharsets.UTF_8);
                 var ospreyReader = new InputStreamReader(ospreys.getInputStream(), StandardCharsets.UTF_8);
                 var osprey2008Reader = new InputStreamReader(ospreys2008.getInputStream(), StandardCharsets.UTF_8)) {
-            return WindArchive.read(springReader, autumnReader, kosovaReader, craneReader, ospreyReader, osprey2008Reader);
+            return WindArchive.read(springReader, autumnReader, kosovaReader, craneReader, springCraneReader,
+                    ospreyReader, osprey2008Reader);
         }
     }
 

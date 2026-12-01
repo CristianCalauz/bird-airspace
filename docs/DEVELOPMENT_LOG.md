@@ -2,12 +2,19 @@
 
 Add the newest dated entry at the top. Record the change or question, what we tried, what the evidence showed, and the next step. Link the relevant commit, demo, screenshot, or benchmark so a future reader can trace the outcome.
 
+## 2026-12-01 — Winds on the cranes’ spring return
+
+- **Archive.** Exported 12,331 NOAA vectors at 850 hPa across all 59 spring dates. Spring and autumn wind files both rebuilt byte for byte on the same grid. [Coverage and checksums](../data/README.md#historical-wind)
+- **Replay.** Enabled the spring wind overlay, stopover series, and wind charts. Crane 15015’s autumn and spring sessions each carry a sample for their own UTC date on the shared map. [Local comparison](../README.md#journey-links)
+- **Phone.** The same tag’s full name and season crowded the selected date out of the arrow menu. The menu uses the season and UTC date for that comparison. The map legend and sample cards show the full names.
+- **Verification.** Matched all 59 Java fields, 118 daily route samples, 19 along-track samples, and 72 daily readings across eight stopovers. Chrome checked both map layouts, the globe, wind request recovery, and a fresh visit to the two-date link at desktop and 320-pixel widths. All 39 Java tests and six packaged replay smoke checks passed.
+
 ## 2026-12-01 — Follow two cranes back to Lithuania
 
 - **Archive.** Exported 3,874 spring 2017 fixes for Cranes 15015 and 16121. Rebuilt both crane CSVs byte for byte and matched every retained spring time, position, and altitude to the pinned Movebank file. [Source and reproduction](../data/README.md#spring-2017)
 - **Java.** The spring cohort gets its own virtual-thread import and season analysis. The atlas now holds 76,515 fixes across 34 seasonal tracks from 32 birds.
 - **Browser.** Featured Crane 15015’s 1 March fix over Germany. Crane 16121 was still in Spain at a fix less than three minutes later. Comparisons between the same tag’s tracks show the season in the map legend, replay controls, and diagnostics. [Local comparison links](../README.md#journey-links)
-- **Verification.** Matched all 3,874 fixes in the packaged Java responses, plus the new import report, coverage, and pair ranking. Chrome checked map and globe, the two same-tag sessions, an independent seek, and share restoration at desktop and 320-pixel widths. All 39 Java tests and six packaged replay smoke checks passed.
+- **Verification.** Matched all 3,874 fixes in the packaged Java responses, plus the new import report, coverage, and pair ranking. Chrome checked map and globe, the two same-tag sessions, an independent seek, and share restoration at desktop and 320-pixel widths. All 39 Java tests and six packaged replay smoke checks passed. [GitHub Actions run](https://github.com/CristianCalauz/bird-airspace/actions/runs/46583701176)
 
 ## 2026-12-01 — Download a frozen Java frame trace
 

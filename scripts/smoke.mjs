@@ -350,13 +350,32 @@ async function checkSpringCranes() {
     ['crane-15015', 1066], ['crane-16121', 2808],
   ]);
   assert.equal(observations, 3874);
-  await withReplaySession({ cohort, birdId, time }, async (path, id) => {
+  const firstDay = '2017-02-01';
+  const featuredDay = '2017-03-01';
+  const lastDay = '2017-03-31';
+  const [firstField, featuredField, lastField] = await Promise.all([firstDay, featuredDay, lastDay].map(async day => {
+    const response = await request(`/api/wind?day=${day}`);
+    assert.equal(response.status, 200, `the spring crane wind field ships for ${day}`);
+    const field = await response.json();
+    assert.deepEqual([field.day, field.pressureHpa, field.gridDegrees, field.vectors.length], [day, 850, 2.5, 209]);
+    return field.vectors;
+  }));
+  const winter = { longitude: -5, latitude: 40, eastward: 8.125, northward: 6.05 };
+  const germany = { longitude: 10, latitude: 50, eastward: 17.325, northward: 4.375 };
+  const lithuania = { longitude: 25, latitude: 55, eastward: 12.075, northward: -5.775 };
+  assert.deepEqual(firstField.find(vector => vector.longitude === -5 && vector.latitude === 40), winter);
+  assert.deepEqual(featuredField.find(vector => vector.longitude === 10 && vector.latitude === 50), germany);
+  assert.deepEqual(lastField.find(vector => vector.longitude === 25 && vector.latitude === 55), lithuania);
+  await withReplaySession({ cohort, birdId, time, includeWind: true }, async (path, id) => {
     await withReplayStream(path, async next => {
-      assertStartingFix(await next(frame => frame.id === id), birdId, time, featuredSpringCrane);
+      const first = await next(frame => frame.id === id);
+      assertStartingFix(first, birdId, time, featuredSpringCrane);
+      assertWindSample(first.wind, featuredDay, germany);
       const finalSeek = await send(`${path}/commands`, { action: 'seek', time: birds[0].end }, 200);
       const frame = await next(update => update.revision === finalSeek.revision);
       assertStartingFix(frame, birdId, Date.parse('2017-03-31T18:28:01.000Z'),
         { coordinates: [25.126953, 54.819389], altitudeM: 150 });
+      assertWindSample(frame.wind, lastDay, lithuania);
     });
   });
 }

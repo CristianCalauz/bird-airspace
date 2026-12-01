@@ -43,7 +43,9 @@ export function SharedReplayMap({ left, right, leftRegion, rightRegion, layer, p
   positionView: PositionView;
   altitudeReferences: AltitudeOverlay['references'];
   controlsLocked: boolean;
-  wind?: SharedWindSettings & { leftAvailable: boolean; rightAvailable: boolean };
+  wind?: SharedWindSettings & {
+    leftAvailable: boolean; rightAvailable: boolean; dateLabels?: Record<WindReference, string>;
+  };
 }) {
   const windSelect = useId();
   const leftArchive = left.archive;
@@ -79,9 +81,11 @@ export function SharedReplayMap({ left, right, leftRegion, rightRegion, layer, p
     : 'Both positions are GPS fixes';
   const [first, second] = archive.tracks;
   const windDates = wind ? [
-    { reference: 'left' as const, available: wind.leftAvailable, name: first.name, day: new Date(leftDay).toISOString().slice(0, 10),
+    { reference: 'left' as const, available: wind.leftAvailable, name: wind.dateLabels?.left ?? first.name,
+      day: new Date(leftDay).toISOString().slice(0, 10),
       frame: left.windFrame },
-    { reference: 'right' as const, available: wind.rightAvailable, name: second.name, day: new Date(rightDay).toISOString().slice(0, 10),
+    { reference: 'right' as const, available: wind.rightAvailable, name: wind.dateLabels?.right ?? second.name,
+      day: new Date(rightDay).toISOString().slice(0, 10),
       frame: right.windFrame },
   ] : [];
   const mapDates = windDates.filter(date => date.available);

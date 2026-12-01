@@ -129,6 +129,8 @@ Use the same checksum-pinned Movebank CSV. The exported spring tracks have SHA-2
 python data/prepare_cranes.py "Common Crane Lithuania GPS 2015-2016.csv" data/cranes-spring-2017.csv --cohort crane-spring-2017
 ```
 
+Daily NOAA winds cover both tracks and all 59 UTC dates in the spring window. [Historical wind](#historical-wind)
+
 ## GPS altitude
 
 Both osprey CSVs retain `Altitude(m)` as `altitude_m`. In autumn 2011, 6,312 of 6,331 fixes have numeric readings from 0 to 2,047 m, including 33 recorded zeros. In autumn 2008, 6,837 of 6,905 fixes have readings from 2 to 2,044 m. The other fixes retain their horizontal coordinates. The study uses tag altitude with atmospheric pressure levels above sea level, and the data dictionary gives metres without specifying a vertical datum. The atlas displays the reported altitude. Deriving height above terrain would require a separate ground elevation and a compatible vertical reference. [Dryad archive and data dictionary](https://doi.org/10.5061/dryad.w6m905qt2) · [Study methods](https://doi.org/10.1111/jav.03016)
@@ -191,6 +193,7 @@ The **Wind** overlay uses NCEP/NCAR Reanalysis 1 daily means provided by the NOA
 | Spring 2016 | 21 January–25 April | 32.5°S–55°N | 7.5°E–40°E | 48,384 |
 | Kosovo to Tanzania, autumn 2017 | 5 July 2017–28 February 2018 | 10°S–47.5°N | 17.5°E–47.5°E | 74,568 |
 | Common cranes, autumn 2016 | 1 September–30 November | 35°N–60°N | 12.5°W–32.5°E | 19,019 |
+| Common cranes, spring 2017 | 1 February–31 March | 35°N–60°N | 12.5°W–32.5°E | 12,331 |
 | Ospreys, autumn 2011 | 1 August–31 October | 2.5°N–57.5°N | 22.5°W–20°E | 38,088 |
 | Ospreys, autumn 2008 | 1 August–30 November | 2.5°N–57.5°N | 22.5°W–20°E | 50,508 |
 
@@ -200,13 +203,14 @@ In paired replay, each separate map uses the UTC date of its own replay clock. T
 
 The readings below the legend round each usable replay longitude and latitude to the nearest 2.5° grid point, using the same rule as Java’s wind charts. By default, they use the field already served for that map’s date. With **Use each bird’s UTC date for readings** enabled on the shared map, Java samples each bird at the timestamp in its replay frame. The ring marks the model coordinates, and the label identifies whether placement used a GPS fix or an estimated position. GPS gaps, tracks outside their time range, and locations outside the bundled field have no reading.
 
-Regenerate the 239,433 bundled vectors with Python 3.12. The script downloads the daily zonal (`uwnd`) and meridional (`vwnd`) subsets from NOAA, checks the dates and grid axes, and writes both components to three decimal places. For a range spanning two calendar years, it requests each year’s slice and writes the fields in UTC date order.
+Regenerate the 251,764 bundled vectors with Python 3.12. The script downloads the daily zonal (`uwnd`) and meridional (`vwnd`) subsets from NOAA, checks the dates and grid axes, and writes both components to three decimal places. For a range spanning two calendar years, it requests each year’s slice and writes the fields in UTC date order.
 
 ```sh
 python data/prepare_wind.py data/wind-2018.csv
 python data/prepare_wind.py data/wind-2016.csv --season spring-2016
 python data/prepare_wind.py data/wind-2017-kosova.csv --season kosova-autumn-2017
 python data/prepare_wind.py data/wind-2016-cranes.csv --season crane-autumn-2016
+python data/prepare_wind.py data/wind-2017-cranes.csv --season crane-spring-2017
 python data/prepare_wind.py data/wind-2011-ospreys.csv --season osprey-autumn-2011
 python data/prepare_wind.py data/wind-2008-ospreys.csv --season osprey-autumn-2008
 ```
@@ -217,6 +221,7 @@ python data/prepare_wind.py data/wind-2008-ospreys.csv --season osprey-autumn-20
 | `wind-2016.csv` | `e2067b65cdeff4803cf299a8b457f0ae9d2419e07fa46ffd10455800a838c4ff` |
 | `wind-2017-kosova.csv` | `7acc5184a0524157593a4a403f8fe071e1369a3faedb5f7403adb884a8b30fd8` |
 | `wind-2016-cranes.csv` | `d84f212c0697b4398079670e1a68fb96e5e240af2e4abb33e127b0fdb7bd44f8` |
+| `wind-2017-cranes.csv` | `a6d47fd71e69f8a49df186839b24910992b595f29cddb2c782e576c88bac0b62` |
 | `wind-2011-ospreys.csv` | `ac613c69971cc75219bc558c5e5fadebbfe231668c08a216704bf5b3e8dc63ab` |
 | `wind-2008-ospreys.csv` | `b6e14944dff4e06b58868ffe59e45c054d847cc43debac525c2e0eff57645a32` |
 

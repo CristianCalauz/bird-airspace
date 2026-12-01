@@ -202,6 +202,7 @@ function ReplayPair({ left, right, showDiagnostics, onDiagnosticsChange, layer, 
   const rightReplay = rightSession?.connected ? rightSession : undefined;
   const leftMap = maps.get(left.key);
   const rightMap = maps.get(right.key);
+  const sameTagAcrossSeasons = left.bird.id === right.bird.id && left.cohort.season.id !== right.cohort.season.id;
   const ready = !sending && leftReplay && rightReplay && !leftReplay.busy && !rightReplay.busy;
   const lastCommand = result && result.leftId === leftReplay?.id && result.rightId === rightReplay?.id ? result : undefined;
   const openingTimes = replayTimesAt(left.bird, right.bird, startAt);
@@ -369,7 +370,9 @@ function ReplayPair({ left, right, showDiagnostics, onDiagnosticsChange, layer, 
             altitudeReferences={{ left: left.cohort.season.altitudeReference, right: right.cohort.season.altitudeReference }}
             controlsLocked={sending}
             wind={layer === 'wind' ? { ...windSettings, leftAvailable: left.cohort.season.hasWind,
-              rightAvailable: right.cohort.season.hasWind } : undefined}
+              rightAvailable: right.cohort.season.hasWind,
+              dateLabels: sameTagAcrossSeasons ? { left: left.cohort.season.label, right: right.cohort.season.label } : undefined,
+            } : undefined}
             onProjectionChange={setSharedProjection} positionView={positionView} />
         : <p className="shared-map-status" role="status">The shared map needs both tracks.</p>)}
       <div className="paired-replay-grid">
