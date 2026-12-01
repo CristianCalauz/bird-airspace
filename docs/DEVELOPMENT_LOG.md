@@ -2,6 +2,14 @@
 
 Add the newest dated entry at the top. Record the change or question, what we tried, what the evidence showed, and the next step. Link the relevant commit, demo, screenshot, or benchmark so a future reader can trace the outcome.
 
+## 2026-12-01 — Rank migration legs across a season
+
+- **Java.** Each cohort worker measures the requested legs with the same distance and gap rules as individual replay. The season response keeps kilometres, observed time, and gap counts. Concurrent preset requests share one batch per season, direction, and measurement option. [Sampling method](../data/README.md#latitude-crossings)
+- **Comparison.** Rank a reference or custom leg by sampled distance or GPS coverage. Both views use the same response, keep the two selected tracks when switching metrics, and can start each replay at its own crossing. [Season controls](../README.md#bird-airspace)
+- **Archive.** Eight autumn 2018 storks across three cohorts have a measured leg from 40° N to 38° N. Linus A has 100% GPS coverage, and Europa has the longest sampled distance at 404.2 km. [Open this comparison](http://localhost:8080/?left=first%2Flinus-b&right=more%2Fredrunner&chart=latitude-crossings&latitude=40&toLatitude=38#comparison-title)
+- **Verification.** Chrome at 1,440 and 320 pixels checked both rankings against the API, kept selections when switching metrics, and replayed Ana and Paqe to their exact finish crossings. The original crossing map, retry, and empty states passed. All 51 Java tests, 12 frontend tests, and six packaged smoke checks passed.
+- **Next.** Save a season ranking’s season, leg, and metric in a shareable comparison link.
+
 ## 2026-12-01 — Print a paired leg comparison
 
 - **Report.** The leg chart and replay open a print preview with two maps, the track names and seasons, UTC crossings, elapsed time, sampled distance, GPS coverage, and gap counts. [Print instructions](../README.md#bird-airspace)

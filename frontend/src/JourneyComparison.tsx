@@ -633,7 +633,7 @@ export function JourneyComparison({ cohorts, replayReady, onReplay, primary = fa
       {crossingsSelected && <>
         <CrossingLatitudeField latitudes={customLatitudes} direction={crossingDirection} onChange={changeCustomLatitudes} />
         <SeasonCrossings cohorts={cohorts} defaultSeason={left.cohort.season.id} direction={crossingDirection}
-          customLatitudes={customLatitudes} onCompare={(latitude, times, pair) => replayCrossing({ from: { latitude, times } }, pair)} />
+          customLatitudes={customLatitudes} onCompare={replayCrossing} />
       </>}
       <div className="compare-birds">
         <div className="compare-field" style={{ '--series-colour': COLOURS[0] } as CSSProperties}>

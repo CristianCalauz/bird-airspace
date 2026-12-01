@@ -90,10 +90,6 @@ final class MigrationArchive {
                 .map(track -> JourneyAnalysis.groundSpeed(track.observations().values(), MAX_GAP_MILLIS));
     }
 
-    Optional<List<JourneyAnalysis.LatitudeCrossing>> latitudeCrossings(String birdId, boolean northbound, List<Double> latitudes) {
-        return latitudeCrossings(birdId, northbound, latitudes, false);
-    }
-
     Optional<List<JourneyAnalysis.LatitudeCrossing>> latitudeCrossings(String birdId, boolean northbound, List<Double> latitudes,
             boolean includeLegs) {
         return Optional.ofNullable(tracks.get(birdId))

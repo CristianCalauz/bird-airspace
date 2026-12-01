@@ -257,9 +257,10 @@ class MigrationController {
     CompletionStage<List<MigrationLibrary.CrossingTrack>> seasonCrossings(
             @RequestParam(defaultValue = MigrationLibrary.DEFAULT_SEASON) String season,
             @RequestParam(defaultValue = "southbound") String direction,
-            @RequestParam(required = false) Double latitude, @RequestParam(required = false) Double toLatitude) {
+            @RequestParam(required = false) Double latitude, @RequestParam(required = false) Double toLatitude,
+            @RequestParam(defaultValue = "false") boolean includeLegs) {
         boolean northbound = northboundCrossings(direction);
-        return library.seasonCrossings(season, northbound, checkedLatitudes(latitude, toLatitude, northbound))
+        return library.seasonCrossings(season, northbound, checkedLatitudes(latitude, toLatitude, northbound), includeLegs)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Unknown season"));
     }
 

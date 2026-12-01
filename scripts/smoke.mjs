@@ -585,6 +585,17 @@ async function checkAutumnStorkCrossings() {
   assert.equal(response.status, 200);
   const season = await response.json();
   assert.equal(season.length, 15);
+  const autumnLeg = '/api/season-crossings?season=autumn-2018&latitude=40&toLatitude=38';
+  const [measuredSeason, crossingSeason] = await Promise.all([
+    request(autumnLeg + '&includeLegs=true'), request(autumnLeg),
+  ]);
+  assert.equal(measuredSeason.status, 200);
+  assert.equal(crossingSeason.status, 200);
+  const measuredTracks = await measuredSeason.json();
+  assert.equal(measuredTracks.filter(track => track.crossings[1].legFromPrevious?.observedMillis > 0).length, 8);
+  assert.deepEqual(measuredTracks.map(({ crossings, ...track }) => ({
+    ...track, crossings: crossings.map(({ legFromPrevious, ...mark }) => mark),
+  })), await crossingSeason.json());
   const samples = season.flatMap(({ track, crossings }) => {
     const crossing = crossings.find(point => point.latitude === 38)?.crossing;
     return crossing ? [{ track, ...crossing }] : [];
@@ -637,6 +648,15 @@ async function checkAutumnStorkCrossings() {
     assert.equal(after.gapBefore, true);
     assert.equal(after.km, before.km);
   }
+  const seasonOspreys = await request('/api/season-crossings?season=osprey-autumn-2008&latitude=24.5&toLatitude=10&includeLegs=true');
+  assert.equal(seasonOspreys.status, 200);
+  const target = (await seasonOspreys.json()).find(track => track.track === 'osprey-2008/osprey-74991');
+  assert.deepEqual(target.crossings, [
+    ospreyStart,
+    { latitude: 10, crossing: ospreyFinish.crossing, legFromPrevious: {
+      km: ospreyFinish.legFromPrevious.km, observedMillis: ospreyFinish.legFromPrevious.observedMillis, gapCount: gaps.length,
+    } },
+  ]);
   assert.equal((await request('/api/season-crossings?latitude=0&toLatitude=2')).status, 400);
   assert.equal((await request('/api/season-crossings?latitude=91')).status, 400);
 }

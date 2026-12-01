@@ -748,6 +748,11 @@ The local build now includes all 15 white storks and 28,249 retained fixes from 
 - Build a one-page report with both routes, their UTC crossings, and Java’s leg measurements. Clip the maps to the archived samples and draw them at a common approximate scale with GPS gaps visible.
 - **Release check.** Open the preview from the chart and during replay. Save A4 and Letter PDFs and verify that each contains both maps, both sets of readings, and the sampling notes.
 
+## v2.37 — Rank migration legs across a season
+
+- Reuse Java’s parallel cohort workers and crossing measurements for the season-wide distance and coverage rankings. Return compact totals and let readers replay two ranked legs at their own bounds.
+- **Release check.** Compare the 40° N to 38° N autumn stork ranking and the preset osprey rankings with the API. Switch metrics with two selected tracks and replay Ana and Paqe from the equator to 2° S. Verify the original crossing map and missing or failed leg results.
+
 ## Frontend and deployment
 
 Use **React, TypeScript, Vite, and MapLibre GL JS**. React handles the timeline, filters, and bird inspector. MapLibre handles the basemap, trails, and moving markers with GeoJSON layers. Update the map layers directly between frames so the React interface only renders when its visible state changes. [Vite guide](https://vite.dev/guide/) · [MapLibre route animation example](https://maplibre.org/maplibre-gl-js/docs/examples/animate-a-point-along-a-route/)

@@ -427,7 +427,8 @@ svg { flex-shrink: 0; }
 .crossing-leg-detail { margin-inline-start: .4rem; color: var(--muted); }
 .crossing-leg-bar { display: block; overflow: hidden; height: .42rem; margin-block: .3rem .2rem; border-radius: .3rem; background: #e0e7de; }
 .crossing-leg-bar i { display: block; height: 100%; border-radius: inherit; }
-.season-crossing-controls { display: flex; flex-wrap: wrap; align-items: end; gap: .45rem .65rem; margin-top: .55rem; }
+.season-crossing-filters, .season-crossing-controls { display: flex; flex-wrap: wrap; align-items: end; gap: .45rem .65rem; }
+.season-crossing-controls { margin-top: .55rem; }
 .season-crossing-axis { display: flex; justify-content: space-between; gap: .35rem; margin: .6rem .72rem .25rem; color: var(--muted); font-size: .8rem; }
 .season-crossing-list { display: grid; gap: .32rem; margin: 0; padding: 0; list-style: none; }
 .season-crossing-list li { padding: .3rem .5rem; border: 1px solid var(--line); border-radius: .42rem; background: var(--panel); }
@@ -435,6 +436,9 @@ svg { flex-shrink: 0; }
 .season-crossing-reading label { display: flex; align-items: center; gap: .4rem; min-height: 1.85rem; color: var(--ink); font-weight: 650; cursor: pointer; }
 .season-crossing-reading input { margin: 0; accent-color: var(--accent); }
 .season-crossing-reading time { margin-left: auto; color: var(--muted); }
+.season-leg-reading { justify-content: space-between; font-variant-numeric: tabular-nums; }
+.season-leg-detail { display: flex; flex-wrap: wrap; gap: .1rem .65rem; margin: 0; color: var(--muted); font-size: .79rem; }
+.season-crossing-list .crossing-leg-bar i { background: var(--accent); }
 .season-crossing-list .crossing-track { height: .75rem; margin-block: .05rem .1rem; }
 .season-crossing-list .crossing-track i { top: 50%; background: var(--accent); }
 .season-crossing-map { height: clamp(280px, 39vh, 415px); margin-block: .55rem .65rem; border-radius: .55rem; }

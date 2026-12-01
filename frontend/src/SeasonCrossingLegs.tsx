@@ -1,0 +1,89 @@
+import { Play } from 'lucide-react';
+import { useId, useState } from 'react';
+import type { CrossingDirection, SeasonCrossingTrack } from './archive';
+import { coverageLabel, elapsedLabel, latitudeLabel, pairedCrossingLeg, type CrossingReplay } from './crossingSamples';
+
+export type SeasonLegMetric = 'distance' | 'coverage';
+export type CompareSeasonCrossings = (crossing: CrossingReplay, pair: { left: string; right: string }) => void;
+const kilometres = new Intl.NumberFormat('en-GB', { maximumFractionDigits: 1 });
+
+export function SeasonCrossingLegs({ tracks, direction, latitude, metric, onCompare }: {
+  tracks: SeasonCrossingTrack[]; direction: CrossingDirection; latitude: number;
+  metric: SeasonLegMetric; onCompare: CompareSeasonCrossings;
+}) {
+  const legId = useId();
+  const [chosenIndex, setChosenIndex] = useState<number>();
+  const [selection, setSelection] = useState<string[]>([]);
+  const marks = tracks[0]?.crossings ?? [];
+  const options = marks.slice(0, -1);
+  const reference = marks.findIndex(mark => mark.latitude === latitude);
+  const index = chosenIndex ?? Math.max(0, Math.min(reference, options.length - 1));
+  const distanceMetric = metric === 'distance';
+  const rows = tracks.flatMap(track => {
+    const start = track.crossings[index]?.crossing;
+    const finish = track.crossings[index + 1];
+    const leg = finish?.legFromPrevious;
+    if (!start || !finish?.crossing || !leg || finish.crossing.time <= start.time) return [];
+    const elapsed = finish.crossing.time - start.time;
+    const coverage = leg.observedMillis / elapsed;
+    return [{ ...track, leg, elapsed, coverage, value: distanceMetric ? leg.km : coverage }];
+  }).sort((first, second) => second.value - first.value || first.name.localeCompare(second.name));
+  const maximum = distanceMetric ? rows[0]?.value || 1 : 1;
+  const left = rows.find(row => row.track === selection[0]);
+  const right = rows.find(row => row.track === selection[1]);
+
+  function legLabel(position: number) {
+    return `${latitudeLabel(marks[position].latitude)} to ${latitudeLabel(marks[position + 1].latitude)}`;
+  }
+
+  return <>
+    <div className="season-crossing-controls">
+      {options.length > 1 && <div className="compare-field">
+        <label htmlFor={legId}>Season leg</label>
+        <select id={legId} value={index} onChange={event => {
+          setChosenIndex(Number(event.target.value));
+          setSelection([]);
+        }}>
+          {options.map((mark, position) => <option key={mark.latitude} value={position}>{legLabel(position)}</option>)}
+        </select>
+      </div>}
+      {options.length === 1 && <strong>{legLabel(index)}</strong>}
+      {rows.length > 1 && <button type="button" className="atlas-action" disabled={!left || !right} onClick={() => {
+        if (!left || !right) return;
+        const leg = pairedCrossingLeg([left.crossings, right.crossings], index);
+        if (leg) onCompare(leg, { left: left.track, right: right.track });
+      }}><Play size={14} aria-hidden="true" /> Replay selected legs</button>}
+    </div>
+    <p className="comparison-note" role="status"><strong>{rows.length} of {tracks.length} birds have a measured {direction} leg.</strong>
+      {rows.length > 1 && ' Select two birds to replay their legs.'}
+      {rows.length === 0 && ' Choose another season or change the latitudes.'}</p>
+    {rows.length > 0 && <>
+      <p className="comparison-note">{distanceMetric ? 'Sampled distance skips GPS gaps longer than six hours.'
+        : 'GPS coverage is the share of elapsed time between fixes up to six hours apart.'}</p>
+      <ol className="season-crossing-list" role="list" aria-label={distanceMetric ? 'Legs by sampled distance' : 'Legs by GPS coverage'}>
+        {rows.map(({ track, name, leg, elapsed, coverage, value }) => {
+          const checked = selection.includes(track);
+          const distance = leg.observedMillis ? `${kilometres.format(leg.km)} km` : 'Distance unavailable';
+          const percentage = coverageLabel(coverage);
+          return <li key={track}>
+            <div className="season-crossing-reading season-leg-reading">
+              {rows.length > 1 ? <label>
+                <input type="checkbox" checked={checked} disabled={selection.length === 2 && !checked}
+                  onChange={() => setSelection(current => current.includes(track) ? current.filter(key => key !== track)
+                    : current.length < 2 ? [...current, track] : current)} />
+                {name}
+              </label> : <strong>{name}</strong>}
+              <strong>{distanceMetric ? distance : percentage}</strong>
+            </div>
+            <p className="season-leg-detail">
+              <span>{distanceMetric ? `${percentage} GPS coverage` : distance}</span>
+              <span>{elapsedLabel(elapsed)} elapsed</span>
+              <span>{leg.gapCount} {leg.gapCount === 1 ? 'GPS gap' : 'GPS gaps'}</span>
+            </p>
+            <span className="crossing-leg-bar" aria-hidden="true"><i style={{ width: `${100 * value / maximum}%` }} /></span>
+          </li>;
+        })}
+      </ol>
+    </>}
+  </>;
+}

@@ -119,6 +119,8 @@ class MigrationLibraryTest {
                 bird_id,name,timestamp,longitude,latitude
                 bird-a,Bird A,2018-09-12T14:00:00Z,-4,39
                 bird-a,Bird A,2018-09-12T15:00:00Z,-3,38
+                bird-a,Bird A,2018-09-12T23:00:00Z,-3,36
+                bird-a,Bird A,2018-09-13T00:00:00Z,-2,24.5
                 """)).archive();
         var workers = (ThreadPoolExecutor) Executors.newFixedThreadPool(2);
         var startBuild = new CompletableFuture<Void>();
@@ -130,27 +132,44 @@ class MigrationLibraryTest {
             workers.execute(startBuild::join);
             CompletableFuture<List<MigrationLibrary.CrossingTrack>> first;
             CompletableFuture<List<MigrationLibrary.CrossingTrack>> second;
+            CompletableFuture<List<MigrationLibrary.CrossingTrack>> measured;
+            CompletableFuture<List<MigrationLibrary.CrossingTrack>> sharedMeasurements;
             try {
-                first = library.seasonCrossings(autumn.id(), false, List.of()).orElseThrow().toCompletableFuture();
-                second = library.seasonCrossings(autumn.id(), false, List.of()).orElseThrow().toCompletableFuture();
+                first = library.seasonCrossings(autumn.id(), false, List.of(), false).orElseThrow().toCompletableFuture();
+                second = library.seasonCrossings(autumn.id(), false, List.of(), false).orElseThrow().toCompletableFuture();
+                measured = library.seasonCrossings(autumn.id(), false, List.of(), true).orElseThrow().toCompletableFuture();
+                sharedMeasurements = library.seasonCrossings(autumn.id(), false, List.of(), true).orElseThrow().toCompletableFuture();
                 assertFalse(first.isDone());
-                assertEquals(2, workers.getQueue().size());
-                assertTrue(library.seasonCrossings("unknown", false, List.of()).isEmpty());
+                assertFalse(measured.isDone());
+                assertEquals(4, workers.getQueue().size());
+                assertTrue(library.seasonCrossings("unknown", false, List.of(), true).isEmpty());
             } finally {
                 startBuild.complete(null);
             }
             var built = first.join();
             assertSame(built, second.join());
-            assertSame(built, library.seasonCrossings(autumn.id(), false, List.of()).orElseThrow().toCompletableFuture().join());
+            assertSame(built, library.seasonCrossings(autumn.id(), false, List.of(), false).orElseThrow().toCompletableFuture().join());
+            var measuredTracks = measured.join();
+            assertSame(measuredTracks, sharedMeasurements.join());
+            assertSame(measuredTracks, library.seasonCrossings(autumn.id(), false, List.of(), true).orElseThrow().toCompletableFuture().join());
             assertEquals(List.of("first/bird-a", "more/bird-a"), built.stream().map(MigrationLibrary.CrossingTrack::track).toList());
             assertEquals(new JourneyAnalysis.Crossing(Instant.parse("2018-09-12T15:00:00Z").toEpochMilli(), -3, false),
                     built.getFirst().crossings().get(1).crossing());
             assertNull(built.getLast().crossings().get(1).crossing());
-            var north = library.seasonCrossings(autumn.id(), true, List.of()).orElseThrow().toCompletableFuture().join();
+            var plainFinish = built.getFirst().crossings().get(2);
+            assertNull(plainFinish.legFromPrevious());
+            var measuredFinish = measuredTracks.getFirst().crossings().get(2);
+            assertEquals(plainFinish.crossing(), measuredFinish.crossing());
+            var fullLeg = crossing.latitudeCrossings("bird-a", false, List.of(), true).orElseThrow().get(2).legFromPrevious();
+            assertEquals(new MigrationLibrary.SeasonLeg(fullLeg.km(), 3_600_000L, 1), measuredFinish.legFromPrevious());
+            assertNull(measuredTracks.getLast().crossings().get(2).legFromPrevious());
+            var north = library.seasonCrossings(autumn.id(), true, List.of(), true).orElseThrow().toCompletableFuture().join();
             assertNull(north.getFirst().crossings().get(2).crossing());
-            var custom = library.seasonCrossings(autumn.id(), false, List.of(38.0)).orElseThrow().toCompletableFuture().join();
+            var custom = library.seasonCrossings(autumn.id(), false, List.of(38.0), true).orElseThrow().toCompletableFuture().join();
             assertEquals(List.of(built.getFirst().crossings().get(1)), custom.getFirst().crossings());
-            assertEquals(List.of(new JourneyAnalysis.LatitudeCrossing(38, null)), custom.getLast().crossings());
+            assertEquals(List.of(new MigrationLibrary.SeasonCrossing(38, null, null)), custom.getLast().crossings());
+            var customLeg = library.seasonCrossings(autumn.id(), false, List.of(38.0, 24.5), true).orElseThrow().toCompletableFuture().join();
+            assertEquals(List.of(built.getFirst().crossings().get(1), measuredFinish), customLeg.getFirst().crossings());
         }
     }
 
