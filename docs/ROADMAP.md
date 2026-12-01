@@ -427,6 +427,11 @@ The local build now includes all 15 white storks and 28,249 retained fixes from 
 - Run three live season queries from the paired replay diagnostics. Display how each request obtained its Java index, the shared build duration, the individual Java query duration, and the browser response time.
 - **Release check.** Open both Java streams and capture the timing headers during a cold run and a repeat. Verify that a playing bird keeps receiving frames, the paused bird stays paused, and a failed query can be retried while successful results remain visible. Check keyboard and 320-pixel touch access.
 
+## v1.73 — Show Java’s GPS archive imports
+
+- Record when each GPS import task starts and finishes during startup and capture its observed thread type and validation counts. Plot the real import intervals on a common timeline in **Java replay diagnostics**.
+- **Release check.** Match the report to the seven CSV files and catalogue. Check the bars against their recorded times, both replay writer modes, loading on demand, retry, and 320-pixel touch.
+
 ## Frontend and deployment
 
 Use **React, TypeScript, Vite, and MapLibre GL JS**. React handles the timeline, filters, and bird inspector. MapLibre handles the basemap, trails, and moving markers with GeoJSON layers. Update the map layers directly between frames so the React interface only renders when its visible state changes. [Vite guide](https://vite.dev/guide/) · [MapLibre route animation example](https://maplibre.org/maplibre-gl-js/docs/examples/animate-a-point-along-a-route/)

@@ -1,4 +1,5 @@
 import { useEffect, useId, useState } from 'react';
+import { ArchiveImportTimeline } from './ArchiveImportTimeline';
 import { UTC_DAY_MS, type PairedReplayAction, type ReplayMetrics } from './replay';
 
 const numbers = new Intl.NumberFormat('en-GB', { maximumFractionDigits: 1 });
@@ -130,6 +131,7 @@ export function ReplayDiagnostics({ readMetrics, connected }: StreamMetricsSourc
       <div className="replay-diagnostics-body">
         <p>Java runs a separate clock for each replay and streams its snapshots over server-sent events.</p>
         <ReplayStreamMetrics readMetrics={readMetrics} connected={connected} active={open} />
+        {open && <ArchiveImportTimeline />}
         <figure className="replay-load">
           <figcaption>
             <strong>Viewers receiving playback in the final quarter</strong>

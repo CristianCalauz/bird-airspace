@@ -2,6 +2,12 @@
 
 Add the newest dated entry at the top. Record the change or question, what we tried, what the evidence showed, and the next step. Link the relevant commit, demo, screenshot, or benchmark so a future reader can trace the outcome.
 
+## 2026-12-01 — Show Java’s GPS archive imports
+
+- **Java.** Startup now keeps the observed thread type, elapsed times, and validation counts from each GPS import. The atlas exposes the report for the current process at `/api/archive-imports`. All seven tasks reported virtual threads, and their recorded intervals overlapped in both local starts. [Startup timing method](REPLAY_BENCHMARK.md#gps-archive-imports)
+- **Browser.** **GPS archive imports** loads on demand under **Java replay diagnostics**. A shared time axis shows when each file was processed, and the text lists the retained fixes and birds by group. Opening, retrying, and reopening the chart preserved the replay connection.
+- **Verification.** Matched 48,176 retained fixes for 25 birds to all seven source files and verified zero invalid rows or duplicate timestamps. Chrome checked the chart against the Java timings on desktop and at 320 pixels. All 37 Java tests and the packaged smoke checks in both writer modes passed.
+
 ## 2026-12-01 — Watch parallel season analyses during replay
 
 - **Browser.** The paired Java replay demo now sends the closest-pair rankings, daily counts, and close-day rankings together for the first bird’s season. Each result shows how it obtained the index and gives Java and browser timings. A missing timing header still leaves the query result and its browser timing visible. [Demo and timing method](REPLAY_BENCHMARK.md#season-analysis-timing)

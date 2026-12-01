@@ -42,7 +42,7 @@ public class BirdAirspaceApplication {
     }
 
     @Bean
-    MigrationLibrary migrationLibrary() throws ExecutionException, InterruptedException {
+    ArchiveImports archiveImports() throws ExecutionException, InterruptedException {
         var sources = List.of(
                 new Source(MigrationLibrary.DEFAULT_COHORT, "Original four", AUTUMN_2018, "data/storks-2018.csv"),
                 new Source("more", "Four more storks", AUTUMN_2018, "data/storks-2018-more.csv"),
@@ -52,13 +52,21 @@ public class BirdAirspaceApplication {
                 new Source("osprey-2011", "Germany to West Africa", OSPREY_AUTUMN_2011, "data/ospreys-2011.csv"),
                 new Source("crane-2016", "Lithuania to western Europe", CRANE_AUTUMN_2016, "data/cranes-2016.csv"));
         try (var executor = Executors.newVirtualThreadPerTaskExecutor()) {
-            var imports = sources.stream().map(source -> executor.submit(() -> read(source))).toList();
-            var datasets = new ArrayList<MigrationLibrary.Dataset>(imports.size());
+            long submittedAt = System.nanoTime();
+            var imports = sources.stream().map(source -> executor.submit(() -> read(source, submittedAt))).toList();
+            var loaded = new ArrayList<LoadedArchive>(imports.size());
             for (var task : imports) {
-                datasets.add(task.get());
+                loaded.add(task.get());
             }
-            return new MigrationLibrary(datasets);
+            double elapsedMs = millisSince(submittedAt);
+            return new ArchiveImports(loaded.stream().map(LoadedArchive::dataset).toList(),
+                    new ArchiveImports.Report(elapsedMs, loaded.stream().map(LoadedArchive::task).toList()));
         }
+    }
+
+    @Bean
+    MigrationLibrary migrationLibrary(ArchiveImports imports) {
+        return new MigrationLibrary(imports.datasets());
     }
 
     @Bean
@@ -75,16 +83,26 @@ public class BirdAirspaceApplication {
         }
     }
 
-    private MigrationLibrary.Dataset read(Source source) throws IOException {
+    private LoadedArchive read(Source source, long submittedAt) throws IOException {
+        double startedMs = millisSince(submittedAt);
         var file = new ClassPathResource(source.resource());
+        TrackImporter.ImportResult result;
         try (var reader = new InputStreamReader(file.getInputStream(), StandardCharsets.UTF_8)) {
-            var result = TrackImporter.read(reader);
-            log.info("{}: imported {} GPS observations across {} birds ({} invalid rows, {} duplicate timestamps)",
-                    source.label(), result.archive().catalogue().observations(), result.archive().catalogue().birds().size(),
-                    result.invalidRows(), result.duplicateRows());
-            return new MigrationLibrary.Dataset(source.id(), source.label(), source.season(), result.archive());
+            result = TrackImporter.read(reader);
         }
+        double finishedMs = millisSince(submittedAt);
+        var catalogue = result.archive().catalogue();
+        log.info("{}: imported {} GPS observations across {} birds ({} invalid rows, {} duplicate timestamps)",
+                source.label(), catalogue.observations(), catalogue.birds().size(), result.invalidRows(), result.duplicateRows());
+        return new LoadedArchive(new MigrationLibrary.Dataset(source.id(), source.label(), source.season(), result.archive()),
+                new ArchiveImports.Task(source.id(), source.label(), startedMs, finishedMs, Thread.currentThread().isVirtual(),
+                        catalogue.observations(), catalogue.birds().size(), result.invalidRows(), result.duplicateRows()));
+    }
+
+    private static double millisSince(long startedAt) {
+        return (System.nanoTime() - startedAt) / 1_000_000.0;
     }
 
     private record Source(String id, String label, MigrationLibrary.Season season, String resource) {}
+    private record LoadedArchive(MigrationLibrary.Dataset dataset, ArchiveImports.Task task) {}
 }

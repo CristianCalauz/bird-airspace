@@ -26,6 +26,12 @@ After a shared command, **Elapsed clock gap** shows the absolute difference betw
 
 Open **Paired command load test** to compare the recorded delivery counts across writer configurations. The trial selector shows either repeat or the sum of both repeats for each configuration. The atlas builds the chart from the same JSON linked below. [Paired command workload](#paired-command-workload)
 
+## GPS archive imports
+
+Open **GPS archive imports** inside **Java replay diagnostics**. The JVM takes one monotonic timestamp before submitting the GPS files to its virtual-thread executor. Each bar spans the task’s entry through parsing, track indexing, and closing its reader. The batch duration ends when the startup code has collected every result. The report captures `Thread.currentThread().isVirtual()` in each task and keeps the importer’s observation, bird, invalid-row, and duplicate-timestamp counts.
+
+The API returns the startup report for the Java process serving the request. Task intervals can overlap when work is waiting for a scheduler or an input stream. The import executor is separate from the replay writers, so the same report is available with either replay writer configuration.
+
 ## Season analysis timing
 
 The daily sample index is built once per season and server process. The controller reports how a request obtained the index in the `season-index` metric. The `built` description means it scheduled the build. The `shared` description means it found the shared `CompletableFuture` still pending. The `cached` description means it found a completed index. [Server-Timing specification](https://www.w3.org/TR/server-timing/#the-server-timing-header-field)

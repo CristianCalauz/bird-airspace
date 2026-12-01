@@ -27,6 +27,13 @@ export type MigrationSeason = {
   altitudeReference?: AltitudeReference;
 };
 export type Cohort = { id: string; label: string; season: MigrationSeason; birds: Bird[] };
+export type ArchiveImportReport = {
+  elapsedMs: number;
+  tasks: {
+    cohort: string; label: string; startedMs: number; finishedMs: number; virtual: boolean;
+    observations: number; birds: number; invalidRows: number; duplicateRows: number;
+  }[];
+};
 export type TrackCoverage = {
   cellDegrees: number;
   birdCount: number;
@@ -138,6 +145,10 @@ async function readJson<T>(url: string, signal: AbortSignal): Promise<T> {
 
 export function loadCohorts(signal: AbortSignal): Promise<Cohort[]> {
   return readJson<Cohort[]>('/api/cohorts', signal);
+}
+
+export function loadArchiveImports(signal: AbortSignal): Promise<ArchiveImportReport> {
+  return readJson<ArchiveImportReport>('/api/archive-imports', signal);
 }
 
 export function loadTrackCoverage(season: string, signal: AbortSignal): Promise<TrackCoverage> {

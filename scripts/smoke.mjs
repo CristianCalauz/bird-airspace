@@ -121,6 +121,27 @@ async function checkBrowserAssets() {
   }
 }
 
+async function checkArchiveImports() {
+  const [archiveImports, catalogue] = await Promise.all([request('/api/archive-imports'), request('/api/cohorts')]);
+  assert.equal(archiveImports.status, 200, 'Java archive import timings');
+  assert.equal(catalogue.status, 200, 'archive catalogue');
+  assert.equal(archiveImports.headers.get('cache-control'), 'no-store', 'the report belongs to the current server');
+  const [report, cohorts] = await Promise.all([archiveImports.json(), catalogue.json()]);
+  assert.ok(Number.isFinite(report.elapsedMs) && report.elapsedMs > 0, 'the import batch has a measured duration');
+  assert.ok(report.tasks.length > 0, 'the packaged atlas imported GPS archives');
+  for (const task of report.tasks) {
+    assert.equal(task.virtual, true, `${task.cohort} imported on a Java virtual thread`);
+    assert.ok(Number.isFinite(task.startedMs) && Number.isFinite(task.finishedMs) &&
+      task.startedMs >= 0 && task.startedMs <= task.finishedMs && task.finishedMs <= report.elapsedMs,
+    `${task.cohort} import fits the startup timeline`);
+    assert.ok(Number.isInteger(task.invalidRows) && task.invalidRows >= 0);
+    assert.ok(Number.isInteger(task.duplicateRows) && task.duplicateRows >= 0);
+  }
+  assert.deepEqual(report.tasks.map(({ cohort, label, observations, birds }) => ({ cohort, label, observations, birds })),
+    cohorts.map(({ id, label, birds }) => ({ cohort: id, label, observations: birds.reduce((sum, bird) => sum + bird.observations, 0),
+      birds: birds.length })), 'the import report covers the same birds and fixes as the catalogue');
+}
+
 async function withReplaySession(selection, check) {
   const created = await send('/api/replays', selection, 201);
   const { id } = created;
@@ -344,6 +365,7 @@ async function checkPairedReplays() {
 }
 
 await checkBrowserAssets();
+await checkArchiveImports();
 if (values.paired) {
   await checkPairedReplays();
   console.log(`Verified independent stork and crane streams and same-session crane recovery for ${new URL(pairedPath, base)}`);

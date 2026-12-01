@@ -26,15 +26,22 @@ import org.springframework.web.server.ResponseStatusException;
 class MigrationController {
     private final MigrationLibrary library;
     private final WindArchive wind;
+    private final ArchiveImports imports;
 
-    MigrationController(MigrationLibrary library, WindArchive wind) {
+    MigrationController(MigrationLibrary library, WindArchive wind, ArchiveImports imports) {
         this.library = library;
         this.wind = wind;
+        this.imports = imports;
     }
 
     @GetMapping("/cohorts")
     List<MigrationLibrary.Cohort> cohorts() {
         return library.cohorts();
+    }
+
+    @GetMapping("/archive-imports")
+    ResponseEntity<ArchiveImports.Report> archiveImports() {
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(imports.report());
     }
 
     @GetMapping("/track-coverage")
