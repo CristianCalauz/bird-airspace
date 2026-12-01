@@ -43,7 +43,7 @@ Download the GPS CSV (66 MB) and run the exporter with Python 3.11 or newer. It 
 python data/prepare_eastern_storks.py "LifeTrack White Stork Kosova-gps.csv" data/storks-2017-kosova.csv --cohort kosova-2017
 ```
 
-The sampled CSV has SHA-256 `0c8bf5fc14c665ab7f202c459545367b28865c9993e4be76f966a8bc4940b86a`. Paqe’s southernmost retained fix falls on 31 January 2018 at 11:00:06 UTC. Historical wind fields are unavailable for this archive.
+The sampled CSV has SHA-256 `0c8bf5fc14c665ab7f202c459545367b28865c9993e4be76f966a8bc4940b86a`. Paqe’s southernmost retained fix falls on 31 January 2018 at 11:00:06 UTC. Daily wind fields cover the complete archive. [Historical wind](#historical-wind)
 
 ## Ospreys
 
@@ -65,7 +65,7 @@ Download the [pinned Dryad ZIP for version 5](https://datadryad.org/api/v2/versi
 python data/prepare_ospreys.py osprey-dryad.zip data/ospreys-2011.csv
 ```
 
-Track overlap and journey comparisons include the osprey archive. Bundled NOAA wind data cover the two stork seasons. A comparison with an osprey shows gaps where wind samples are unavailable.
+Track overlap and journey comparisons include the osprey archive. Its daily NOAA fields cover the same dates as the archived tracks. [Historical wind](#historical-wind)
 
 ## Common cranes
 
@@ -144,16 +144,18 @@ The **Wind** overlay uses NCEP/NCAR Reanalysis 1 daily means provided by the NOA
 | --- | --- | --- | --- | ---: |
 | Autumn 2018 | 30 July–29 September | 27.5°N–52.5°N | 15°W–15°E | 8,866 |
 | Spring 2016 | 21 January–25 April | 32.5°S–55°N | 7.5°E–40°E | 48,384 |
+| Kosovo to Tanzania, autumn 2017 | 5 July 2017–28 February 2018 | 10°S–47.5°N | 17.5°E–47.5°E | 74,568 |
 | Common cranes, autumn 2016 | 1 September–30 November | 35°N–60°N | 12.5°W–32.5°E | 19,019 |
 | Ospreys, autumn 2011 | 1 August–31 October | 2.5°N–57.5°N | 22.5°W–20°E | 38,088 |
 
 The 2.5° grid spacing corresponds to roughly 280 km north to south and 140–280 km east to west across these latitudes. The arrows point in the direction the air is moving and use colour for speed in metres per second. Arrows appear at speeds of at least 0.25 m/s. The overview draws a 5° subset of the same points. Zoom level 3 and above draws the full available grid. Each field averages a full UTC day at a pressure level whose altitude varies with atmospheric conditions. It provides regional context alongside the individual GPS fixes.
 
-Regenerate the 114,357 bundled vectors with Python 3.12. The script downloads the daily zonal (`uwnd`) and meridional (`vwnd`) subsets from NOAA, checks the dates and grid axes, and writes both components to three decimal places.
+Regenerate the 188,925 bundled vectors with Python 3.12. The script downloads the daily zonal (`uwnd`) and meridional (`vwnd`) subsets from NOAA, checks the dates and grid axes, and writes both components to three decimal places. For a range spanning two calendar years, it requests each year’s slice and writes the fields in UTC date order.
 
 ```sh
 python data/prepare_wind.py data/wind-2018.csv
 python data/prepare_wind.py data/wind-2016.csv --season spring-2016
+python data/prepare_wind.py data/wind-2017-kosova.csv --season kosova-autumn-2017
 python data/prepare_wind.py data/wind-2016-cranes.csv --season crane-autumn-2016
 python data/prepare_wind.py data/wind-2011-ospreys.csv --season osprey-autumn-2011
 ```
@@ -162,6 +164,7 @@ python data/prepare_wind.py data/wind-2011-ospreys.csv --season osprey-autumn-20
 | --- | --- |
 | `wind-2018.csv` | `583e66825260e7c146c4cd09216a747048d94e70507cff7158483438a0fa8a0c` |
 | `wind-2016.csv` | `e2067b65cdeff4803cf299a8b457f0ae9d2419e07fa46ffd10455800a838c4ff` |
+| `wind-2017-kosova.csv` | `7acc5184a0524157593a4a403f8fe071e1369a3faedb5f7403adb884a8b30fd8` |
 | `wind-2016-cranes.csv` | `d84f212c0697b4398079670e1a68fb96e5e240af2e4abb33e127b0fdb7bd44f8` |
 | `wind-2011-ospreys.csv` | `ac613c69971cc75219bc558c5e5fadebbfe231668c08a216704bf5b3e8dc63ab` |
 

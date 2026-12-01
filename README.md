@@ -4,6 +4,8 @@ Bird Airspace replays historical bird migrations in the browser. Follow 20 white
 
 Choose **Kosovo to Tanzania** to follow Ana and Paqe’s 2017 autumn journeys into East Africa. **South of the equator** under Featured journeys opens Paqe’s southernmost archived fix. [Paqe’s GPS fix](http://localhost:8080/?cohort=kosova-2017&bird=paqe&at=2018-01-31T11%3A00%3A06.000Z) · [Shared map of Ana and Paqe](http://localhost:8080/?left=kosova-2017%2Fana&right=kosova-2017%2Fpaqe&chart=distance&align=elapsed&view=paired&layout=shared&day=179#paired-replay) · [Data and licence](data/README.md#autumn-2017)
 
+The **Wind** layer covers Ana and Paqe’s entire archived journey, including the turn of the year. In **Compare journeys**, choose **Wind speed** for daily regional conditions or **Along-track** for the wind component along the sampled direction of travel. [Compare Ana and Paqe’s winds](http://localhost:8080/?left=kosova-2017%2Fana&right=kosova-2017%2Fpaqe&chart=wind&align=calendar#comparison-title)
+
 Open **Atlas tour** for five starting points. Follow Linus B at Gibraltar, compare Gili and Osprey 68562 at noon on elapsed day 20, explore the stork distance matrix for 7–12 September 2018, zoom in on Linus B and Redrunner’s closest sampled positions, or watch Linus B’s Java stream advance while the crane stays paused. [Open the local Atlas tour](http://localhost:8080/#atlas-tour)
 
 The selected bird's route is solid up to the replay position and dashed for later fixes in the archive. The highlight follows the replay on the map, globe, and side-by-side maps. Lines break where more than six hours separate GPS fixes. Zoom in to see finer Natural Earth terrain along the migration routes. [Basemap sources](data/README.md#map-and-photograph)

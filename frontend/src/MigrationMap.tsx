@@ -665,18 +665,6 @@ export function MigrationMap({ archive, positions, selected, onSelect, projectio
               </div>
             </> : coverage.data === 'failed' ? 'Track overlap couldn’t load.' : 'Loading track overlap…'}
           </div>}
-          {wind?.enabled && <div className="map-overlay-key" aria-label="Wind legend">
-            {windField ? <>
-              <strong>Daily winds · {windField.pressureHpa} hPa</strong>
-              <span><time dateTime={windField.day}>{windField.day}</time> UTC · {windField.gridDegrees}° grid</span>
-              <span>Arrows point downwind</span>
-              <div className="coverage-bands" aria-label="Wind speed in metres per second">
-                {WIND_BANDS.map(band => <span key={band.minimum}>
-                  <i aria-hidden="true" style={{ background: band.colour }} />{band.label}
-                </span>)} <span>m/s</span>
-              </div>
-            </> : dailyWind ? <span role="status">Wind data couldn’t load.</span> : <span>Loading winds…</span>}
-          </div>}
           {movementRoute && <div className="map-overlay-key" role="group" aria-label="Daily movement legend">
             {movementRoute.count > 0 ? <>
               <span className="map-movement-key" style={{ '--trail-colour': MOVEMENT_COLOUR } as CSSProperties}>
@@ -704,6 +692,18 @@ export function MigrationMap({ archive, positions, selected, onSelect, projectio
         </div>
       </>}
     </div>
+    {!unavailable && wind?.enabled && <div className="wind-key" role="group" aria-label="Wind legend">
+      {windField ? <>
+        <strong>Daily winds · {windField.pressureHpa} hPa</strong>
+        <span><time dateTime={windField.day}>{windField.day}</time> UTC · {windField.gridDegrees}° grid</span>
+        <span>Arrows point downwind</span>
+        <div className="coverage-bands" role="group" aria-label="Wind speed in metres per second">
+          {WIND_BANDS.map(band => <span key={band.minimum}>
+            <i aria-hidden="true" style={{ background: band.colour }} />{band.label}
+          </span>)} <span>m/s</span>
+        </div>
+      </> : <span role="status">{dailyWind ? 'Wind data couldn’t load.' : 'Loading winds…'}</span>}
+    </div>}
     {speedTracks && <div className="ground-speed-key" role="group" aria-label="Ground speed legend">
       <strong>Average between fixes · km/h</strong>
       {speedData.features.length > 0 && <div className="coverage-bands">

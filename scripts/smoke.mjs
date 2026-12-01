@@ -232,6 +232,18 @@ async function checkKosovaReplay() {
   const { birds, observations } = await catalogue.json();
   assert.deepEqual(birds.map(({ id, observations }) => [id, observations]), [['ana', 8759], ['paqe', 8801]]);
   assert.equal(observations, 17_560);
+  const yearBoundary = [
+    { day: '2017-12-31', eastward: -5.675, northward: -1.375 },
+    { day: '2018-01-01', eastward: -3.625, northward: -0.950 },
+  ];
+  await Promise.all(yearBoundary.map(async ({ day, eastward, northward }) => {
+    const response = await request(`/api/wind?day=${day}`);
+    assert.equal(response.status, 200, 'the Kosovo wind field ships on both sides of the year boundary');
+    const field = await response.json();
+    assert.deepEqual([field.day, field.pressureHpa, field.gridDegrees, field.vectors.length], [day, 850, 2.5, 312]);
+    const sample = field.vectors.find(vector => vector.latitude === 0 && vector.longitude === 37.5);
+    assert.deepEqual(sample, { longitude: 37.5, latitude: 0, eastward, northward });
+  }));
   const { cohort, birdId, time } = paqeSouthernFix;
   await withReplaySession({ cohort, birdId, time }, async (path, id) => {
     await withReplayStream(path, async next => {

@@ -33,7 +33,7 @@ public class BirdAirspaceApplication {
     private static final MigrationLibrary.Season KOSOVA_AUTUMN_2017 = new MigrationLibrary.Season(
             "kosova-autumn-2017", "Autumn 2017", "From Kosovo to Tanzania",
             "Follow Ana and Paqe south along the eastern flyway, from their first July fixes through winter in East Africa.",
-            false, WHITE_STORK, "kosovo-flyway", null);
+            true, WHITE_STORK, "kosovo-flyway", null);
     private static final MigrationLibrary.Season OSPREY_AUTUMN_2011 = new MigrationLibrary.Season(
             "osprey-autumn-2011", "Autumn 2011", "The osprey migration",
             "Follow four GPS-tagged ospreys from northern Germany to West Africa.", true, OSPREY, "west-africa", "unspecified");
@@ -78,13 +78,15 @@ public class BirdAirspaceApplication {
     WindArchive windArchive() throws IOException {
         var spring = new ClassPathResource("data/wind-2016.csv");
         var autumn = new ClassPathResource("data/wind-2018.csv");
+        var kosova = new ClassPathResource("data/wind-2017-kosova.csv");
         var cranes = new ClassPathResource("data/wind-2016-cranes.csv");
         var ospreys = new ClassPathResource("data/wind-2011-ospreys.csv");
         try (var springReader = new InputStreamReader(spring.getInputStream(), StandardCharsets.UTF_8);
                 var autumnReader = new InputStreamReader(autumn.getInputStream(), StandardCharsets.UTF_8);
+                var kosovaReader = new InputStreamReader(kosova.getInputStream(), StandardCharsets.UTF_8);
                 var craneReader = new InputStreamReader(cranes.getInputStream(), StandardCharsets.UTF_8);
                 var ospreyReader = new InputStreamReader(ospreys.getInputStream(), StandardCharsets.UTF_8)) {
-            return WindArchive.read(springReader, autumnReader, craneReader, ospreyReader);
+            return WindArchive.read(springReader, autumnReader, kosovaReader, craneReader, ospreyReader);
         }
     }
 

@@ -477,6 +477,11 @@ The local build now includes all 15 white storks and 28,249 retained fixes from 
 - Bundle the reproducible 2017 autumn and first winter subset from the LifeTrack White Stork Kosova study. Import it with the other GPS archives on a Java virtual thread. Offer both birds in the atlas and open Paqe’s southernmost fix from Featured journeys. [Source and sampling](../data/README.md#autumn-2017)
 - **Release check.** Regenerate both eastern flyway archives, match the new catalogue and Java stream to the GPS fixes, and verify map and globe, paired comparisons, and touch at 320 pixels.
 
+## v1.83 — Winds from Kosovo to Tanzania
+
+- Bundle daily NOAA wind fields for Ana and Paqe’s archive through their first winter. Export each calendar year’s slice and use the existing Java index for the overlay, stopover samples, and journey comparisons. Put the legend below the map to keep the route visible on phones. [Coverage and reproduction](../data/README.md#historical-wind)
+- **Release check.** Match the 239 daily fields and both birds’ samples against the export. Seek across 31 December and 1 January with Wind active, then check the comparison charts and touch at 320 pixels.
+
 ## Frontend and deployment
 
 Use **React, TypeScript, Vite, and MapLibre GL JS**. React handles the timeline, filters, and bird inspector. MapLibre handles the basemap, trails, and moving markers with GeoJSON layers. Update the map layers directly between frames so the React interface only renders when its visible state changes. [Vite guide](https://vite.dev/guide/) · [MapLibre route animation example](https://maplibre.org/maplibre-gl-js/docs/examples/animate-a-point-along-a-route/)

@@ -4,6 +4,7 @@ import argparse
 import csv
 from dataclasses import dataclass
 from datetime import date, timedelta
+from itertools import groupby
 from math import isfinite
 from pathlib import Path
 import re
@@ -25,16 +26,17 @@ class Subset:
 SUBSETS = {
     "autumn-2018": Subset(date(2018, 7, 30), date(2018, 9, 29), (15, 25), ((138, 143), (0, 6))),
     "spring-2016": Subset(date(2016, 1, 21), date(2016, 4, 25), (14, 49), ((3, 16),)),
+    "kosova-autumn-2017": Subset(date(2017, 7, 5), date(2018, 2, 28), (17, 40), ((7, 19),)),
     "crane-autumn-2016": Subset(date(2016, 9, 1), date(2016, 11, 30), (12, 22), ((139, 143), (0, 13))),
     "osprey-autumn-2011": Subset(date(2011, 8, 1), date(2011, 10, 31), (13, 35), ((135, 143), (0, 8))),
 }
 
 
 def read_component(component, subset, dates, first_column, last_column):
-    year = subset.start.year
+    year = dates[0].year
     year_start = date(year, 1, 1)
-    first_day = (subset.start - year_start).days
-    last_day = (subset.end - year_start).days
+    first_day = (dates[0] - year_start).days
+    last_day = (dates[-1] - year_start).days
     first_row, last_row = subset.latitude_indices
     latitudes = [90 - 2.5 * i for i in range(first_row, last_row + 1)]
     query = f"{component}[{first_day}:1:{last_day}][2][{first_row}:1:{last_row}][{first_column}:1:{last_column}]"
@@ -87,9 +89,11 @@ def main():
 
     eastward = {}
     northward = {}
-    for first_column, last_column in subset.longitude_ranges:
-        eastward.update(read_component("uwnd", subset, dates, first_column, last_column))
-        northward.update(read_component("vwnd", subset, dates, first_column, last_column))
+    for _, same_year in groupby(dates, key=lambda day: day.year):
+        year_dates = list(same_year)
+        for first_column, last_column in subset.longitude_ranges:
+            eastward.update(read_component("uwnd", subset, year_dates, first_column, last_column))
+            northward.update(read_component("vwnd", subset, year_dates, first_column, last_column))
     if eastward.keys() != northward.keys():
         raise ValueError("NOAA wind components have different grids")
 
