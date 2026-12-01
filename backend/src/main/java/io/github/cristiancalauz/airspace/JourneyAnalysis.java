@@ -16,6 +16,7 @@ final class JourneyAnalysis {
     private static final double EARTH_RADIUS_KM = 6371.0088;
     private static final long DAY_MILLIS = Duration.ofDays(1).toMillis();
     private static final long HOUR_MILLIS = Duration.ofHours(1).toMillis();
+    private static final List<Double> CROSSING_LATITUDES = List.of(50.0, 38.0, 24.5, 10.0);
 
     private JourneyAnalysis() {}
 
@@ -118,6 +119,33 @@ final class JourneyAnalysis {
         }
         if (fixes > 0) points.add(new DailyDaylight(time, fixes, nightFixes, firstNightAt, gap));
         return new DaylightProfile(List.copyOf(points));
+    }
+
+    static List<LatitudeCrossing> latitudeCrossings(Iterable<Observation> observations, long gapLimitMillis, boolean northbound) {
+        var latitudes = northbound ? CROSSING_LATITUDES.reversed() : CROSSING_LATITUDES;
+        return latitudes.stream()
+                .map(latitude -> new LatitudeCrossing(latitude, firstCrossing(observations, gapLimitMillis, latitude, northbound)))
+                .toList();
+    }
+
+    private static Crossing firstCrossing(Iterable<Observation> observations, long gapLimitMillis, double latitude,
+            boolean northbound) {
+        Observation previous = null;
+        for (var current : observations) {
+            var from = previous;
+            previous = current;
+            if (from == null) continue;
+            long duration = current.time() - from.time();
+            if (duration <= 0 || duration > gapLimitMillis) continue;
+            boolean reaches = northbound ? from.latitude() < latitude && current.latitude() >= latitude
+                    : from.latitude() > latitude && current.latitude() <= latitude;
+            if (!reaches) continue;
+            if (current.latitude() == latitude) return new Crossing(current.time(), current.longitude(), false);
+            double fraction = (latitude - from.latitude()) / (current.latitude() - from.latitude());
+            return new Crossing(from.time() + Math.round(duration * fraction),
+                    from.longitude() + (current.longitude() - from.longitude()) * fraction, true);
+        }
+        return null;
     }
 
     static DailyGroundSpeedProfile dailyGroundSpeed(MovementProfile movement) {
@@ -317,6 +345,8 @@ final class JourneyAnalysis {
     public record MovementProfile(long maxGapMillis, List<DailyMovement> points) {}
     public record DailyDaylight(long time, int fixes, int nightFixes, Long firstNightAt, boolean gapBefore) {}
     public record DaylightProfile(List<DailyDaylight> points) {}
+    public record LatitudeCrossing(double latitude, Crossing crossing) {}
+    public record Crossing(long time, double longitude, boolean estimated) {}
     public record DailyGroundSpeed(long time, double kmPerHour, long observedMillis, int segments, boolean gapBefore) {}
     public record DailyGroundSpeedProfile(long maxGapMillis, List<DailyGroundSpeed> points) {}
     public record GroundSpeed(long from, long to, double kmPerHour) {}

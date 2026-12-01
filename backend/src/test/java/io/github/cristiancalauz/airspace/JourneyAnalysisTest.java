@@ -102,6 +102,25 @@ class JourneyAnalysisTest {
     }
 
     @Test
+    void findsTheFirstCrossingInTheRequestedDirectionAndSkipsLongGpsGaps() {
+        long hour = Duration.ofHours(1).toMillis();
+        var observations = List.of(new Observation(0, 3, 52), new Observation(2 * hour, 7, 48),
+                new Observation(3 * hour, 9, 52), new Observation(5 * hour, 11, 48),
+                new Observation(12 * hour, 13, 26), new Observation(18 * hour, 15, 24.5));
+
+        assertThat(JourneyAnalysis.latitudeCrossings(observations, 6 * hour, false)).containsExactly(
+                new JourneyAnalysis.LatitudeCrossing(50, new JourneyAnalysis.Crossing(hour, 5, true)),
+                new JourneyAnalysis.LatitudeCrossing(38, null),
+                new JourneyAnalysis.LatitudeCrossing(24.5, new JourneyAnalysis.Crossing(18 * hour, 15, false)),
+                new JourneyAnalysis.LatitudeCrossing(10, null));
+        assertThat(JourneyAnalysis.latitudeCrossings(observations, 6 * hour, true)).containsExactly(
+                new JourneyAnalysis.LatitudeCrossing(10, null),
+                new JourneyAnalysis.LatitudeCrossing(24.5, null),
+                new JourneyAnalysis.LatitudeCrossing(38, null),
+                new JourneyAnalysis.LatitudeCrossing(50, new JourneyAnalysis.Crossing(5 * hour / 2, 8, true)));
+    }
+
+    @Test
     void omitsDaysWithoutAContributingSegment() {
         assertThat(JourneyAnalysis.dailyMovement(List.of(fix(23, 0), fix(24, 1)), Duration.ofHours(6).toMillis()).points())
                 .isEmpty();

@@ -2,6 +2,12 @@
 
 Add the newest dated entry at the top. Record the change or question, what we tried, what the evidence showed, and the next step. Link the relevant commit, demo, screenshot, or benchmark so a future reader can trace the outcome.
 
+## 2026-12-01 — Compare where journeys cross a latitude
+
+- **Java.** Finds the first crossing in the selected direction at each of four reference latitudes. It estimates longitude and time between neighbouring fixes within the six-hour limit and keeps exact GPS fixes when they land on the latitude. Both years of Osprey 74991 have a sampled crossing at 24.5° N and a gap at 38° N. [Sampling method](../data/README.md#latitude-crossings)
+- **Browser.** Requests both tracks’ crossings in parallel, shows the longitudes on one scale, and opens both replays at their own crossing times. The comparison link can save the direction and both times. [Local comparison](../README.md#bird-airspace)
+- **Verification.** Matched 74 sampled crossings and 246 empty entries across all 40 tracks in both directions. Chrome at 1,440 and 320 pixels verified parallel requests, retry, saved links, and a single Java command seeking both open replays. The saved-link check closes the original tab before reopening because two localhost tabs filled six HTTP/1.1 connections with replay streams. All 43 Java tests, two geometry tests and six packaged smoke checks passed.
+
 ## 2026-12-01 — Compare winds on the 2009 osprey routes
 
 - **Archive.** Added 50,508 NOAA vectors at 850 hPa for August through November 2009. The existing osprey grid covers every fix in all six tracks. Repeated the download and export to confirm the same SHA-256. [Coverage and regeneration](../data/README.md#historical-wind)

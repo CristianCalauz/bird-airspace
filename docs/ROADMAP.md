@@ -643,6 +643,11 @@ The local build now includes all 15 white storks and 28,249 retained fixes from 
 - Bundle daily NOAA wind fields for all six Autumn 2009 tracks. Enable wind overlays, charts, stopover readings and Java frame samples. Compare the winds at one model grid point for Osprey 74991 on two autumn dates.
 - **Release check.** Reproduce all 122 fields and match route and stopover samples against the exported vectors. Verify that the two replay dates keep independent readings and that a shared link restores both clocks.
 
+## v2.16 — Compare where journeys cross a latitude
+
+- Use Java to find the first northbound or southbound crossing at four reference latitudes. Compare the longitudes on one scale and open both replays at their respective crossing times.
+- **Release check.** Match crossing times and longitudes to the archived fixes. Leave the Mediterranean crossing open for Osprey 74991 in both years. Test both directions, shared links and independent replay clocks on desktop and phone.
+
 ## Frontend and deployment
 
 Use **React, TypeScript, Vite, and MapLibre GL JS**. React handles the timeline, filters, and bird inspector. MapLibre handles the basemap, trails, and moving markers with GeoJSON layers. Update the map layers directly between frames so the React interface only renders when its visible state changes. [Vite guide](https://vite.dev/guide/) · [MapLibre route animation example](https://maplibre.org/maplibre-gl-js/docs/examples/animate-a-point-along-a-route/)

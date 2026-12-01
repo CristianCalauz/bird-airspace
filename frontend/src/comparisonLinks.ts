@@ -1,8 +1,8 @@
-import type { Bird, Cohort, SeasonPair, SeparationSampling } from './archive';
+import type { Bird, Cohort, CrossingDirection, SeasonPair, SeparationSampling } from './archive';
 import { DEFAULT_WRITER_OPTIONS, UTC_DAY_MS, type WriterComparisonOptions } from './replay';
 
 export type Alignment = 'calendar' | 'elapsed';
-export type Metric = 'distance' | 'movement' | 'ground-speed' | 'wind' | 'along-track-wind' | 'altitude' | 'night-fixes' | 'separation';
+export type Metric = 'distance' | 'movement' | 'ground-speed' | 'wind' | 'along-track-wind' | 'altitude' | 'night-fixes' | 'latitude-crossings' | 'separation';
 export type ComparisonView = 'chart' | 'paired' | 'streams';
 const DIAGNOSTIC_PANELS = ['timeline', 'pool', 'scheduling'] as const;
 export type DiagnosticPanel = typeof DIAGNOSTIC_PANELS[number];
@@ -25,6 +25,7 @@ export type ComparisonSelection = {
   daylightFrom?: ReplaySide;
   replayWindDates?: boolean;
   sample?: Exclude<SeparationSampling, 'day-start'>;
+  crossingDirection?: CrossingDirection;
   coverage?: 'day';
   day?: number;
   offsetMillis?: number;
@@ -126,7 +127,8 @@ export function readComparisonLink(search: string, cohorts: Cohort[]): Compariso
     left,
     right,
     metric: metric === 'movement' || metric === 'ground-speed' || metric === 'wind'
-      || metric === 'along-track-wind' || metric === 'altitude' || metric === 'night-fixes' || metric === 'separation' ? metric : 'distance',
+      || metric === 'along-track-wind' || metric === 'altitude' || metric === 'night-fixes'
+      || metric === 'latitude-crossings' || metric === 'separation' ? metric : 'distance',
     alignment: align === 'calendar' || align === 'elapsed' ? align : undefined,
     view,
     panels: view === 'streams' ? panels : undefined,
@@ -142,6 +144,7 @@ export function readComparisonLink(search: string, cohorts: Cohort[]): Compariso
     daylightFrom: layout && layer === 'daylight' && (daylightFrom === 'left' || daylightFrom === 'right') ? daylightFrom : undefined,
     replayWindDates: layout === 'shared' && layer === 'wind' && query.get('windReadings') === 'replays',
     sample: metric === 'separation' && (sample === 'first-available' || sample === 'closest') ? sample : undefined,
+    crossingDirection: metric === 'latitude-crossings' && query.get('direction') === 'northbound' ? 'northbound' : undefined,
     coverage: metric === 'separation' && query.get('coverage') === 'day' ? 'day' : undefined,
     day,
     offsetMillis,
@@ -160,6 +163,7 @@ export function comparisonUrl(selection: ComparisonSelection & { alignment: Alig
   url.searchParams.set('chart', selection.metric);
   url.searchParams.set('align', selection.alignment);
   if (selection.metric === 'separation' && selection.sample) url.searchParams.set('sample', selection.sample);
+  if (selection.metric === 'latitude-crossings' && selection.crossingDirection === 'northbound') url.searchParams.set('direction', 'northbound');
   if (selection.metric === 'separation' && selection.coverage) url.searchParams.set('coverage', selection.coverage);
   if (selection.metric === 'separation' && selection.alignment === 'calendar' && selection.calendarDay !== undefined) {
     url.searchParams.set('sampleDay', String(selection.calendarDay));

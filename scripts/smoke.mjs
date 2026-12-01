@@ -371,6 +371,15 @@ async function checkAutumn2009Ospreys() {
     { longitude: 12.5, latitude: 52.5, eastward: -0.475, northward: 4.625 });
   const coastWind = lastField.vectors.find(vector => vector.longitude === -17.5 && vector.latitude === 12.5);
   assert.deepEqual(coastWind, { longitude: -17.5, latitude: 12.5, eastward: -2.375, northward: 0.35 });
+  const crossingResponse = await request('/api/birds/osprey-74991/latitude-crossings?cohort=osprey-2009');
+  assert.equal(crossingResponse.status, 200);
+  const crossings = await crossingResponse.json();
+  assert.deepEqual(crossings.map(row => row.latitude), [50, 38, 24.5, 10]);
+  assert.equal(crossings[1].crossing, null, 'the Mediterranean row stays open across a GPS gap');
+  const sahara = crossings[2].crossing;
+  assert.equal(sahara.time, Date.parse('2009-09-10T10:57:58.891Z'));
+  assert.equal(sahara.estimated, true);
+  assert.ok(Math.abs(sahara.longitude - 6.243104849134533) < 1e-9);
   await withReplaySession({ cohort, birdId, time, includeWind: true }, async (path, id) => {
     await withReplayStream(path, async next => {
       const first = await next(frame => frame.id === id);

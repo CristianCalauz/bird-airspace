@@ -398,6 +398,20 @@ svg { flex-shrink: 0; }
 .compare-field > label { display: flex; align-items: center; gap: .45rem; }
 .compare-field i, .journey-totals i { width: .62rem; height: .62rem; border-radius: 50%; background: var(--series-colour); }
 .journey-chart { display: block; width: 100%; height: clamp(230px, 33vw, 320px); margin-block: .6rem .55rem; }
+.latitude-crossings { margin-top: .65rem; }
+.crossing-axis { display: flex; justify-content: space-between; gap: .35rem; margin: .65rem .55rem .2rem; color: var(--muted); font-size: .83rem; }
+.crossing-list { display: grid; gap: .45rem; margin: 0; padding: 0; list-style: none; }
+.crossing-list > li { padding: .55rem .65rem; border: 1px solid var(--line); border-radius: .45rem; background: #f7f9f3; }
+.crossing-list h3 { margin: 0; color: var(--accent); font-size: .94rem; }
+.crossing-track { position: relative; height: 1.35rem; margin: .12rem 5px .35rem; background: linear-gradient(#d2ddd1, #d2ddd1) center / 100% 1px no-repeat; }
+.crossing-track i { position: absolute; top: 32%; width: .65rem; height: .65rem; border: 1px solid #fff; border-radius: 50%; transform: translate(-50%, -50%); }
+.crossing-track i[data-side="1"] { top: 68%; }
+.crossing-readings { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; margin: 0; font-size: .82rem; }
+.crossing-readings dt { display: flex; align-items: baseline; gap: .3rem; color: var(--ink); font-weight: 650; }
+.crossing-readings dt i { flex: 0 0 .45rem; height: .45rem; border-radius: 50%; }
+.crossing-readings dd { margin: .12rem 0 0; color: var(--muted); }
+.crossing-readings time { display: block; }
+.crossing-list button { margin-top: .38rem; }
 .journey-summaries { display: grid; grid-template-columns: 1fr 1fr; align-items: start; gap: .85rem; }
 .journey-summary { min-width: 0; padding: .7rem .82rem; border: 1px solid var(--line); border-radius: .6rem; background: #f7f9f3; }
 .journey-totals { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: .3rem .6rem; }

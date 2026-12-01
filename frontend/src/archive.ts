@@ -86,6 +86,11 @@ export type DailyGroundSpeedProfile = {
   points: { time: number; kmPerHour: number; observedMillis: number; segments: number; gapBefore: boolean }[];
 };
 export type GroundSpeedSegment = { from: number; to: number; kmPerHour: number };
+export type CrossingDirection = 'southbound' | 'northbound';
+export type LatitudeCrossing = {
+  latitude: number;
+  crossing: { time: number; longitude: number; estimated: boolean } | null;
+};
 export type DailySeparation = {
   day: number;
   leftTime: number;
@@ -263,6 +268,11 @@ export function loadDailyDaylight(cohort: string, birdId: string, signal: AbortS
 export function loadDailyGroundSpeed(cohort: string, birdId: string, signal: AbortSignal): Promise<DailyGroundSpeedProfile> {
   const query = new URLSearchParams({ cohort });
   return readJson<DailyGroundSpeedProfile>(`/api/birds/${encodeURIComponent(birdId)}/daily-ground-speed?${query}`, signal);
+}
+
+export function loadLatitudeCrossings(cohort: string, birdId: string, direction: CrossingDirection, signal: AbortSignal): Promise<LatitudeCrossing[]> {
+  const query = new URLSearchParams({ cohort, direction });
+  return readJson<LatitudeCrossing[]>(`/api/birds/${encodeURIComponent(birdId)}/latitude-crossings?${query}`, signal);
 }
 
 export function loadJourneySeparation(left: string, right: string, sample: SeparationSampling, calendar: boolean, signal: AbortSignal): Promise<DailySeparation[]> {
