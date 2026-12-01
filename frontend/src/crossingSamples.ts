@@ -1,11 +1,15 @@
-import type { CrossingDirection, CrossingGap, LatitudeCrossing } from './archive';
+import type { CrossingDirection, CrossingLegMeasurement, DistancePoint, LatitudeCrossing } from './archive';
 import type { ReplaySide, ReplayTimes } from './comparisonLinks';
 
 export type CrossingReference = { from: number; to?: number };
 export type CrossingLegMetric = 'duration' | 'distance' | 'coverage';
 type CrossingProfiles = [LatitudeCrossing[], LatitudeCrossing[]];
 type PairedCrossing = { latitude: number; times: ReplayTimes };
-export type CrossingReplay = { from: PairedCrossing; to?: PairedCrossing; gaps?: Partial<Record<ReplaySide, CrossingGap[]>> };
+export type CrossingReplay = {
+  from: PairedCrossing;
+  to?: PairedCrossing;
+  measurements?: Partial<Record<ReplaySide, CrossingLegMeasurement>>;
+};
 export type GapFixSelection = { side: ReplaySide; times: ReplayTimes };
 export type SeasonCrossingSample = NonNullable<LatitudeCrossing['crossing']> & { track: string; name: string };
 
@@ -63,6 +67,23 @@ export function remainingLeg({ from, to }: CrossingReplay, times: ReplayTimes) {
   return { replayTimes: times, until: to.times };
 }
 
+export function sampledDistanceAt(points: readonly DistancePoint[], time: number): number | undefined {
+  if (!points.length) return;
+  let lower = 0;
+  let upper = points.length - 1;
+  while (lower < upper) {
+    const middle = Math.floor((lower + upper) / 2);
+    if (points[middle].time < time) lower = middle + 1;
+    else upper = middle;
+  }
+  const point = points[lower];
+  if (lower === 0 || point.time <= time) return point.km;
+  const previous = points[lower - 1];
+  if (point.gapBefore) return previous.km;
+  const fraction = (time - previous.time) / (point.time - previous.time);
+  return previous.km + (point.km - previous.km) * fraction;
+}
+
 export function resolveCrossingReplay(profiles: CrossingProfiles, reference: CrossingReference): CrossingReplay | undefined {
   const index = profiles[0].findIndex(mark => mark.latitude === reference.from);
   const from = pairedCrossing(profiles, index);
@@ -70,8 +91,8 @@ export function resolveCrossingReplay(profiles: CrossingProfiles, reference: Cro
   if (reference.to === undefined) return { from };
   const to = pairedCrossing(profiles, index + 1);
   const leg = to?.latitude === reference.to ? crossingLeg(from, to) : undefined;
-  if (leg) return { ...leg, gaps: {
-    left: profiles[0][index + 1]?.legFromPrevious?.gaps,
-    right: profiles[1][index + 1]?.legFromPrevious?.gaps,
+  if (leg) return { ...leg, measurements: {
+    left: profiles[0][index + 1]?.legFromPrevious,
+    right: profiles[1][index + 1]?.legFromPrevious,
   } };
 }

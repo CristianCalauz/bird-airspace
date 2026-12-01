@@ -152,6 +152,13 @@ class JourneyAnalysisTest {
         assertThat(leg.observedMillis()).isEqualTo(4 * hour);
         assertThat(leg.km()).isCloseTo(166.7926, offset(0.001));
         assertThat(leg.gaps()).containsExactly(new JourneyAnalysis.CrossingGap(4 * hour, 12 * hour));
+        assertThat(leg.distancePoints()).extracting(JourneyAnalysis.Distance::time)
+                .containsExactly(hour, 2 * hour, 4 * hour, 12 * hour, 13 * hour);
+        assertThat(leg.distancePoints()).extracting(JourneyAnalysis.Distance::gapBefore)
+                .containsExactly(false, false, false, true, false);
+        assertThat(leg.distancePoints().getFirst().km()).isZero();
+        assertThat(leg.distancePoints().get(2).km()).isEqualTo(leg.distancePoints().get(3).km());
+        assertThat(leg.distancePoints().getLast().km()).isEqualTo(leg.km());
     }
 
     @Test
@@ -166,6 +173,8 @@ class JourneyAnalysisTest {
         assertThat(leg.observedMillis()).isEqualTo(4 * hour);
         assertThat(leg.km()).isCloseTo(444.7803, offset(0.001));
         assertThat(leg.gaps()).isEmpty();
+        assertThat(leg.distancePoints()).containsExactly(new JourneyAnalysis.Distance(hour, 0, false),
+                new JourneyAnalysis.Distance(5 * hour, leg.km(), false));
         assertThat(JourneyAnalysis.withCrossingLegs(points, 6 * hour, crossings.reversed())).isEqualTo(crossings.reversed());
     }
 

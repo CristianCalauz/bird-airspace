@@ -713,6 +713,11 @@ The local build now includes all 15 white storks and 28,249 retained fixes from 
 - Add **Resume legs** to the paired leg timeline. Wait for both Java streams to confirm the paused positions, then play from those times through each finish crossing. A finished leg stays at its boundary.
 - **Release check.** Delay either stream after a gap seek and confirm that continuation waits for the other. Pause and resume within both legs, then reopen a saved near-finish comparison and verify that only the unfinished leg advances.
 
+## v2.30 — Show sampled distance during leg replay
+
+- Use Java’s clipped segments to report cumulative leg distance. Show kilometres covered alongside each elapsed timeline, using a shared distance scale and the confirmed time from each replay stream.
+- **Release check.** Follow the 2008 osprey before, during, and after its first long gap. Check that the clock advances during the gap while the distance stays flat. Replay Ana and Paqe from their start crossings to both sampled distance totals.
+
 ## Frontend and deployment
 
 Use **React, TypeScript, Vite, and MapLibre GL JS**. React handles the timeline, filters, and bird inspector. MapLibre handles the basemap, trails, and moving markers with GeoJSON layers. Update the map layers directly between frames so the React interface only renders when its visible state changes. [Vite guide](https://vite.dev/guide/) · [MapLibre route animation example](https://maplibre.org/maplibre-gl-js/docs/examples/animate-a-point-along-a-route/)

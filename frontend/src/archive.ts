@@ -89,8 +89,9 @@ export type DailyGroundSpeedProfile = {
 };
 export type GroundSpeedSegment = { from: number; to: number; kmPerHour: number };
 export type CrossingDirection = 'southbound' | 'northbound';
+export type DistancePoint = { time: number; km: number; gapBefore: boolean };
 export type CrossingGap = { from: number; to: number };
-export type CrossingLegMeasurement = { km: number; observedMillis: number; gaps?: CrossingGap[] };
+export type CrossingLegMeasurement = { km: number; observedMillis: number; gaps?: CrossingGap[]; distancePoints?: DistancePoint[] };
 export type LatitudeCrossing = {
   latitude: number;
   crossing: { time: number; longitude: number; estimated: boolean } | null;
@@ -142,7 +143,7 @@ export type Stopover = {
 };
 export type Journey = {
   totalKm: number;
-  points: { time: number; km: number; gapBefore: boolean }[];
+  points: DistancePoint[];
   stopovers: Stopover[];
   stopoverRadiusKm: number;
   stopoverMinHours: number;

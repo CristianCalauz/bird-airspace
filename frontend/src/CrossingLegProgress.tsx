@@ -2,10 +2,11 @@ import { Play } from 'lucide-react';
 import { memo } from 'react';
 import type { CrossingGap } from './archive';
 import { calendarReplayLabel, type ReplaySide } from './comparisonLinks';
-import { elapsedLabel, latitudeLabel, type CrossingReplay, type GapFixSelection } from './crossingSamples';
+import { elapsedLabel, latitudeLabel, sampledDistanceAt, type CrossingReplay, type GapFixSelection } from './crossingSamples';
 
 const SIDES = ['left', 'right'] as const;
 const BOUNDARIES = [{ key: 'from', label: 'Before gap' }, { key: 'to', label: 'After gap' }] as const;
+const kilometres = new Intl.NumberFormat('en-GB', { maximumFractionDigits: 1 });
 type InspectGapFix = (side: ReplaySide, time: number) => void;
 
 const LegGapTimes = memo(function LegGapTimes({ name, side, gaps, onInspect, selectedTime }: {
@@ -42,11 +43,12 @@ export function CrossingLegProgress({ crossing, names, times, onInspect, onResum
   onResume?: () => void;
   gapFix?: GapFixSelection;
 }) {
-  const { from, to, gaps } = crossing;
+  const { from, to, measurements } = crossing;
   if (!to) return null;
   const maximum = Math.max(to.times.left - from.times.left, to.times.right - from.times.right);
-  const hasGap = SIDES.some(side => gaps?.[side]?.length);
-  const coverageKnown = SIDES.every(side => gaps?.[side] !== undefined);
+  const hasGap = SIDES.some(side => measurements?.[side]?.gaps?.length);
+  const coverageKnown = SIDES.every(side => measurements?.[side]?.gaps !== undefined);
+  const longestDistance = Math.max(measurements?.left?.km ?? 0, measurements?.right?.km ?? 0) || 1;
 
   return <section className="shared-leg" aria-label="Leg progress">
     <div className="shared-leg-heading">
@@ -60,6 +62,7 @@ export function CrossingLegProgress({ crossing, names, times, onInspect, onResum
       <span><i className="shared-leg-key-cursor" aria-hidden="true" /> Confirmed replay time</span>
       {hasGap && <span><i className="shared-leg-gap" aria-hidden="true" /> GPS gap over 6 h</span>}
     </div>
+    <div className="shared-leg-timeline-axis" aria-hidden="true"><span>0 h</span><span>{elapsedLabel(maximum)}</span></div>
     <div className="shared-leg-progress">
       {SIDES.map(side => {
         const start = from.times[side];
@@ -67,7 +70,10 @@ export function CrossingLegProgress({ crossing, names, times, onInspect, onResum
         const time = times[side];
         const progress = time === undefined ? undefined : Math.max(0, Math.min(1, (time - start) / duration));
         const percent = progress === undefined ? undefined : `${Math.floor(progress * 100)}%`;
-        const intervals = gaps?.[side];
+        const measurement = measurements?.[side];
+        const intervals = measurement?.gaps;
+        const distance = time !== undefined && measurement?.distancePoints
+          ? sampledDistanceAt(measurement.distancePoints, time) : undefined;
         const inGap = time !== undefined && intervals?.some(gap => gap.from < time && time < gap.to);
         const laneWidth = 100 * duration / maximum;
         return <div className="shared-leg-row" key={side} data-side={side}>
@@ -87,17 +93,25 @@ export function CrossingLegProgress({ crossing, names, times, onInspect, onResum
               {progress !== undefined && <span className="shared-leg-cursor" style={{ left: `${100 * progress}%` }} />}
             </div>
           </div>
+          {measurement && distance !== undefined && <div className="shared-leg-distance" role="group" aria-label={`${names[side]} sampled distance`}>
+            <span>Sampled distance</span>
+            <strong>{kilometres.format(distance)} of {kilometres.format(measurement.km)} km</strong>
+            <div className="shared-leg-distance-track" aria-hidden="true">
+              <span className="shared-leg-distance-range" style={{ width: `${100 * measurement.km / longestDistance}%` }}>
+                {measurement.km > 0 && <i style={{ width: `${100 * distance / measurement.km}%` }} />}
+              </span>
+            </div>
+          </div>}
         </div>;
       })}
     </div>
-    <div className="shared-leg-timeline-axis" aria-hidden="true"><span>0 h</span><span>{elapsedLabel(maximum)}</span></div>
     {hasGap || !coverageKnown ? <details className="shared-leg-gap-times">
       <summary>GPS gap times</summary>
       {hasGap && <p className="shared-leg-gap-instructions">Choose a fix to pause both replays at the same elapsed time. A shorter leg stays at its finish.</p>}
       <p className="shared-leg-gap-selection" role="status">{gapFix
         ? `${names[gapFix.side]} at the GPS fix on ${calendarReplayLabel(gapFix.times[gapFix.side])}` : ''}</p>
       <div className="shared-leg-gap-lists">
-        {SIDES.map(side => <LegGapTimes key={side} name={names[side]} side={side} gaps={gaps?.[side]} onInspect={onInspect}
+        {SIDES.map(side => <LegGapTimes key={side} name={names[side]} side={side} gaps={measurements?.[side]?.gaps} onInspect={onInspect}
           selectedTime={gapFix?.side === side ? gapFix.times[side] : undefined} />)}
       </div>
     </details> : <p className="shared-leg-coverage-note">Both legs have GPS coverage throughout.</p>}

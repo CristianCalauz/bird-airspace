@@ -2,6 +2,13 @@
 
 Add the newest dated entry at the top. Record the change or question, what we tried, what the evidence showed, and the next step. Link the relevant commit, demo, screenshot, or benchmark so a future reader can trace the outcome.
 
+## 2026-12-01 — Show sampled distance during leg replay
+
+- **Java.** The leg analysis records the cumulative distance at each fix and both clipped crossing coordinates in the same pass that calculates the total. Gap boundaries have identical distances. [Sampling method](../data/README.md#latitude-crossings)
+- **Replay.** Each lane shows elapsed time and sampled distance on separate scales shared by both birds. The raw fixes put the 2008 osprey at 259.3 km throughout its first 11-hour gap and at 259.4 km halfway through the next segment. The readings follow the Java-confirmed clocks. [Saved osprey comparison](../README.md#bird-airspace)
+- **Verification.** Chrome at 1,440 and 320 pixels checked the gap plateau, interpolation, common distance scale, and the exact 285.1 km and 317 km stork totals. All 51 Java tests, four frontend tests, and six packaged smoke checks passed.
+- **Next.** Highlight the sampled portion of the chosen leg on the map and globe.
+
 ## 2026-12-01 — Continue migration legs from paused fixes
 
 - **Replay.** **Resume legs** continues from the two confirmed paused times, including times opened from a share link. The paired Java play command carries each bird’s own finish crossing. If the 2009 osprey has already finished, its clock stays there while the 2008 clock advances. [Saved near-finish comparison](../README.md#bird-airspace)
