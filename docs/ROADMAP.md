@@ -467,6 +467,11 @@ The local build now includes all 15 white storks and 28,249 retained fixes from 
 - Download MapLibre and its styles separately from the atlas shell. Start the GPS archive and Java replay independently of the map, and keep the track summary and paired distance available if the renderer fails.
 - **Release check.** Compare production bundle sizes. Hold the map request while seeking the main replay, then verify that the map opens at the current position. Check the shared map, renderer failure, and touch at 320 pixels.
 
+## v1.81 — Compare Java writer scheduling in one browser run
+
+- Run five frames for each of three archived storks on virtual threads and a one-worker platform pool. Plot both sets of Java task intervals on one time scale in the paired diagnostics.
+- **Release check.** Check that both executors receive the same storks and return advancing frames. Verify the platform queue and virtual task overlap while both live replays stay connected. Check retry and 320-pixel touch.
+
 ## Frontend and deployment
 
 Use **React, TypeScript, Vite, and MapLibre GL JS**. React handles the timeline, filters, and bird inspector. MapLibre handles the basemap, trails, and moving markers with GeoJSON layers. Update the map layers directly between frames so the React interface only renders when its visible state changes. [Vite guide](https://vite.dev/guide/) · [MapLibre route animation example](https://maplibre.org/maplibre-gl-js/docs/examples/animate-a-point-along-a-route/)

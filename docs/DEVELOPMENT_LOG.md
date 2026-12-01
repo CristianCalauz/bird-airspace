@@ -2,6 +2,12 @@
 
 Add the newest dated entry at the top. Record the change or question, what we tried, what the evidence showed, and the next step. Link the relevant commit, demo, screenshot, or benchmark so a future reader can trace the outcome.
 
+## 2026-12-01 — Compare Java writer scheduling in one browser run
+
+- **Java.** Both executors build five advancing frames apiece for Charlie, Hansi, and Linus B. The first trials included a delay while the platform worker started, so the comparison now waits for each executor to complete an empty task before starting the clock. The comparison uses its own executors and admits one run per JVM. [Timing method](REPLAY_BENCHMARK.md#live-writer-comparison)
+- **Browser.** The paired diagnostics plot six task intervals on the same scale. In a local run the three virtual tasks overlapped and finished in 308.5 ms. The one-worker pool ran them in order and finished in 848.6 ms. The existing Java streams stayed connected while Linus B played and Crane 15015 remained paused.
+- **Verification.** Chrome matched the bars to the JVM timestamps on desktop and at 320 pixels. It checked busy and failed requests, retry, and cancellation when hiding diagnostics. Three concurrent requests admitted one run. All 39 Java tests and both packaged smoke checks passed in both writer modes.
+
 ## 2026-12-01 — Start the replay while the map is loading
 
 - **Build.** The JavaScript entry fell from 1,445.30 kB to 363.26 kB in the Vite production build, or from 404.82 kB to 110.50 kB with gzip. The separate 1,078.61 kB renderer and its stylesheet download alongside the GPS archive. [Vite async chunks](https://vite.dev/guide/features.html#async-chunk-loading-optimization)

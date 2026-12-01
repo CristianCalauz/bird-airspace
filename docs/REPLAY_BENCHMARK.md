@@ -36,6 +36,12 @@ To pass a worker between birds in one tab, start the jar with `--bird.replay.wri
 
 The browser closes its event connection when releasing the stream and asks Java to detach that connection number. Java wakes a writer waiting for its next frame and frees the pool slot when the task exits. Resuming opens a new connection to the same session and reports the time to its first fresh frame. An unattached session can expire after two idle minutes. If it expires, **Reconnect** starts a new session at the displayed replay time. [Browser connection close](https://developer.mozilla.org/en-US/docs/Web/API/EventSource/close)
 
+## Live writer comparison
+
+Open **Compare Java writer scheduling** in the paired replay demo. **Run writer comparison** starts a virtual-thread-per-task executor and a one-worker platform pool, then submits the same three stork replays to each. Each task reads five advancing frames from its own Java replay clock and waits for the next snapshot at the normal playback cadence. The workload prepares frames in memory. The timing starts just before the first replay submission, after both executors have completed an empty task. [Open the local paired demo](http://localhost:8080/?left=first%2Flinus-b&right=crane-2016%2Fcrane-15015&chart=distance&align=elapsed&view=streams#paired-replay) · [Java executor documentation](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/concurrent/Executors.html#newVirtualThreadPerTaskExecutor())
+
+Both charts use the same JVM time axis. Each row starts at the task’s measured entry, so the blank space to its left includes the wait for a worker. The trial admits one comparison per JVM and waits up to five seconds for its results. Its executors are separate from the server’s replay stream writers. The recorded load trials exercise HTTP streaming and larger pools. [Load trial results](#local-results)
+
 ## GPS archive imports
 
 Open **GPS archive imports** inside **Java replay diagnostics**. The JVM takes one monotonic timestamp before submitting the GPS files to its virtual-thread executor. Each bar spans the task’s entry through parsing, track indexing, and closing its reader. The batch duration ends when the startup code has collected every result. The report captures `Thread.currentThread().isVirtual()` in each task and keeps the importer’s observation, bird, invalid-row, and duplicate-timestamp counts.

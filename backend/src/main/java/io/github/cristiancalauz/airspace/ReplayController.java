@@ -5,8 +5,11 @@ import java.io.IOException;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.UUID;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.TimeoutException;
 
 import org.springframework.http.CacheControl;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -29,17 +32,33 @@ class ReplayController {
     private final MigrationLibrary library;
     private final ObjectMapper json;
     private final ReplayWebConfig replayWeb;
+    private final WriterComparison comparison;
 
-    ReplayController(ReplaySessions sessions, MigrationLibrary library, ObjectMapper json, ReplayWebConfig replayWeb) {
+    ReplayController(ReplaySessions sessions, MigrationLibrary library, ObjectMapper json, ReplayWebConfig replayWeb,
+            WriterComparison comparison) {
         this.sessions = sessions;
         this.library = library;
         this.json = json;
         this.replayWeb = replayWeb;
+        this.comparison = comparison;
     }
 
     @GetMapping("/writer-pool")
     ResponseEntity<ReplayWebConfig.WriterPool> writerPool() {
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(replayWeb.writerPool());
+    }
+
+    @PostMapping("/writer-comparison")
+    ResponseEntity<WriterComparison.Report> compareWriters() throws InterruptedException, ExecutionException {
+        var archive = library.archive(MigrationLibrary.DEFAULT_COHORT).orElseThrow();
+        try {
+            return comparison.run(archive)
+                    .map(result -> ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(result))
+                    .orElseGet(() -> ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS).cacheControl(CacheControl.noStore())
+                            .header(HttpHeaders.RETRY_AFTER, "1").build());
+        } catch (TimeoutException timeout) {
+            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Writer comparison took too long", timeout);
+        }
     }
 
     @PostMapping

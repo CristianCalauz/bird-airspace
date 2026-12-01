@@ -240,6 +240,26 @@ async function checkWriterPool(writer) {
   }
 }
 
+async function checkWriterComparison() {
+  const response = await request('/api/replays/writer-comparison', { method: 'POST' });
+  assert.equal(response.status, 200, 'the comparison responds while both replay streams are open');
+  assert.equal(response.headers.get('cache-control'), 'no-store', 'the comparison reports a fresh run');
+  const report = await response.json();
+  assert.equal(report.framesPerBird, 5);
+  assert.equal(report.virtual.length, 3);
+  assert.equal(report.platform.length, 3);
+  assert.deepEqual(report.virtual.map(task => task.bird), report.platform.map(task => task.bird),
+    'both executors receive the same storks');
+  assert.ok(report.virtual.every(task => task.virtual === true), 'virtual tasks observed virtual threads');
+  assert.ok(report.platform.every(task => task.virtual === false), 'platform tasks observed platform threads');
+  for (const task of [...report.virtual, ...report.platform]) {
+    assert.ok(task.startedMs >= 0 && task.finishedMs > task.startedMs, 'each task reports its elapsed interval');
+    assert.ok(task.lastTime > task.firstTime, 'each task reads an advancing replay');
+  }
+  assert.ok(report.platform.every((task, index) => index === 0 || task.startedMs >= report.platform[index - 1].finishedMs),
+    'one platform worker runs the tasks in order');
+}
+
 function rankingTiming(response, metric = 'season-rank') {
   const header = response.headers.get('server-timing') ?? '';
   const timing = /^season-index;desc=(built|shared|cached);dur=(\d+\.\d{3}), (season-rank|season-count|season-repeat|season-history);dur=(\d+\.\d{3})$/.exec(header);
@@ -344,6 +364,7 @@ async function checkPairedReplays() {
           const [playing, heartbeat] = await Promise.all([
             leftNext(frame => frame.revision >= started.revision && frame.time > started.time),
             rightNext(frame => frame.sequence > right.sequence && frame.emittedAt >= started.emittedAt),
+            checkWriterComparison(),
           ]);
           assert.equal(playing.id, leftId, 'advancing frame comes from the stork session');
           assert.equal(playing.playing, true, 'stork stream advances during playback');
