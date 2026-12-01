@@ -627,6 +627,12 @@ The local build now includes all 15 white storks and 28,249 retained fixes from 
 - Put the measurement method, capture revision, and public references inside the standalone report. On a hosted copy, let visitors copy a link to the selected recorded run and elapsed time.
 - **Release check.** Open the HTML offline and serve the same file from a static site path. Open a copied link in a fresh browser context and match its clock, worker count, and frame totals to the Java capture.
 
+## v2.13 — Draw GPS altitude along the route
+
+- Colour the route on the map and globe by the mean of consecutive GPS altitude readings. Keep individual fixes available for inspection. Draw completed segments solid and later segments dashed using each bird’s replay clock.
+- Place the layer controls below the map so the toolbar leaves the route visible on narrow screens.
+- **Release check.** Match each line to the Java track and leave the altitude layer open across gaps and missing heights. Test independent seeks on the shared map, saved altitude links, and the fix inspector on desktop and phone.
+
 ## Frontend and deployment
 
 Use **React, TypeScript, Vite, and MapLibre GL JS**. React handles the timeline, filters, and bird inspector. MapLibre handles the basemap, trails, and moving markers with GeoJSON layers. Update the map layers directly between frames so the React interface only renders when its visible state changes. [Vite guide](https://vite.dev/guide/) · [MapLibre route animation example](https://maplibre.org/maplibre-gl-js/docs/examples/animate-a-point-along-a-route/)

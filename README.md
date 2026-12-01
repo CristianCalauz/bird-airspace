@@ -20,7 +20,7 @@ The selected bird's route is solid up to the replay position and dashed for late
 
 Turn on **Route direction** to see arrows along the selected bird’s GPS track on the map or globe. **Show route direction** adds colour-matched arrows in paired replay. Journey and comparison links save the layer. [Paqe’s southbound route](http://localhost:8080/?cohort=kosova-2017&bird=paqe&at=2018-01-31T11%3A00%3A06.000Z&layer=direction)
 
-Turn on **GPS altitude** for cranes or ospreys to see where the tags recorded higher and lower readings. The legend shows the study’s vertical reference. Journey and comparison links save the layer, including on the shared map. [Crane 15015 and Osprey 52029](http://localhost:8080/?left=crane-2016%2Fcrane-15015&right=osprey-2011%2Fosprey-52029&chart=altitude&align=elapsed&view=paired&layer=altitude&layout=shared#paired-replay)
+Turn on **GPS altitude** for cranes or ospreys to see where the tags recorded higher and lower readings. Each coloured line uses the mean of its two adjacent readings, and each dot shows one recorded fix. Solid lines mark segments the replay has reached, and dashed lines mark later segments. The legend shows each study’s vertical reference. Journey and comparison links save the layer. [Crane 15015 and Osprey 52029](http://localhost:8080/?left=crane-2016%2Fcrane-15015&right=osprey-2011%2Fosprey-52029&chart=altitude&align=elapsed&view=paired&layer=altitude&layout=shared#paired-replay)
 
 Select a coloured point or use **Browse fixes** to inspect its UTC time and altitude. **Previous fix** and **Next fix** move through the recorded readings. **Pause at this fix** seeks that bird’s Java replay.
 

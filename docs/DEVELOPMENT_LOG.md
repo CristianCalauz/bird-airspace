@@ -2,6 +2,13 @@
 
 Add the newest dated entry at the top. Record the change or question, what we tried, what the evidence showed, and the next step. Link the relevant commit, demo, screenshot, or benchmark so a future reader can trace the outcome.
 
+## 2026-12-01 — Draw GPS altitude along the route
+
+- **Map and globe.** The GPS altitude layer connects consecutive measured fixes within the six-hour GPS gap limit. Line colours use the mean of the two measurements, and the dots show the original readings. A line changes from dashed to solid when that bird’s replay reaches its final fix. [Altitude sources and method](../data/README.md#gps-altitude)
+- **Comparison.** Offset the two altitude lines on the shared map so overlapping routes can be distinguished. Each bird uses its own replay clock. Individual fixes stay clickable and the existing altitude links open the new layer. [Local comparison](../README.md#bird-airspace)
+- **Phone layout.** The layer buttons covered the crane route on the 320-pixel globe. Moving the layer controls below the map leaves more room for the route.
+- **Verification.** Chrome at 1,440 and 320 pixels matched 2,771 segments and 2,934 readings to the two Java tracks. The shared map updated one trail after an independent seek. The globe, saved links, altitude inspector and day-and-night controls passed. All 42 Java tests, two geometry tests and six packaged smoke checks passed.
+
 ## 2026-12-01 — Share a view of the recorded Java experiment
 
 - **Report.** Added the measurement method and full capture revision to the report itself, alongside public Java API and study references. A hosted copy can share the selected worker count and elapsed time using its own URL. [Hosting instructions](DEPLOYMENT.md#host-the-recorded-scheduling-report)

@@ -46,6 +46,8 @@ const ALTITUDE_BANDS = [
   { minimum: 1_000, label: '1,000–<1,500', colour: '#f6da74' },
   { minimum: 1_500, label: '1,500+', colour: '#ff9f80' },
 ];
+const ALTITUDE_COLOUR = ['step', ['get', 'altitudeM'], ALTITUDE_BANDS[0].colour,
+  ...ALTITUDE_BANDS.slice(1).flatMap(band => [band.minimum, band.colour])] as ExpressionSpecification;
 type MapLabel = [string, number, number, boolean?];
 const WESTERN_LABELS: MapLabel[] = [
   ['FRANCE', 2.1, 46.45], ['GERMANY', 10.65, 50.6], ['SPAIN', -3.7, 40.2],
@@ -206,10 +208,12 @@ function gridCoordinates(longitude: number, latitude: number) {
 }
 
 type AltitudeFix = Feature<Point, { birdId: string; colour: string; altitudeM: number; time: number }>;
+type AltitudeLeg = Feature<LineString, { birdId: string; altitudeM: number; end: number }>;
 type AltitudeTrack = { id: string; name: string; colour: string; fixes: AltitudeFix[] };
 type AltitudeInspection = { track: AltitudeTrack; index: number };
 
 function recordedAltitudes(tracks: MapArchive['tracks'], selected?: string) {
+  const legs: AltitudeLeg[] = [];
   const readings: AltitudeTrack[] = tracks.filter(track => selected === undefined || track.id === selected).map(track => {
     const fixes: AltitudeFix[] = [];
     for (const { longitude, latitude, altitudeM, time } of track.points) {
@@ -219,12 +223,26 @@ function recordedAltitudes(tracks: MapArchive['tracks'], selected?: string) {
         geometry: { type: 'Point', coordinates: [longitude, latitude] },
       });
     }
+    for (const segment of track.segments) {
+      for (let index = 1; index < segment.length; index++) {
+        const from = segment[index - 1];
+        const to = segment[index];
+        if (from.altitudeM === undefined || to.altitudeM === undefined
+          || !Number.isFinite(from.altitudeM) || !Number.isFinite(to.altitudeM)) continue;
+        legs.push({
+          type: 'Feature',
+          properties: { birdId: track.id, altitudeM: (from.altitudeM + to.altitudeM) / 2, end: to.time },
+          geometry: { type: 'LineString', coordinates: [[from.longitude, from.latitude], [to.longitude, to.latitude]] },
+        });
+      }
+    }
     return { id: track.id, name: track.name, colour: track.colour, fixes };
   });
   const data: FeatureCollection<Point, AltitudeFix['properties']> = {
     type: 'FeatureCollection', features: readings.flatMap(track => track.fixes),
   };
-  return { data, readings };
+  const routes: FeatureCollection<LineString, AltitudeLeg['properties']> = { type: 'FeatureCollection', features: legs };
+  return { data, routes, readings };
 }
 
 function nearestAltitudeFix(map: Map, point: MapMouseEvent['point'], readings: AltitudeTrack[]) {
@@ -444,7 +462,7 @@ export function MigrationMap({ archive, positions, selected, onSelect, projectio
   const progress = useMemo(() => tracks.filter(track => selected === undefined || track.id === selected).map(track => {
     const position = positions[track.id];
     const lastFix = position?.phase === 'waiting' ? undefined : position?.lastFix;
-    return { id: track.id, colour: track.colour, ...routeProgress(track.chunks, lastFix?.time,
+    return { id: track.id, colour: track.colour, lastFixTime: lastFix?.time, ...routeProgress(track.chunks, lastFix?.time,
       position?.phase === 'estimated' ? position.coordinates : undefined) };
   }), [positions, selected, tracks]);
   const regional = !shared
@@ -558,13 +576,25 @@ export function MigrationMap({ archive, positions, selected, onSelect, projectio
           },
         });
       }
+      map.addSource('altitude-route', { type: 'geojson', data: EMPTY });
+      const altitudePaint = {
+        'line-color': ALTITUDE_COLOUR, 'line-width': 3.5,
+        'line-offset': shared ? ['match', ['get', 'birdId'], 'left', -3, 'right', 3, 0] : 0,
+      } satisfies LineLayerSpecification['paint'];
+      map.addLayer({
+        id: 'altitude-route-later', type: 'line', source: 'altitude-route', layout: ROUTE_LAYOUT,
+        paint: { ...altitudePaint, 'line-opacity': 0.72, 'line-dasharray': [1.2, 1.7] },
+      });
+      map.addLayer({
+        id: 'altitude-route-complete', type: 'line', source: 'altitude-route', layout: ROUTE_LAYOUT, filter: NO_TRACK,
+        paint: altitudePaint,
+      });
       map.addSource('altitude-fixes', { type: 'geojson', data: EMPTY });
       map.addLayer({
         id: 'altitude-fixes', type: 'circle', source: 'altitude-fixes',
         paint: {
           'circle-radius': ['interpolate', ['linear'], ['zoom'], 2, 2, 8, 4],
-          'circle-color': ['step', ['get', 'altitudeM'], ALTITUDE_BANDS[0].colour,
-            ...ALTITUDE_BANDS.slice(1).flatMap(band => [band.minimum, band.colour])] as ExpressionSpecification,
+          'circle-color': ALTITUDE_COLOUR,
           'circle-stroke-width': 0.7,
           'circle-stroke-color': shared ? ['get', 'colour'] : '#193138',
         },
@@ -712,8 +742,18 @@ export function MigrationMap({ archive, positions, selected, onSelect, projectio
 
   useEffect(() => {
     if (!readyMap || readyMap !== mapRef.current) return;
+    readyMap.getSource<GeoJSONSource>('altitude-route')?.setData(altitudeLayer?.routes ?? EMPTY);
     readyMap.getSource<GeoJSONSource>('altitude-fixes')?.setData(altitudeLayer?.data ?? EMPTY);
   }, [altitudeLayer, readyMap]);
+
+  useEffect(() => {
+    if (!readyMap || readyMap !== mapRef.current || !altitudeLayer?.routes.features.length) return;
+    const reached = progress.flatMap<ExpressionSpecification>(({ id, lastFixTime }) =>
+      lastFixTime === undefined ? [] : [['all', ['==', ['get', 'birdId'], id], ['<=', ['get', 'end'], lastFixTime]]]);
+    const completed: ExpressionSpecification = reached.length > 1 ? ['any', ...reached] : reached[0] ?? ['==', ['get', 'birdId'], ''];
+    readyMap.setFilter('altitude-route-complete', completed);
+    readyMap.setFilter('altitude-route-later', ['!', completed]);
+  }, [altitudeLayer, progress, readyMap]);
 
   useEffect(() => {
     if (!readyMap || readyMap !== mapRef.current || !altitudeLayer?.data.features.length || unavailable) return;
@@ -921,26 +961,6 @@ export function MigrationMap({ archive, positions, selected, onSelect, projectio
           </div>}
           {followView && <button className="map-overlay-toggle" type="button" aria-pressed={following} disabled={!ready}
             onClick={() => changeFollow?.(!following)}><Navigation size={15} aria-hidden="true" /> Follow bird</button>}
-          {(coverage || (wind?.available && wind.onToggle) || movement?.onToggle || groundSpeed?.onToggle || direction?.onToggle || altitude?.onToggle || daylight?.onToggle)
-            && <div className="map-overlay-buttons" role="group" aria-label="Map layers">
-            {coverage && <button className="map-overlay-toggle" type="button" aria-pressed={coverage.enabled} disabled={!ready}
-              onClick={coverage.onToggle}><Layers size={15} aria-hidden="true" /> Track overlap</button>}
-            {wind?.available && wind.onToggle && <button className="map-overlay-toggle" type="button" aria-pressed={wind.enabled} disabled={!ready}
-              onClick={() => {
-                if (dailyWind && !dailyWind.field) setWindResult(undefined);
-                wind.onToggle?.();
-              }}><Wind size={15} aria-hidden="true" /> Wind</button>}
-            {movement?.onToggle && <button className="map-overlay-toggle" type="button" aria-pressed={movement.enabled} disabled={!ready}
-              onClick={movement.onToggle}><Route size={15} aria-hidden="true" /> Daily movement</button>}
-            {groundSpeed?.onToggle && <button className="map-overlay-toggle" type="button" aria-pressed={groundSpeed.enabled} disabled={!ready}
-              onClick={groundSpeed.onToggle}><Gauge size={15} aria-hidden="true" /> Ground speed</button>}
-            {direction?.onToggle && <button className="map-overlay-toggle" type="button" aria-pressed={showDirection} disabled={!ready}
-              onClick={direction.onToggle}><ChevronsRight size={15} aria-hidden="true" /> Route direction</button>}
-            {altitude?.onToggle && <button className="map-overlay-toggle" type="button" aria-pressed={showAltitude} disabled={!ready}
-              onClick={altitude.onToggle}><Mountain size={15} aria-hidden="true" /> GPS altitude</button>}
-            {daylight?.onToggle && <button className="map-overlay-toggle" type="button" aria-pressed={daylight.enabled} disabled={!ready}
-              onClick={daylight.onToggle}><SunMoon size={15} aria-hidden="true" /> Day and night</button>}
-          </div>}
           {coverage?.enabled && <div className="map-overlay-key" role="status">
             {grid ? <>
               <strong>Birds per {grid.cellDegrees}° cell</strong>
@@ -979,6 +999,26 @@ export function MigrationMap({ archive, positions, selected, onSelect, projectio
         </div>
       </>}
     </div>
+    {!unavailable && (coverage || (wind?.available && wind.onToggle) || movement?.onToggle || groundSpeed?.onToggle || direction?.onToggle
+      || altitude?.onToggle || daylight?.onToggle) && <div className="map-layer-controls" role="group" aria-label="Map layers">
+      {coverage && <button className="atlas-action" type="button" aria-pressed={coverage.enabled} disabled={!ready}
+        onClick={coverage.onToggle}><Layers size={15} aria-hidden="true" /> Track overlap</button>}
+      {wind?.available && wind.onToggle && <button className="atlas-action" type="button" aria-pressed={wind.enabled} disabled={!ready}
+        onClick={() => {
+          if (dailyWind && !dailyWind.field) setWindResult(undefined);
+          wind.onToggle?.();
+        }}><Wind size={15} aria-hidden="true" /> Wind</button>}
+      {movement?.onToggle && <button className="atlas-action" type="button" aria-pressed={movement.enabled} disabled={!ready}
+        onClick={movement.onToggle}><Route size={15} aria-hidden="true" /> Daily movement</button>}
+      {groundSpeed?.onToggle && <button className="atlas-action" type="button" aria-pressed={groundSpeed.enabled} disabled={!ready}
+        onClick={groundSpeed.onToggle}><Gauge size={15} aria-hidden="true" /> Ground speed</button>}
+      {direction?.onToggle && <button className="atlas-action" type="button" aria-pressed={showDirection} disabled={!ready}
+        onClick={direction.onToggle}><ChevronsRight size={15} aria-hidden="true" /> Route direction</button>}
+      {altitude?.onToggle && <button className="atlas-action" type="button" aria-pressed={showAltitude} disabled={!ready}
+        onClick={altitude.onToggle}><Mountain size={15} aria-hidden="true" /> GPS altitude</button>}
+      {daylight?.onToggle && <button className="atlas-action" type="button" aria-pressed={daylight.enabled} disabled={!ready}
+        onClick={daylight.onToggle}><SunMoon size={15} aria-hidden="true" /> Day and night</button>}
+    </div>}
     {!unavailable && daylightStamp && sunlight && <DaylightKey stamp={daylightStamp} sun={sunlight} selected={selected}
       readings={daylight?.readings} positions={positions} />}
     {!unavailable && altitudeLayer && <div className="altitude-key" role="group" aria-label="GPS altitude legend">
@@ -996,6 +1036,9 @@ export function MigrationMap({ archive, positions, selected, onSelect, projectio
         {track.fixes.length > 0 && <button type="button" className="atlas-action" aria-label={`Browse ${track.name} altitude fixes`}
           onClick={() => browseAltitude(track)}>Browse fixes</button>}
       </div>)}
+      {altitudeLayer.routes.features.length > 0 && <span className="altitude-fix-hint">
+        Line colour uses the mean of neighbouring GPS readings. Dashes mark later segments.
+      </span>}
       {altitudeLayer.data.features.length > 0 && !inspection && <span className="altitude-fix-hint">Select a point on the map to inspect its GPS reading.</span>}
       {inspection && activeAltitudeFix && <AltitudeFixInspector bird={inspection.track.name}
         time={activeAltitudeFix.time} altitudeM={activeAltitudeFix.altitudeM}

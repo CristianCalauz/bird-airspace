@@ -52,6 +52,8 @@ svg { flex-shrink: 0; }
 .map-overlays { position: absolute; z-index: 2; top: .85rem; left: .85rem; max-width: calc(100% - 3.85rem); display: grid; justify-items: start; gap: .42rem; }
 .map-legend, .map-overlay-toggle, .map-overlay-key { border: 1px solid #98b5a440; border-radius: .48rem; color: #edf6ec; background: #14262ded; }
 .map-overlay-buttons { display: flex; flex-wrap: wrap; gap: .35rem; }
+.map-layer-controls { display: flex; flex-wrap: wrap; gap: .3rem; padding: .5rem .65rem; border-bottom: 1px solid var(--line); background: #f7f9f3; }
+.map-layer-controls button[aria-pressed="true"] { border-color: #23604f; background: #245746; color: #fbfff8; }
 .map-legend { display: grid; gap: .36rem; padding: .56rem .7rem; font-size: .78rem; }
 .map-legend-row { display: flex; align-items: center; gap: .85rem; color: #edf6ec; }
 .map-legend span { display: flex; gap: .36rem; align-items: center; white-space: nowrap; }
