@@ -2,6 +2,13 @@
 
 Add the newest dated entry at the top. Record the change or question, what we tried, what the evidence showed, and the next step. Link the relevant commit, demo, screenshot, or benchmark so a future reader can trace the outcome.
 
+## 2026-12-01 — Share a matched-scale leg comparison
+
+- **Share.** Both comparison link options carry the matched view when the current ground scales still agree. The link records the two projections alongside the chosen leg and replay times. [Matched stork link](../README.md#bird-airspace)
+- **Restore.** The app waits for both cameras in their saved projections, then fits the legs on the reader’s screen. Ana and Paqe measured about 1,039 metres per pixel on desktop and 1,118 on the phone. Reopening through browser history restored the same mixed projections and paused clocks.
+- **Verification.** Chrome opened links in both directions between 1,440 and 320 pixels. The checks covered the measured scales, complete legs, replay dates, sharing after changing one camera, and incompatible link settings. All 51 Java tests, nine frontend tests, and six packaged smoke checks passed.
+- **Next.** Add a compact export of the two sampled leg summaries.
+
 ## 2026-12-01 — Compare separate leg maps at the same scale
 
 - **Map control.** **Fit legs at same scale** frames each leg and uses the wider fit’s ground distance per pixel for both cameras. It measures each projection at the centre of its viewport. [Split stork example](../README.md#bird-airspace)

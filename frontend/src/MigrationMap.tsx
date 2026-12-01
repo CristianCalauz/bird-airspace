@@ -484,6 +484,7 @@ export function MigrationMap({ archive, positions, selected, onSelect, projectio
   const legCamera = useMemo<LegCamera | undefined>(() => {
     if (!readyMap || !legExtent || unavailable) return;
     return {
+      projection,
       fit(maxZoom = 8) {
         if (readyMap !== mapRef.current) return;
         readyMap.fitBounds(legExtent, { padding: positionPadding(readyMap, overlayControls.current),
@@ -492,7 +493,7 @@ export function MigrationMap({ archive, positions, selected, onSelect, projectio
       },
       readScale: () => readyMap === mapRef.current ? readMapScale(readyMap) : undefined,
     };
-  }, [changePositionFocus, legExtent, readyMap, unavailable]);
+  }, [changePositionFocus, legExtent, projection, readyMap, unavailable]);
   const hasMovement = movement !== undefined;
   const hasGroundSpeed = groundSpeed !== undefined;
   const hasDaylight = daylight !== undefined;
@@ -726,12 +727,6 @@ export function MigrationMap({ archive, positions, selected, onSelect, projectio
   }, [archive, canFocusPositions, directionLayers, hasDaylight, hasGroundSpeed, hasMovement, onSelect, region, regional, shared, tracks]);
 
   useEffect(() => {
-    if (!onLegCamera || !legCamera) return;
-    onLegCamera(legCamera);
-    return () => onLegCamera(undefined);
-  }, [legCamera, onLegCamera]);
-
-  useEffect(() => {
     if (!readyMap || readyMap !== mapRef.current || !hasDaylight) return;
     readyMap.getSource<GeoJSONSource>('replay-night')?.setData(night);
   }, [hasDaylight, night, readyMap]);
@@ -761,6 +756,12 @@ export function MigrationMap({ archive, positions, selected, onSelect, projectio
       fitRoutes(map, archive, shared ? overlayControls.current : undefined);
     }
   }, [archive, projection, readyMap, regional, shared]);
+
+  useEffect(() => {
+    if (!onLegCamera || !legCamera) return;
+    onLegCamera(legCamera);
+    return () => onLegCamera(undefined);
+  }, [legCamera, onLegCamera]);
 
   useEffect(() => {
     if (!positionFocus || (positionFocus === 'follow' && !connector)) {

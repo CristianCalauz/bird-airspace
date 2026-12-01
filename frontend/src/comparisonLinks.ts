@@ -1,5 +1,6 @@
 import type { Bird, Cohort, CrossingDirection, SeasonPair, SeparationSampling } from './archive';
 import { followsCrossingDirection, isCrossingLatitude, type CrossingLegMetric, type CrossingReference } from './crossingSamples';
+import type { MatchedLegView } from './mapScale';
 import { DEFAULT_REPLAY_SPEED, DEFAULT_WRITER_OPTIONS, PAIRED_REPLAY_SPEEDS, UTC_DAY_MS, type WriterComparisonOptions } from './replay';
 
 export type Alignment = 'calendar' | 'elapsed';
@@ -30,6 +31,7 @@ export type ComparisonSelection = {
   legMetric?: CrossingLegMetric;
   customLatitudes?: CrossingReference;
   crossingReference?: CrossingReference;
+  matchedLegView?: MatchedLegView;
   coverage?: 'day';
   day?: number;
   offsetMillis?: number;
@@ -143,6 +145,7 @@ export function readComparisonLink(search: string, cohorts: Cohort[]): Compariso
   const panels = requestedPanels ? DIAGNOSTIC_PANELS.filter(panel => requestedPanels.includes(panel)) : demo?.panels;
   const requestedWorkers = unsignedInteger(query.get('platformWorkers') ?? '');
   const layout = view !== 'chart' && query.get('layout') === 'shared' ? 'shared' : undefined;
+  const reference = view !== 'chart' && metric === 'latitude-crossings' ? crossingReference(query) : undefined;
   const focus = query.get('focus');
   const layer = query.get('layer');
   const windFrom = query.get('windFrom');
@@ -185,7 +188,11 @@ export function readComparisonLink(search: string, cohorts: Cohort[]): Compariso
     crossingDirection,
     legMetric: metric === 'latitude-crossings' && (legMetric === 'distance' || legMetric === 'coverage') ? legMetric : undefined,
     customLatitudes,
-    crossingReference: view !== 'chart' && metric === 'latitude-crossings' ? crossingReference(query) : undefined,
+    crossingReference: reference,
+    matchedLegView: !layout && reference?.to !== undefined && query.get('scale') === 'matched' ? {
+      left: query.get('leftProjection') === 'globe' ? 'globe' : 'mercator',
+      right: query.get('rightProjection') === 'globe' ? 'globe' : 'mercator',
+    } : undefined,
     coverage: metric === 'separation' && query.get('coverage') === 'day' ? 'day' : undefined,
     day,
     offsetMillis,
@@ -238,6 +245,11 @@ export function comparisonUrl(selection: ComparisonSelection & { alignment: Alig
       const { from, to } = selection.crossingReference;
       url.searchParams.set('crossingFrom', String(from));
       if (to !== undefined) url.searchParams.set('crossingTo', String(to));
+      if (!selection.layout && to !== undefined && selection.matchedLegView) {
+        url.searchParams.set('scale', 'matched');
+        if (selection.matchedLegView.left === 'globe') url.searchParams.set('leftProjection', 'globe');
+        if (selection.matchedLegView.right === 'globe') url.searchParams.set('rightProjection', 'globe');
+      }
     }
     if (selection.layout === 'shared' && selection.layer === 'wind') {
       if (selection.windFrom) url.searchParams.set('windFrom', selection.windFrom);

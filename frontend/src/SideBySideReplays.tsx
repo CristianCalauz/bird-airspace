@@ -6,7 +6,7 @@ import { MapSummary } from './BirdInspector';
 import { CrossingLegProgress } from './CrossingLegProgress';
 import { gapFixTimes, legRouteWindows, remainingLeg, type CrossingReference, type CrossingReplay, type GapFixSelection } from './crossingSamples';
 import { useGroundSpeed } from './groundSpeed';
-import { fitLegsAtSameScale, type LegCamera } from './mapScale';
+import { fitLegsAtSameScale, legScalesMatch, type LegCamera, type MatchedLegView } from './mapScale';
 import type { MapProjection, PositionView } from './MigrationMap';
 import { commandReplayPair, keyboardSeek, UTC_DAY_MS, useReplay, watchReplayDelivery, type PairedReplayAction, type WriterComparisonOptions } from './replay';
 import { PairedCommandMetrics, ReplayStreamMetrics, type PairedCommandSample } from './ReplayDiagnostics';
@@ -37,7 +37,7 @@ type SharedCommandResult = {
   leftId: string; rightId: string; sample?: PairedCommandSample; gapFix?: GapFixSelection;
   revisions?: Record<ReplaySide, number>;
 };
-type RenderShareLink = (readTimes: () => ReplayTimes | undefined) => ReactNode;
+type RenderShareLink = (readTimes: () => ReplayTimes | undefined, readMatchedView: () => MatchedLegView | undefined) => ReactNode;
 type ReplayPace = { replaySpeed: number; onReplaySpeedChange: (speed: number, expectedSpeed?: number) => void };
 type DiagnosticPanels = {
   panels: DiagnosticPanel[];
@@ -53,7 +53,7 @@ function replayTimesAt(left: Bird, right: Bird, target?: ReplayStart): ReplayTim
   return { left: left.start + elapsed, right: right.start + elapsed };
 }
 
-function BirdReplay({ archive, cohort, choiceKey, register, reportMap, mapView, showDiagnostics, layer, showUtc, openingTime, replaySpeed, controlsLocked }: {
+function BirdReplay({ archive, cohort, choiceKey, register, reportMap, mapView, side, matchedLegView, showDiagnostics, layer, showUtc, openingTime, replaySpeed, controlsLocked }: {
   archive: Archive; cohort: Cohort; choiceKey: string; register: RegisterReplay; showDiagnostics: boolean; layer?: ComparisonLayer;
   showUtc: boolean;
   openingTime: number;
@@ -61,6 +61,8 @@ function BirdReplay({ archive, cohort, choiceKey, register, reportMap, mapView, 
   controlsLocked: boolean;
   reportMap?: ReportMap;
   mapView?: ReplayMapOptions;
+  side: ReplaySide;
+  matchedLegView?: MatchedLegView;
 }) {
   const [bird] = archive.tracks;
   const legWindow = mapView?.legWindow;
@@ -68,7 +70,10 @@ function BirdReplay({ archive, cohort, choiceKey, register, reportMap, mapView, 
   const showGroundSpeed = layer === 'speed';
   const groundSpeed = useGroundSpeed(cohort.id, bird, showGroundSpeed);
   const speedTracks = useMemo(() => ({ [bird.id]: groundSpeed }), [bird.id, groundSpeed]);
-  const [projection, setProjection] = useState<MapProjection>('mercator');
+  const [projection, setProjection] = useState<MapProjection>(matchedLegView?.[side] ?? 'mercator');
+  useEffect(() => {
+    setProjection(matchedLegView?.[side] ?? 'mercator');
+  }, [matchedLegView, side]);
   const { start, end } = archive;
   const { frame, time, playing, status, command, retry, readMetrics, observeFrames, reconnectStream, releaseStream, busy } =
     useReplay(cohort.id, start, end, openingTime, bird.id, cohort.season.hasWind, replaySpeed);
@@ -165,7 +170,7 @@ function BirdReplay({ archive, cohort, choiceKey, register, reportMap, mapView, 
   );
 }
 
-function ReplayPane({ choice, colour, register, reportMap, mapView, showDiagnostics, layer, showUtc, openingTime, replaySpeed, controlsLocked }: {
+function ReplayPane({ choice, colour, register, reportMap, mapView, side, matchedLegView, showDiagnostics, layer, showUtc, openingTime, replaySpeed, controlsLocked }: {
   choice: JourneyChoice; colour: string; register: RegisterReplay; showDiagnostics: boolean; layer?: ComparisonLayer;
   showUtc: boolean;
   openingTime: number;
@@ -173,6 +178,8 @@ function ReplayPane({ choice, colour, register, reportMap, mapView, showDiagnost
   controlsLocked: boolean;
   reportMap?: ReportMap;
   mapView?: ReplayMapOptions;
+  side: ReplaySide;
+  matchedLegView?: MatchedLegView;
 }) {
   const { cohort, bird } = choice;
   const [loaded, setLoaded] = useState<Archive | 'failed'>();
@@ -200,7 +207,7 @@ function ReplayPane({ choice, colour, register, reportMap, mapView, showDiagnost
       {namedArchive === 'failed' ? <p className="comparison-status" role="status">The track couldn’t load.
         <button type="button" onClick={() => { setLoaded(undefined); setAttempt(value => value + 1); }}>Try again</button>
       </p> : namedArchive ? <BirdReplay archive={namedArchive} cohort={cohort} choiceKey={choice.key} register={register} reportMap={reportMap}
-        mapView={mapView}
+        mapView={mapView} side={side} matchedLegView={matchedLegView}
         showDiagnostics={showDiagnostics} layer={layer} showUtc={showUtc} openingTime={openingTime} replaySpeed={replaySpeed}
         controlsLocked={controlsLocked} />
         : <p className="comparison-status" role="status">Loading {bird.name}’s track…</p>}
@@ -209,13 +216,14 @@ function ReplayPane({ choice, colour, register, reportMap, mapView, showDiagnost
 }
 
 function ReplayPair({ left, right, showDiagnostics, onDiagnosticsChange, layer, onLayerChange, sharedMap, onSharedMapChange,
-  positionView, crossingReplay, windSettings, daylightSettings, day, offsetMillis, onDayChange, calendar, startAt, shareLink, panels, onPanelChange,
+  positionView, crossingReplay, matchedLegView, windSettings, daylightSettings, day, offsetMillis, onDayChange, calendar, startAt, shareLink, panels, onPanelChange,
   writerOptions, onWriterOptionsChange, replaySpeed, onReplaySpeedChange }: DiagnosticPanels & ReplayPace & {
   left: JourneyChoice; right: JourneyChoice; showDiagnostics: boolean; layer?: ComparisonLayer;
   onDiagnosticsChange: (show: boolean) => void; onLayerChange: (layer?: ComparisonLayer) => void; shareLink: RenderShareLink;
   sharedMap: boolean; onSharedMapChange: (shared: boolean) => void;
   positionView: PositionView;
   crossingReplay?: CrossingReplay;
+  matchedLegView?: MatchedLegView;
   windSettings: SharedWindSettings;
   daylightSettings: SharedReplayClock;
   day: number; offsetMillis: number; onDayChange: (day: number) => void; calendar?: CalendarReplay; startAt?: ReplayStart;
@@ -227,6 +235,7 @@ function ReplayPair({ left, right, showDiagnostics, onDiagnosticsChange, layer, 
   const [leftLegCamera, setLeftLegCamera] = useState<LegCamera>();
   const [rightLegCamera, setRightLegCamera] = useState<LegCamera>();
   const [scaleResult, setScaleResult] = useState<{ left: LegCamera; right: LegCamera; matched: boolean }>();
+  const restoredScale = useRef<{ view: MatchedLegView; left: LegCamera; right: LegCamera }>(null);
   const [sending, setSending] = useState(false);
   const [result, setResult] = useState<SharedCommandResult>();
   const delivery = useRef<AbortController>(null);
@@ -248,10 +257,26 @@ function ReplayPair({ left, right, showDiagnostics, onDiagnosticsChange, layer, 
   const legBounds = useMemo(() => crossingReplay && legRouteWindows(crossingReplay), [crossingReplay]);
   const visibleScaleResult = scaleResult && scaleResult.left === leftLegCamera && scaleResult.right === rightLegCamera
     ? scaleResult.matched : undefined;
-  const matchScale = leftLegCamera && rightLegCamera ? () => {
-    const matched = fitLegsAtSameScale(leftLegCamera, rightLegCamera);
-    setScaleResult({ left: leftLegCamera, right: rightLegCamera, matched });
-  } : undefined;
+  const fitScale = useCallback((left: LegCamera, right: LegCamera) => {
+    setScaleResult({ left, right, matched: fitLegsAtSameScale(left, right) });
+  }, []);
+  const matchScale = leftLegCamera && rightLegCamera ? () => fitScale(leftLegCamera, rightLegCamera) : undefined;
+
+  useEffect(() => {
+    if (!matchedLegView) {
+      if (restoredScale.current) {
+        restoredScale.current = null;
+        setScaleResult(undefined);
+      }
+      return;
+    }
+    if (sharedMap || !legBounds
+      || leftLegCamera?.projection !== matchedLegView.left || rightLegCamera?.projection !== matchedLegView.right) return;
+    const restored = restoredScale.current;
+    if (restored?.view === matchedLegView && restored.left === leftLegCamera && restored.right === rightLegCamera) return;
+    restoredScale.current = { view: matchedLegView, left: leftLegCamera, right: rightLegCamera };
+    fitScale(leftLegCamera, rightLegCamera);
+  }, [fitScale, legBounds, leftLegCamera, matchedLegView, rightLegCamera, sharedMap]);
   const sameTagAcrossSeasons = left.bird.id === right.bird.id && left.cohort.season.id !== right.cohort.season.id;
   const ready = !sending && leftReplay && rightReplay && !leftReplay.busy && !rightReplay.busy;
   const lastCommand = result && result.leftId === leftReplay?.id && result.rightId === rightReplay?.id ? result : undefined;
@@ -270,6 +295,12 @@ function ReplayPair({ left, right, showDiagnostics, onDiagnosticsChange, layer, 
     const leftTime = leftSession?.readTime();
     const rightTime = rightSession?.readTime();
     return leftTime !== undefined && rightTime !== undefined ? { left: leftTime, right: rightTime } : undefined;
+  }
+
+  function readMatchedView(): MatchedLegView | undefined {
+    if (sharedMap || !legBounds || !visibleScaleResult || !leftLegCamera || !rightLegCamera
+      || !legScalesMatch(leftLegCamera, rightLegCamera)) return;
+    return { left: leftLegCamera.projection, right: rightLegCamera.projection };
   }
 
   useEffect(() => () => {
@@ -448,7 +479,7 @@ function ReplayPair({ left, right, showDiagnostics, onDiagnosticsChange, layer, 
             Show both birds on one map
           </label>
         </div>
-        {shareLink(readTimes)}
+        {shareLink(readTimes, readMatchedView)}
       </div>
       {showDiagnostics && lastCommand?.sample && <PairedCommandMetrics {...lastCommand.sample}
         leftName={left.name} rightName={right.name} />}
@@ -484,12 +515,14 @@ function ReplayPair({ left, right, showDiagnostics, onDiagnosticsChange, layer, 
           if (leg) void sendToBoth('play', leg);
         } : undefined} />}
       <div className="paired-replay-grid">
-        <ReplayPane key={left.key} choice={left} colour="#86e7b2" register={register} reportMap={sharedMap || crossingReplay?.to ? reportMap : undefined}
+        <ReplayPane key={left.key} choice={left} side="left" matchedLegView={matchedLegView} colour="#86e7b2" register={register}
+          reportMap={sharedMap || crossingReplay?.to ? reportMap : undefined}
           mapView={sharedMap ? undefined : { latitudeGuides, legWindow: legBounds?.left,
             focusFix: selectedGapFix?.side === 'left' ? focusFix : undefined, onLegCamera: setLeftLegCamera }}
           showDiagnostics={showDiagnostics} layer={layer} showUtc={utcTime !== undefined} openingTime={openingTimes.left} replaySpeed={replaySpeed}
           controlsLocked={sending} />
-        <ReplayPane key={right.key} choice={right} colour="#ffc28a" register={register} reportMap={sharedMap || crossingReplay?.to ? reportMap : undefined}
+        <ReplayPane key={right.key} choice={right} side="right" matchedLegView={matchedLegView} colour="#ffc28a" register={register}
+          reportMap={sharedMap || crossingReplay?.to ? reportMap : undefined}
           mapView={sharedMap ? undefined : { latitudeGuides, legWindow: legBounds?.right,
             focusFix: selectedGapFix?.side === 'right' ? focusFix : undefined, onLegCamera: setRightLegCamera }}
           showDiagnostics={showDiagnostics} layer={layer} showUtc={utcTime !== undefined} openingTime={openingTimes.right} replaySpeed={replaySpeed}
@@ -500,7 +533,7 @@ function ReplayPair({ left, right, showDiagnostics, onDiagnosticsChange, layer, 
   );
 }
 
-export function SideBySideReplays({ left, right, view, onViewChange, layer, onLayerChange, sharedMap, onSharedMapChange, positionView, crossingReplay,
+export function SideBySideReplays({ left, right, view, onViewChange, layer, onLayerChange, sharedMap, onSharedMapChange, positionView, crossingReplay, matchedLegView,
   windSettings, daylightSettings, day, offsetMillis, onDayChange, calendar, startAt, summaryRef, shareLink, panels, onPanelChange,
   writerOptions, onWriterOptionsChange, replaySpeed, onReplaySpeedChange }: DiagnosticPanels & ReplayPace & {
   left: JourneyChoice; right: JourneyChoice; view: ComparisonView; onViewChange: (view: ComparisonView) => void;
@@ -508,6 +541,7 @@ export function SideBySideReplays({ left, right, view, onViewChange, layer, onLa
   sharedMap: boolean; onSharedMapChange: (shared: boolean) => void;
   positionView: PositionView;
   crossingReplay?: CrossingReplay;
+  matchedLegView?: MatchedLegView;
   windSettings: SharedWindSettings;
   daylightSettings: SharedReplayClock;
   day: number; offsetMillis: number; onDayChange: (day: number) => void; calendar?: CalendarReplay; startAt?: ReplayStart;
@@ -533,7 +567,8 @@ export function SideBySideReplays({ left, right, view, onViewChange, layer, onLa
           panels={panels} onPanelChange={onPanelChange}
           writerOptions={writerOptions} onWriterOptionsChange={onWriterOptionsChange}
           layer={layer} onLayerChange={onLayerChange}
-          sharedMap={sharedMap} onSharedMapChange={onSharedMapChange} positionView={positionView} crossingReplay={crossingReplay}
+          sharedMap={sharedMap} onSharedMapChange={onSharedMapChange} positionView={positionView}
+          crossingReplay={crossingReplay} matchedLegView={matchedLegView}
           windSettings={windSettings}
           daylightSettings={daylightSettings}
           replaySpeed={replaySpeed} onReplaySpeedChange={onReplaySpeedChange}

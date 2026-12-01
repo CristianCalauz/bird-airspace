@@ -50,6 +50,8 @@ Turn off **Show both birds on one map** to see each highlighted route separately
 
 In the separate view, choose **Fit legs at same scale** to frame both complete legs at a common ground distance per pixel. The control measures scale near the centre of each view and works with a flat map beside a globe. You can fit them again after adjusting either camera.
 
+After fitting the legs, **Share comparison** saves the matched view while the two scales agree. It saves each projection and fits the routes to the reader’s screen. **Use both current replay times** also saves the latest confirmed clock positions. [Open a matched globe and map of Ana and Paqe](http://localhost:8080/?left=kosova-2017%2Fana&right=kosova-2017%2Fpaqe&chart=latitude-crossings&latitude=0&toLatitude=-2&view=paired&crossingFrom=0&crossingTo=-2&scale=matched&leftProjection=globe&leftAt=2017-12-26T10%3A40%3A00.000Z&rightAt=2017-12-29T10%3A10%3A00.000Z#paired-replay)
+
 Open **Crossings by season** in the latitude comparison to see when a whole season’s birds crossed the same latitude. Eight of the 15 autumn 2018 storks have a sampled southbound crossing at 38° N. Select Mirabell and Redrunner to replay crossings that Java estimates were less than four minutes apart. [Open the autumn stork comparison](http://localhost:8080/?left=first%2Flinus-b&right=more%2Fredrunner&chart=latitude-crossings#comparison-title)
 
 Choose **Show crossing map** to see where those crossings sit along the selected latitude. Select a bird on the map or timeline, then choose **Replay selected crossings** once you have two. Clicking overlapping points opens a list of the birds at that location.
