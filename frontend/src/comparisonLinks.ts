@@ -4,7 +4,8 @@ import { UTC_DAY_MS } from './replay';
 export type Alignment = 'calendar' | 'elapsed';
 export type Metric = 'distance' | 'movement' | 'ground-speed' | 'wind' | 'along-track-wind' | 'altitude' | 'separation';
 export type ComparisonView = 'chart' | 'paired' | 'streams';
-export type ComparisonLayer = 'movement' | 'speed';
+export type ComparisonLayer = 'movement' | 'speed' | 'wind';
+export type WindReference = 'left' | 'right';
 export type PositionFocus = 'positions' | 'follow';
 export type ComparisonSelection = {
   left: string;
@@ -15,6 +16,7 @@ export type ComparisonSelection = {
   layer?: ComparisonLayer;
   layout?: 'shared';
   focus?: PositionFocus;
+  windFrom?: WindReference;
   sample?: Exclude<SeparationSampling, 'day-start'>;
   coverage?: 'day';
   day?: number;
@@ -75,6 +77,7 @@ export function readComparisonLink(search: string, cohorts: Cohort[]): Compariso
   const layout = view !== 'chart' && query.get('layout') === 'shared' ? 'shared' : undefined;
   const focus = query.get('focus');
   const layer = query.get('layer');
+  const windFrom = query.get('windFrom');
   const requestedDay = unsignedInteger(query.get('day') ?? '0');
   const lastDay = lastSharedReplayDay(first, second);
   const day = view !== 'chart' && requestedDay > 0 ? Math.min(requestedDay, lastDay) : undefined;
@@ -96,9 +99,10 @@ export function readComparisonLink(search: string, cohorts: Cohort[]): Compariso
       || metric === 'along-track-wind' || metric === 'altitude' || metric === 'separation' ? metric : 'distance',
     alignment: align === 'calendar' || align === 'elapsed' ? align : undefined,
     view,
-    layer: view !== 'chart' && (layer === 'movement' || layer === 'speed') ? layer : undefined,
+    layer: view !== 'chart' && (layer === 'movement' || layer === 'speed' || layer === 'wind') ? layer : undefined,
     layout,
     focus: layout && (focus === 'positions' || focus === 'follow') ? focus : undefined,
+    windFrom: layout && layer === 'wind' && (windFrom === 'left' || windFrom === 'right') ? windFrom : undefined,
     sample: metric === 'separation' && (sample === 'first-available' || sample === 'closest') ? sample : undefined,
     coverage: metric === 'separation' && query.get('coverage') === 'day' ? 'day' : undefined,
     day,
@@ -126,6 +130,9 @@ export function comparisonUrl(selection: ComparisonSelection & { alignment: Alig
     if (selection.layer) url.searchParams.set('layer', selection.layer);
     if (selection.layout) url.searchParams.set('layout', selection.layout);
     if (selection.layout === 'shared' && selection.focus) url.searchParams.set('focus', selection.focus);
+    if (selection.layout === 'shared' && selection.layer === 'wind' && selection.windFrom) {
+      url.searchParams.set('windFrom', selection.windFrom);
+    }
     if (selection.day) url.searchParams.set('day', String(selection.day));
     if (selection.offsetMillis) url.searchParams.set('offset', String(selection.offsetMillis));
     if (selection.calendarTime !== undefined) url.searchParams.set('replayAt', new Date(selection.calendarTime).toISOString());

@@ -168,7 +168,7 @@ export type CoverageOverlay = {
   data: TrackCoverage | 'failed' | undefined;
   onToggle: () => void;
 };
-export type WindOverlay = { available: boolean; enabled: boolean; day: string; onToggle: () => void };
+export type WindOverlay = { available: boolean; enabled: boolean; day: string; onToggle?: () => void };
 export type MovementOverlay = { enabled: boolean; onToggle?: () => void } &
   ({ day: number; daysByBird?: never } | { day?: never; daysByBird: Record<string, number> });
 export type GroundSpeedOverlay = {
@@ -641,13 +641,13 @@ export function MigrationMap({ archive, positions, selected, onSelect, projectio
           </div>}
           {followView && <button className="map-overlay-toggle" type="button" aria-pressed={following} disabled={!ready}
             onClick={() => changeFollow?.(!following)}><Navigation size={15} aria-hidden="true" /> Follow bird</button>}
-          {(coverage || wind?.available || movement?.onToggle || groundSpeed?.onToggle) && <div className="map-overlay-buttons" role="group" aria-label="Map layers">
+          {(coverage || (wind?.available && wind.onToggle) || movement?.onToggle || groundSpeed?.onToggle) && <div className="map-overlay-buttons" role="group" aria-label="Map layers">
             {coverage && <button className="map-overlay-toggle" type="button" aria-pressed={coverage.enabled} disabled={!ready}
               onClick={coverage.onToggle}><Layers size={15} aria-hidden="true" /> Track overlap</button>}
-            {wind?.available && <button className="map-overlay-toggle" type="button" aria-pressed={wind.enabled} disabled={!ready}
+            {wind?.available && wind.onToggle && <button className="map-overlay-toggle" type="button" aria-pressed={wind.enabled} disabled={!ready}
               onClick={() => {
                 if (dailyWind && !dailyWind.field) setWindResult(undefined);
-                wind.onToggle();
+                wind.onToggle?.();
               }}><Wind size={15} aria-hidden="true" /> Wind</button>}
             {movement?.onToggle && <button className="map-overlay-toggle" type="button" aria-pressed={movement.enabled} disabled={!ready}
               onClick={movement.onToggle}><Route size={15} aria-hidden="true" /> Daily movement</button>}
@@ -702,7 +702,10 @@ export function MigrationMap({ archive, positions, selected, onSelect, projectio
             <i aria-hidden="true" style={{ background: band.colour }} />{band.label}
           </span>)} <span>m/s</span>
         </div>
-      </> : <span role="status">{dailyWind ? 'Wind data couldn’t load.' : 'Loading winds…'}</span>}
+      </> : dailyWind ? <>
+        <span role="status">Wind data couldn’t load. <time dateTime={dailyWind.day}>{dailyWind.day}</time> UTC</span>
+        <button className="atlas-action" type="button" onClick={() => setWindResult(undefined)}>Try again</button>
+      </> : <span role="status">Loading winds…</span>}
     </div>}
     {speedTracks && <div className="ground-speed-key" role="group" aria-label="Ground speed legend">
       <strong>Average between fixes · km/h</strong>

@@ -150,6 +150,8 @@ The **Wind** overlay uses NCEP/NCAR Reanalysis 1 daily means provided by the NOA
 
 The 2.5° grid spacing corresponds to roughly 280 km north to south and 140–280 km east to west across these latitudes. The arrows point in the direction the air is moving and use colour for speed in metres per second. Arrows appear at speeds of at least 0.25 m/s. The overview draws a 5° subset of the same points. Zoom level 3 and above draws the full available grid. Each field averages a full UTC day at a pressure level whose altitude varies with atmospheric conditions. It provides regional context alongside the individual GPS fixes.
 
+In paired replay, each separate map uses the UTC date of its own replay clock. The shared map shows one field and follows the selected bird’s date. Each legend identifies the UTC day and pressure level of the arrows.
+
 Regenerate the 188,925 bundled vectors with Python 3.12. The script downloads the daily zonal (`uwnd`) and meridional (`vwnd`) subsets from NOAA, checks the dates and grid axes, and writes both components to three decimal places. For a range spanning two calendar years, it requests each year’s slice and writes the fields in UTC date order.
 
 ```sh

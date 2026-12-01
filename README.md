@@ -6,6 +6,8 @@ Choose **Kosovo to Tanzania** to follow Ana and Paqe’s 2017 autumn journeys in
 
 The **Wind** layer covers Ana and Paqe’s entire archived journey, including the turn of the year. In **Compare journeys**, choose **Wind speed** for daily regional conditions or **Along-track** for the wind component along the sampled direction of travel. [Compare Ana and Paqe’s winds](http://localhost:8080/?left=kosova-2017%2Fana&right=kosova-2017%2Fpaqe&chart=wind&align=calendar#comparison-title)
 
+Turn on **Show historical winds** in **Side-by-side replay** so each map follows its bird’s UTC date. On the shared map, use **Wind date follows** to select the bird whose date controls the arrows. **Share comparison** saves the layer and the shared map’s wind selection. [Compare winds on Linus B and Paqe’s maps](http://localhost:8080/?left=first%2Flinus-b&right=kosova-2017%2Fpaqe&chart=wind&align=elapsed&view=paired&layer=wind&day=45#paired-replay)
+
 Open **Atlas tour** for five starting points. Follow Linus B at Gibraltar, compare Gili and Osprey 68562 at noon on elapsed day 20, explore the stork distance matrix for 7–12 September 2018, zoom in on Linus B and Redrunner’s closest sampled positions, or watch Linus B’s Java stream advance while the crane stays paused. [Open the local Atlas tour](http://localhost:8080/#atlas-tour)
 
 The selected bird's route is solid up to the replay position and dashed for later fixes in the archive. The highlight follows the replay on the map, globe, and side-by-side maps. Lines break where more than six hours separate GPS fixes. Zoom in to see finer Natural Earth terrain along the migration routes. [Basemap sources](data/README.md#map-and-photograph)

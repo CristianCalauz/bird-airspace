@@ -489,6 +489,7 @@ svg { flex-shrink: 0; }
 .paired-replay-toggle { display: flex; align-items: center; gap: .45rem; width: fit-content; min-height: 2.25rem; color: var(--accent); font-size: .88rem; font-weight: 650; cursor: pointer; }
 .paired-replay-toggle input { margin: 0; accent-color: var(--accent); }
 .shared-replay-map { margin-bottom: .8rem; }
+.shared-wind-source { display: flex; align-items: center; flex-wrap: wrap; gap: .4rem .6rem; margin-bottom: .45rem; }
 .shared-replay-map .map-frame { border-radius: .65rem; }
 .shared-map-distance {
   display: flex;
