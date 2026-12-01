@@ -44,7 +44,7 @@ public class BirdAirspaceApplication {
     private static final MigrationLibrary.Season OSPREY_AUTUMN_2009 = new MigrationLibrary.Season(
             "osprey-autumn-2009", "Autumn 2009", "Six ospreys cross the Sahara",
             "Compare six GPS-tagged ospreys on their autumn journeys from Europe to West and Central Africa.",
-            false, OSPREY, "west-central-africa", "unspecified");
+            true, OSPREY, "west-central-africa", "unspecified");
     private static final MigrationLibrary.Season CRANE_AUTUMN_2016 = new MigrationLibrary.Season(
             "crane-autumn-2016", "Autumn 2016", "The common crane migration",
             "Follow three GPS-tagged cranes from Lithuania through western Europe.", true, COMMON_CRANE, "baltic-flyway", "mean-sea-level");
@@ -97,15 +97,17 @@ public class BirdAirspaceApplication {
         var springCranes = new ClassPathResource("data/wind-2017-cranes.csv");
         var ospreys = new ClassPathResource("data/wind-2011-ospreys.csv");
         var ospreys2008 = new ClassPathResource("data/wind-2008-ospreys.csv");
+        var ospreys2009 = new ClassPathResource("data/wind-2009-ospreys.csv");
         try (var springReader = new InputStreamReader(spring.getInputStream(), StandardCharsets.UTF_8);
                 var autumnReader = new InputStreamReader(autumn.getInputStream(), StandardCharsets.UTF_8);
                 var kosovaReader = new InputStreamReader(kosova.getInputStream(), StandardCharsets.UTF_8);
                 var craneReader = new InputStreamReader(cranes.getInputStream(), StandardCharsets.UTF_8);
                 var springCraneReader = new InputStreamReader(springCranes.getInputStream(), StandardCharsets.UTF_8);
                 var ospreyReader = new InputStreamReader(ospreys.getInputStream(), StandardCharsets.UTF_8);
-                var osprey2008Reader = new InputStreamReader(ospreys2008.getInputStream(), StandardCharsets.UTF_8)) {
+                var osprey2008Reader = new InputStreamReader(ospreys2008.getInputStream(), StandardCharsets.UTF_8);
+                var osprey2009Reader = new InputStreamReader(ospreys2009.getInputStream(), StandardCharsets.UTF_8)) {
             return WindArchive.read(springReader, autumnReader, kosovaReader, craneReader, springCraneReader,
-                    ospreyReader, osprey2008Reader);
+                    ospreyReader, osprey2008Reader, osprey2009Reader);
         }
     }
 

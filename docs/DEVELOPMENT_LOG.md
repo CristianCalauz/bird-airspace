@@ -2,6 +2,12 @@
 
 Add the newest dated entry at the top. Record the change or question, what we tried, what the evidence showed, and the next step. Link the relevant commit, demo, screenshot, or benchmark so a future reader can trace the outcome.
 
+## 2026-12-01 — Compare winds on the 2009 osprey routes
+
+- **Archive.** Added 50,508 NOAA vectors at 850 hPa for August through November 2009. The existing osprey grid covers every fix in all six tracks. Repeated the download and export to confirm the same SHA-256. [Coverage and regeneration](../data/README.md#historical-wind)
+- **Replay.** Both Osprey 74991 fixes use the 10° N, 15° E grid point. The 2008 frame’s reading is 3.6 m/s toward southwest, and the 2009 frame’s is 4.7 m/s toward west. The shared arrows can follow either date while the readings use each Java clock. [Local comparison](../README.md#bird-airspace)
+- **Verification.** Matched all 122 served fields and checked 712 daily and 158 along-track samples against the archived fixes and vectors. Matched 176 daily readings across 46 stopovers. Chrome at 1,440 and 320 pixels verified the two frame samples, independent seeks and arrow dates, globe view, and saved links. All 42 Java tests, two geometry tests and six packaged smoke checks passed.
+
 ## 2026-12-01 — Follow six ospreys in autumn 2009
 
 - **Archive.** Checked the pinned Dryad study for tags with August–November 2009 coverage from Europe to Africa. Java imports the six resulting tracks on their own virtual thread. The export adds 9,208 fixes, 9,051 altitude readings, and three tags new to Bird Airspace. [Archive and reproduction](../data/README.md#autumn-2009)

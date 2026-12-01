@@ -638,6 +638,11 @@ The local build now includes all 15 white storks and 28,249 retained fixes from 
 - Import the six Europe-to-Africa tracks for August through November 2009 from the pinned Dryad study. Preserve the GPS altitude readings and feature Osprey 94757 on the Atlantic coast.
 - **Release check.** Reproduce all three osprey exports. Match the new coordinates, altitudes, and counts to Java responses. Open the featured replay and compare Osprey 74991’s 2008 and 2009 tracks with both clocks saved.
 
+## v2.15 — Compare winds on the 2009 osprey routes
+
+- Bundle daily NOAA wind fields for all six Autumn 2009 tracks. Enable wind overlays, charts, stopover readings and Java frame samples. Compare the winds at one model grid point for Osprey 74991 on two autumn dates.
+- **Release check.** Reproduce all 122 fields and match route and stopover samples against the exported vectors. Verify that the two replay dates keep independent readings and that a shared link restores both clocks.
+
 ## Frontend and deployment
 
 Use **React, TypeScript, Vite, and MapLibre GL JS**. React handles the timeline, filters, and bird inspector. MapLibre handles the basemap, trails, and moving markers with GeoJSON layers. Update the map layers directly between frames so the React interface only renders when its visible state changes. [Vite guide](https://vite.dev/guide/) · [MapLibre route animation example](https://maplibre.org/maplibre-gl-js/docs/examples/animate-a-point-along-a-route/)

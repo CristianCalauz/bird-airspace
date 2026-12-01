@@ -359,10 +359,23 @@ async function checkAutumn2009Ospreys() {
     ['osprey-94752', 1977], ['osprey-94753', 1272], ['osprey-94757', 1931],
   ]);
   assert.equal(observations, 9208);
-  await withReplaySession({ cohort, birdId, time }, async (path, id) => {
+  const days = ['2009-08-01', '2009-11-30'];
+  const [firstField, lastField] = await Promise.all(days.map(async day => {
+    const response = await request(`/api/wind?day=${day}`);
+    assert.equal(response.status, 200, `the 2009 osprey wind field ships for ${day}`);
+    const field = await response.json();
+    assert.deepEqual([field.day, field.pressureHpa, field.gridDegrees, field.vectors.length], [day, 850, 2.5, 414]);
+    return field;
+  }));
+  assert.deepEqual(firstField.vectors.find(vector => vector.longitude === 12.5 && vector.latitude === 52.5),
+    { longitude: 12.5, latitude: 52.5, eastward: -0.475, northward: 4.625 });
+  const coastWind = lastField.vectors.find(vector => vector.longitude === -17.5 && vector.latitude === 12.5);
+  assert.deepEqual(coastWind, { longitude: -17.5, latitude: 12.5, eastward: -2.375, northward: 0.35 });
+  await withReplaySession({ cohort, birdId, time, includeWind: true }, async (path, id) => {
     await withReplayStream(path, async next => {
       const first = await next(frame => frame.id === id);
       assertStartingFix(first, birdId, time, atlanticOsprey);
+      assertWindSample(first.wind, days[1], coastWind);
     });
   });
 }
