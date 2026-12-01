@@ -22,6 +22,7 @@ export type SeasonRankingSelection = {
   heatmap?: { band?: SeasonHeatmapBand };
   comparisonSeason?: string;
   comparisonView?: 'changes';
+  comparisonMap?: boolean;
 };
 export type ComparisonSelection = {
   left: string;
@@ -133,6 +134,7 @@ function readSeasonRanking(query: URLSearchParams, cohorts: Cohort[], direction:
   if (comparisonSeason && comparisonSeason !== season && cohorts.some(cohort => cohort.season.id === comparisonSeason)) {
     ranking.comparisonSeason = comparisonSeason;
     if (query.get('seasonLegCompareView') === 'changes') ranking.comparisonView = 'changes';
+    if (query.get('seasonLegCompareMap') === '1') ranking.comparisonMap = true;
   }
   if (query.get('seasonLegHeatmap') === '1') {
     const requestedBand = query.get('seasonLegHeatmapBand');
@@ -283,6 +285,7 @@ export function comparisonUrl(selection: ComparisonSelection & { alignment: Alig
     if (ranking.comparisonSeason) {
       url.searchParams.set('seasonLegCompare', ranking.comparisonSeason);
       if (ranking.comparisonView === 'changes') url.searchParams.set('seasonLegCompareView', 'changes');
+      if (ranking.comparisonMap) url.searchParams.set('seasonLegCompareMap', '1');
     }
     if (ranking.heatmap) {
       url.searchParams.set('seasonLegHeatmap', '1');

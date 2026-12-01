@@ -136,7 +136,7 @@ function ComparisonResults({ primary, comparison, tracks, legs, direction, custo
   </>;
 }
 
-export function SeasonCoverageComparison({ seasons, open, seasonId, onOpenChange, onSeasonChange, showChanges, onChangeView, ...props }:
+export function SeasonCoverageComparison({ seasons, open, seasonId, onOpenChange, onSeasonChange, ...props }:
   CoverageComparison & {
     seasons: MigrationSeason[];
     open: boolean;
@@ -145,9 +145,10 @@ export function SeasonCoverageComparison({ seasons, open, seasonId, onOpenChange
     onSeasonChange: (season: string) => void;
     showChanges: boolean;
     onChangeView: (show: boolean) => void;
+    showMap: boolean;
+    onToggleMap: () => void;
   }) {
   const field = useId();
-  const [showMap, setShowMap] = useState(false);
   const options = seasons.filter(season => season.id !== props.primary.id);
   const comparison = options.find(season => season.id === seasonId);
   if (!options.length) return null;
@@ -162,8 +163,7 @@ export function SeasonCoverageComparison({ seasons, open, seasonId, onOpenChange
           {options.map(season => <option key={season.id} value={season.id}>{season.species.name} · {season.label}</option>)}
         </select>
       </div>
-      {comparison && <ComparisonResults key={comparison.id} {...props} comparison={comparison}
-        showChanges={showChanges} onChangeView={onChangeView} showMap={showMap} onToggleMap={() => setShowMap(value => !value)} />}
+      {comparison && <ComparisonResults key={comparison.id} {...props} comparison={comparison} />}
     </div>}
   </details>;
 }

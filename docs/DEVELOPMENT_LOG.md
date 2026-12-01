@@ -2,6 +2,13 @@
 
 Add the newest dated entry at the top. Record the change or question, what we tried, what the evidence showed, and the next step. Link the relevant commit, demo, screenshot, or benchmark so a future reader can trace the outcome.
 
+## 2026-12-01 — Share the comparison map
+
+- **Share links.** **Share season ranking** lists the comparison map when it is open and stores both seasons, the active leg and the direction. The link opens with both sets of routes visible. It can also restore the ranking map, selected GPS gap, coverage heatmap and percentage-point chart. [Osprey comparison map](http://localhost:8080/?left=first%2Flinus-b&right=more%2Fredrunner&chart=latitude-crossings&crossingSeason=osprey-autumn-2009&seasonLegMetric=coverage&seasonLegFrom=24.5&seasonLegTo=10&seasonLegCompare=osprey-autumn-2008&seasonLegCompareMap=1#season-crossings)
+- **Restoration.** The link requires a different season from the catalogue and an exact match for the selected latitude leg.
+- **Verification.** Desktop and 320-pixel Chrome copied and reopened the map with the same two Java route requests. Checks covered Back and Forward, custom northbound bounds, invalid and closed views, and a link containing the 11-hour osprey GPS gap and all four ranking views. All 51 Java tests, 19 frontend tests, and six packaged smoke checks passed.
+- **Next.** Inspect an individual bird’s route on the comparison map.
+
 ## 2026-12-01 — Compare two seasons on a shared map
 
 - **Map.** Both seasons share one map for the selected latitude leg and direction. Solid and dashed routes distinguish the seasons, and the map uses the same crossing fixes and GPS gaps as the ranking map. The season buttons toggle visibility, and **Fit visible routes** frames the displayed route sets.
