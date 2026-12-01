@@ -815,6 +815,11 @@ The local build now includes all 15 white storks and 28,249 retained fixes from 
 - Add a proportional bar and exact counts to each heatmap column. Use the four map coverage bands and a fifth segment for birds without a measured leg.
 - **Release check.** Match every bar and count to Java’s autumn osprey readings. Include a column with every leg missing and a fixture with measured zero coverage, and check the scrollable table on a phone.
 
+## v2.50 — Highlight a coverage band in the season heatmap
+
+- Let readers choose a legend entry to outline its cells across all latitude legs. Show the match count and emphasise the corresponding count tile in each column.
+- **Release check.** Highlight measured bands and missing legs on desktop and phone. Use the keyboard to clear a highlight, then check an empty band and a measured zero.
+
 ## Frontend and deployment
 
 Use **React, TypeScript, Vite, and MapLibre GL JS**. React handles the timeline, filters, and bird inspector. MapLibre handles the basemap, trails, and moving markers with GeoJSON layers. Update the map layers directly between frames so the React interface only renders when its visible state changes. [Vite guide](https://vite.dev/guide/) · [MapLibre route animation example](https://maplibre.org/maplibre-gl-js/docs/examples/animate-a-point-along-a-route/)

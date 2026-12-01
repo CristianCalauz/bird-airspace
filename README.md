@@ -68,6 +68,8 @@ Open **Season coverage heatmap** to compare each bird’s GPS coverage across al
 
 The bar under each column heading shows the share of the season’s birds in each coverage band. The tiles below it give the exact counts in legend order. Gray shows birds without a measured leg.
 
+Choose a band in the legend to outline matching cells and see how many there are across the heatmap. Choose the same band again to clear the highlight. **No measured leg** highlights the dashes, and **Under 50%** includes measured zero coverage.
+
 Choose **Download heatmap CSV** to export one row per bird and latitude leg. Rows follow the heatmap’s bird order and latitude columns. The file includes measured and missing legs, known crossing fixes, and the full precision of the distance and coverage measurements. The **leg_status** column distinguishes missing legs from measured zero coverage.
 
 Choose **Download season CSV** to export all measured tracks in the current ranking order. The file records rank, season, metric, track, direction, both UTC crossings, elapsed time, sampled distance, observed time, GPS coverage, and gap count. It uses the full numerical precision from the leg analysis, and row selections for replay leave the export intact. [Open the autumn 2018 distance ranking](http://localhost:8080/?left=first%2Flinus-b&right=more%2Fredrunner&chart=latitude-crossings&latitude=40&toLatitude=38&crossingSeason=autumn-2018&seasonLegMetric=distance&seasonLegFrom=40&seasonLegTo=38#season-crossings)

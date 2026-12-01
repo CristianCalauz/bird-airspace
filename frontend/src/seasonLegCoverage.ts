@@ -5,24 +5,20 @@ export const SEASON_LEG_COVERAGE_BANDS = [
   { below: Infinity, label: '90–100%', colour: '#f8e28a' },
 ] as const;
 
-function coverageBandIndex(coverage: number) {
-  return SEASON_LEG_COVERAGE_BANDS.findIndex(band => coverage < band.below);
+export function seasonLegCoverageBandIndex(coverage: number | undefined) {
+  const index = coverage === undefined ? -1 : SEASON_LEG_COVERAGE_BANDS.findIndex(band => coverage < band.below);
+  return index < 0 ? SEASON_LEG_COVERAGE_BANDS.length : index;
 }
 
 export function seasonLegCoverageColour(coverage: number) {
-  return SEASON_LEG_COVERAGE_BANDS[coverageBandIndex(coverage)]?.colour;
+  return SEASON_LEG_COVERAGE_BANDS[seasonLegCoverageBandIndex(coverage)]?.colour;
 }
 
 export function seasonLegCoverageCounts(coverages: readonly (number | undefined)[]) {
-  const counts = SEASON_LEG_COVERAGE_BANDS.map(() => 0);
-  let missing = 0;
-  for (const coverage of coverages) {
-    const index = coverage === undefined ? -1 : coverageBandIndex(coverage);
-    if (index < 0) missing++;
-    else counts[index]++;
-  }
+  const counts = [...SEASON_LEG_COVERAGE_BANDS.map(() => 0), 0];
+  for (const coverage of coverages) counts[seasonLegCoverageBandIndex(coverage)]++;
   return {
     bands: SEASON_LEG_COVERAGE_BANDS.map((band, index) => ({ ...band, count: counts[index] })),
-    missing,
+    missing: counts[SEASON_LEG_COVERAGE_BANDS.length],
   };
 }

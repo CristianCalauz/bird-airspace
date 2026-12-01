@@ -2,6 +2,13 @@
 
 Add the newest dated entry at the top. Record the change or question, what we tried, what the evidence showed, and the next step. Link the relevant commit, demo, screenshot, or benchmark so a future reader can trace the outcome.
 
+## 2026-12-01 — Highlight a coverage band in the season heatmap
+
+- **Interaction.** Choose a legend entry to outline matching cells and their count tiles. The live match count includes all latitude legs. Choosing the entry again restores the full colour view.
+- **Measurements.** The legend uses the same unrounded Java readings as the coverage summaries. Every cell remains readable, including missing legs and measured zero coverage.
+- **Verification.** Chrome at 1,440 and 320 pixels highlighted three osprey cells in the 90–100% band and ten without measured legs. Checks covered an empty band, a measured zero, keyboard focus after clearing, and the complete CSV. All 51 Java tests, 16 frontend tests, and six packaged smoke checks passed.
+- **Next.** Restore the highlighted band when opening a shared season heatmap link.
+
 ## 2026-12-01 — Summarise coverage bands by latitude leg
 
 - **Column summaries.** Each column shows a bar with one proportional segment per band and exact counts in legend order. The bar counts every bird in the season. The gray segment shows missing legs.
