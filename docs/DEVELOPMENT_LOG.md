@@ -2,6 +2,13 @@
 
 Add the newest dated entry at the top. Record the change or question, what we tried, what the evidence showed, and the next step. Link the relevant commit, demo, screenshot, or benchmark so a future reader can trace the outcome.
 
+## 2026-12-01 — Share a season coverage comparison
+
+- **Share links.** **Share season ranking** saves the second season when the comparison panel is open and a season is selected. The dialog lists the views included in the link.
+- **Restoration.** The link validates the second season against the archive catalogue and opens the comparison on the saved latitude settings. It can restore the coverage comparison, heatmap, and leg map together.
+- **Verification.** Desktop and phone-width Chrome reopened the copied 2009 and 2008 osprey comparison, including through Back and Forward. Checks covered closed panels, invalid season choices, a custom northbound leg, and a combined link with the 11-hour osprey gap. All 51 Java tests, 16 frontend tests, and six packaged smoke checks passed.
+- **Next.** Export the side-by-side season coverage counts and totals as a CSV.
+
 ## 2026-12-01 — Compare coverage distributions between seasons
 
 - **Comparison.** **Compare season coverage** shows two seasons side by side for each latitude leg with the same direction. Each bar divides its coverage counts by the total birds in that season.

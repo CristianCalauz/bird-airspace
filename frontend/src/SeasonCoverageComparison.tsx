@@ -78,20 +78,25 @@ function ComparisonResults({ primary, comparison, tracks, legs, direction, custo
   </>;
 }
 
-export function SeasonCoverageComparison({ seasons, ...props }: CoverageComparison & { seasons: MigrationSeason[] }) {
-  const [open, setOpen] = useState(false);
-  const [seasonId, setSeasonId] = useState('');
+export function SeasonCoverageComparison({ seasons, open, seasonId, onOpenChange, onSeasonChange, ...props }:
+  CoverageComparison & {
+    seasons: MigrationSeason[];
+    open: boolean;
+    seasonId: string;
+    onOpenChange: (open: boolean) => void;
+    onSeasonChange: (season: string) => void;
+  }) {
   const field = useId();
   const options = seasons.filter(season => season.id !== props.primary.id);
   const comparison = options.find(season => season.id === seasonId);
   if (!options.length) return null;
 
-  return <details className="season-coverage-comparison" open={open} onToggle={event => setOpen(event.currentTarget.open)}>
+  return <details className="season-coverage-comparison" open={open} onToggle={event => onOpenChange(event.currentTarget.open)}>
     <summary>Compare season coverage</summary>
     {open && <div className="season-coverage-comparison-body">
       <div className="compare-field">
         <label htmlFor={field}>Comparison season</label>
-        <select id={field} value={seasonId} onChange={event => setSeasonId(event.target.value)}>
+        <select id={field} value={seasonId} onChange={event => onSeasonChange(event.target.value)}>
           <option value="">Choose a season</option>
           {options.map(season => <option key={season.id} value={season.id}>{season.species.name} · {season.label}</option>)}
         </select>
