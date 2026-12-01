@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { seasonLegReading } from '../src/crossingSamples.ts';
 import { legSummaryDownload, seasonCoverageChangesDownload, seasonCoverageComparisonDownload, seasonCoverageDownload,
-  seasonLegSummaryDownload, seasonRouteComparisonDownload, seasonRouteComparisonGeoJson, seasonRouteGapDownload } from '../src/legSummary.ts';
+  seasonLegSummaryDownload, seasonRouteComparisonDownload, seasonRouteComparisonGeoJson, seasonRouteGapDownload,
+  seasonRouteGapOverlapDownload } from '../src/legSummary.ts';
 import { seasonLegCoverageCounts } from '../src/seasonLegCoverage.ts';
 
 test('exports a northbound leg and distinguishes missing measurements from known zeroes', () => {
@@ -130,6 +131,38 @@ test('exports ordered GPS gaps with each route’s own UTC start and exact milli
   assert.equal(csv(file), [header, ...rows, ''].join('\r\n'));
   assert.equal(csv(seasonRouteGapDownload(interval, [first, second], [[], secondGaps])), [header, rows[2], ''].join('\r\n'));
   assert.equal(csv(seasonRouteGapDownload(interval, [first, second], [[], []])), [header, ''].join('\r\n'));
+});
+
+test('projects the exact shared elapsed intervals into both routes’ UTC times in table order', () => {
+  const first = { track: 'study/ase', name: 'Åse, "A"', reading: { start: { time: 100 } },
+    season: { id: 'spring-2008', label: 'Spring 2008', species: { name: 'White stork' } } };
+  const second = { track: 'study/north', name: '=North', reading: { start: { time: 3723000 } },
+    season: { id: 'spring-2009', label: 'Spring 2009', species: { name: 'White stork' } } };
+  const overlaps = [{ from: 25200019, to: 50400570 }, { from: 75600900, to: 75600901 }];
+  const interval = { from: -2, to: 0 };
+  const csv = file => decodeURIComponent(file.href.split(',')[1]);
+  const header = '\uFEFFoverlap_index,direction,from_latitude_deg,to_latitude_deg,overlap_start_elapsed_ms,overlap_end_elapsed_ms,overlap_duration_ms,'
+    + 'first_track,first_bird,first_season,first_season_label,first_species,first_leg_start_utc,first_overlap_start_utc,first_overlap_end_utc,'
+    + 'second_track,second_bird,second_season,second_season_label,second_species,second_leg_start_utc,second_overlap_start_utc,second_overlap_end_utc';
+  const firstRoute = '"study/ase","Åse, ""A""","spring-2008","Spring 2008","White stork",1970-01-01T00:00:00.100Z';
+  const secondRoute = "\"study/north\",\"'=North\",\"spring-2009\",\"Spring 2009\",\"White stork\",1970-01-01T01:02:03.000Z";
+  const firstUtc = [
+    firstRoute + ',1970-01-01T07:00:00.119Z,1970-01-01T14:00:00.670Z',
+    firstRoute + ',1970-01-01T21:00:01.000Z,1970-01-01T21:00:01.001Z',
+  ];
+  const secondUtc = [
+    secondRoute + ',1970-01-01T08:02:03.019Z,1970-01-01T15:02:03.570Z',
+    secondRoute + ',1970-01-01T22:02:03.900Z,1970-01-01T22:02:03.901Z',
+  ];
+  const firstRow = '1,northbound,-2,0,25200019,50400570,25200551';
+  const secondRow = '2,northbound,-2,0,75600900,75600901,1';
+  const file = seasonRouteGapOverlapDownload(interval, [first, second], overlaps);
+  assert.equal(file.filename, 'bird-airspace-route-comparison-gap-overlaps-2s-to-equator.csv');
+  assert.equal(csv(file), [header, [firstRow, firstUtc[0], secondUtc[0]].join(','),
+    [secondRow, firstUtc[1], secondUtc[1]].join(','), ''].join('\r\n'));
+  assert.equal(csv(seasonRouteGapOverlapDownload(interval, [second, first], overlaps.slice(0, 1))),
+    [header, [firstRow, secondUtc[0], firstUtc[0]].join(','), ''].join('\r\n'));
+  assert.equal(csv(seasonRouteGapOverlapDownload(interval, [first, second], [])), [header, ''].join('\r\n'));
 });
 
 test('exports both route geometries with separate fragments, isolated fixes and crossing points', () => {

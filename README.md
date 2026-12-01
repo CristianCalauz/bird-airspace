@@ -102,6 +102,8 @@ The **Change** column subtracts the first route’s readings from the second’s
 
 The **Both routes in a gap** lane marks where those gaps overlap on the elapsed-time scale and shows their total duration. Expand **Overlap intervals** to see when each overlap starts and ends relative to the two crossings.
 
+Choose **Download gap overlaps CSV** for one row per overlap, with exact elapsed endpoints and duration in milliseconds. The first and second route columns follow the table order. Each UTC window is calculated from that route’s own start crossing. A pair with zero overlap exports just the column headers.
+
 Choose **Download GPS gaps CSV** in the timeline to export one row per gap in route order. Each row includes the bird and season, the UTC fixes, and the start, end and duration of the gap in milliseconds. The elapsed times are measured from that bird’s own start crossing. A pair with zero gaps produces a file with only the column headers.
 
 Choose **Download route comparison CSV** below the table for one row per selected route in table order. The file includes each bird and season, both UTC crossings and their longitudes, the latitude bounds and direction, and the full precision of the leg measurements. The second row gives the changes relative to the first in percentage points, kilometres, milliseconds and gaps. A route with zero observed time leaves its sampled distance and the pair’s distance change blank.

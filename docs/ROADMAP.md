@@ -956,6 +956,11 @@ The local build now includes all 15 white storks and 28,249 retained fixes from 
 - Mark the intervals when both routes are in a GPS gap at the same elapsed time. Use each route’s start crossing as zero and show the total overlap and individual ranges.
 - **Release check.** Match the rendered overlaps to Java’s gap boundaries on desktop and phone. Check touching endpoints, swapped and same-season routes, the shorter northbound route’s finish, and a gap-free pair.
 
+## v2.78 — Export GPS gap overlaps
+
+- Download one row per shared elapsed interval with exact offsets and duration in milliseconds. Add the UTC window for each route using its own start crossing and follow the table order for the first and second route columns.
+- **Release check.** Match the downloaded intervals to Java on desktop and phone, swap the routes, and check a same-season pair, a custom northbound leg and a header-only export.
+
 ## Frontend and deployment
 
 Use **React, TypeScript, Vite, and MapLibre GL JS**. React handles the timeline, filters, and bird inspector. MapLibre handles the basemap, trails, and moving markers with GeoJSON layers. Update the map layers directly between frames so the React interface only renders when its visible state changes. [Vite guide](https://vite.dev/guide/) · [MapLibre route animation example](https://maplibre.org/maplibre-gl-js/docs/examples/animate-a-point-along-a-route/)

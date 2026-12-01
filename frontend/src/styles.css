@@ -575,7 +575,7 @@ svg { flex-shrink: 0; }
 .season-route-gap-overlap li small { display: block; color: var(--muted); }
 .season-route-gap-timeline .season-route-gap-choice { margin-top: .45rem; width: min(100%, 20rem); }
 .season-route-gap-timeline .season-route-gap-times { margin-top: .4rem; }
-.season-route-gap-download { margin-top: .5rem; }
+.season-route-gap-downloads { display: flex; flex-wrap: wrap; gap: .35rem; margin-top: .5rem; }
 .season-leg-scatter { margin-block: .65rem; padding: .75rem .85rem; border: 1px solid var(--line); border-radius: .5rem; background: var(--panel); }
 .season-leg-scatter h4 { margin: 0 0 .65rem; font-size: .96rem; color: var(--accent); }
 .season-scatter-chart { display: grid; grid-template-columns: max-content minmax(0, 1fr); column-gap: .6rem; padding-right: 1.3rem; color: var(--muted); font-size: .78rem; }

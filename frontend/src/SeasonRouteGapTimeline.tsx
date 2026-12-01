@@ -2,7 +2,7 @@ import { Download } from 'lucide-react';
 import { useId, useState, type CSSProperties } from 'react';
 import { calendarReplayLabel } from './comparisonLinks';
 import { elapsedLabel, overlappingGapIntervals } from './crossingSamples';
-import { seasonRouteGapDownload } from './legSummary';
+import { seasonRouteGapDownload, seasonRouteGapOverlapDownload } from './legSummary';
 import type { SeasonMapGap } from './SeasonLegGapInspector';
 import type { SeasonComparisonRoutes } from './SeasonRouteMeasurements';
 
@@ -39,7 +39,9 @@ export function SeasonRouteGapTimeline({ from, to, routes, routeGaps }: {
   const selected = allGaps.find(gap => gap.id === selectedId);
   const overlaps = overlappingGapIntervals(lanes[0].gaps.map(gap => gap.elapsed), lanes[1].gaps.map(gap => gap.elapsed));
   const overlapDuration = overlaps.reduce((total, gap) => total + gap.to - gap.from, 0);
-  const download = seasonRouteGapDownload({ from, to }, routes, routeGaps);
+  const interval = { from, to };
+  const download = seasonRouteGapDownload(interval, routes, routeGaps);
+  const overlapDownload = seasonRouteGapOverlapDownload(interval, routes, overlaps);
 
   return <section className="season-route-gap-timeline" aria-labelledby={headingId}>
     <h5 id={headingId}>GPS gaps by elapsed time</h5>
@@ -102,8 +104,13 @@ export function SeasonRouteGapTimeline({ from, to, routes, routeGaps }: {
         </dl>}
       </div>
     </> : <p className="shared-leg-coverage-note">0 GPS gaps over six hours across both routes.</p>}
-    <a className="atlas-action season-route-gap-download" href={download.href} download={download.filename}>
-      <Download size={14} aria-hidden="true" /> Download GPS gaps CSV
-    </a>
+    <div className="season-route-gap-downloads">
+      <a className="atlas-action" href={download.href} download={download.filename}>
+        <Download size={14} aria-hidden="true" /> Download GPS gaps CSV
+      </a>
+      <a className="atlas-action" href={overlapDownload.href} download={overlapDownload.filename}>
+        <Download size={14} aria-hidden="true" /> Download gap overlaps CSV
+      </a>
+    </div>
   </section>;
 }

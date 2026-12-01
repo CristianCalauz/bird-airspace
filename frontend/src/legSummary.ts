@@ -1,5 +1,5 @@
 import type { Feature, FeatureCollection, LineString, Point } from 'geojson';
-import type { CrossingDirection, MigrationSeason, Observation, SeasonCrossingTrack, SeasonLegRoute } from './archive';
+import type { CrossingDirection, CrossingGap, MigrationSeason, Observation, SeasonCrossingTrack, SeasonLegRoute } from './archive';
 import { csvDataUrl, csvText } from './csv.ts';
 import type { SeasonRankingSelection } from './comparisonLinks';
 import { seasonLegDifferences, type CrossingReplay, type seasonLegReading } from './crossingSamples.ts';
@@ -114,6 +114,24 @@ export function seasonRouteGapDownload({ from, to }: LegInterval, routes: readon
     'from_latitude_deg', 'to_latitude_deg', 'gap_index', 'leg_start_utc', 'gap_start_utc', 'gap_end_utc',
     'gap_start_elapsed_ms', 'gap_end_elapsed_ms', 'gap_duration_ms'];
   return legCsvDownload(columns, rows, `bird-airspace-route-comparison-gaps-${latitudeSlug(from)}-to-${latitudeSlug(to)}.csv`);
+}
+
+export function seasonRouteGapOverlapDownload({ from, to }: LegInterval, routes: readonly [ComparedRoute, ComparedRoute],
+  overlaps: readonly CrossingGap[]) {
+  const direction = to > from ? 'northbound' : 'southbound';
+  const rows = overlaps.map(({ from: elapsedFrom, to: elapsedTo }, index) => [
+    index + 1, direction, from, to, elapsedFrom, elapsedTo, elapsedTo - elapsedFrom,
+    ...routes.flatMap(({ track, name, season, reading }) => {
+      const start = reading.start.time;
+      return [csvText(track), csvText(name), csvText(season.id), csvText(season.label), csvText(season.species.name),
+        new Date(start).toISOString(), new Date(start + elapsedFrom).toISOString(), new Date(start + elapsedTo).toISOString()];
+    }),
+  ].join(','));
+  const columns = ['overlap_index', 'direction', 'from_latitude_deg', 'to_latitude_deg',
+    'overlap_start_elapsed_ms', 'overlap_end_elapsed_ms', 'overlap_duration_ms',
+    ...['first', 'second'].flatMap(route => ['track', 'bird', 'season', 'season_label', 'species',
+      'leg_start_utc', 'overlap_start_utc', 'overlap_end_utc'].map(field => `${route}_${field}`))];
+  return legCsvDownload(columns, rows, `bird-airspace-route-comparison-gap-overlaps-${latitudeSlug(from)}-to-${latitudeSlug(to)}.csv`);
 }
 
 export function seasonRouteComparisonGeoJson(interval: LegInterval, routes: readonly [ComparedRouteGeometry, ComparedRouteGeometry]) {
