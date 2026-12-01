@@ -2,19 +2,12 @@ import { MapPin, Play } from 'lucide-react';
 import { useId, type ReactNode } from 'react';
 import type { CrossingLegMeasurement, LatitudeCrossing } from './archive';
 import { calendarReplayLabel } from './comparisonLinks';
-import { elapsedLabel, latitudeLabel, longitudeLabel, pairedCrossing, pairedCrossingLeg, type CrossingLegMetric, type CrossingReplay } from './crossingSamples';
+import { coverageLabel, elapsedLabel, latitudeLabel, longitudeLabel, pairedCrossing, pairedCrossingLeg, type CrossingLegMetric, type CrossingReplay } from './crossingSamples';
+import { LegPrintButton, type LegPrintTracks } from './LegPrint';
 import { LegSummaryDownload } from './LegSummaryDownload';
-import type { LegSummaryTracks } from './legSummary';
 
 const LEG_METRICS = { duration: 'Elapsed time', distance: 'Sampled distance', coverage: 'GPS coverage' };
 const kilometres = new Intl.NumberFormat('en-GB', { maximumFractionDigits: 1 });
-const percentages = new Intl.NumberFormat('en-GB', { style: 'percent', maximumFractionDigits: 1 });
-
-function coverageLabel(coverage: number) {
-  if (coverage > 0 && coverage < 0.001) return '<0.1%';
-  if (coverage < 1 && coverage > 0.999) return '>99.9%';
-  return percentages.format(coverage);
-}
 
 function legReading(metric: CrossingLegMetric, elapsed: number, measurement?: CrossingLegMeasurement) {
   if (metric === 'duration') return { value: elapsed, label: elapsedLabel(elapsed) };
@@ -30,7 +23,7 @@ function legReading(metric: CrossingLegMetric, elapsed: number, measurement?: Cr
 
 export function LatitudeCrossings({ profiles, tracks, colours, onReplay, speedControl, metric, onMetricChange }: {
   profiles: [LatitudeCrossing[], LatitudeCrossing[]];
-  tracks: LegSummaryTracks;
+  tracks: LegPrintTracks;
   colours: readonly [string, string];
   onReplay: (crossing: CrossingReplay) => void;
   speedControl?: ReactNode;
@@ -120,6 +113,7 @@ export function LatitudeCrossings({ profiles, tracks, colours, onReplay, speedCo
                 <Play size={14} aria-hidden="true" /> Play both legs
               </button>
               <LegSummaryDownload crossing={leg} tracks={tracks} />
+              <LegPrintButton crossing={leg} tracks={tracks} />
             </div>
           </li>;
         })}

@@ -20,6 +20,7 @@ export type GapFixSelection = { side: ReplaySide; times: ReplayTimes };
 export type SeasonCrossingSample = NonNullable<LatitudeCrossing['crossing']> & { track: string; name: string };
 
 const degrees = new Intl.NumberFormat('en-GB', { maximumFractionDigits: 2 });
+const percentages = new Intl.NumberFormat('en-GB', { style: 'percent', maximumFractionDigits: 1 });
 
 export function isCrossingLatitude(latitude: number) {
   return Math.abs(latitude) <= 90 && Number(latitude.toFixed(2)) === latitude;
@@ -43,6 +44,12 @@ export function elapsedLabel(millis: number) {
   const hours = Math.floor(minutes / 60) % 24;
   return [days && `${days} d`, hours && `${hours} h`, minutes % 60 && `${minutes % 60} min`]
     .filter(Boolean).join(' ') || '<1 min';
+}
+
+export function coverageLabel(coverage: number) {
+  if (coverage > 0 && coverage < 0.001) return '<0.1%';
+  if (coverage < 1 && coverage > 0.999) return '>99.9%';
+  return percentages.format(coverage);
 }
 
 export function pairedCrossing([first, second]: CrossingProfiles, index: number): PairedCrossing | undefined {

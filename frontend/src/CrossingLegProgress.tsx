@@ -3,8 +3,8 @@ import { memo } from 'react';
 import type { CrossingGap } from './archive';
 import { calendarReplayLabel, type ReplaySide } from './comparisonLinks';
 import { elapsedLabel, latitudeLabel, sampledDistanceAt, type CrossingReplay, type GapFixSelection } from './crossingSamples';
+import { LegPrintButton, type LegPrintTracks } from './LegPrint';
 import { LegSummaryDownload } from './LegSummaryDownload';
-import type { LegSummaryTracks } from './legSummary';
 
 const SIDES = ['left', 'right'] as const;
 const BOUNDARIES = [{ key: 'from', label: 'Before gap' }, { key: 'to', label: 'After gap' }] as const;
@@ -39,7 +39,7 @@ const LegGapTimes = memo(function LegGapTimes({ name, side, gaps, onInspect, sel
 
 export function CrossingLegProgress({ crossing, tracks, times, onInspect, onResume, gapFix, scaleFit }: {
   crossing: CrossingReplay;
-  tracks: LegSummaryTracks;
+  tracks: LegPrintTracks;
   times: Record<ReplaySide, number | undefined>;
   onInspect?: InspectGapFix;
   onResume?: () => void;
@@ -65,6 +65,7 @@ export function CrossingLegProgress({ crossing, tracks, times, onInspect, onResu
           <Ruler size={14} aria-hidden="true" /> Fit legs at same scale
         </button>}
         <LegSummaryDownload crossing={crossing} tracks={tracks} />
+        <LegPrintButton crossing={crossing} tracks={tracks} />
       </div>
     </div>
     {scaleFit && <p className="shared-leg-scale-status" role="status">{scaleFit.matched === undefined ? ''
