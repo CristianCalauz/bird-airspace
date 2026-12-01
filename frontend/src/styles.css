@@ -313,7 +313,7 @@ svg { flex-shrink: 0; }
 .comparison-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: .85rem; }
 .comparison-controls { display: flex; flex-wrap: wrap; align-items: end; gap: .5rem; }
 .comparison-actions { display: flex; justify-content: flex-end; margin-top: .65rem; }
-.comparison-header h2 { margin: 0; font: 400 clamp(1.9rem, 3.3vw, 2.8rem)/1 Georgia, serif; letter-spacing: -.055em; scroll-margin-top: 1.2rem; }
+.comparison-header :is(h1, h2) { margin: 0; font: 400 clamp(1.9rem, 3.3vw, 2.8rem)/1 Georgia, serif; letter-spacing: -.055em; scroll-margin-top: 1.2rem; }
 .comparison-header p { margin: .4rem 0 0; color: var(--muted); }
 .season-pairs { margin-top: .9rem; border: 1px solid var(--line); border-radius: .58rem; background: #f7f9f3; }
 :is(.season-pairs, .season-pair-days, .season-pair-recurrence) > summary { scroll-margin-top: 1rem; padding: .58rem .75rem; color: var(--accent); cursor: pointer; font-size: .9rem; font-weight: 700; }

@@ -86,11 +86,23 @@ function boundedReplayTime(value: string | null, range?: { start: number; end: n
   return time >= range.start && time <= range.end && new Date(time).toISOString() === value ? time : undefined;
 }
 
-export function readComparisonLink(search: string, cohorts: Cohort[]): ComparisonSelection | undefined {
+function requestedComparison(search: string) {
   const query = new URLSearchParams(search);
   const demo = query.get('demo') === 'java' && !query.has('left') && !query.has('right') ? JAVA_REPLAY_DEMO : undefined;
   const left = query.get('left') ?? demo?.left;
   const right = query.get('right') ?? demo?.right;
+  const requestedView = query.get('view') ?? demo?.view;
+  const view: ComparisonView = requestedView === 'paired' || requestedView === 'streams' ? requestedView : 'chart';
+  return { query, demo, left, right, view };
+}
+
+export function hasPairedComparisonRequest(search: string): boolean {
+  const { left, right, view } = requestedComparison(search);
+  return Boolean(left && right && left !== right && view !== 'chart');
+}
+
+export function readComparisonLink(search: string, cohorts: Cohort[]): ComparisonSelection | undefined {
+  const { query, demo, left, right, view } = requestedComparison(search);
   if (!left || !right || left === right) return;
   const available = new Map<string, Bird>(cohorts.flatMap(cohort => cohort.birds.map(bird => [`${cohort.id}/${bird.id}`, bird] as const)));
   const first = available.get(left);
@@ -100,8 +112,6 @@ export function readComparisonLink(search: string, cohorts: Cohort[]): Compariso
   const align = query.get('align') ?? demo?.alignment;
   const metric = query.get('chart') ?? demo?.metric;
   const sample = query.get('sample');
-  const requestedView = query.get('view') ?? demo?.view;
-  const view = requestedView === 'paired' || requestedView === 'streams' ? requestedView : 'chart';
   const requestedPanels = query.get('panels')?.split(',');
   const panels = requestedPanels ? DIAGNOSTIC_PANELS.filter(panel => requestedPanels.includes(panel)) : demo?.panels;
   const requestedWorkers = unsignedInteger(query.get('platformWorkers') ?? '');

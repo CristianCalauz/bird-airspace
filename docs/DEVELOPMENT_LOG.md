@@ -2,6 +2,12 @@
 
 Add the newest dated entry at the top. Record the change or question, what we tried, what the evidence showed, and the next step. Link the relevant commit, demo, screenshot, or benchmark so a future reader can trace the outcome.
 
+## 2026-12-01 — Open shared replays directly in the comparison
+
+- **Browser.** Saved paired replays and the Java demo open in **Compare journeys**. The page loads the two selected tracks and their saved replay state. **Open migration atlas** returns to the full atlas. Choosing a sampled fix opens its exact time in the atlas, and Back restores the saved pair. Chart-only links open inside the full atlas. [Local demo](../README.md#bird-airspace)
+- **Java writers.** The previous two-tab check reached six HTTP/1.1 streams because each tab also opened the full atlas replay. The writer pool now reports four active writers with the osprey comparison and stork-and-crane demo open together. With both tabs open, the osprey pair accepted a seek and Linus B played independently in the demo. Collapsing the comparison releases its two writers.
+- **Verification.** Chrome at 1,440 and 320 pixels confirmed two-tab playback, exact saved times, navigation, catalogue retry, and fallback for an unknown bird. Earlier comparison links, the scheduling demo and latitude crossings passed their browser checks. All 43 Java tests, two solar geometry tests and six packaged smoke checks passed.
+
 ## 2026-12-01 — Compare where journeys cross a latitude
 
 - **Java.** Finds the first crossing in the selected direction at each of four reference latitudes. It estimates longitude and time between neighbouring fixes within the six-hour limit and keeps exact GPS fixes when they land on the latitude. Both years of Osprey 74991 have a sampled crossing at 24.5° N and a gap at 38° N. [Sampling method](../data/README.md#latitude-crossings)

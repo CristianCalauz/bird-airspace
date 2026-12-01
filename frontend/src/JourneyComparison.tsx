@@ -350,10 +350,11 @@ function linkedComparison(search: string, cohorts: Cohort[]): ActiveComparison |
   return linked;
 }
 
-export function JourneyComparison({ cohorts, replayReady, onReplay }: {
+export function JourneyComparison({ cohorts, replayReady, onReplay, primary = false }: {
   cohorts: Cohort[];
   replayReady: boolean;
   onReplay: (target: ReplayTarget) => void;
+  primary?: boolean;
 }) {
   const choices = cohorts.flatMap(cohort => cohort.birds.map(bird => ({ cohort, bird, key: `${cohort.id}/${bird.id}`, name: bird.name })));
   const [selection, setSelection] = useState<ActiveComparison>(() => linkedComparison(window.location.search, cohorts) ?? {
@@ -552,10 +553,12 @@ export function JourneyComparison({ cohorts, replayReady, onReplay }: {
     pairedHeading.current?.focus({ preventScroll: true });
   }
 
+  const Heading = primary ? 'h1' : 'h2';
+
   return (
     <section className="comparison" aria-labelledby="comparison-title">
       <div className="comparison-header">
-        <div><h2 id="comparison-title" ref={heading} tabIndex={-1}>Compare journeys</h2><p>Compare routes, movement, regional winds, GPS altitude, and night fixes.</p></div>
+        <div><Heading id="comparison-title" ref={heading} tabIndex={-1}>Compare journeys</Heading><p>Compare routes, movement, regional winds, GPS altitude, and night fixes.</p></div>
         <div className="comparison-controls">
           <div className="compare-field"><label htmlFor="journey-metric">Chart</label>
             <select id="journey-metric" value={metric} onChange={event => setSelection({ ...selection, metric: event.target.value as Metric })}>

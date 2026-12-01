@@ -5,7 +5,7 @@ import { AltitudeProfile } from './AltitudeProfile';
 import { AtlasTour, atlasTourCards, reopenComparison } from './AtlasTour';
 import { loadArchive, loadCohorts, loadTrackCoverage, positionAt, type Archive, type Cohort, type MigrationSeason, type Position, type TrackCoverage } from './archive';
 import { DesktopBirdInspector, MapSummary, MobileBirdInspector } from './BirdInspector';
-import { javaDemoUrl, readComparisonLink } from './comparisonLinks';
+import { hasPairedComparisonRequest, javaDemoUrl, readComparisonLink } from './comparisonLinks';
 import { JourneyComparison } from './JourneyComparison';
 import { FeaturedJourneys, journeyUrl, readJourneyLink, ShareJourney, type JourneySelection } from './JourneyLinks';
 import { useGroundSpeed } from './groundSpeed';
@@ -162,7 +162,8 @@ function Replay({ archive, cohort, season, target, projection, onProjectionChang
 
 function App() {
   const [cohorts, setCohorts] = useState<Cohort[]>([]);
-  const [target, setTarget] = useState<OpenJourney | null>(() => readJourneyLink(window.location.search));
+  const [search, setSearch] = useState(() => window.location.search);
+  const [target, setTarget] = useState<OpenJourney | null>(() => readJourneyLink(search));
   const [cohort, setCohort] = useState(() => target?.cohort ?? 'first');
   const [projection, setProjection] = useState<MapProjection>('mercator');
   const [mapLayer, setMapLayer] = useState<MapLayer | undefined>(() => target?.layer);
@@ -172,15 +173,17 @@ function App() {
   const [catalogueFailed, setCatalogueFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const initialTourLink = useRef(window.location.hash === '#atlas-tour');
+  const comparisonOnly = !readJourneyLink(search) && hasPairedComparisonRequest(search)
+    && (cohorts.length === 0 || Boolean(readComparisonLink(search, cohorts)));
   const archive = loaded?.cohort === cohort ? loaded.archive : undefined;
   const cohortKnown = cohort === 'first' || cohorts.some(group => group.id === cohort);
   const season = cohorts.find(group => group.id === cohort)?.season ?? DEFAULT_SEASON;
   const seasons = [...new Map(cohorts.map(group => [group.season.id, group.season])).values()];
   const coverage = loadedCoverage?.season === season.id ? loadedCoverage.grid : undefined;
-  const coverageEnabled = mapLayer === 'coverage';
+  const coverageEnabled = !comparisonOnly && mapLayer === 'coverage';
   const demoUrl = javaDemoUrl();
   const demoAvailable = readComparisonLink(demoUrl.search, cohorts);
-  const tour = atlasTourCards(cohorts);
+  const tour = comparisonOnly ? [] : atlasTourCards(cohorts);
 
   useEffect(() => {
     if (!initialTourLink.current || tour.length === 0 || (!archive && failedCohort !== cohort)) return;
@@ -211,7 +214,7 @@ function App() {
   }
 
   useEffect(() => {
-    if (!cohortKnown) return;
+    if (comparisonOnly || !cohortKnown) return;
     const controller = new AbortController();
     loadArchive(cohort, controller.signal).then(data => {
       if (!controller.signal.aborted) setLoaded({ cohort, archive: data });
@@ -220,7 +223,7 @@ function App() {
       controller.abort();
     });
     return () => controller.abort();
-  }, [attempt, cohort, cohortKnown]);
+  }, [attempt, cohort, cohortKnown, comparisonOnly]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -237,7 +240,9 @@ function App() {
 
   useEffect(() => {
     function restoreJourney() {
-      const selection = readJourneyLink(window.location.search);
+      const { search } = window.location;
+      setSearch(search);
+      const selection = readJourneyLink(search);
       const known = !selection || cohorts.length === 0 || cohorts.some(group => group.id === selection.cohort);
       setTarget(known ? selection : null);
       setCohort(known ? selection?.cohort ?? 'first' : cohorts[0].id);
@@ -247,6 +252,10 @@ function App() {
     window.addEventListener('popstate', restoreJourney);
     return () => window.removeEventListener('popstate', restoreJourney);
   }, [cohorts]);
+
+  useEffect(() => {
+    if (target?.focus) document.getElementById('migration-replay')?.scrollIntoView({ block: 'start' });
+  }, [target]);
 
   function retry() {
     setFailedCohort(undefined);
@@ -262,7 +271,7 @@ function App() {
     setMapLayer(current => selection.layer ?? (journeyLayer(current) ? undefined : current));
     const url = journeyUrl(selection);
     if (url.href !== window.location.href) window.history.pushState(null, '', url);
-    document.getElementById('migration-replay')?.scrollIntoView({ block: 'start' });
+    setSearch(url.search);
   }
 
   function changeGroup(id: string) {
@@ -270,67 +279,76 @@ function App() {
     setFailedCohort(undefined);
     setCohort(id);
     if (readJourneyLink(window.location.search)) {
-      window.history.replaceState(null, '', journeyUrl({ cohort: id, layer: journeyLayer(mapLayer) }));
+      const url = journeyUrl({ cohort: id, layer: journeyLayer(mapLayer) });
+      window.history.replaceState(null, '', url);
+      setSearch(url.search);
     }
   }
 
   return (
     <>
-      <a className="skip-link" href="#migration-replay">Skip to migration replay</a>
+      <a className="skip-link" href={comparisonOnly ? '#comparison-title' : '#migration-replay'}>
+        {comparisonOnly ? 'Skip to compare journeys' : 'Skip to migration replay'}
+      </a>
       <header className="site-header">
         <div className="shell masthead">
           <a className="brand" href="/" aria-label="Bird Airspace home"><span className="brand-icon"><Bird size={22} /></span> Bird Airspace</a>
           <nav className="header-links" aria-label="Atlas">
-            {tour.length > 0 && <a className="credit-link" href="#atlas-tour">Atlas tour</a>}
-            {cohorts.length > 0 && <a className="credit-link" href="#comparison-title">Compare journeys</a>}
+            {comparisonOnly ? <a className="credit-link" href="/">Open migration atlas</a> : <>
+              {tour.length > 0 && <a className="credit-link" href="#atlas-tour">Atlas tour</a>}
+              {cohorts.length > 0 && <a className="credit-link" href="#comparison-title">Compare journeys</a>}
+            </>}
             <a className="credit-link" href="#data-credits"><Database size={16} /> Data & credits</a>
           </nav>
         </div>
       </header>
       <main className="shell">
-        <section className="intro" aria-labelledby="page-title">
-          <div>
-            <h1 id="page-title">{season.heading}</h1>
-            <p>{season.description}</p>
-            {demoAvailable && <a className="atlas-action intro-demo" href={demoUrl.href} onClick={reopenComparison}>
-              <Activity aria-hidden="true" size={16} /> Try the Java replay demo
-            </a>}
+        {!comparisonOnly && <>
+          <section className="intro" aria-labelledby="page-title">
+            <div>
+              <h1 id="page-title">{season.heading}</h1>
+              <p>{season.description}</p>
+              {demoAvailable && <a className="atlas-action intro-demo" href={demoUrl.href} onClick={reopenComparison}>
+                <Activity aria-hidden="true" size={16} /> Try the Java replay demo
+              </a>}
+            </div>
+            <div className="archive-controls">
+              {archive && <div className="season"><CalendarDays size={19} /><span>{dateLabel.format(archive.start)} – {dateLabel.format(archive.end)} {new Date(archive.end).getUTCFullYear()}</span></div>}
+              {cohorts.length > 0 && <div className="cohort-control"><label htmlFor="replay-cohort">Tracks</label>
+                <select id="replay-cohort" value={cohort} onChange={event => changeGroup(event.target.value)}>
+                  {seasons.map(period => <optgroup key={period.id} label={`${period.species.name} · ${period.label}`}>
+                    {cohorts.filter(group => group.season.id === period.id)
+                      .map(group => <option value={group.id} key={group.id}>{group.label}</option>)}
+                  </optgroup>)}
+                </select>
+              </div>}
+            </div>
+          </section>
+          <div id="migration-replay" tabIndex={-1}>
+            {archive ? <Replay key={cohort} archive={archive} cohort={cohort} season={season}
+              projection={projection} onProjectionChange={setProjection}
+              coverage={{ enabled: coverageEnabled, data: coverage, onToggle: () => toggleLayer('coverage') }}
+              wind={{ available: season.hasWind, enabled: season.hasWind && mapLayer === 'wind', onToggle: () => toggleLayer('wind') }}
+              movement={{ enabled: mapLayer === 'movement', onToggle: () => toggleLayer('movement') }}
+              groundSpeed={{ enabled: mapLayer === 'speed', onToggle: () => toggleLayer('speed') }}
+              direction={{ enabled: mapLayer === 'direction', onToggle: () => toggleLayer('direction') }}
+              daylight={{ enabled: mapLayer === 'daylight', onToggle: () => toggleLayer('daylight') }}
+              altitude={season.altitudeReference || mapLayer === 'altitude'
+                ? { enabled: mapLayer === 'altitude', onToggle: () => toggleLayer('altitude') } : undefined}
+              target={target?.cohort === cohort ? target : null} /> : failedCohort === cohort || (!cohortKnown && catalogueFailed) ? (
+              <section className="load-state" role="status"><h2>The archive couldn’t load</h2>
+                <button className="play-button" type="button" onClick={retry}>Try again</button>
+              </section>
+            ) : <p className="load-state" role="status">Loading the migration archive…</p>}
           </div>
-          <div className="archive-controls">
-            {archive && <div className="season"><CalendarDays size={19} /><span>{dateLabel.format(archive.start)} – {dateLabel.format(archive.end)} {new Date(archive.end).getUTCFullYear()}</span></div>}
-            {cohorts.length > 0 && <div className="cohort-control"><label htmlFor="replay-cohort">Tracks</label>
-              <select id="replay-cohort" value={cohort} onChange={event => changeGroup(event.target.value)}>
-                {seasons.map(period => <optgroup key={period.id} label={`${period.species.name} · ${period.label}`}>
-                  {cohorts.filter(group => group.season.id === period.id)
-                    .map(group => <option value={group.id} key={group.id}>{group.label}</option>)}
-                </optgroup>)}
-              </select>
-            </div>}
-          </div>
-        </section>
-        <div id="migration-replay" tabIndex={-1}>
-          {archive ? <Replay key={cohort} archive={archive} cohort={cohort} season={season}
-            projection={projection} onProjectionChange={setProjection}
-            coverage={{ enabled: coverageEnabled, data: coverage, onToggle: () => toggleLayer('coverage') }}
-            wind={{ available: season.hasWind, enabled: season.hasWind && mapLayer === 'wind', onToggle: () => toggleLayer('wind') }}
-            movement={{ enabled: mapLayer === 'movement', onToggle: () => toggleLayer('movement') }}
-            groundSpeed={{ enabled: mapLayer === 'speed', onToggle: () => toggleLayer('speed') }}
-            direction={{ enabled: mapLayer === 'direction', onToggle: () => toggleLayer('direction') }}
-            daylight={{ enabled: mapLayer === 'daylight', onToggle: () => toggleLayer('daylight') }}
-            altitude={season.altitudeReference || mapLayer === 'altitude'
-              ? { enabled: mapLayer === 'altitude', onToggle: () => toggleLayer('altitude') } : undefined}
-            target={target?.cohort === cohort ? target : null} /> : failedCohort === cohort || (!cohortKnown && catalogueFailed) ? (
-            <section className="load-state" role="status"><h2>The archive couldn’t load</h2>
-              <button className="play-button" type="button" onClick={retry}>Try again</button>
-            </section>
-          ) : <p className="load-state" role="status">Loading the migration archive…</p>}
-        </div>
-        <AtlasTour cards={tour} onJourney={openJourney} />
-        {cohorts.length > 0 && <FeaturedJourneys onOpen={openJourney} />}
-        {cohorts.length > 0 ? <JourneyComparison cohorts={cohorts} replayReady={Boolean(archive) || failedCohort === cohort}
-          onReplay={openJourney} /> : catalogueFailed && archive && (
-          <div className="comparison-status" role="status">The track library couldn’t load. <button type="button" onClick={retry}>Try again</button></div>
-        )}
+          <AtlasTour cards={tour} onJourney={openJourney} />
+          {cohorts.length > 0 && <FeaturedJourneys onOpen={openJourney} />}
+        </>}
+        {cohorts.length > 0 ? <JourneyComparison cohorts={cohorts}
+          replayReady={comparisonOnly || Boolean(archive) || failedCohort === cohort} primary={comparisonOnly}
+          onReplay={openJourney} /> : catalogueFailed && (comparisonOnly || archive) ? (
+          <div className="comparison-status" id="comparison-title" role="status">The track library couldn’t load. <button type="button" onClick={retry}>Try again</button></div>
+        ) : comparisonOnly && <p className="comparison-status" id="comparison-title" role="status">Loading the track library…</p>}
         <footer id="data-credits" className="credits">
           <div><h2>Data & credits</h2><p>The atlas keeps the first fix in each 30-minute interval with data, plus each bird’s final fix. Gaps longer than six hours are left open.</p>
             <p>Autumn 2018 tracks from LifeTrack White Stork SW Germany, by Fiedler and colleagues. <a href="https://doi.org/10.5441/001/1.ck04mn78">Movebank study</a> <span aria-hidden="true">·</span> <a href="https://movevis.org/reference/whitestork_data.html">Published sample and licence</a></p>
