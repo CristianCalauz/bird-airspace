@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { legRouteWindows, sampledDistanceAt, seasonLegDifferenceLabels } from '../src/crossingSamples.ts';
+import { legRouteWindows, overlappingGapIntervals, sampledDistanceAt, seasonLegDifferenceLabels } from '../src/crossingSamples.ts';
 
 const points = [
   { time: 100, km: 0, gapBefore: false },
@@ -23,6 +23,17 @@ test('keeps distance flat at and between the GPS gap boundaries', () => {
   assert.equal(sampledDistanceAt(points, 200), 30);
   assert.equal(sampledDistanceAt(points, 550), 30);
   assert.equal(sampledDistanceAt(points, 900), 30);
+});
+
+test('intersects ordered gap intervals and keeps touching endpoints from adding overlap', () => {
+  const gaps = pairs => pairs.map(([from, to]) => ({ from, to }));
+  const first = gaps([[0, 10], [10, 14], [20, 25], [40, 50]]);
+  const second = gaps([[8, 12], [14, 20], [22, 25], [45, 55]]);
+  const expected = gaps([[8, 10], [10, 12], [22, 25], [45, 50]]);
+  assert.deepEqual(overlappingGapIntervals(first, second), expected);
+  assert.deepEqual(overlappingGapIntervals(second, first), expected);
+  assert.deepEqual(overlappingGapIntervals(first, gaps([[14, 20]])), []);
+  assert.deepEqual(overlappingGapIntervals(first, []), []);
 });
 
 test('keeps the crossing times and coordinates with their own bird', () => {

@@ -1,7 +1,7 @@
 import { Download } from 'lucide-react';
 import { useId, useState, type CSSProperties } from 'react';
 import { calendarReplayLabel } from './comparisonLinks';
-import { elapsedLabel } from './crossingSamples';
+import { elapsedLabel, overlappingGapIntervals } from './crossingSamples';
 import { seasonRouteGapDownload } from './legSummary';
 import type { SeasonMapGap } from './SeasonLegGapInspector';
 import type { SeasonComparisonRoutes } from './SeasonRouteMeasurements';
@@ -24,12 +24,12 @@ export function SeasonRouteGapTimeline({ from, to, routes, routeGaps }: {
     ...route,
     label: `${route.name} · ${route.season.label}`,
     gaps: routeGaps[index].map(gap => {
-      const offset = gap.before.time - route.reading.start.time;
-      const duration = gap.after.time - gap.before.time;
-      const startsAt = elapsedTime(offset);
+      const elapsed = { from: gap.before.time - route.reading.start.time, to: gap.after.time - route.reading.start.time };
+      const duration = elapsed.to - elapsed.from;
+      const startsAt = elapsedTime(elapsed.from);
       const length = elapsedLabel(duration);
       return {
-        ...gap, offset, duration,
+        ...gap, elapsed, duration,
         label: `${length} gap at ${startsAt} elapsed`,
         option: `${length} · +${startsAt}`,
       };
@@ -37,6 +37,8 @@ export function SeasonRouteGapTimeline({ from, to, routes, routeGaps }: {
   }));
   const allGaps = lanes.flatMap(lane => lane.gaps);
   const selected = allGaps.find(gap => gap.id === selectedId);
+  const overlaps = overlappingGapIntervals(lanes[0].gaps.map(gap => gap.elapsed), lanes[1].gaps.map(gap => gap.elapsed));
+  const overlapDuration = overlaps.reduce((total, gap) => total + gap.to - gap.from, 0);
   const download = seasonRouteGapDownload({ from, to }, routes, routeGaps);
 
   return <section className="season-route-gap-timeline" aria-labelledby={headingId}>
@@ -61,11 +63,25 @@ export function SeasonRouteGapTimeline({ from, to, routes, routeGaps }: {
           <div className="shared-leg-range" aria-hidden="true"
             style={{ width: `${100 * lane.reading.elapsed / maximum}%`, backgroundColor: lane.colour }} />
           {lane.gaps.map(gap => <button type="button" key={gap.id} className="shared-leg-gap season-route-gap-band"
-            style={{ left: `${100 * gap.offset / maximum}%`, width: `${100 * gap.duration / maximum}%` }}
+            style={{ left: `${100 * gap.elapsed.from / maximum}%`, width: `${100 * gap.duration / maximum}%` }}
             aria-label={`${lane.label} · ${gap.label}`} aria-pressed={selectedId === gap.id} title={gap.label}
             onClick={() => setSelectedId(current => current === gap.id ? '' : gap.id)} />)}
         </div>
       </div>)}
+      {allGaps.length > 0 && <div className="season-route-gap-overlap" role="group" aria-label="GPS gap overlap">
+        <div className="season-route-gap-overlap-label">
+          <span>Both routes in a gap</span><span className="season-route-gap-finish">{elapsedTime(overlapDuration)} total</span>
+        </div>
+        <div className="shared-leg-track season-route-gap-track" aria-hidden="true">
+          {overlaps.map(({ from, to }) => <span key={from} className="season-route-gap-overlap-band"
+            style={{ left: `${100 * from / maximum}%`, width: `${100 * (to - from) / maximum}%` }} />)}
+        </div>
+        {overlaps.length > 0 && <details>
+          <summary>Overlap intervals</summary>
+          <ol>{overlaps.map(({ from, to }) => <li key={from}>{elapsedTime(from)} to {elapsedTime(to)}
+            <small>{elapsedLabel(to - from)}</small></li>)}</ol>
+        </details>}
+      </div>}
     </div>
     {allGaps.length > 0 ? <>
       <div className="compare-field season-route-gap-choice">

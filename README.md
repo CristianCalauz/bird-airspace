@@ -100,6 +100,8 @@ The **Change** column subtracts the first route’s readings from the second’s
 
 **GPS gaps by elapsed time** starts both routes at their own first crossing and uses the longer leg for the shared scale. Hatched bands show gaps longer than six hours. Select a band or use **Timeline gap** to see the UTC fixes on either side while keeping the two routes in the same order.
 
+The **Both routes in a gap** lane marks where those gaps overlap on the elapsed-time scale and shows their total duration. Expand **Overlap intervals** to see when each overlap starts and ends relative to the two crossings.
+
 Choose **Download GPS gaps CSV** in the timeline to export one row per gap in route order. Each row includes the bird and season, the UTC fixes, and the start, end and duration of the gap in milliseconds. The elapsed times are measured from that bird’s own start crossing. A pair with zero gaps produces a file with only the column headers.
 
 Choose **Download route comparison CSV** below the table for one row per selected route in table order. The file includes each bird and season, both UTC crossings and their longitudes, the latitude bounds and direction, and the full precision of the leg measurements. The second row gives the changes relative to the first in percentage points, kilometres, milliseconds and gaps. A route with zero observed time leaves its sampled distance and the pair’s distance change blank.

@@ -2,6 +2,12 @@
 
 Add the newest dated entry at the top. Record the change or question, what we tried, what the evidence showed, and the next step. Link the relevant commit, demo, screenshot, or benchmark so a future reader can trace the outcome.
 
+## 2026-12-01 — Highlight overlapping GPS gaps
+
+- **Overlap.** **Both routes in a gap** intersects Java’s gap intervals after aligning the start crossings at zero. The new lane shows the shared intervals and their total duration. **Overlap intervals** lists each elapsed range and its duration.
+- **Verification.** The two osprey seasons overlap six times for a total of 220,282,604 ms. The northbound stork and crane pair has one overlap of 18,907,142 ms. Desktop and 320-pixel Chrome matched an independent calculation for both pairs, swapped routes and a same-season pair. Unit tests checked touching boundaries. The gap CSV and PDF checks passed alongside 51 Java tests, 26 frontend tests and six packaged smoke checks. [Open the osprey comparison locally](http://localhost:8080/?left=first%2Flinus-b&right=more%2Fredrunner&chart=latitude-crossings&crossingSeason=osprey-autumn-2009&seasonLegMetric=coverage&seasonLegFrom=24.5&seasonLegTo=10&seasonLegCompare=osprey-autumn-2008&seasonLegCompareMap=1&seasonLegCompareTrack=osprey-2008%2Fosprey-74991&seasonLegCompareWith=osprey-2009%2Fosprey-74991#season-crossings)
+- **Next.** Export the overlapping intervals with exact elapsed endpoints and both routes’ corresponding UTC times.
+
 ## 2026-12-01 — Export the selected routes’ GPS gaps
 
 - **CSV.** **Download GPS gaps CSV** writes the timeline intervals using Java’s exact segment boundaries. Routes follow the comparison table and gaps follow UTC order within each route. Each row includes the start crossing, gap endpoints, elapsed offsets and duration. A gap-free pair produces the column headers.

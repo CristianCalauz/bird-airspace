@@ -1,4 +1,4 @@
-import type { CrossingDirection, CrossingLegMeasurement, DistancePoint, LatitudeCrossing, SeasonCrossingTrack } from './archive';
+import type { CrossingDirection, CrossingGap, CrossingLegMeasurement, DistancePoint, LatitudeCrossing, SeasonCrossingTrack } from './archive';
 import type { ReplaySide, ReplayTimes } from './comparisonLinks';
 import type { RouteWindow } from './routeProgress';
 
@@ -139,6 +139,23 @@ export function gapFixTimes({ from, to }: CrossingReplay, side: ReplaySide, time
     left: Math.min(from.times.left + elapsed, to.times.left),
     right: Math.min(from.times.right + elapsed, to.times.right),
   };
+}
+
+export function overlappingGapIntervals(first: readonly CrossingGap[], second: readonly CrossingGap[]): CrossingGap[] {
+  const overlaps: CrossingGap[] = [];
+  let left = 0;
+  let right = 0;
+  while (left < first.length && right < second.length) {
+    const firstGap = first[left];
+    const secondGap = second[right];
+    const from = Math.max(firstGap.from, secondGap.from);
+    const to = Math.min(firstGap.to, secondGap.to);
+    if (from < to) overlaps.push({ from, to });
+    // Gaps arrive in chronological order, so advance whichever one ends first.
+    if (firstGap.to <= secondGap.to) left++;
+    if (secondGap.to <= firstGap.to) right++;
+  }
+  return overlaps;
 }
 
 export function remainingLeg({ from, to }: CrossingReplay, times: ReplayTimes) {
