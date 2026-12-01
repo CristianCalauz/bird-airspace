@@ -26,6 +26,10 @@ const paqeSouthernFix = {
   cohort: 'kosova-2017', birdId: 'paqe', time: Date.parse('2018-01-31T11:00:06.000Z'),
   coordinates: [36.461723, -6.461472],
 };
+const centralOsprey = {
+  cohort: 'osprey-2008', birdId: 'osprey-74991', time: Date.parse('2008-11-30T15:00:00.000Z'),
+  coordinates: [14.53117, 9.686], altitudeM: 240,
+};
 const pairedQuery = new URLSearchParams({
   left: `${linusFirstFix.cohort}/${linusFirstFix.birdId}`,
   right: `${craneFirstFix.cohort}/${craneFirstFix.birdId}`,
@@ -271,6 +275,22 @@ async function checkWriterPool(writer) {
   }
 }
 
+async function checkAutumn2008Ospreys() {
+  const catalogue = await request('/api/season?cohort=osprey-2008');
+  assert.equal(catalogue.status, 200, 'the autumn 2008 osprey tracks ship in the atlas');
+  const { birds, observations } = await catalogue.json();
+  assert.deepEqual(birds.map(({ id, observations }) => [id, observations]), [
+    ['osprey-74990', 1135], ['osprey-74991', 1053], ['osprey-80938', 1575], ['osprey-81339', 1625], ['osprey-81340', 1517],
+  ]);
+  assert.equal(observations, 6905);
+  const { cohort, birdId, time } = centralOsprey;
+  await withReplaySession({ cohort, birdId, time }, async (path, id) => {
+    await withReplayStream(path, async next => {
+      assertStartingFix(await next(frame => frame.id === id), birdId, time, centralOsprey);
+    });
+  });
+}
+
 async function checkWriterComparison(platformWorkers) {
   const query = platformWorkers === undefined ? '' : `?platformWorkers=${platformWorkers}`;
   const response = await request('/api/replays/writer-comparison' + query, { method: 'POST' });
@@ -469,6 +489,7 @@ await checkBrowserAssets();
 await checkArchiveImports();
 if (values.paired) {
   await checkKosovaReplay();
+  await checkAutumn2008Ospreys();
   await checkPairedReplays();
   console.log(`Verified independent stork and crane streams and same-session crane recovery for ${new URL(pairedPath, base)}`);
 } else {

@@ -71,6 +71,8 @@ const MAP_LABELS: Record<MapRegion, MapLabel[]> = {
   'eastern-flyway': EASTERN_LABELS,
   'kosovo-flyway': [['KOSOVO', 20.86, 42.61], ...EASTERN_LABELS],
   'west-africa': WEST_AFRICA_LABELS,
+  'west-central-africa': [...WEST_AFRICA_LABELS, ['NIGER', 8.5, 17], ['CHAD', 18.5, 15],
+    ['NIGERIA', 8.1, 9.4], ['CAMEROON', 12.7, 5.4]],
   'baltic-flyway': BALTIC_LABELS,
 };
 
@@ -249,7 +251,7 @@ function fitRoutes(map: Map, archive: MapArchive, overlays?: HTMLDivElement | nu
   const { west, south, east, north } = archive.bounds;
   const { clientWidth, clientHeight } = map.getContainer();
   const padding = overlays && clientWidth < 560
-    ? { top: Math.min(overlays.offsetHeight + 24, clientHeight - 110), bottom: 46, left: 46, right: 46 }
+    ? { top: Math.min(overlays.offsetHeight + 24, clientHeight - 160), bottom: 96, left: 46, right: 46 }
     : 46;
   map.fitBounds([[west, south], [east, north]], { padding, duration: 0, maxZoom: 6 });
 }

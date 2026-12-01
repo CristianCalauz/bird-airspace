@@ -37,6 +37,10 @@ public class BirdAirspaceApplication {
     private static final MigrationLibrary.Season OSPREY_AUTUMN_2011 = new MigrationLibrary.Season(
             "osprey-autumn-2011", "Autumn 2011", "The osprey migration",
             "Follow four GPS-tagged ospreys from northern Germany to West Africa.", true, OSPREY, "west-africa", "unspecified");
+    private static final MigrationLibrary.Season OSPREY_AUTUMN_2008 = new MigrationLibrary.Season(
+            "osprey-autumn-2008", "Autumn 2008", "Five ospreys across the Sahara",
+            "Follow five GPS-tagged ospreys from northern Germany to West and Central Africa.",
+            false, OSPREY, "west-central-africa", "unspecified");
     private static final MigrationLibrary.Season CRANE_AUTUMN_2016 = new MigrationLibrary.Season(
             "crane-autumn-2016", "Autumn 2016", "The common crane migration",
             "Follow three GPS-tagged cranes from Lithuania through western Europe.", true, COMMON_CRANE, "baltic-flyway", "mean-sea-level");
@@ -55,6 +59,7 @@ public class BirdAirspaceApplication {
                 new Source("eastern-2016", "Eastern flyway", SPRING_2016, "data/storks-2016-east.csv"),
                 new Source("kosova-2017", "Kosovo to Tanzania", KOSOVA_AUTUMN_2017, "data/storks-2017-kosova.csv"),
                 new Source("osprey-2011", "Germany to West Africa", OSPREY_AUTUMN_2011, "data/ospreys-2011.csv"),
+                new Source("osprey-2008", "Germany to West and Central Africa", OSPREY_AUTUMN_2008, "data/ospreys-2008.csv"),
                 new Source("crane-2016", "Lithuania to western Europe", CRANE_AUTUMN_2016, "data/cranes-2016.csv"));
         try (var executor = Executors.newVirtualThreadPerTaskExecutor()) {
             long submittedAt = System.nanoTime();

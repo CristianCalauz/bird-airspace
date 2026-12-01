@@ -2,11 +2,19 @@
 
 Add the newest dated entry at the top. Record the change or question, what we tried, what the evidence showed, and the next step. Link the relevant commit, demo, screenshot, or benchmark so a future reader can trace the outcome.
 
+## 2026-12-01 — Follow five more ospreys across Africa
+
+- **Archive.** Added 6,905 fixes from five tags in the pinned Dryad version. Both osprey exports reproduced byte for byte. An independent check matched every retained position and altitude field, including 68 fixes with missing altitude. [Source and reproduction](../data/README.md#autumn-2008)
+- **Java.** The cohort imports on its own virtual thread and contributes ten pairs to the autumn 2008 analysis. The atlas now holds 72,641 fixes for 32 birds.
+- **Browser.** The archive’s same-time comparison opens Osprey 74991 in Chad and Osprey 80938 in Senegal. The recorded positions are 3,421 km apart at 15:00 UTC on 30 November 2008. [Local comparison](../README.md#bird-airspace)
+- **Phone.** The longer track-group name widened the selector beyond 320 pixels, and the Chad position fell under the projection controls. The selector now fits the available width and the shared map leaves room for its controls.
+- **Verification.** Matched all 6,905 fixes in the packaged Java responses. Chrome checked the featured fix, the import timeline, and both replay sessions on map and globe at desktop and phone widths. All 39 Java tests and six packaged smoke checks passed.
+
 ## 2026-12-01 — Share two independent replay times
 
 - **Sharing.** The existing link uses the shared slider’s target. **Use both current replay times** adds both last confirmed Java timestamps, captured together when the dialog opens. A released stream contributes its last confirmed frame. The link stays fixed while playback continues. [Local replay example](../README.md#bird-airspace)
 - **Restoration.** A new tab opens two paused Java sessions. History navigation within the same bird pair reuses both sessions and sends one paired seek with the two saved times. Two valid archive timestamps are required for this mode. A missing or out-of-range value restores the shared target.
-- **Verification.** Chrome reopened the stork and crane at different timestamps, then used Back and Forward on the same sessions. A UTC-aligned pair restored the saved dates and kept its shared UTC target for **Seek both**. Checked clipboard copy on desktop and manual selection at 320 pixels. All 39 Java tests and six packaged smoke checks passed.
+- **Verification.** Chrome reopened the stork and crane at different timestamps, then used Back and Forward on the same sessions. A UTC-aligned pair restored the saved dates and kept its shared UTC target for **Seek both**. Checked clipboard copy on desktop and manual selection at 320 pixels. All 39 Java tests and six packaged smoke checks passed. [GitHub Actions run](https://github.com/CristianCalauz/bird-airspace/actions/runs/46571395935)
 
 ## 2026-12-01 — Inspect and replay an altitude fix
 

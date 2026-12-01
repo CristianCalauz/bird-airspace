@@ -49,6 +49,8 @@ The sampled CSV has SHA-256 `0c8bf5fc14c665ab7f202c459545367b28865c9993e4be76f96
 
 Meyburg B U and Holte D (2022). *Wind effects on the long-distance migration of GPS-tracked adult ospreys (Pandion haliaetus) from Germany.* Dryad. The study’s data are CC0 1.0. [Dataset DOI](https://doi.org/10.5061/dryad.w6m905qt2) · [Dryad reuse terms](https://datadryad.org/publication_policy) · [Associated paper and UTC recording schedule](https://doi.org/10.1111/jav.03016)
 
+### Autumn 2011
+
 The **Germany to West Africa** group (`osprey-2011`) includes every valid hourly GPS fix for four selected tags from 1 August through 31 October 2011 UTC. Each selected tag has fixes in northern Germany and in West Africa during the same autumn window. Positions are sorted, deduplicated by tag and timestamp, and rounded to six decimal places. The same six-hour gap rule applies as for storks.
 
 | Tag | GPS fixes |
@@ -66,6 +68,25 @@ python data/prepare_ospreys.py osprey-dryad.zip data/ospreys-2011.csv
 ```
 
 Track overlap and journey comparisons include the osprey archive. Its daily NOAA fields cover the same dates as the archived tracks. [Historical wind](#historical-wind)
+
+### Autumn 2008
+
+The **Germany to West and Central Africa** group (`osprey-2008`) retains each valid GPS fix from 1 August through 30 November 2008 UTC for five additional ospreys. The same coordinate rounding and timestamp deduplication as autumn 2011 apply. The tracks diverge across Africa. Osprey 74991’s final retained fix is in Chad and Osprey 80938’s is in Senegal. The paper describes Chad as one of the study’s wintering locations. [Study results](https://doi.org/10.1111/jav.03016)
+
+| Tag | Retained fixes |
+| --- | ---: |
+| 74990 | 1,135 |
+| 74991 | 1,053 |
+| 80938 | 1,575 |
+| 81339 | 1,625 |
+| 81340 | 1,517 |
+| **Total** | **6,905** |
+
+Use the same pinned Dryad ZIP. The exporter verifies the checksums of the five source files. The resulting CSV has SHA-256 `a22739be37df420dd3b929bbc91f0e92ac34a2fc937c6a0aa84f47c6e829f7fe`.
+
+```sh
+python data/prepare_ospreys.py osprey-dryad.zip data/ospreys-2008.csv --cohort osprey-2008
+```
 
 ## Common cranes
 
@@ -90,7 +111,7 @@ The sampled CSV with GPS altitude has SHA-256 `93bb49d2a884b9752bf915e15e15a4622
 
 ## GPS altitude
 
-The osprey CSV retains `Altitude(m)` as `altitude_m`. Of the 6,331 fixes, 6,312 have numeric readings from 0 to 2,047 m, including 33 recorded zeros. The other 19 fixes retain their horizontal coordinates. The study uses tag altitude with atmospheric pressure levels above sea level, and the data dictionary gives metres without specifying a vertical datum. The atlas displays the reported altitude. Deriving height above terrain would require a separate ground elevation and a compatible vertical reference. [Dryad archive and data dictionary](https://doi.org/10.5061/dryad.w6m905qt2) · [Study methods](https://doi.org/10.1111/jav.03016)
+Both osprey CSVs retain `Altitude(m)` as `altitude_m`. In autumn 2011, 6,312 of 6,331 fixes have numeric readings from 0 to 2,047 m, including 33 recorded zeros. In autumn 2008, 6,837 of 6,905 fixes have readings from 2 to 2,044 m. The other fixes retain their horizontal coordinates. The study uses tag altitude with atmospheric pressure levels above sea level, and the data dictionary gives metres without specifying a vertical datum. The atlas displays the reported altitude. Deriving height above terrain would require a separate ground elevation and a compatible vertical reference. [Dryad archive and data dictionary](https://doi.org/10.5061/dryad.w6m905qt2) · [Study methods](https://doi.org/10.1111/jav.03016)
 
 The crane CSV uses Movebank’s `height-above-msl` field. For the altitude display, a retained fix needs a finite height, a reported horizontal dilution of precision (HDOP) above zero and below five, and at least four reported satellites. The cutoff follows the published crane study’s HDOP screen. HDOP describes horizontal GPS precision, so the retained altitudes remain tag estimates. [Movebank attribute definitions](https://www.movebank.org/cms/movebank-content/movebank-attribute-dictionary) · [Crane study methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC11474074/#s5) · [GPS measurement geometry](https://www.faa.gov/about/office_org/headquarters_offices/ato/service_units/techops/navservices/gnss/gps/howitworks)
 

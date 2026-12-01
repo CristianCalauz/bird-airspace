@@ -37,6 +37,11 @@ const FEATURED = [
     bird: 'Osprey 52029', cohort: 'osprey-2011', birdId: 'osprey-52029', time: Date.parse('2011-10-07T15:00:00.000Z'),
   },
   {
+    title: 'An osprey in Chad',
+    description: 'Open Osprey 74991’s last November fix, east of the other four tracks in the 2008 group.',
+    bird: 'Osprey 74991', cohort: 'osprey-2008', birdId: 'osprey-74991', time: Date.parse('2008-11-30T15:00:00.000Z'),
+  },
+  {
     title: 'A crane reaches Spain',
     description: 'Open the first retained fix in Spain for a crane tracked from Lithuania.',
     bird: 'Crane 15015', cohort: 'crane-2016', birdId: 'crane-15015', time: Date.parse('2016-11-29T06:30:34.000Z'),
