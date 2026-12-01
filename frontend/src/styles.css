@@ -71,6 +71,14 @@ svg { flex-shrink: 0; }
 .altitude-key { display: grid; }
 .altitude-key-scale { display: flex; flex-wrap: wrap; align-items: center; gap: .28rem .8rem; }
 .wind-key > span { color: var(--muted); }
+.wind-position-readings { flex: 1 0 100%; min-width: 0; margin-top: .2rem; padding-top: .45rem; border-top: 1px solid var(--line); }
+.wind-position-heading { display: flex; flex-wrap: wrap; gap: .15rem .6rem; align-items: baseline; }
+.wind-position-heading span, .wind-position-reading dd span { color: var(--muted); font-size: .8rem; }
+.wind-position-readings dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: .32rem; margin: .4rem 0 0; }
+.wind-position-reading { display: grid; gap: .2rem; padding: .45rem .55rem; border: 1px solid var(--line); border-radius: .35rem; background: var(--panel); }
+.wind-position-reading dt { display: flex; align-items: center; gap: .38rem; font-weight: 650; }
+.wind-position-reading dt i { width: .6rem; height: .6rem; border: 2px solid; border-radius: 50%; flex-shrink: 0; }
+.wind-position-reading dd { display: flex; flex-wrap: wrap; gap: .1rem .55rem; align-items: baseline; margin: 0; }
 :is(.ground-speed-reading, .altitude-reference) { display: flex; flex-wrap: wrap; align-items: center; gap: .32rem .5rem; color: var(--muted); }
 :is(.ground-speed-reading, .altitude-reference) strong { display: flex; align-items: center; gap: .35rem; color: var(--ink); }
 :is(.ground-speed-reading, .altitude-reference) i { width: .65rem; height: .65rem; border: 1px solid #29413d66; border-radius: 50%; }

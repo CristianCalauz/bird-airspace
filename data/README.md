@@ -180,6 +180,8 @@ The 2.5° grid spacing corresponds to roughly 280 km north to south and 140–28
 
 In paired replay, each separate map uses the UTC date of its own replay clock. The shared map shows one field and follows the selected bird’s date. Each legend identifies the UTC day and pressure level of the arrows.
 
+The readings below the legend round each usable replay longitude and latitude to the nearest 2.5° grid point, using the same rule as Java’s wind charts. They use the field already served for that map’s date. The ring marks the model coordinates, and the label identifies whether placement used a GPS fix or an estimated position. GPS gaps, tracks outside their time range, and locations outside the bundled field have no reading.
+
 Regenerate the 239,433 bundled vectors with Python 3.12. The script downloads the daily zonal (`uwnd`) and meridional (`vwnd`) subsets from NOAA, checks the dates and grid axes, and writes both components to three decimal places. For a range spanning two calendar years, it requests each year’s slice and writes the fields in UTC date order.
 
 ```sh

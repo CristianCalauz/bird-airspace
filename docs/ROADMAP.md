@@ -527,6 +527,11 @@ The local build now includes all 15 white storks and 28,249 retained fixes from 
 - Bundle NOAA daily winds at 850 hPa for all 122 UTC dates, using the same regional grid as the 2011 osprey archive. Enable the map overlay, daily and along-track charts, and wind during stopovers. [Historical wind](../data/README.md#historical-wind)
 - **Release check.** Match every field and route sample to NOAA and the archived fixes. Check both birds’ map dates and the shared wind selector while their Java replays stay connected at desktop and phone widths.
 
+## v1.93 — Read the winds near replay positions
+
+- Show the nearest model grid point, wind speed and downwind bearing beside each active replay position. Mark the model point with a ring in the route colour. Use the selected wind field for both readings on the shared map and the individual dates on separate maps.
+- **Release check.** Match browser readings to the Java wind fields and the live frames. Compare separate and shared dates, GPS gaps, and map and globe at desktop and phone widths.
+
 ## Frontend and deployment
 
 Use **React, TypeScript, Vite, and MapLibre GL JS**. React handles the timeline, filters, and bird inspector. MapLibre handles the basemap, trails, and moving markers with GeoJSON layers. Update the map layers directly between frames so the React interface only renders when its visible state changes. [Vite guide](https://vite.dev/guide/) · [MapLibre route animation example](https://maplibre.org/maplibre-gl-js/docs/examples/animate-a-point-along-a-route/)

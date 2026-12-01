@@ -8,7 +8,7 @@ import type { PositionFocus } from './comparisonLinks';
 import { GROUND_SPEED_BANDS, type GroundSpeedReading } from './groundSpeed';
 import { UTC_DAY_MS } from './replay';
 import { chunkRoute, routeInWindow, routeProgress } from './routeProgress';
-import { WIND_BANDS, windArrows } from './wind';
+import { formatWindVector, WIND_BANDS, windArrows, windGrid } from './wind';
 import 'maplibre-gl/dist/maplibre-gl.css';
 
 const EMPTY: FeatureCollection = { type: 'FeatureCollection', features: [] };
@@ -186,6 +186,16 @@ function fixes(archive: MapArchive, positions: Record<string, Position>, selecte
     });
   }
   return { type: 'FeatureCollection', features };
+}
+
+const WIND_POSITION_UNAVAILABLE: Partial<Record<Position['phase'], string>> = {
+  waiting: 'Before the first GPS fix',
+  gap: 'Position unknown during a GPS gap',
+  ended: 'The GPS track has ended',
+};
+
+function gridCoordinates(longitude: number, latitude: number) {
+  return `${Math.abs(latitude)}° ${latitude < 0 ? 'S' : 'N'}, ${Math.abs(longitude)}° ${longitude < 0 ? 'W' : 'E'}`;
 }
 
 type AltitudeFix = Feature<Point, { birdId: string; colour: string; altitudeM: number; time: number }>;
@@ -505,6 +515,15 @@ export function MigrationMap({ archive, positions, selected, onSelect, projectio
         paint: { 'circle-radius': 9, 'circle-opacity': 0, 'circle-stroke-color': '#f7fff6', 'circle-stroke-width': 2 },
       });
       addRouteDirection(map, tracks, directionLayers);
+      map.addSource('wind-sample-sites', { type: 'geojson', data: EMPTY });
+      map.addLayer({
+        id: 'wind-sample-sites', type: 'circle', source: 'wind-sample-sites',
+        layout: { 'circle-sort-key': ['-', ['get', 'radius']] },
+        paint: {
+          'circle-radius': ['get', 'radius'], 'circle-opacity': 0,
+          'circle-stroke-color': ['get', 'colour'], 'circle-stroke-width': 1.8,
+        },
+      });
       map.addSource('fixes', { type: 'geojson', data: EMPTY });
       map.addLayer({
         id: 'fix-markers', type: 'circle', source: 'fixes',
@@ -726,10 +745,34 @@ export function MigrationMap({ archive, positions, selected, onSelect, projectio
   }, [dailyWind, windDay]);
 
   const windField = dailyWind?.field;
+  const sampleWind = useMemo(() => windField ? windGrid(windField) : undefined, [windField]);
+  const windPositions = sampleWind ? positions : undefined;
+  const windReadings = useMemo(() => {
+    if (!sampleWind || !windPositions) return [];
+    return archive.tracks.filter(track => selected === undefined || track.id === selected).map(track => {
+      const position = windPositions[track.id];
+      const phase = position?.phase ?? 'waiting';
+      const vector = position?.phase === 'recorded' || position?.phase === 'estimated'
+        ? sampleWind(position.coordinates) : undefined;
+      return { id: track.id, name: track.name, colour: track.colour, phase, vector };
+    });
+  }, [archive.tracks, sampleWind, selected, windPositions]);
+
   useEffect(() => {
     const source = mapRef.current?.getSource<GeoJSONSource>('wind');
     if (ready && source) source.setData(windField ? windArrows(windField) : EMPTY);
   }, [ready, windField]);
+
+  useEffect(() => {
+    if (!readyMap || readyMap !== mapRef.current) return;
+    const source = readyMap.getSource<GeoJSONSource>('wind-sample-sites');
+    const features = windReadings.flatMap<Feature<Point>>(({ vector, colour }, index) => vector ? [{
+      type: 'Feature',
+      geometry: { type: 'Point', coordinates: [vector.longitude, vector.latitude] },
+      properties: { colour, radius: index === 1 && vector === windReadings[0].vector ? 13 : 9 },
+    }] : []);
+    source?.setData({ type: 'FeatureCollection', features });
+  }, [readyMap, windReadings]);
 
   useEffect(() => {
     const source = mapRef.current?.getSource<GeoJSONSource>('daily-movement');
@@ -902,6 +945,19 @@ export function MigrationMap({ archive, positions, selected, onSelect, projectio
           {WIND_BANDS.map(band => <span key={band.minimum}>
             <i aria-hidden="true" style={{ background: band.colour }} />{band.label}
           </span>)} <span>m/s</span>
+        </div>
+        <div className="wind-position-readings" role="group" aria-label="Wind near replay positions">
+          <div className="wind-position-heading"><strong>Wind near replay positions</strong>
+            <span>Rings mark the sampled grid points</span></div>
+          <dl>
+            {windReadings.map(({ id, name, colour, phase, vector }) => <div className="wind-position-reading" key={id}>
+              <dt><i aria-hidden="true" style={{ borderColor: colour }} />{name}</dt>
+              <dd>{vector ? <>
+                <strong>{formatWindVector(vector)}</strong>
+                <span>{gridCoordinates(vector.longitude, vector.latitude)} · {phase === 'estimated' ? 'Estimated position' : 'GPS fix'}</span>
+              </> : <span>{WIND_POSITION_UNAVAILABLE[phase] ?? 'Outside the daily wind grid'}</span>}</dd>
+            </div>)}
+          </dl>
         </div>
       </> : dailyWind ? <>
         <span role="status">Wind data couldn’t load. <time dateTime={dailyWind.day}>{dailyWind.day}</time> UTC</span>

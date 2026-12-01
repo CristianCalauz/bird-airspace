@@ -2,12 +2,18 @@
 
 Add the newest dated entry at the top. Record the change or question, what we tried, what the evidence showed, and the next step. Link the relevant commit, demo, screenshot, or benchmark so a future reader can trace the outcome.
 
+## 2026-12-01 — Read the winds near replay positions
+
+- **Map.** Added local wind speeds, downwind bearings, and model coordinates below the wind legend. Rings use each bird’s colour and nest when both positions round to the same grid point. [Osprey replay](../README.md#bird-airspace)
+- **Sampling.** The readings reuse the wind field Java already serves for each map. The shared map keeps both birds’ positions when the selected wind date changes. A GPS gap or a position outside the field gives a reason in place of a reading. [Sampling method](../data/README.md#historical-wind)
+- **Verification.** Matched the speeds, bearings, and grid coordinates to the Java responses and live replay frames. Chrome checked separate dates, the shared map and globe, coincident grid points, GPS gaps, and out-of-grid positions at desktop and 320-pixel widths. The same two replay streams stayed open through the map changes. All 39 Java tests and six packaged smoke checks passed.
+
 ## 2026-12-01 — Add historical winds to the 2008 osprey routes
 
 - **Data.** Exported 50,508 NOAA daily vectors at 850 hPa from August through November. The 2008 and 2011 files reproduced byte for byte. The same grid covers both the Senegal and Chad endpoints. [Grid, source, and checksums](../data/README.md#historical-wind)
 - **Java.** Matched all 122 fields, 604 daily route samples, 142 along-track samples, and 209 readings across 54 stopovers to the vectors and GPS fixes.
 - **Browser.** Seeking Osprey 80938 changes its wind date while Osprey 74991 stays paused. The shared map can follow either bird’s date. A link with both current replay times also restores the wind source. [Local wind comparison](../README.md#bird-airspace)
-- **Verification.** Chrome checked independent wind dates, wind request recovery, map and globe views, stopover charts, and share links at desktop and 320-pixel widths. Both Java replay sessions stayed connected. All 39 Java tests and six packaged replay smoke checks passed.
+- **Verification.** Chrome checked independent wind dates, wind request recovery, map and globe views, stopover charts, and share links at desktop and 320-pixel widths. Both Java replay sessions stayed connected. All 39 Java tests and six packaged replay smoke checks passed. [GitHub Actions run](https://github.com/CristianCalauz/bird-airspace/actions/runs/46574566559)
 
 ## 2026-12-01 — Follow five more ospreys across Africa
 

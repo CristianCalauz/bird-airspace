@@ -9,11 +9,26 @@ export const WIND_BANDS = [
 
 const speedFormat = new Intl.NumberFormat('en-GB', { maximumFractionDigits: 1 });
 const compass = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
+const CALM_THRESHOLD_MS = 0.25;
 
 export function formatWind(speedMs: number, towardDegrees: number | null): string {
   if (towardDegrees === null) return 'Calm wind · under 0.25 m/s';
   const direction = compass[Math.round(towardDegrees / 45) % compass.length];
   return `${speedFormat.format(speedMs)} m/s toward ${direction}`;
+}
+
+type WindVector = WindField['vectors'][number];
+
+export function windGrid({ vectors, gridDegrees }: WindField) {
+  const grid = new Map(vectors.map(vector => [`${vector.longitude},${vector.latitude}`, vector]));
+  const round = (coordinate: number) => Math.round(coordinate / gridDegrees) * gridDegrees;
+  return ([longitude, latitude]: [number, number]) => grid.get(`${round(longitude)},${round(latitude)}`);
+}
+
+export function formatWindVector({ eastward, northward }: WindVector): string {
+  const speed = Math.hypot(eastward, northward);
+  const toward = speed < CALM_THRESHOLD_MS ? null : (Math.atan2(eastward, northward) * 180 / Math.PI + 360) % 360;
+  return formatWind(speed, toward);
 }
 
 type WindArrow = { speed: number; overview: boolean };
@@ -23,7 +38,7 @@ export function windArrows(field: WindField): FeatureCollection<MultiLineString,
   const overviewSpacing = field.gridDegrees * 2;
   for (const { longitude, latitude, eastward, northward } of field.vectors) {
     const speed = Math.hypot(eastward, northward);
-    if (speed < 0.25) continue;
+    if (speed < CALM_THRESHOLD_MS) continue;
 
     const east = eastward / speed;
     const north = northward / speed;

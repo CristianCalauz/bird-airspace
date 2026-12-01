@@ -22,6 +22,8 @@ The Autumn 2008 osprey group follows five birds from northern Germany. Compare O
 
 Daily winds cover the 2008 osprey archive from August through November. Compare the regional winds at both destinations and see where the wind component points with or against each bird’s route. [Open the 2008 osprey wind comparison](http://localhost:8080/?left=osprey-2008%2Fosprey-74991&right=osprey-2008%2Fosprey-80938&chart=along-track-wind&align=calendar&view=streams&layer=wind&layout=shared&replayAt=2008-11-30T15%3A00%3A00.000Z#paired-replay)
 
+Below the wind legend, **Wind near replay positions** shows the speed and downwind bearing at each bird’s nearest model grid point. The map rings match the birds’ colours. On the shared map, both readings use the selected wind date. [Sampling method](data/README.md#historical-wind)
+
 Turn on **Ground speed** to colour the selected bird’s archived route by average kilometres per hour between consecutive fixes. The map leaves GPS gaps open, and the legend shows the average for the current interval. **Share journey** saves the layer. [Linus B at Gibraltar with ground speed](http://localhost:8080/?cohort=first&bird=linus-b&at=2018-09-12T14%3A00%3A32.000Z&layer=speed) · [Sampling method](data/README.md#ground-speed)
 
 In **Compare journeys**, choose **Ground speed** to compare daily averages by calendar date or days since the first fix. The sample list gives the hours covered and opens the first contributing interval on the speed map. [Linus B and Crane 15015 at the same stage of migration](http://localhost:8080/?left=first%2Flinus-b&right=crane-2016%2Fcrane-15015&chart=ground-speed&align=elapsed#comparison-title)
