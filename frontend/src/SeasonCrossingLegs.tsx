@@ -1,5 +1,5 @@
 import { Download, Map, Palette, Play } from 'lucide-react';
-import { lazy, Suspense, useCallback, useId, useState } from 'react';
+import { lazy, Suspense, useCallback, useId, useMemo, useRef, useState } from 'react';
 import type { CrossingDirection, SeasonCrossingTrack } from './archive';
 import type { SeasonRankingSelection } from './comparisonLinks';
 import { coverageLabel, elapsedLabel, latitudeLabel, pairedCrossingLeg, type CrossingReplay } from './crossingSamples';
@@ -22,6 +22,8 @@ export function SeasonCrossingLegs({ tracks, season, direction, latitude, metric
 }) {
   const legId = useId();
   const mapId = useId();
+  const cutoffId = useId();
+  const cutoffControl = useRef<HTMLInputElement>(null);
   const [chosenIndex, setChosenIndex] = useState<number>();
   const marks = tracks[0]?.crossings ?? [];
   const options = marks.slice(0, -1);
@@ -33,7 +35,7 @@ export function SeasonCrossingLegs({ tracks, season, direction, latitude, metric
   const to = marks[index + 1]?.latitude;
   const ranking = from !== undefined && to !== undefined ? { season, metric, from, to } : undefined;
   const distanceMetric = metric === 'distance';
-  const rows = tracks.flatMap(track => {
+  const rows = useMemo(() => tracks.flatMap(track => {
     const start = track.crossings[index]?.crossing;
     const finish = track.crossings[index + 1];
     const leg = finish?.legFromPrevious;
@@ -41,20 +43,24 @@ export function SeasonCrossingLegs({ tracks, season, direction, latitude, metric
     const elapsed = finish.crossing.time - start.time;
     const coverage = leg.observedMillis / elapsed;
     return [{ ...track, start, finish: finish.crossing, leg, elapsed, coverage, value: distanceMetric ? leg.km : coverage }];
-  }).sort((first, second) => second.value - first.value || first.name.localeCompare(second.name));
+  }).sort((first, second) => second.value - first.value || first.name.localeCompare(second.name)), [tracks, index, distanceMetric]);
   const linkedMap = linkedIndex >= 0 ? initialRanking?.map : undefined;
   const [selection, setSelection] = useState(() =>
     linkedMap?.tracks.filter(track => rows.some(row => row.track === track)).slice(0, 2) ?? []);
   const [showMap, setShowMap] = useState(() => Boolean(linkedMap && rows.length));
   const [colourByCoverage, setColourByCoverage] = useState(() => Boolean(linkedMap?.coverage));
+  const [minCoverage, setMinCoverage] = useState(() => linkedMap?.minCoverage ?? 0);
   const linkedGap = linkedMap?.gapId;
   const [gapId, setGapId] = useState(() => selection.some(track => linkedGap?.startsWith(`${track}/`)) ? linkedGap : undefined);
   const toggleTrack = useCallback((track: string) => {
     setSelection(current => current.includes(track) ? current.filter(key => key !== track)
       : current.length < 2 ? [...current, track] : current);
   }, []);
-  const sharedMap = showMap && rows.length > 0 ? { tracks: selection, gapId, coverage: colourByCoverage } : undefined;
-  const routeColours = sharedMap?.coverage ? Object.fromEntries(rows.map(row => [row.track, seasonLegCoverageColour(row.coverage)])) : undefined;
+  const visibleTracks = useMemo(() => minCoverage > 0
+    ? rows.filter(row => row.coverage >= minCoverage / 100).map(row => row.track) : undefined, [rows, minCoverage]);
+  const sharedMap = showMap && rows.length > 0 ? { tracks: selection, gapId, coverage: colourByCoverage, minCoverage } : undefined;
+  const routeColours = useMemo(() => showMap && colourByCoverage
+    ? Object.fromEntries(rows.map(row => [row.track, seasonLegCoverageColour(row.coverage)])) : undefined, [rows, showMap, colourByCoverage]);
   const download = ranking && seasonLegSummaryDownload(ranking, rows);
   const maximum = distanceMetric ? rows[0]?.value || 1 : 1;
   const left = rows.find(row => row.track === selection[0]);
@@ -106,6 +112,23 @@ export function SeasonCrossingLegs({ tracks, season, direction, latitude, metric
       {rows.length === 0 && ' Choose another season or change the latitudes.'}</p>
     {rows.length > 0 && <div id={mapId}>
       {showMap && ranking && <Suspense fallback={<p className="comparison-note" role="status">Loading the leg map…</p>}>
+        <div className="season-leg-filter">
+          <div className="season-leg-filter-field">
+            <label htmlFor={cutoffId}>Minimum GPS coverage</label>
+            <div className="season-leg-filter-range">
+              <input ref={cutoffControl} id={cutoffId} type="range" min={0} max={100} value={minCoverage} aria-valuetext={`${minCoverage}%`}
+                onChange={event => setMinCoverage(Number(event.target.value))} />
+              <span aria-hidden="true">{minCoverage}%</span>
+            </div>
+          </div>
+          <div className="season-leg-filter-result">
+            <p role="status">Showing {visibleTracks?.length ?? rows.length} of {rows.length} measured routes.</p>
+            {minCoverage > 0 && <button className="atlas-action" type="button" onClick={() => {
+              setMinCoverage(0);
+              cutoffControl.current?.focus();
+            }}>Clear coverage filter</button>}
+          </div>
+        </div>
         {routeColours && <div className="season-leg-coverage-key" role="group" aria-label="Leg GPS coverage colours">
           <strong>Leg GPS coverage</strong>
           <div className="coverage-bands">
@@ -114,7 +137,8 @@ export function SeasonCrossingLegs({ tracks, season, direction, latitude, metric
           </div>
         </div>}
         <LegMap key={index} season={season} direction={direction} from={ranking.from} to={ranking.to}
-          selected={selection} onToggle={toggleTrack} gapId={gapId} onGapChange={setGapId} routeColours={routeColours} />
+          selected={selection} onToggle={toggleTrack} gapId={gapId} onGapChange={setGapId}
+          routeColours={routeColours} visibleTracks={visibleTracks} />
       </Suspense>}
     </div>}
     {rows.length > 0 && <>
@@ -139,6 +163,7 @@ export function SeasonCrossingLegs({ tracks, season, direction, latitude, metric
               <span>{distanceMetric ? `${percentage} GPS coverage` : distance}</span>
               <span>{elapsedLabel(elapsed)} elapsed</span>
               <span>{leg.gapCount} {leg.gapCount === 1 ? 'GPS gap' : 'GPS gaps'}</span>
+              {showMap && visibleTracks && !visibleTracks.includes(track) && <span>Below map cutoff</span>}
             </p>
             <span className="crossing-leg-bar" aria-hidden="true"><i style={{ width: `${100 * value / maximum}%` }} /></span>
           </li>;

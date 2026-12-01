@@ -784,6 +784,11 @@ The local build now includes all 15 white storks and 28,249 retained fixes from 
 - Colour each sampled route using its whole-leg GPS coverage. Add a four-band key and matching ranking swatches, and keep the gap markers and route selection readable.
 - **Release check.** Match all eight autumn stork colours to Java’s measurements. Check the camera and geometry while switching the overlay and ranking order, then reopen a shared coverage map on desktop and phone.
 
+## v2.44 — Filter the season map by GPS coverage
+
+- Add a coverage cutoff and a live count of matching routes using each measured leg’s unrounded GPS coverage. Keep the ranking and paired replay selection available at every cutoff. Share the cutoff with the map and fit the camera to the matching routes on demand.
+- **Release check.** Check all eight autumn stork routes at 0%, six at 75%, and one at 100%. Verify the empty state with the osprey routes and restore both with **Clear coverage filter**.
+
 ## Frontend and deployment
 
 Use **React, TypeScript, Vite, and MapLibre GL JS**. React handles the timeline, filters, and bird inspector. MapLibre handles the basemap, trails, and moving markers with GeoJSON layers. Update the map layers directly between frames so the React interface only renders when its visible state changes. [Vite guide](https://vite.dev/guide/) · [MapLibre route animation example](https://maplibre.org/maplibre-gl-js/docs/examples/animate-a-point-along-a-route/)

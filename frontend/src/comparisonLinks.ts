@@ -17,7 +17,7 @@ export type SeasonRankingSelection = {
   metric: 'distance' | 'coverage';
   from: number;
   to: number;
-  map?: { tracks: string[]; gapId?: string; coverage?: boolean };
+  map?: { tracks: string[]; gapId?: string; coverage?: boolean; minCoverage?: number };
 };
 export type ComparisonSelection = {
   left: string;
@@ -136,7 +136,10 @@ function readSeasonRanking(query: URLSearchParams, cohorts: Cohort[], direction:
   const time = unsignedInteger(stamp);
   const gapId = tracks.includes(requestedGap.slice(0, separator)) && Number.isFinite(time) && String(time) === stamp
     ? requestedGap : undefined;
-  return { ...ranking, map: { tracks, gapId, coverage: query.get('seasonLegColours') === 'coverage' } };
+  const minimum = unsignedInteger(query.get('seasonLegMinCoverage') ?? '');
+  return { ...ranking, map: {
+    tracks, gapId, coverage: query.get('seasonLegColours') === 'coverage', minCoverage: minimum <= 100 ? minimum : undefined,
+  } };
 }
 
 function requestedComparison(search: string) {
@@ -269,6 +272,7 @@ export function comparisonUrl(selection: ComparisonSelection & { alignment: Alig
       ranking.map.tracks.forEach(track => url.searchParams.append('seasonLegTrack', track));
       if (ranking.map.gapId) url.searchParams.set('seasonLegGap', ranking.map.gapId);
       if (ranking.map.coverage) url.searchParams.set('seasonLegColours', 'coverage');
+      if (ranking.map.minCoverage) url.searchParams.set('seasonLegMinCoverage', String(ranking.map.minCoverage));
     }
   }
   if (selection.metric === 'separation' && selection.coverage) url.searchParams.set('coverage', selection.coverage);

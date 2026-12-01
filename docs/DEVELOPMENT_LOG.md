@@ -2,6 +2,13 @@
 
 Add the newest dated entry at the top. Record the change or question, what we tried, what the evidence showed, and the next step. Link the relevant commit, demo, screenshot, or benchmark so a future reader can trace the outcome.
 
+## 2026-12-01 — Filter the season map by GPS coverage
+
+- **Cutoff.** The slider uses the unrounded fraction of each leg covered by GPS observations. Adjusting it updates the existing map layers, including endpoints and gap markers. For the autumn 2018 stork leg from 40° N to 38° N, six of eight routes meet 75% and Linus A alone meets 100%. [Autumn storks at 75%](http://localhost:8080/?left=first%2Flinus-b&right=more%2Fredrunner&chart=latitude-crossings&latitude=40&toLatitude=38&crossingSeason=autumn-2018&seasonLegMetric=coverage&seasonLegFrom=40&seasonLegTo=38&seasonLegMap=1&seasonLegColours=coverage&seasonLegMinCoverage=75#season-crossings)
+- **Replay and sharing.** The ranking flags routes below the cutoff and preserves the replay selection and CSV. Shares save the cutoff, and **Fit season legs** frames the matching birds.
+- **Verification.** Chrome at 1,440 and 320 pixels matched route lines and endpoints to Java’s readings, restored shared cutoffs, and cleared a cutoff that hid both osprey routes. All 51 Java tests, 14 frontend tests, and six packaged smoke checks passed.
+- **Next.** Surface a route’s coverage and sampled distance on the map so readers can inspect its measurements without scrolling to the ranking.
+
 ## 2026-12-01 — Compare GPS coverage on the season map
 
 - **Map.** **Colour by GPS coverage** uses the observed share of elapsed time from Java’s leg measurements. The four bands use cutoffs at 50%, 75%, and 90%. Ranking swatches use the same bands, and selecting a route thickens its line. [Autumn 2018 coverage map](http://localhost:8080/?left=first%2Flinus-b&right=more%2Fredrunner&chart=latitude-crossings&latitude=40&toLatitude=38&crossingSeason=autumn-2018&seasonLegMetric=coverage&seasonLegFrom=40&seasonLegTo=38&seasonLegMap=1&seasonLegColours=coverage#season-crossings)
