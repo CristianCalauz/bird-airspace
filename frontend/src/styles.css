@@ -439,6 +439,12 @@ svg { flex-shrink: 0; }
 .season-coverage-comparison-body select { width: 100%; min-width: 0; }
 .season-coverage-comparison-actions { display: flex; flex-wrap: wrap; gap: .35rem; margin-top: .5rem; }
 .season-coverage-comparison-actions button[aria-pressed="true"] { border-color: #a1beab; background: #dfeee2; color: var(--accent); }
+.season-comparison-map-panel { margin-block: .65rem .75rem; }
+.season-comparison-map-panel h4 { margin: 0 0 .4rem; color: var(--accent); font-size: .88rem; }
+.season-comparison-map-controls { display: flex; flex-wrap: wrap; gap: .35rem; }
+.season-comparison-map-controls button { max-width: 100%; text-align: left; }
+.season-comparison-map-controls button[aria-pressed="true"] { border-color: #a1beab; background: #dfeee2; }
+.season-comparison-map-swatch { display: grid; place-items: center; flex: 0 0 1.55rem; height: 1.1rem; border-radius: .25rem; background: #273d42; }
 .season-coverage-comparison-table { width: 100%; table-layout: fixed; border: 1px solid var(--line); border-radius: .45rem; border-spacing: 0; text-align: center; overflow-wrap: anywhere; font-size: .82rem; }
 .season-coverage-comparison-table :is(th, td) { padding: .38rem .32rem; }
 .season-coverage-comparison-table thead th { background: #e5efe4; }
@@ -945,6 +951,7 @@ svg { flex-shrink: 0; }
 }
 
 @media (max-width: 460px) {
+  .season-comparison-map .maplibregl-ctrl-bottom-left { bottom: 2rem; }
   .crossing-leg-detail { display: block; margin-inline-start: 0; }
   .frame-timeline-track i[data-kind="playing"], .frame-spacing-track i { width: 1px; }
   .archive-import-axis { margin-left: 0; }

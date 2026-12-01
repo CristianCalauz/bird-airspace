@@ -2,6 +2,13 @@
 
 Add the newest dated entry at the top. Record the change or question, what we tried, what the evidence showed, and the next step. Link the relevant commit, demo, screenshot, or benchmark so a future reader can trace the outcome.
 
+## 2026-12-01 — Compare two seasons on a shared map
+
+- **Map.** Both seasons share one map for the selected latitude leg and direction. Solid and dashed routes distinguish the seasons, and the map uses the same crossing fixes and GPS gaps as the ranking map. The season buttons toggle visibility, and **Fit visible routes** frames the displayed route sets.
+- **Loading.** Opening the map starts two independent requests to Java’s asynchronous season routes endpoint for the exact latitude bounds. Closing it or changing the interval cancels unfinished browser requests. If one request fails, visitors can view the other season and retry the failed request.
+- **Verification.** Desktop and 320-pixel Chrome matched the routes, crossing markers, and gaps to Java’s responses. The osprey leg from 24.5° N to 10° N showed two routes per season. Checks covered season visibility, camera fitting, changing legs and seasons, retrying one season, and empty data. The existing ranking map and GPS gap checks also passed, along with 51 Java tests, 19 frontend tests, and six packaged smoke checks.
+- **Next.** Save the comparison map in shared season links.
+
 ## 2026-12-01 — Open ranked legs from the change chart
 
 - **Navigation.** **View leg** selects the primary season’s latitude interval and moves focus to its ranking heading. The measured leg opens its route map, and the chart marks the active interval.

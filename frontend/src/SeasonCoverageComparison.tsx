@@ -1,11 +1,16 @@
 import { Download } from 'lucide-react';
-import { useEffect, useId, useState, type CSSProperties } from 'react';
+import { lazy, Suspense, useEffect, useId, useState, type CSSProperties } from 'react';
 import { loadSeasonCrossings, type CrossingDirection, type MigrationSeason, type SeasonCrossingTrack } from './archive';
 import { latitudeLabel, seasonLegReading, type CrossingReference } from './crossingSamples';
 import { seasonCoverageChangesDownload, seasonCoverageComparisonDownload } from './legSummary';
 import { SeasonCoverageBreakdown } from './SeasonCoverageBreakdown';
 import { SeasonCoverageChanges } from './SeasonCoverageChanges';
 import { SEASON_HEATMAP_BANDS, seasonLegCoverageBandIndex, seasonLegCoverageChanges, seasonLegCoverageCounts } from './seasonLegCoverage';
+
+const ComparisonMap = lazy(() => import('./SeasonComparisonMap').then(
+  module => ({ default: module.SeasonComparisonMap }),
+  () => ({ default: () => <p className="comparison-note" role="status">The comparison map couldn’t load.</p> }),
+));
 
 type Leg = { from: number; to: number };
 type CoverageComparison = {
@@ -27,8 +32,15 @@ function legCoverage(season: MigrationSeason, tracks: SeasonCrossingTrack[], { f
   return { season, total, summary: { measured: total - counts[seasonLegCoverageBandIndex(undefined)].count, counts } };
 }
 
-function ComparisonResults({ primary, comparison, tracks, legs, direction, customLatitudes, showChanges, onChangeView, activeLeg, onViewLeg }:
-  CoverageComparison & { comparison: MigrationSeason; showChanges: boolean; onChangeView: (show: boolean) => void }) {
+function ComparisonResults({ primary, comparison, tracks, legs, direction, customLatitudes,
+  showChanges, onChangeView, showMap, onToggleMap, activeLeg, onViewLeg }: CoverageComparison & {
+    comparison: MigrationSeason;
+    showChanges: boolean;
+    onChangeView: (show: boolean) => void;
+    showMap: boolean;
+    onToggleMap: () => void;
+  }) {
+  const mapId = useId();
   const [comparedTracks, setComparedTracks] = useState<SeasonCrossingTrack[] | 'failed'>();
   const [attempt, setAttempt] = useState(0);
   const seasonId = comparison.id;
@@ -57,6 +69,7 @@ function ComparisonResults({ primary, comparison, tracks, legs, direction, custo
   }));
   const download = seasonCoverageComparisonDownload(direction, rows);
   const changesDownload = showChanges ? seasonCoverageChangesDownload(direction, rows) : undefined;
+  const leg = legs[activeLeg];
   return <>
     <div className="season-coverage-comparison-actions">
       {download && <a className="atlas-action" href={download.href} download={download.filename}>
@@ -68,7 +81,16 @@ function ComparisonResults({ primary, comparison, tracks, legs, direction, custo
       {changesDownload && <a className="atlas-action" href={changesDownload.href} download={changesDownload.filename}>
         <Download size={14} aria-hidden="true" /> Download changes CSV
       </a>}
+      {leg && <button className="atlas-action" type="button" aria-expanded={showMap} aria-controls={mapId} onClick={onToggleMap}>
+        {showMap ? 'Hide' : 'Show'} comparison map
+      </button>}
     </div>
+    {leg && <div id={mapId} hidden={!showMap}>
+      {showMap && <Suspense fallback={<p className="comparison-note" role="status">Loading comparison map…</p>}>
+        <ComparisonMap key={`${primary.id}:${comparison.id}:${direction}:${leg.from}:${leg.to}`}
+          primary={primary} comparison={comparison} direction={direction} from={leg.from} to={leg.to} />
+      </Suspense>}
+    </div>}
     {showChanges ? <div className="season-coverage-changes" role="region" aria-label="Coverage change by latitude leg">
       <p className="comparison-note">
         {comparison.species.name} · {comparison.label} minus {primary.species.name} · {primary.label}.
@@ -125,6 +147,7 @@ export function SeasonCoverageComparison({ seasons, open, seasonId, onOpenChange
     onChangeView: (show: boolean) => void;
   }) {
   const field = useId();
+  const [showMap, setShowMap] = useState(false);
   const options = seasons.filter(season => season.id !== props.primary.id);
   const comparison = options.find(season => season.id === seasonId);
   if (!options.length) return null;
@@ -140,7 +163,7 @@ export function SeasonCoverageComparison({ seasons, open, seasonId, onOpenChange
         </select>
       </div>
       {comparison && <ComparisonResults key={comparison.id} {...props} comparison={comparison}
-        showChanges={showChanges} onChangeView={onChangeView} />}
+        showChanges={showChanges} onChangeView={onChangeView} showMap={showMap} onToggleMap={() => setShowMap(value => !value)} />}
     </div>}
   </details>;
 }
