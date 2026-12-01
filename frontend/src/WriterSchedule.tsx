@@ -1,4 +1,4 @@
-import { useEffect, useId, useState, type CSSProperties } from 'react';
+import { useEffect, useId, useState, type CSSProperties, type ReactNode } from 'react';
 import type { WriterComparisonReport, WriterTask } from './replay';
 
 const times = new Intl.NumberFormat('en-GB', { maximumFractionDigits: 1 });
@@ -60,9 +60,10 @@ function Timeline({ label, tasks, limit, kind, elapsed }: {
   </section>;
 }
 
-export function WriterSchedule({ framesPerBird, platformWorkers, virtual, platform, initialElapsed = 0, visible = true }: WriterComparisonReport & {
+export function WriterSchedule({ framesPerBird, platformWorkers, virtual, platform, initialElapsed = 0, visible = true, renderShare }: WriterComparisonReport & {
   initialElapsed?: number;
   visible?: boolean;
+  renderShare?: (elapsed: number) => ReactNode;
 }) {
   const elapsedId = useId();
   const limit = 100 * Math.ceil(Math.max(1, ...virtual.map(task => task.finishedMs), ...platform.map(task => task.finishedMs)) / 100);
@@ -107,9 +108,12 @@ export function WriterSchedule({ framesPerBird, platformWorkers, virtual, platfo
         <input id={elapsedId} className="replay-range" type="range" min={0} max={limit} step={1} value={elapsed}
           aria-valuetext={`${millis(elapsed)} after submission`} style={{ '--progress': position } as CSSProperties}
           onChange={event => { setPlayback(undefined); setElapsed(event.target.valueAsNumber); }} />
-        <button type="button" className="atlas-action writer-comparison-play" onClick={togglePlayback}>
-          {playback ? 'Pause schedule' : elapsed === limit ? 'Replay at ½ speed' : 'Play at ½ speed'}
-        </button>
+        <div className="writer-comparison-actions">
+          <button type="button" className="atlas-action" onClick={togglePlayback}>
+            {playback ? 'Pause schedule' : elapsed === limit ? 'Replay at ½ speed' : 'Play at ½ speed'}
+          </button>
+          {renderShare?.(elapsed)}
+        </div>
       </div>
       <table className="writer-comparison-counts" aria-label="Replay tasks at the selected time">
         <thead><tr><th scope="col">Executor</th>{taskStates.map(state => <th key={state} scope="col">{state}</th>)}<th scope="col">Frames</th></tr></thead>

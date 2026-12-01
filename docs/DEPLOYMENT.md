@@ -29,6 +29,10 @@ The workflow runs on pushes and pull requests to `main` and can also run from th
 
 The artifact name identifies the build that packaged the report. The source commit displayed inside the report identifies the JVM code used to capture the measurements. [Capture method](REPLAY_BENCHMARK.md#recorded-scheduling-report)
 
+## Host the recorded scheduling report
+
+Use the built `scheduling-report.html` as `index.html` on a static host. The file includes both recordings, the chart, the measurement method, and the public data and Java API references. It also opens directly from disk. From the hosted page, use **Share this view** to copy the current recording and elapsed time. For example, append `?workers=3&at=600` to open the three-worker run at 600 ms.
+
 ## Deploy on Render
 
 The [Render Blueprint](../render.yaml) defines one free Docker web service named `bird-airspace`. It builds the repository Dockerfile and checks `/api/season`. Use a Render workspace with GitHub access to `CristianCalauz/bird-airspace`, import the Blueprint, and apply it. Copy the HTTPS URL from the service dashboard. Render sets `PORT` to `10000` by default. [Render Blueprints](https://render.com/docs/infrastructure-as-code) · [Web service port](https://render.com/docs/web-services#port-binding) · [Render health checks](https://render.com/docs/health-checks)

@@ -69,7 +69,7 @@ Move **Elapsed time** or close the panel to pause playback. The arrow keys move 
 
 ### Recorded scheduling report
 
-The portable report bundles two requests to the writer-comparison endpoint with the full Autumn 2018 workload and one and three platform workers. It uses the atlas’s chart and opens at 200 ms on the recorded time axis. The capture includes the JVM version, capture date, and source commit of the running jar. [Stored Java measurements](../frontend/src/writer-scheduling-capture.json)
+The portable report bundles results from two requests to the writer-comparison endpoint with the full Autumn 2018 workload and one and three platform workers. It uses the atlas’s chart and opens at 200 ms by default. **Measurement method** explains how the JVM collected the timings and shows the source revision. **Share this view** on the hosted report captures the worker count and cursor in the URL. [Stored Java measurements](../frontend/src/writer-scheduling-capture.json) · [Hosting the report](DEPLOYMENT.md#host-the-recorded-scheduling-report)
 
 To refresh the capture, start the jar you want to measure and pass its full source commit and Java version to the capture script. This example records the same configuration as the bundled run. Build the frontend to regenerate `frontend/dist/scheduling-report.html` from the resulting JSON.
 

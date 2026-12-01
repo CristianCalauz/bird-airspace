@@ -194,7 +194,7 @@ svg { flex-shrink: 0; }
 .writer-comparison-time label { font-weight: 700; }
 .writer-comparison-time > span { font-variant-numeric: tabular-nums; }
 .writer-comparison-time .replay-range { grid-column: 1 / -1; height: 2.1rem; margin: 0; }
-.writer-comparison-play { grid-column: 1 / -1; justify-self: start; }
+.writer-comparison-actions { display: flex; grid-column: 1 / -1; flex-wrap: wrap; gap: .35rem; }
 .writer-comparison-counts { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
 .writer-comparison-counts :is(th, td) { padding: .2rem .24rem; border-bottom: 1px solid var(--line); text-align: right; }
 .writer-comparison-counts :is(th, td):first-child { text-align: left; }

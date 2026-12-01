@@ -622,6 +622,11 @@ The local build now includes all 15 white storks and 28,249 retained fixes from 
 - Play the measured schedule at half speed in the live comparison and the offline report. Fill frame dots and count frames for each executor as the shared cursor reaches its Java timestamps. Pause with the button or the elapsed-time slider.
 - **Release check.** Match the task states and frame counts to a fresh 15-stork trial and both bundled runs. Verify pause, seek, and restart on desktop and phone, and confirm that Linus B’s live Java stream keeps playing while the chart runs.
 
+## v2.12 — Share a view of the recorded Java experiment
+
+- Put the measurement method, capture revision, and public references inside the standalone report. On a hosted copy, let visitors copy a link to the selected recorded run and elapsed time.
+- **Release check.** Open the HTML offline and serve the same file from a static site path. Open a copied link in a fresh browser context and match its clock, worker count, and frame totals to the Java capture.
+
 ## Frontend and deployment
 
 Use **React, TypeScript, Vite, and MapLibre GL JS**. React handles the timeline, filters, and bird inspector. MapLibre handles the basemap, trails, and moving markers with GeoJSON layers. Update the map layers directly between frames so the React interface only renders when its visible state changes. [Vite guide](https://vite.dev/guide/) · [MapLibre route animation example](https://maplibre.org/maplibre-gl-js/docs/examples/animate-a-point-along-a-route/)

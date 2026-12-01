@@ -2,11 +2,17 @@
 
 Add the newest dated entry at the top. Record the change or question, what we tried, what the evidence showed, and the next step. Link the relevant commit, demo, screenshot, or benchmark so a future reader can trace the outcome.
 
+## 2026-12-01 — Share a view of the recorded Java experiment
+
+- **Report.** Added the measurement method and full capture revision to the report itself, alongside public Java API and study references. A hosted copy can share the selected worker count and elapsed time using its own URL. [Hosting instructions](DEPLOYMENT.md#host-the-recorded-scheduling-report)
+- **Hosting.** Checked that the GitHub repository is private and has no Pages site. The static preview serves the built report as a single `index.html`. The live atlas still needs a host for its Spring Boot process.
+- **Verification.** Chrome at 1,440 and 320 pixels played both recordings from disk with zero network requests. The static preview copied and restored the three-worker run at exactly 601 ms in a fresh browser context and matched both executors’ task and frame counts to the capture. The jar served the same HTML byte for byte. All 42 Java tests, two geometry tests, and six packaged smoke checks passed.
+
 ## 2026-12-01 — Play the Java scheduling timeline
 
 - **Browser.** The online comparison and offline report use the same playback control. The cursor advances at half speed through Java’s measured intervals. Moving the slider or closing the live panel pauses playback, and replaying from the end resets the cursor to zero. [Playback method](REPLAY_BENCHMARK.md#live-writer-comparison)
 - **Frames.** The table counts frames through the selected time, and the dots fill at their measured timestamps. At 200 ms in the bundled one-worker trial, the virtual executor had generated 45 of 75 frames with 15 tasks running. The platform executor had generated 3 of 75 with one running and 14 waiting. [Recorded report](REPLAY_BENCHMARK.md#recorded-scheduling-report)
-- **Verification.** Chrome at 1,440 and 320 pixels checked playback, pause, seek, and restart against both recordings with zero network requests. The first phone check found the five-column table overflow. Smaller type and padding keep the columns visible at 320 pixels. A fresh 15-stork run in each writer mode confirmed the frame counts and that Linus B’s live stream continued while the chart played. All 42 Java tests, two solar geometry tests, and six packaged smoke checks passed.
+- **Verification.** Chrome at 1,440 and 320 pixels checked playback, pause, seek, and restart against both recordings with zero network requests. The first phone check found the five-column table overflow. Smaller type and padding keep the columns visible at 320 pixels. A fresh 15-stork run in each writer mode confirmed the frame counts and that Linus B’s live stream continued while the chart played. All 42 Java tests, two solar geometry tests, and six packaged smoke checks passed. [GitHub Actions run](https://github.com/CristianCalauz/bird-airspace/actions/runs/46604421741)
 
 ## 2026-12-01 — Find recorded night fixes
 
