@@ -178,7 +178,7 @@ export function SeasonCrossingLegs({ tracks, season, seasons, direction, customL
       onToggleMap={() => {
         if (showComparisonMap) setComparisonInspection(undefined);
         setShowComparisonMap(!showComparisonMap);
-      }} inspection={comparisonInspection} onInspect={setComparisonInspection} activeLeg={index} onViewLeg={viewChartLeg} />}
+      }} inspection={comparisonInspection} onInspect={setComparisonInspection} activeLeg={index} onViewLeg={viewChartLeg} onCompare={onCompare} />}
     {ranking && <h4 ref={rankingHeading} tabIndex={-1} className="season-leg-ranking-heading">{legLabel(index)} ranking</h4>}
     <p className="comparison-note" role="status"><strong>{rows.length} of {tracks.length} birds have a measured {direction} leg.</strong>
       {rows.length > 1 && ' Select two birds to replay their legs.'}

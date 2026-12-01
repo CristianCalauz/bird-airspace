@@ -1,10 +1,11 @@
-import { LocateFixed, X } from 'lucide-react';
+import { LocateFixed, Play, X } from 'lucide-react';
 import { LngLatBounds, Map, NavigationControl, ScaleControl, type ExpressionSpecification, type MapMouseEvent } from 'maplibre-gl';
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type CSSProperties } from 'react';
 import type { CrossingDirection, MigrationSeason, SeasonCrossingTrack, SeasonLegRoute } from './archive';
-import { coverageLabel, elapsedLabel, latitudeLabel, sampledDistanceLabel, seasonLegIndex, seasonLegReading } from './crossingSamples';
+import { coverageLabel, elapsedLabel, latitudeLabel, pairedCrossingLeg, sampledDistanceLabel, seasonLegIndex, seasonLegReading } from './crossingSamples';
 import { addShadedRelief, migrationMapStyle } from './MigrationMap';
 import type { ComparisonInspectionProps } from './SeasonCoverageComparison';
+import type { CompareSeasonCrossings } from './SeasonCrossingLegs';
 import { SeasonLegGapInspector } from './SeasonLegGapInspector';
 import { addSeasonLegGuides, fitSeasonLegGap, fitSeasonLegRoutes, SEASON_CROSSING_POINTS, SEASON_GAP_COLOUR,
   seasonLegGapAtPoint, seasonLegMapData } from './seasonLegMapData';
@@ -19,6 +20,7 @@ const SAME_SEASON_ROUTE_COLOUR = '#d5beff';
 type RouteGroup = { season: MigrationSeason; routes: SeasonLegRoute[]; tracks: SeasonCrossingTrack[] };
 type Interval = { from: number; to: number };
 type RouteReading = NonNullable<ReturnType<typeof seasonLegReading>>;
+type ComparisonRouteActions = ComparisonInspectionProps & { onCompare: CompareSeasonCrossings };
 
 const routeMeasurements: { label: string; display: (reading: RouteReading) => string }[] = [
   { label: 'GPS coverage', display: reading => coverageLabel(reading.coverage) },
@@ -31,8 +33,8 @@ function seasonName(season: MigrationSeason) {
   return `${season.species.name} · ${season.label}`;
 }
 
-function ComparisonCanvas({ groups, from, to, inspection, onInspect, unavailableComparedTrack }:
-  Interval & ComparisonInspectionProps & { groups: RouteGroup[]; unavailableComparedTrack?: string }) {
+function ComparisonCanvas({ groups, from, to, inspection, onInspect, onCompare, unavailableComparedTrack }:
+  Interval & ComparisonRouteActions & { groups: RouteGroup[]; unavailableComparedTrack?: string }) {
   const container = useRef<HTMLDivElement>(null);
   const inspectId = useId();
   const compareId = useId();
@@ -42,11 +44,14 @@ function ComparisonCanvas({ groups, from, to, inspection, onInspect, unavailable
   const [nearby, setNearby] = useState<string[]>([]);
   const layers = useMemo(() => groups.flatMap(({ season, routes, tracks }, index) => {
     if (!routes.length) return [];
-    const readings = new globalThis.Map(tracks.map(({ track, crossings }) =>
-      [track, seasonLegReading(crossings, seasonLegIndex(crossings, from, to))]));
+    const readings = new globalThis.Map(tracks.flatMap(({ track, crossings }) => {
+      const legIndex = seasonLegIndex(crossings, from, to);
+      const reading = seasonLegReading(crossings, legIndex);
+      return reading ? [[track, { reading, marks: crossings.slice(legIndex, legIndex + 2) }] as const] : [];
+    }));
     const inspectable = routes.flatMap(({ track, name }) => {
-      const reading = readings.get(track);
-      return reading ? [{ track, name, season, reading }] : [];
+      const leg = readings.get(track);
+      return leg ? [{ track, name, season, ...leg }] : [];
     }).sort((first, second) => first.name.localeCompare(second.name));
     return [{ ...routeStyles[index], season, routes, data: seasonLegMapData(routes), inspectable }];
   }), [groups, from, to]);
@@ -62,7 +67,8 @@ function ComparisonCanvas({ groups, from, to, inspection, onInspect, unavailable
   const comparisonColumns = inspected && inspectedLayer && compared && comparedLayer && comparedColour ? [
     { ...inspected, colour: inspectedLayer.colour, dashed: inspectedLayer.dashed },
     { ...compared, colour: comparedColour, dashed: comparedLayer.dashed },
-  ] : undefined;
+  ] as const : undefined;
+  const replay = comparisonColumns && pairedCrossingLeg([comparisonColumns[0].marks, comparisonColumns[1].marks], 0);
   const gaps = useMemo(() => inspectedLayer?.data.gaps.filter(gap => gap.track === inspectedTrack) ?? [],
     [inspectedLayer, inspectedTrack]);
   const activeGap = gaps.find(gap => gap.id === inspection?.gapId);
@@ -311,14 +317,18 @@ function ComparisonCanvas({ groups, from, to, inspection, onInspect, unavailable
           </dl>
         </>}
       </div>
+      {comparisonColumns && replay && <button type="button" className="atlas-action"
+        onClick={() => onCompare(replay, { left: comparisonColumns[0].track, right: comparisonColumns[1].track })}>
+        <Play size={14} aria-hidden="true" /> Replay compared legs
+      </button>}
     </section>}
     <SeasonLegGapInspector gaps={gaps} activeGap={activeGap} onSelect={inspectGap} label="Comparison GPS gap details"
       onFit={map && !unavailable ? gap => fitSeasonLegGap(map, gap) : undefined} />
   </>;
 }
 
-export function SeasonComparisonMap({ primary, comparison, primaryTracks, comparisonTracks, direction, from, to, inspection, onInspect }:
-  Interval & ComparisonInspectionProps & {
+export function SeasonComparisonMap({ primary, comparison, primaryTracks, comparisonTracks, direction, from, to, inspection, onInspect, onCompare }:
+  Interval & ComparisonRouteActions & {
   primary: MigrationSeason;
   comparison: MigrationSeason;
   primaryTracks: SeasonCrossingTrack[];
@@ -351,6 +361,6 @@ export function SeasonComparisonMap({ primary, comparison, primaryTracks, compar
     })}
     {pending ? <p className="comparison-note" role="status">Loading comparison routes…</p>
       : hasRoutes && <ComparisonCanvas groups={groups} from={from} to={to} unavailableComparedTrack={unavailableComparedTrack}
-        inspection={waitingForRetry ? undefined : inspection} onInspect={onInspect} />}
+        inspection={waitingForRetry ? undefined : inspection} onInspect={onInspect} onCompare={onCompare} />}
   </div>;
 }

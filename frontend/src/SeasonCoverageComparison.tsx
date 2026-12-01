@@ -6,6 +6,7 @@ import { latitudeLabel, seasonLegIndex, seasonLegReading, type CrossingReference
 import { seasonCoverageChangesDownload, seasonCoverageComparisonDownload } from './legSummary';
 import { SeasonCoverageBreakdown } from './SeasonCoverageBreakdown';
 import { SeasonCoverageChanges } from './SeasonCoverageChanges';
+import type { CompareSeasonCrossings } from './SeasonCrossingLegs';
 import { SEASON_HEATMAP_BANDS, seasonLegCoverageBandIndex, seasonLegCoverageChanges, seasonLegCoverageCounts } from './seasonLegCoverage';
 
 const ComparisonMap = lazy(() => import('./SeasonComparisonMap').then(
@@ -27,6 +28,7 @@ type CoverageComparison = ComparisonInspectionProps & {
   customLatitudes?: CrossingReference;
   activeLeg: number;
   onViewLeg: (position: number, hasMap: boolean) => void;
+  onCompare: CompareSeasonCrossings;
   showChanges: boolean;
   onChangeView: (show: boolean) => void;
   showMap: boolean;
@@ -42,7 +44,7 @@ function legCoverage(season: MigrationSeason, tracks: SeasonCrossingTrack[], { f
 }
 
 function ComparisonResults({ primary, comparison, tracks, legs, direction, customLatitudes,
-  showChanges, onChangeView, showMap, onToggleMap, inspection, onInspect, activeLeg, onViewLeg }:
+  showChanges, onChangeView, showMap, onToggleMap, inspection, onInspect, activeLeg, onViewLeg, onCompare }:
   CoverageComparison & { comparison: MigrationSeason }) {
   const mapId = useId();
   const [comparedTracks, setComparedTracks] = useState<SeasonCrossingTrack[] | 'failed'>();
@@ -93,7 +95,7 @@ function ComparisonResults({ primary, comparison, tracks, legs, direction, custo
       {showMap && <Suspense fallback={<p className="comparison-note" role="status">Loading comparison map…</p>}>
         <ComparisonMap key={`${primary.id}:${comparison.id}:${direction}:${leg.from}:${leg.to}`}
           primary={primary} comparison={comparison} primaryTracks={tracks} comparisonTracks={comparedTracks}
-          direction={direction} from={leg.from} to={leg.to} inspection={inspection} onInspect={onInspect} />
+          direction={direction} from={leg.from} to={leg.to} inspection={inspection} onInspect={onInspect} onCompare={onCompare} />
       </Suspense>}
     </div>}
     {showChanges ? <div className="season-coverage-changes" role="region" aria-label="Coverage change by latitude leg">

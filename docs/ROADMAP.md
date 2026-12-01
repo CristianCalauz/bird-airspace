@@ -896,6 +896,11 @@ The local build now includes all 15 white storks and 28,249 retained fixes from 
 - Save the inspected route, its GPS gap and the second route in the comparison map link. Restore both table columns in order and keep a valid inspection when the second route is unavailable.
 - **Release check.** Copy a pair link, reopen it on desktop and phone, swap the columns and share again. Check history navigation, duplicate or stale routes and a retry for each season.
 
+## v2.66 — Replay compared legs from the season map
+
+- Open the inspected route and its comparison in paired Java replay. Send one play command with each bird’s measured start and finish timestamps.
+- **Release check.** Launch Osprey 74991’s 2008 and 2009 legs from a saved pair. Verify which leg stops first, the streamed finish coordinates and the paused replay link. Repeat with a custom northbound pair on desktop and phone.
+
 ## Frontend and deployment
 
 Use **React, TypeScript, Vite, and MapLibre GL JS**. React handles the timeline, filters, and bird inspector. MapLibre handles the basemap, trails, and moving markers with GeoJSON layers. Update the map layers directly between frames so the React interface only renders when its visible state changes. [Vite guide](https://vite.dev/guide/) · [MapLibre route animation example](https://maplibre.org/maplibre-gl-js/docs/examples/animate-a-point-along-a-route/)

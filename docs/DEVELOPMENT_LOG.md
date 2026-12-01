@@ -2,6 +2,13 @@
 
 Add the newest dated entry at the top. Record the change or question, what we tried, what the evidence showed, and the next step. Link the relevant commit, demo, screenshot, or benchmark so a future reader can trace the outcome.
 
+## 2026-12-01 — Replay compared legs from the season map
+
+- **Replay.** **Replay compared legs** opens both table columns in order on the shared map. Each route contributes its own start and finish crossings to the paired Java command.
+- **Sharing.** The replay link opens the two birds paused at their starts and restores the latitude guides and leg progress.
+- **Verification.** Desktop and 320-pixel Chrome checked the single paired command and the exact start and finish fixes in Java’s stream. Osprey 74991’s 2009 replay stopped first on the 24.5° N to 10° N leg. Gili and Crane 15015 each finished a custom northbound leg from 45° N to 50° N. The original ranked-leg replay, 51 Java tests, 19 frontend tests and six packaged smoke checks passed.
+- **Next.** Return from the paired replay to the selected routes and gap on the season map.
+
 ## 2026-12-01 — Share two selected routes
 
 - **Share links.** Links restore both highlights and the comparison table in the chosen order. They also reopen the inspected bird’s GPS gap. [Osprey 74991 across two autumn migrations](http://localhost:8080/?left=first%2Flinus-b&right=more%2Fredrunner&chart=latitude-crossings&crossingSeason=osprey-autumn-2009&seasonLegMetric=coverage&seasonLegFrom=24.5&seasonLegTo=10&seasonLegCompare=osprey-autumn-2008&seasonLegCompareMap=1&seasonLegCompareTrack=osprey-2008%2Fosprey-74991&seasonLegCompareGap=osprey-2008%2Fosprey-74991%2F1221674400000&seasonLegCompareWith=osprey-2009%2Fosprey-74991#season-crossings)
