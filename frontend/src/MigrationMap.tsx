@@ -8,6 +8,7 @@ import { GROUND_SPEED_BANDS, type GroundSpeedReading } from './groundSpeed';
 import { UTC_DAY_MS } from './replay';
 import { chunkRoute, routeInWindow, routeProgress } from './routeProgress';
 import { WIND_BANDS, windArrows } from './wind';
+import 'maplibre-gl/dist/maplibre-gl.css';
 
 const EMPTY: FeatureCollection = { type: 'FeatureCollection', features: [] };
 const CORRIDOR_BOUNDS: [[number, number], [number, number]] = [[-31, 19], [34, 64]];

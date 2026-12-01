@@ -1,18 +1,30 @@
 import { useMemo } from 'react';
-import { LngLat } from 'maplibre-gl';
 import { formatSeparation, type Archive, type MapRegion, type Position } from './archive';
 import { MapSummary } from './BirdInspector';
 import type { ComparisonLayer } from './comparisonLinks';
 import type { GroundSpeedReading } from './groundSpeed';
-import { MigrationMap, type MapProjection, type PositionView } from './MigrationMap';
+import type { MapProjection, PositionView } from './MigrationMap';
+import { ReplayMap } from './ReplayMap';
 import { UTC_DAY_MS } from './replay';
 
 export type ReplayMapState = { archive: Archive; position: Position; time: number; groundSpeed?: GroundSpeedReading };
 
 const kilometres = new Intl.NumberFormat('en-GB', { maximumFractionDigits: 0 });
+const radians = Math.PI / 180;
+// Match the mean Earth radius used by MapLibre's spherical distance.
+const earthRadiusKm = 6371.0088;
 
 function currentCoordinates(position: Position) {
   return position.phase === 'recorded' || position.phase === 'estimated' ? position.coordinates : undefined;
+}
+
+function distanceKm([firstLongitude, firstLatitude]: readonly [number, number],
+  [secondLongitude, secondLatitude]: readonly [number, number]) {
+  const first = firstLatitude * radians;
+  const second = secondLatitude * radians;
+  const cosine = Math.sin(first) * Math.sin(second)
+    + Math.cos(first) * Math.cos(second) * Math.cos((secondLongitude - firstLongitude) * radians);
+  return earthRadiusKm * Math.acos(Math.max(-1, Math.min(1, cosine)));
 }
 
 export function SharedReplayMap({ left, right, leftRegion, rightRegion, layer, projection, onProjectionChange, positionView }: {
@@ -46,9 +58,7 @@ export function SharedReplayMap({ left, right, leftRegion, rightRegion, layer, p
     const second = currentCoordinates(rightPosition);
     return first && second ? [first, second] as const : undefined;
   }, [leftPosition, rightPosition]);
-  const distance = connector
-    ? LngLat.convert(connector[0]).distanceTo(LngLat.convert(connector[1])) / 1000
-    : undefined;
+  const distance = connector ? distanceKm(...connector) : undefined;
   const gap = leftPosition.phase === 'gap' || rightPosition.phase === 'gap';
   const basis = distance === undefined ? (gap ? 'A GPS gap leaves a position unknown' : 'Waiting for both replay positions')
     : leftPosition.phase === 'estimated' || rightPosition.phase === 'estimated' ? 'Includes an estimated position'
@@ -56,7 +66,7 @@ export function SharedReplayMap({ left, right, leftRegion, rightRegion, layer, p
   const [first, second] = archive.tracks;
 
   return <div className="shared-replay-map">
-    <MigrationMap archive={archive} positions={positions} projection={projection}
+    <ReplayMap archive={archive} positions={positions} projection={projection}
       onProjectionChange={onProjectionChange} region={region} movement={{ enabled: layer === 'movement', daysByBird }}
       groundSpeed={{ enabled: layer === 'speed', tracks: speedTracks }}
       connector={connector} positionView={positionView}

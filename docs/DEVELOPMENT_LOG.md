@@ -2,6 +2,12 @@
 
 Add the newest dated entry at the top. Record the change or question, what we tried, what the evidence showed, and the next step. Link the relevant commit, demo, screenshot, or benchmark so a future reader can trace the outcome.
 
+## 2026-12-01 — Start the replay while the map is loading
+
+- **Build.** The JavaScript entry fell from 1,445.30 kB to 363.26 kB in the Vite production build, or from 404.82 kB to 110.50 kB with gzip. The separate 1,078.61 kB renderer and its stylesheet download alongside the GPS archive. [Vite async chunks](https://vite.dev/guide/features.html#async-chunk-loading-optimization)
+- **Browser.** The map frame keeps its height while the renderer loads. The timeline can seek and the Java stream can deliver frames in that interval. A renderer error leaves the track summary and paired distance available. [Frontend plan](ROADMAP.md#v180--start-the-replay-while-the-map-is-loading)
+- **Verification.** Chrome held the map request while Linus B’s replay advanced to the next day, then attached the map to the same session. The 135 m stork sample still displayed with the renderer blocked and framed correctly on the map and globe when it loaded. The track summary also worked with WebGL disabled. Checked touch at 320 pixels. All 39 Java tests and both packaged smoke checks passed in both writer modes.
+
 ## 2026-12-01 — Release a Java writer from the paired replay
 
 - **Java.** A release request detaches the specified writer and wakes it if it is waiting for the next frame. The session retains its paused time and revision. Repeating the old request after reconnection leaves the new writer attached. [Replay API](../README.md#replay-api)

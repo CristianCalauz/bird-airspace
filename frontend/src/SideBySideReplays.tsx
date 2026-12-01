@@ -4,11 +4,12 @@ import { AltitudeProfile } from './AltitudeProfile';
 import { loadArchive, positionAt, type Archive, type Bird, type Cohort } from './archive';
 import { MapSummary } from './BirdInspector';
 import { useGroundSpeed } from './groundSpeed';
-import { MigrationMap, type MapProjection, type PositionView } from './MigrationMap';
+import type { MapProjection, PositionView } from './MigrationMap';
 import { commandReplayPair, keyboardSeek, UTC_DAY_MS, useReplay, watchReplayDelivery, type ObserveReplayFrames, type PairedReplayAction } from './replay';
 import { PairedCommandMetrics, ReplayStreamMetrics, type PairedCommandSample } from './ReplayDiagnostics';
 import { PairedBenchmark } from './PairedBenchmark';
 import { ParallelSeasonAnalyses } from './ParallelSeasonAnalyses';
+import { ReplayMap } from './ReplayMap';
 import { ReplayWriterPool } from './ReplayWriterPool';
 import { SharedReplayMap, type ReplayMapState } from './SharedReplayMap';
 import { calendarReplayLabel, lastSharedReplayDay, withinDayLabel, type ComparisonLayer, type ComparisonView } from './comparisonLinks';
@@ -66,7 +67,7 @@ function BirdReplay({ archive, cohort, choiceKey, register, reportMap, showDiagn
 
   return (
     <>
-      {!reportMap && <MigrationMap archive={archive} positions={positions} selected={bird.id}
+      {!reportMap && <ReplayMap archive={archive} positions={positions} selected={bird.id}
         projection={projection} onProjectionChange={setProjection} region={cohort.season.region}
         movement={{ enabled: layer === 'movement', day: Math.floor(time / UTC_DAY_MS) * UTC_DAY_MS }}
         groundSpeed={{ enabled: showGroundSpeed, tracks: speedTracks }}

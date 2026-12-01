@@ -22,7 +22,7 @@ Free services can spin down while idle. The smoke script waits up to 90 seconds 
 
 ## Verify the deployment
 
-Run the smoke check with the exact service URL. The default check verifies the home page, the JavaScript entry referenced by that page, the track catalogue, and bundled overview and detail relief tiles. It matches the startup import report to the catalogue and checks that each file was read on a virtual thread. It opens a paused event stream, seeks to a known fix, releases its Java writer, and reconnects on the same session. The next frame must preserve the sought time and paused state. Repeating the first release request must leave the new stream attached so it can deliver a heartbeat.
+Run the smoke check with the exact service URL. The default check verifies the home page, the JavaScript entry and its separate map renderer bundle, the track catalogue, and bundled overview and detail relief tiles. It matches the startup import report to the catalogue and checks that each file was read on a virtual thread. It opens a paused event stream, seeks to a known fix, releases its Java writer, and reconnects on the same session. The next frame must preserve the sought time and paused state. Repeating the first release request must leave the new stream attached so it can deliver a heartbeat.
 
 ```sh
 node scripts/smoke.mjs http://127.0.0.1:8080

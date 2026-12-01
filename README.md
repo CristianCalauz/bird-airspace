@@ -14,6 +14,8 @@ Turn on **Follow bird** in the main replay to move the map or globe with the sel
 
 The project pairs **React, TypeScript, and MapLibre GL JS** with **Java 25 and Spring Boot**. Java imports each group on its own virtual thread, indexes the fixes, calculates the journey analyses, and runs an independent clock for each replay session. A virtual thread handles each event stream by default. The browser renders the map, shows archived positions while connecting and previewing seeks, and respects the system’s reduced-motion setting. The bird inspector opens as a drawer on phones, and the track summary provides position details when WebGL is unavailable.
 
+The map renderer and GPS archive download in parallel. The timeline, bird inspector, and Java replay can start while the map is loading. If the renderer can’t load, the track summary keeps the recorded positions visible.
+
 Open **Java replay diagnostics** below the timeline to see the thread serving your stream, time to the first frame, frames received, and reconnects. The panel compares virtual writers with platform pools of 32 and 64 across eight stork, osprey, and crane replay profiles. Select an archive to see its playback coverage. [Benchmark method and results](docs/REPLAY_BENCHMARK.md#all-species-replay-results)
 
 Open **Live Java writer pool** in the replay diagnostics or paired demo to see active and queued writer tasks for the running Java process. In platform mode the panel shows each count alongside its configured capacity. [Writer pool method](docs/REPLAY_BENCHMARK.md#live-writer-pool)

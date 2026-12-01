@@ -9,10 +9,10 @@ import { comparisonUrl, readComparisonLink } from './comparisonLinks';
 import { JourneyComparison } from './JourneyComparison';
 import { FeaturedJourneys, journeyUrl, readJourneyLink, ShareJourney, type JourneySelection } from './JourneyLinks';
 import { useGroundSpeed } from './groundSpeed';
-import { MigrationMap, type CoverageOverlay, type GroundSpeedOverlay, type MapProjection, type MovementOverlay, type WindOverlay } from './MigrationMap';
+import type { CoverageOverlay, GroundSpeedOverlay, MapProjection, MovementOverlay, WindOverlay } from './MigrationMap';
 import { ReplayDiagnostics } from './ReplayDiagnostics';
+import { ReplayMap } from './ReplayMap';
 import { keyboardSeek, UTC_DAY_MS, useReplay } from './replay';
-import 'maplibre-gl/dist/maplibre-gl.css';
 import './styles.css';
 
 const dateLabel = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
@@ -88,7 +88,7 @@ function Replay({ archive, cohort, season, target, projection, onProjectionChang
   return (
     <div className="atlas-layout">
       <section className="replay-panel" aria-label="Migration replay">
-        <MigrationMap archive={archive} positions={positions} selected={selected} onSelect={setSelected}
+        <ReplayMap archive={archive} positions={positions} selected={selected} onSelect={setSelected}
           projection={projection} onProjectionChange={onProjectionChange} coverage={coverage}
           followView={{ enabled: following, onChange: setFollowing }}
           wind={{ ...wind, day: new Date(time).toISOString().slice(0, 10) }}

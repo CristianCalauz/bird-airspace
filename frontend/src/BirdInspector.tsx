@@ -85,7 +85,7 @@ export function MobileBirdInspector(props: Props) {
 
 export function MapSummary({ tracks }: { tracks: { bird: BirdTrack; position: Position }[] }) {
   return <section className="map-message" aria-label="Track summary without a map">
-    <p role="status">The interactive map is unavailable on this device.</p>
+    <p role="status">The interactive map is unavailable.</p>
     <div className="map-summary-tracks">
       {tracks.map(({ bird, position }) => <div key={bird.id}>
         <h2>{bird.name}’s track</h2>

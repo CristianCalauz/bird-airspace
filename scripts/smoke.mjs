@@ -110,9 +110,14 @@ async function checkBrowserAssets() {
   const home = await waitForAtlas(values.paired ? pairedPath : '/');
   const entry = home.match(/<script\b[^>]*\bsrc="(\/assets\/[^"<>]+\.js)"/)?.[1];
   assert.ok(entry, 'home page includes a bundled JavaScript entry');
-  const bundle = await request(entry, { method: 'HEAD' });
+  const bundle = await request(entry);
   assert.equal(bundle.status, 200, 'browser JavaScript entry');
   assert.match(bundle.headers.get('content-type') ?? '', /^(?:text|application)\/javascript\b/, 'browser JavaScript media type');
+  const renderer = (await bundle.text()).match(/\bimport\(["']\.\/(MigrationMap-[\w-]+\.js)["']\)/)?.[1];
+  assert.ok(renderer, 'map renderer is loaded from a separate JavaScript bundle');
+  const map = await request(`/assets/${renderer}`, { method: 'HEAD' });
+  assert.equal(map.status, 200, 'map renderer bundle');
+  assert.match(map.headers.get('content-type') ?? '', /^(?:text|application)\/javascript\b/, 'map renderer JavaScript media type');
 
   for (const tile of ['0/0/0', '3/3/3']) {
     const relief = await request(`/relief/${tile}.webp`, { method: 'HEAD' });

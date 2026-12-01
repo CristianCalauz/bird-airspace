@@ -47,7 +47,7 @@ svg { flex-shrink: 0; }
 .atlas-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(255px, 295px); align-items: start; gap: 1.15rem; }
 .replay-panel, .birds-panel { min-width: 0; background: var(--panel); border: 1px solid var(--line); border-radius: .9rem; box-shadow: 0 8px 25px #3145320a; }
 .map-frame { position: relative; height: clamp(425px, 55.5vh, 650px); border-radius: .85rem .85rem 0 0; overflow: hidden; background: #182d35; }
-.map-canvas { position: absolute; inset: 0; }
+.map-frame .map-canvas { position: absolute; inset: 0; }
 .map-overlays { position: absolute; z-index: 2; top: .85rem; left: .85rem; max-width: calc(100% - 3.85rem); display: grid; justify-items: start; gap: .42rem; }
 .map-legend, .map-overlay-toggle, .map-overlay-key { border: 1px solid #98b5a440; border-radius: .48rem; color: #edf6ec; background: #14262ded; }
 .map-overlay-buttons { display: flex; flex-wrap: wrap; gap: .35rem; }
