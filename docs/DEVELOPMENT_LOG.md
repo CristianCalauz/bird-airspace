@@ -2,6 +2,12 @@
 
 Add the newest dated entry at the top. Record the change or question, what we tried, what the evidence showed, and the next step. Link the relevant commit, demo, screenshot, or benchmark so a future reader can trace the outcome.
 
+## 2026-12-01 — Follow six ospreys in autumn 2009
+
+- **Archive.** Checked the pinned Dryad study for tags with August–November 2009 coverage from Europe to Africa. Java imports the six resulting tracks on their own virtual thread. The export adds 9,208 fixes, 9,051 altitude readings, and three tags new to Bird Airspace. [Archive and reproduction](../data/README.md#autumn-2009)
+- **Replay.** Featured journeys opens Osprey 94757’s Atlantic coast fix with the altitude layer on. The shared comparison opens the last November fix of Osprey 74991 in each of two years. [Local journeys](../README.md#bird-airspace)
+- **Verification.** All three osprey exports reproduced byte for byte. The 9,208 fixes and 9,051 heights matched Java’s track and altitude responses, and Java’s 2,671 night fixes matched the browser’s solar calculation. Chrome at 1,440 and 320 pixels checked the featured replay, the season labels on the shared globe, and both saved replay times. All 42 Java tests, two geometry tests and six packaged smoke checks passed.
+
 ## 2026-12-01 — Draw GPS altitude along the route
 
 - **Map and globe.** The GPS altitude layer connects consecutive measured fixes within the six-hour GPS gap limit. Line colours use the mean of the two measurements, and the dots show the original readings. A line changes from dashed to solid when that bird’s replay reaches its final fix. [Altitude sources and method](../data/README.md#gps-altitude)

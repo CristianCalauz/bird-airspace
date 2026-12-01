@@ -90,6 +90,26 @@ python data/prepare_ospreys.py osprey-dryad.zip data/ospreys-2008.csv --cohort o
 
 Daily NOAA winds cover both routes and all 122 UTC dates in the archive. [Historical wind](#historical-wind)
 
+### Autumn 2009
+
+The **Europe to West and Central Africa** group (`osprey-2009`) retains valid fixes from 1 August through 30 November 2009 UTC. It follows six tags, including three that appear in another autumn group. The exporter applies the same timestamp deduplication and coordinate rounding as the other osprey tracks.
+
+| Tag | Retained fixes | Numeric altitude readings |
+| --- | ---: | ---: |
+| 74991 | 1,044 | 1,042 |
+| 80937 | 1,442 | 1,437 |
+| 81339 | 1,542 | 1,535 |
+| 94752 | 1,977 | 1,926 |
+| 94753 | 1,272 | 1,266 |
+| 94757 | 1,931 | 1,845 |
+| **Total** | **9,208** | **9,051** |
+
+Use the same checksum-pinned Dryad ZIP. The resulting CSV has SHA-256 `9c904d78f9e95df3988baa15b8b401f62d242ed3331809c453868f1b5902bc86`. The group includes the atlas’s altitude, ground speed and daylight layers. The osprey wind fields currently cover the 2008 and 2011 groups. [Dryad dataset and licence](https://datadryad.org/dataset/doi:10.5061/dryad.w6m905qt2)
+
+```sh
+python data/prepare_ospreys.py osprey-dryad.zip data/ospreys-2009.csv --cohort osprey-2009
+```
+
 ## Common cranes
 
 Dagys M and Žydelis R (2024). *Data from: Study “Common Crane Lithuania GPS, 2015-2016”.* Movebank Data Repository. The source is licensed under CC BY 4.0. [Study DOI](https://doi.org/10.5441/001/1.604) · [Licence](https://creativecommons.org/licenses/by/4.0/)
@@ -133,7 +153,7 @@ Daily NOAA winds cover both tracks and all 59 UTC dates in the spring window. [H
 
 ## GPS altitude
 
-Both osprey CSVs retain `Altitude(m)` as `altitude_m`. In autumn 2011, 6,312 of 6,331 fixes have numeric readings from 0 to 2,047 m, including 33 recorded zeros. In autumn 2008, 6,837 of 6,905 fixes have readings from 2 to 2,044 m. The other fixes retain their horizontal coordinates. The study uses tag altitude with atmospheric pressure levels above sea level, and the data dictionary gives metres without specifying a vertical datum. The atlas displays the reported altitude. Deriving height above terrain would require a separate ground elevation and a compatible vertical reference. [Dryad archive and data dictionary](https://doi.org/10.5061/dryad.w6m905qt2) · [Study methods](https://doi.org/10.1111/jav.03016)
+The osprey CSVs retain `Altitude(m)` as `altitude_m`. In autumn 2011, 6,312 of 6,331 fixes have numeric readings from 0 to 2,047 m, including 33 recorded zeros. In autumn 2008, 6,837 of 6,905 fixes have readings from 2 to 2,044 m. In autumn 2009, 9,051 of 9,208 fixes have readings from 2 to 2,044 m. The other fixes retain their horizontal coordinates. The study uses tag altitude with atmospheric pressure levels above sea level, and the data dictionary gives metres without specifying a vertical datum. The atlas displays the reported altitude. Deriving height above terrain would require a separate ground elevation and a compatible vertical reference. [Dryad archive and data dictionary](https://doi.org/10.5061/dryad.w6m905qt2) · [Study methods](https://doi.org/10.1111/jav.03016)
 
 Both crane CSVs use Movebank’s `height-above-msl` field. For the altitude display, a retained fix needs a finite height, a reported horizontal dilution of precision (HDOP) above zero and below five, and at least four reported satellites. The cutoff follows the published crane study’s HDOP screen. HDOP describes horizontal GPS precision, so the retained altitudes remain tag estimates. [Movebank attribute definitions](https://www.movebank.org/cms/movebank-content/movebank-attribute-dictionary) · [Crane study methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC11474074/#s5) · [GPS measurement geometry](https://www.faa.gov/about/office_org/headquarters_offices/ato/service_units/techops/navservices/gnss/gps/howitworks)
 

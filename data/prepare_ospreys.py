@@ -21,9 +21,18 @@ SOURCE_2008 = {
     "81339": "43b1142adf1e8bbb20b1c207a38404da0db8971471145b1e39afdb1cd846956b",
     "81340": "65d9b70896726d679199d88a70f1234a9214f3dfa3b73a625d7fc3687d6f68d8",
 }
+SOURCE_2009 = {
+    "74991": SOURCE_2008["74991"],
+    "80937": SOURCE_2011["80937"],
+    "81339": SOURCE_2008["81339"],
+    "94752": "8318e4ab000b6bfb61e9f98abaa000ff88c7852b25183cc00f365fadfdc8c68b",
+    "94753": "76ea4c239dd3c5a0ab441900c56f6ec973292b264bd16df5d007d763e853e863",
+    "94757": "d6abaa811d39ca709b3600ac0386d49f5da8dd5d5a3810ca2c715eda340e2e2a",
+}
 COHORTS = {
     "osprey-2011": (datetime(2011, 8, 1, tzinfo=timezone.utc), datetime(2011, 11, 1, tzinfo=timezone.utc), SOURCE_2011),
     "osprey-2008": (datetime(2008, 8, 1, tzinfo=timezone.utc), datetime(2008, 12, 1, tzinfo=timezone.utc), SOURCE_2008),
+    "osprey-2009": (datetime(2009, 8, 1, tzinfo=timezone.utc), datetime(2009, 12, 1, tzinfo=timezone.utc), SOURCE_2009),
 }
 
 

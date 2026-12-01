@@ -59,6 +59,8 @@ The paired smoke check also verifies the Kosovo to Tanzania catalogue, reads its
 
 The paired check matches the spring 2017 crane counts and wind fields over Spain, Germany, and Lithuania. It opens Crane 15015’s 1 March fix and seeks the same replay to its final March fix. Both Java frames are checked against the archived altitude and daily wind vector.
 
+The paired check also matches the six Autumn 2009 osprey track counts and opens Osprey 94757’s featured Atlantic coast fix on a Java stream. It checks the recorded time, coordinates, and 18 m altitude.
+
 The jar serves the recorded comparison at `/scheduling-report.html`. The frontend build writes the same self-contained HTML to `frontend/dist/scheduling-report.html`. Open it from disk for offline review or copy that one file to a static portfolio host. The report includes the exact Java and source revision used for the capture. [Capture method](REPLAY_BENCHMARK.md#recorded-scheduling-report)
 
 If the check reports that Render has no service assigned to the hostname, open the service dashboard and use the URL shown there. The smoke check detects this case from Render’s `no-server` routing header.

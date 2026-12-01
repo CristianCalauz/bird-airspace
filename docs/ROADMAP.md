@@ -633,6 +633,11 @@ The local build now includes all 15 white storks and 28,249 retained fixes from 
 - Place the layer controls below the map so the toolbar leaves the route visible on narrow screens.
 - **Release check.** Match each line to the Java track and leave the altitude layer open across gaps and missing heights. Test independent seeks on the shared map, saved altitude links, and the fix inspector on desktop and phone.
 
+## v2.14 — Follow six ospreys in autumn 2009
+
+- Import the six Europe-to-Africa tracks for August through November 2009 from the pinned Dryad study. Preserve the GPS altitude readings and feature Osprey 94757 on the Atlantic coast.
+- **Release check.** Reproduce all three osprey exports. Match the new coordinates, altitudes, and counts to Java responses. Open the featured replay and compare Osprey 74991’s 2008 and 2009 tracks with both clocks saved.
+
 ## Frontend and deployment
 
 Use **React, TypeScript, Vite, and MapLibre GL JS**. React handles the timeline, filters, and bird inspector. MapLibre handles the basemap, trails, and moving markers with GeoJSON layers. Update the map layers directly between frames so the React interface only renders when its visible state changes. [Vite guide](https://vite.dev/guide/) · [MapLibre route animation example](https://maplibre.org/maplibre-gl-js/docs/examples/animate-a-point-along-a-route/)

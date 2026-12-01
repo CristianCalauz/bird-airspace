@@ -41,6 +41,10 @@ public class BirdAirspaceApplication {
             "osprey-autumn-2008", "Autumn 2008", "Five ospreys across the Sahara",
             "Follow five GPS-tagged ospreys from northern Germany to West and Central Africa.",
             true, OSPREY, "west-central-africa", "unspecified");
+    private static final MigrationLibrary.Season OSPREY_AUTUMN_2009 = new MigrationLibrary.Season(
+            "osprey-autumn-2009", "Autumn 2009", "Six ospreys cross the Sahara",
+            "Compare six GPS-tagged ospreys on their autumn journeys from Europe to West and Central Africa.",
+            false, OSPREY, "west-central-africa", "unspecified");
     private static final MigrationLibrary.Season CRANE_AUTUMN_2016 = new MigrationLibrary.Season(
             "crane-autumn-2016", "Autumn 2016", "The common crane migration",
             "Follow three GPS-tagged cranes from Lithuania through western Europe.", true, COMMON_CRANE, "baltic-flyway", "mean-sea-level");
@@ -63,6 +67,7 @@ public class BirdAirspaceApplication {
                 new Source("kosova-2017", "Kosovo to Tanzania", KOSOVA_AUTUMN_2017, "data/storks-2017-kosova.csv"),
                 new Source("osprey-2011", "Germany to West Africa", OSPREY_AUTUMN_2011, "data/ospreys-2011.csv"),
                 new Source("osprey-2008", "Germany to West and Central Africa", OSPREY_AUTUMN_2008, "data/ospreys-2008.csv"),
+                new Source("osprey-2009", "Europe to West and Central Africa", OSPREY_AUTUMN_2009, "data/ospreys-2009.csv"),
                 new Source("crane-2016", "Lithuania to western Europe", CRANE_AUTUMN_2016, "data/cranes-2016.csv"),
                 new Source("crane-spring-2017", "Spain to Lithuania", CRANE_SPRING_2017, "data/cranes-spring-2017.csv"));
         try (var executor = Executors.newVirtualThreadPerTaskExecutor()) {

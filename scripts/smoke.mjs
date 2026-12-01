@@ -34,6 +34,10 @@ const centralOsprey = {
   cohort: 'osprey-2008', birdId: 'osprey-74991', time: Date.parse('2008-11-30T15:00:00.000Z'),
   coordinates: [14.53117, 9.686], altitudeM: 240,
 };
+const atlanticOsprey = {
+  cohort: 'osprey-2009', birdId: 'osprey-94757', time: Date.parse('2009-11-30T15:00:00.000Z'),
+  coordinates: [-16.62533, 12.98067], altitudeM: 18,
+};
 const pairedPath = '/?demo=java#paired-replay';
 const request = (path, options) => fetch(new URL(path, base), { signal: AbortSignal.timeout(20_000), ...options });
 
@@ -345,6 +349,24 @@ function assertWindSample(sample, day, vector) {
   assert.ok(Math.abs(sample.towardDegrees - bearing) < 1e-9);
 }
 
+async function checkAutumn2009Ospreys() {
+  const { cohort, birdId, time } = atlanticOsprey;
+  const catalogue = await request(`/api/season?cohort=${cohort}`);
+  assert.equal(catalogue.status, 200, 'the autumn 2009 osprey tracks ship in the atlas');
+  const { birds, observations } = await catalogue.json();
+  assert.deepEqual(birds.map(({ id, observations }) => [id, observations]), [
+    ['osprey-74991', 1044], ['osprey-80937', 1442], ['osprey-81339', 1542],
+    ['osprey-94752', 1977], ['osprey-94753', 1272], ['osprey-94757', 1931],
+  ]);
+  assert.equal(observations, 9208);
+  await withReplaySession({ cohort, birdId, time }, async (path, id) => {
+    await withReplayStream(path, async next => {
+      const first = await next(frame => frame.id === id);
+      assertStartingFix(first, birdId, time, atlanticOsprey);
+    });
+  });
+}
+
 async function checkSpringCranes() {
   const { cohort, birdId, time } = featuredSpringCrane;
   const response = await request(`/api/season?cohort=${cohort}`);
@@ -614,6 +636,7 @@ const cohorts = await checkArchiveImports();
 if (values.paired) {
   await checkKosovaReplay();
   await checkAutumn2008Ospreys();
+  await checkAutumn2009Ospreys();
   await checkSpringCranes();
   await checkPairedReplays(cohorts);
   console.log(`Verified independent stork and crane streams and same-session crane recovery for ${new URL(pairedPath, base)}`);
