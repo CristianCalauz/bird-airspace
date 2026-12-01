@@ -1,4 +1,4 @@
-import { Pause, Play, RotateCcw } from 'lucide-react';
+import { ArrowLeft, Pause, Play, RotateCcw } from 'lucide-react';
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type Ref } from 'react';
 import { AltitudeProfile } from './AltitudeProfile';
 import { loadArchive, positionAt, type Archive, type Bird, type Cohort } from './archive';
@@ -535,7 +535,7 @@ function ReplayPair({ left, right, showDiagnostics, onDiagnosticsChange, layer, 
 
 export function SideBySideReplays({ left, right, view, onViewChange, layer, onLayerChange, sharedMap, onSharedMapChange, positionView, crossingReplay, matchedLegView,
   windSettings, daylightSettings, day, offsetMillis, onDayChange, calendar, startAt, summaryRef, shareLink, panels, onPanelChange,
-  writerOptions, onWriterOptionsChange, replaySpeed, onReplaySpeedChange }: DiagnosticPanels & ReplayPace & {
+  writerOptions, onWriterOptionsChange, replaySpeed, onReplaySpeedChange, onReturnToSeason }: DiagnosticPanels & ReplayPace & {
   left: JourneyChoice; right: JourneyChoice; view: ComparisonView; onViewChange: (view: ComparisonView) => void;
   layer?: ComparisonLayer; onLayerChange: (layer?: ComparisonLayer) => void;
   sharedMap: boolean; onSharedMapChange: (shared: boolean) => void;
@@ -546,6 +546,7 @@ export function SideBySideReplays({ left, right, view, onViewChange, layer, onLa
   daylightSettings: SharedReplayClock;
   day: number; offsetMillis: number; onDayChange: (day: number) => void; calendar?: CalendarReplay; startAt?: ReplayStart;
   summaryRef: Ref<HTMLElement>; shareLink: RenderShareLink;
+  onReturnToSeason?: () => void;
 }) {
   const open = view !== 'chart';
 
@@ -556,6 +557,9 @@ export function SideBySideReplays({ left, right, view, onViewChange, layer, onLa
         onViewChange(open ? 'chart' : 'paired');
       }}>Side-by-side replay</summary>
       {open && <>
+        {onReturnToSeason && <p><button className="atlas-action" type="button" onClick={onReturnToSeason}>
+          <ArrowLeft size={14} aria-hidden="true" /> Return to compared routes
+        </button></p>}
         <p>{calendar?.time !== undefined
           ? 'Play both starts the clocks together and stops them at the end of the shared recording span.'
           : view === 'streams'

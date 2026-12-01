@@ -342,7 +342,16 @@ function linkedAnchor(selection: ComparisonSelection | undefined) {
   if (window.location.hash === '#paired-replay' && selection.view !== 'chart') return 'paired-replay';
 }
 
-type ActiveComparison = Omit<ComparisonSelection, 'replayTimes'> & { startAt?: ReplayStart };
+type SeasonReplayOrigin = Pick<ComparisonSelection, 'left' | 'right' | 'alignment' | 'crossingDirection' | 'customLatitudes' | 'legMetric'>
+  & { seasonRanking: SeasonRankingSelection };
+type ActiveComparison = Omit<ComparisonSelection, 'replayTimes'> & { startAt?: ReplayStart; seasonReplayOrigin?: SeasonReplayOrigin };
+
+function closePairedReplay(selection: ActiveComparison): ActiveComparison {
+  return {
+    ...selection, view: 'chart', day: undefined, offsetMillis: undefined, calendarTime: undefined, startAt: undefined,
+    focus: undefined, panels: undefined, writerOptions: undefined, crossingReference: undefined, matchedLegView: undefined, seasonReplayOrigin: undefined,
+  };
+}
 
 function linkedComparison(search: string, cohorts: Cohort[]): ActiveComparison | undefined {
   const linked = readComparisonLink(search, cohorts);
@@ -377,7 +386,7 @@ export function JourneyComparison({ cohorts, replayReady, onReplay, primary = fa
       : current);
   }, []);
   const [pendingAnchor, setPendingAnchor] = useState(() => linkedAnchor(readComparisonLink(window.location.search, cohorts)));
-  const [historyVersion, setHistoryVersion] = useState(0);
+  const [seasonViewVersion, setSeasonViewVersion] = useState(0);
   const heading = useRef<HTMLHeadingElement>(null);
   const pairedHeading = useRef<HTMLElement>(null);
   const seasonHeading = useRef<HTMLElement>(null);
@@ -433,7 +442,7 @@ export function JourneyComparison({ cohorts, replayReady, onReplay, primary = fa
         if (linked) {
           if (linked.view !== 'chart' && window.location.hash && anchor !== 'paired-replay') return;
           setSelection(linked);
-          setHistoryVersion(version => version + 1);
+          setSeasonViewVersion(version => version + 1);
           setFailedKey(undefined);
         }
       }, 0);
@@ -558,7 +567,7 @@ export function JourneyComparison({ cohorts, replayReady, onReplay, primary = fa
 
   function replaySample({ day, leftTime }: Pick<DailySeparation, 'day' | 'leftTime'>) {
     setSelection(current => {
-      const next: ActiveComparison = { ...current, layout: 'shared', view: current.view === 'chart' ? 'paired' : current.view };
+      const next: ActiveComparison = { ...current, layout: 'shared', view: current.view === 'chart' ? 'paired' : current.view, seasonReplayOrigin: undefined };
       if (calendarSeparation) return { ...next, calendarDay: day, calendarTime: leftTime, startAt: { calendarTime: leftTime } };
       const elapsedMillis = leftTime - left.bird.start;
       return { ...next, day, offsetMillis: elapsedMillis - day * DAY_MS, calendarTime: undefined, startAt: { elapsedMillis } };
@@ -567,18 +576,31 @@ export function JourneyComparison({ cohorts, replayReady, onReplay, primary = fa
     pairedHeading.current?.focus({ preventScroll: true });
   }
 
-  function replayCrossing({ from, to }: CrossingReplay, pair?: Pick<ComparisonSelection, 'left' | 'right'>) {
+  function replayCrossing({ from, to }: CrossingReplay, pair?: Pick<ComparisonSelection, 'left' | 'right'>, returnRanking?: SeasonRankingSelection) {
     setSelection(current => {
       const layout = current.view === 'chart' ? 'shared' : current.layout;
+      const { left, right, alignment, crossingDirection, customLatitudes, legMetric } = current;
       return {
         ...current, ...pair, layout, view: current.view === 'chart' ? 'paired' : current.view,
         focus: layout ? (to ? 'follow' : 'positions') : undefined,
         calendarTime: undefined, day: undefined, offsetMillis: undefined, startAt: { replayTimes: from.times, until: to?.times },
         crossingReference: { from: from.latitude, to: to?.latitude }, matchedLegView: undefined,
+        seasonReplayOrigin: returnRanking ? { left, right, alignment, crossingDirection, customLatitudes, legMetric, seasonRanking: returnRanking } : undefined,
       };
     });
     pairedHeading.current?.scrollIntoView({ block: 'start' });
     pairedHeading.current?.focus({ preventScroll: true });
+  }
+
+  function returnToComparedRoutes() {
+    const origin = selection.seasonReplayOrigin;
+    if (!origin) return;
+    setSelection(current => ({ ...closePairedReplay(current), ...origin, metric: 'latitude-crossings' }));
+    setSeasonViewVersion(version => version + 1);
+    requestAnimationFrame(() => {
+      seasonHeading.current?.scrollIntoView({ block: 'start' });
+      seasonHeading.current?.focus({ preventScroll: true });
+    });
   }
 
   function changeCrossingDirection(direction: CrossingDirection) {
@@ -638,7 +660,7 @@ export function JourneyComparison({ cohorts, replayReady, onReplay, primary = fa
       <SeasonPairComparison cohorts={cohorts} defaultSeason={left.cohort.season.id} replayReady={replayReady} />
       {crossingsSelected && <>
         <CrossingLatitudeField latitudes={customLatitudes} direction={crossingDirection} onChange={changeCustomLatitudes} />
-        <SeasonCrossings key={historyVersion} cohorts={cohorts} defaultSeason={left.cohort.season.id} direction={crossingDirection}
+        <SeasonCrossings key={seasonViewVersion} cohorts={cohorts} defaultSeason={left.cohort.season.id} direction={crossingDirection}
           customLatitudes={customLatitudes} onCompare={replayCrossing} summaryRef={seasonHeading}
           initialRanking={selection.seasonRanking} rankingUrl={rankingUrl} />
       </>}
@@ -694,6 +716,7 @@ export function JourneyComparison({ cohorts, replayReady, onReplay, primary = fa
         <button type="button" onClick={() => { setFailedKey(undefined); setAttempt(value => value + 1); }}>Try again</button>
       </div> : <p className="comparison-status" role="status">Loading journey profiles…</p>}
       <SideBySideReplays left={left} right={right} view={view} summaryRef={pairedHeading} shareLink={shareLink}
+        onReturnToSeason={selection.seasonReplayOrigin ? returnToComparedRoutes : undefined}
         replaySpeed={replaySpeed} onReplaySpeedChange={changeReplaySpeed}
         layer={selection.layer} crossingReplay={crossingReplay} matchedLegView={selection.matchedLegView}
         panels={selection.panels ?? []} onPanelChange={changeDiagnosticPanel}
@@ -709,10 +732,7 @@ export function JourneyComparison({ cohorts, replayReady, onReplay, primary = fa
         onLayerChange={layer => setSelection(current => ({ ...current, layer }))}
         onSharedMapChange={shared => setSelection(current => ({ ...current, layout: shared ? 'shared' : undefined,
           focus: shared ? current.focus : undefined }))}
-        onViewChange={next => setSelection(current => next === 'chart'
-          ? { ...current, view: next, day: undefined, offsetMillis: undefined, calendarTime: undefined, startAt: undefined,
-              focus: undefined, panels: undefined, writerOptions: undefined, crossingReference: undefined, matchedLegView: undefined }
-          : { ...current, view: next })} />
+        onViewChange={next => setSelection(current => next === 'chart' ? closePairedReplay(current) : { ...current, view: next })} />
     </section>
   );
 }

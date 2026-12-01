@@ -2,6 +2,13 @@
 
 Add the newest dated entry at the top. Record the change or question, what we tried, what the evidence showed, and the next step. Link the relevant commit, demo, screenshot, or benchmark so a future reader can trace the outcome.
 
+## 2026-12-01 — Return from replay to compared routes
+
+- **Return.** **Return to compared routes** closes both Java sessions and moves focus to **Crossings by season**. It restores the leg, both table columns and the open gap from the moment playback started.
+- **State.** The return uses the same ranking selection as **Share season ranking**. An open ranking map, its selected gap, the heatmap and the percentage-point chart can return together. The comparison map fits the full leg.
+- **Verification.** Desktop and 320-pixel Chrome returned from live playback on the same page and confirmed that Java closed both sessions. After changing the ranking leg and season, the return restored Osprey 74991’s two routes and the selected 18 September gap. Checks covered a second replay, custom northbound bounds and ordinary replay links. All 51 Java tests, 19 frontend tests and six packaged smoke checks passed.
+- **Next.** Restore the source season comparison from a shared paired replay.
+
 ## 2026-12-01 — Replay compared legs from the season map
 
 - **Replay.** **Replay compared legs** opens both table columns in order on the shared map. Each route contributes its own start and finish crossings to the paired Java command.

@@ -11,7 +11,8 @@ import { SeasonCoverageComparison, type ComparisonInspectionProps } from './Seas
 import { ShareLink } from './ShareLink';
 
 export type SeasonLegMetric = SeasonRankingSelection['metric'];
-export type CompareSeasonCrossings = (crossing: CrossingReplay, pair: { left: string; right: string }) => void;
+export type CompareSeasonCrossings = (crossing: CrossingReplay, pair: { left: string; right: string },
+  returnRanking?: SeasonRankingSelection) => void;
 const shareViewList = new Intl.ListFormat('en-GB');
 const LegMap = lazy(() => import('./SeasonLegMap').then(
   module => ({ default: module.SeasonLegMap }),
@@ -75,6 +76,10 @@ export function SeasonCrossingLegs({ tracks, season, seasons, direction, customL
   const sharedComparisonView = sharedComparison && showChanges ? 'changes' : undefined;
   const sharedInspection = comparisonInspection?.pending ? undefined : comparisonInspection;
   const sharedComparisonMap = sharedComparison && showComparisonMap ? { inspection: sharedInspection } : undefined;
+  const sharedRanking: SeasonRankingSelection | undefined = ranking && {
+    ...ranking, map: sharedMap, heatmap: sharedHeatmap, comparisonSeason: sharedComparison, comparisonView: sharedComparisonView,
+    comparisonMap: sharedComparisonMap,
+  };
   const comparisonDescription = sharedComparisonView ? 'the percentage-point chart' : 'the season coverage comparison';
   let comparisonMapDescription = 'the comparison map';
   if (sharedComparisonMap?.inspection) {
@@ -137,12 +142,8 @@ export function SeasonCrossingLegs({ tracks, season, seasons, direction, customL
         const leg = pairedCrossingLeg([left.crossings, right.crossings], index);
         if (leg) onCompare(leg, { left: left.track, right: right.track });
       }}><Play size={14} aria-hidden="true" /> Replay selected legs</button>}
-      {ranking && <ShareLink title="Share season ranking" label="Season ranking link"
-        description={shareDescription}
-        getUrl={() => rankingUrl({
-          ...ranking, map: sharedMap, heatmap: sharedHeatmap, comparisonSeason: sharedComparison, comparisonView: sharedComparisonView,
-          comparisonMap: sharedComparisonMap,
-        })} />}
+      {sharedRanking && <ShareLink title="Share season ranking" label="Season ranking link"
+        description={shareDescription} getUrl={() => rankingUrl(sharedRanking)} />}
       {download && <a className="atlas-action" href={download.href} download={download.filename}
         aria-label={`Download season CSV for ${legLabel(index)}`}>
         <Download size={14} aria-hidden="true" /> Download season CSV
@@ -178,7 +179,8 @@ export function SeasonCrossingLegs({ tracks, season, seasons, direction, customL
       onToggleMap={() => {
         if (showComparisonMap) setComparisonInspection(undefined);
         setShowComparisonMap(!showComparisonMap);
-      }} inspection={comparisonInspection} onInspect={setComparisonInspection} activeLeg={index} onViewLeg={viewChartLeg} onCompare={onCompare} />}
+      }} inspection={comparisonInspection} onInspect={setComparisonInspection} activeLeg={index} onViewLeg={viewChartLeg}
+      onCompare={(crossing, pair) => onCompare(crossing, pair, sharedRanking)} />}
     {ranking && <h4 ref={rankingHeading} tabIndex={-1} className="season-leg-ranking-heading">{legLabel(index)} ranking</h4>}
     <p className="comparison-note" role="status"><strong>{rows.length} of {tracks.length} birds have a measured {direction} leg.</strong>
       {rows.length > 1 && ' Select two birds to replay their legs.'}
