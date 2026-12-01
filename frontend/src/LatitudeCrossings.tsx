@@ -2,19 +2,11 @@ import { MapPin, Play } from 'lucide-react';
 import { useId, type ReactNode } from 'react';
 import type { CrossingLegMeasurement, LatitudeCrossing } from './archive';
 import { calendarReplayLabel } from './comparisonLinks';
-import { crossingLeg, latitudeLabel, longitudeLabel, pairedCrossing, type CrossingLegMetric, type CrossingReplay } from './crossingSamples';
+import { crossingLeg, elapsedLabel, latitudeLabel, longitudeLabel, pairedCrossing, type CrossingLegMetric, type CrossingReplay } from './crossingSamples';
 
 const LEG_METRICS = { duration: 'Elapsed time', distance: 'Sampled distance', coverage: 'GPS coverage' };
 const kilometres = new Intl.NumberFormat('en-GB', { maximumFractionDigits: 1 });
 const percentages = new Intl.NumberFormat('en-GB', { style: 'percent', maximumFractionDigits: 1 });
-
-function elapsedLabel(millis: number) {
-  const minutes = Math.round(millis / 60_000);
-  const days = Math.floor(minutes / 1440);
-  const hours = Math.floor(minutes / 60) % 24;
-  return [days && `${days} d`, hours && `${hours} h`, minutes % 60 && `${minutes % 60} min`]
-    .filter(Boolean).join(' ') || '<1 min';
-}
 
 function coverageLabel(coverage: number) {
   if (coverage > 0 && coverage < 0.001) return '<0.1%';

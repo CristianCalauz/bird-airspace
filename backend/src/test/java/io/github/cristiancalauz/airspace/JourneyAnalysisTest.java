@@ -151,6 +151,7 @@ class JourneyAnalysisTest {
         assertThat(measured.getLast()).isEqualTo(crossings.getLast());
         assertThat(leg.observedMillis()).isEqualTo(4 * hour);
         assertThat(leg.km()).isCloseTo(166.7926, offset(0.001));
+        assertThat(leg.gaps()).containsExactly(new JourneyAnalysis.CrossingGap(4 * hour, 12 * hour));
     }
 
     @Test
@@ -164,7 +165,25 @@ class JourneyAnalysisTest {
 
         assertThat(leg.observedMillis()).isEqualTo(4 * hour);
         assertThat(leg.km()).isCloseTo(444.7803, offset(0.001));
+        assertThat(leg.gaps()).isEmpty();
         assertThat(JourneyAnalysis.withCrossingLegs(points, 6 * hour, crossings.reversed())).isEqualTo(crossings.reversed());
+    }
+
+    @Test
+    void keepsTheFixBetweenConsecutiveGapsAsTheirSharedBoundary() {
+        long hour = Duration.ofHours(1).toMillis();
+        var points = new TreeMap<Long, Observation>();
+        for (var fix : List.of(new Observation(0, 0, 1), new Observation(hour, 0, 0),
+                new Observation(9 * hour, 0, -1), new Observation(17 * hour, 0, -2),
+                new Observation(18 * hour, 0, -4))) {
+            points.put(fix.time(), fix);
+        }
+        var crossings = JourneyAnalysis.latitudeCrossings(points.values(), 6 * hour, false, List.of(0.0, -3.0));
+        var leg = JourneyAnalysis.withCrossingLegs(points, 6 * hour, crossings).getLast().legFromPrevious();
+
+        assertThat(leg.observedMillis()).isEqualTo(hour / 2);
+        assertThat(leg.gaps()).containsExactly(new JourneyAnalysis.CrossingGap(hour, 9 * hour),
+                new JourneyAnalysis.CrossingGap(9 * hour, 17 * hour));
     }
 
     @Test

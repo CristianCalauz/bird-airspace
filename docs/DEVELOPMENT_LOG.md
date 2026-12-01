@@ -2,6 +2,13 @@
 
 Add the newest dated entry at the top. Record the change or question, what we tried, what the evidence showed, and the next step. Link the relevant commit, demo, screenshot, or benchmark so a future reader can trace the outcome.
 
+## 2026-12-01 — Show GPS gaps during leg replay
+
+- **Replay.** The timelines below the shared map align both legs by elapsed time. Hatched bands show longer GPS gaps, and each playhead uses the latest time confirmed by Java. Expand **GPS gap times** to read both boundary fixes and the gap duration. [Saved replay inside a gap](../README.md#bird-airspace)
+- **Java.** The leg response returns the same intervals it skips when summing sampled distance. The raw GPS timestamps for Osprey 74991 show eight gaps in 2008 and six in 2009 between 24.5° N and 10° N. The fix between consecutive gaps remains a valid recorded position. [Sampling method](../data/README.md#latitude-crossings)
+- **Verification.** Chrome at 1,440 and 320 pixels checked the gap bands, the UTC readings, a saved clock inside a gap, the recorded fix at a gap boundary, and both bounded finishes. All 51 Java tests, two solar geometry tests, and six packaged smoke checks passed.
+- **Next.** Let the gap list open the bordering fixes on the shared map.
+
 ## 2026-12-01 — Compare distance and GPS coverage between crossings
 
 - **Leg comparison.** The chart switches between elapsed time, sampled distance, and GPS coverage using one response per bird. The selected metric is saved in comparison links. Ana’s sampled route from the equator to 2° S is 285.1 km, and Paqe’s is 317 km. Both have full coverage under the six-hour rule. [Local example](../README.md#bird-airspace)

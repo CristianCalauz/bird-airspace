@@ -2,7 +2,8 @@ import { useId, useMemo } from 'react';
 import { formatSeparation, type Archive, type MapRegion, type Position } from './archive';
 import { MapSummary } from './BirdInspector';
 import type { ComparisonLayer, ReplaySide } from './comparisonLinks';
-import { latitudeLabel, type CrossingReplay } from './crossingSamples';
+import { CrossingLegProgress } from './CrossingLegProgress';
+import type { CrossingReplay } from './crossingSamples';
 import type { GroundSpeedReading } from './groundSpeed';
 import type { AltitudeOverlay, MapProjection, PositionView, ReplayWindReading } from './MigrationMap';
 import { ReplayMap } from './ReplayMap';
@@ -40,13 +41,14 @@ function distanceKm([firstLongitude, firstLatitude]: readonly [number, number],
 }
 
 export function SharedReplayMap({ left, right, leftRegion, rightRegion, layer, projection, onProjectionChange, positionView,
-  altitudeReferences, controlsLocked, crossing, wind, daylight }: {
+  altitudeReferences, controlsLocked, crossing, crossingNames, wind, daylight }: {
   left: ReplayMapState; right: ReplayMapState; leftRegion: MapRegion; rightRegion: MapRegion; layer?: ComparisonLayer;
   projection: MapProjection; onProjectionChange: (projection: MapProjection) => void;
   positionView: PositionView;
   altitudeReferences: AltitudeOverlay['references'];
   controlsLocked: boolean;
   crossing?: CrossingReplay;
+  crossingNames: Record<ReplaySide, string>;
   wind?: SharedWindSettings & {
     leftAvailable: boolean; rightAvailable: boolean; dateLabels?: Record<ReplaySide, string>;
   };
@@ -106,8 +108,6 @@ export function SharedReplayMap({ left, right, leftRegion, rightRegion, layer, p
     left: { name: daylight.names.left, time: left.time },
     right: { name: daylight.names.right, time: right.time },
   };
-  const legEnd = crossing?.to;
-
   return <div className="shared-replay-map">
     {wind && windDate && <div className="shared-wind-controls">
       {mapDates.length > 1 && <div className="compare-field shared-wind-source">
@@ -152,22 +152,7 @@ export function SharedReplayMap({ left, right, leftRegion, rightRegion, layer, p
         <dd>{basis}</dd>
       </div>
     </dl>
-    {crossing && legEnd && <section className="shared-leg" aria-label="Leg progress">
-      <h3>{latitudeLabel(crossing.from.latitude)} to {latitudeLabel(legEnd.latitude)} leg</h3>
-      <div className="shared-leg-progress">
-        {(['left', 'right'] as const).map(side => {
-          const replay = side === 'left' ? left : right;
-          const name = replay.archive.tracks[0].name;
-          const from = crossing.from.times[side];
-          const to = legEnd.times[side];
-          const time = replay.confirmedTime;
-          const progress = time === undefined ? undefined : Math.max(0, Math.min(1, (time - from) / (to - from)));
-          return <div key={side}>
-            <span>{name}</span><strong aria-hidden="true">{progress === undefined ? '—' : `${Math.floor(progress * 100)}%`}</strong>
-            <progress aria-label={`${name} leg progress`} max={1} value={progress} />
-          </div>;
-        })}
-      </div>
-    </section>}
+    {crossing && <CrossingLegProgress crossing={crossing} names={crossingNames}
+      times={{ left: left.confirmedTime, right: right.confirmedTime }} />}
   </div>;
 }

@@ -411,6 +411,7 @@ function ReplayPair({ left, right, showDiagnostics, onDiagnosticsChange, layer, 
             rightRegion={right.cohort.season.region} layer={layer} projection={sharedProjection}
             altitudeReferences={{ left: left.cohort.season.altitudeReference, right: right.cohort.season.altitudeReference }}
             controlsLocked={sending} crossing={crossingReplay}
+            crossingNames={{ left: left.name, right: right.name }}
             wind={layer === 'wind' ? { ...windSettings, leftAvailable: left.cohort.season.hasWind,
               rightAvailable: right.cohort.season.hasWind,
               dateLabels: sameTagAcrossSeasons ? { left: left.cohort.season.label, right: right.cohort.season.label } : undefined,

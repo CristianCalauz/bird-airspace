@@ -203,7 +203,7 @@ The chart uses the four reference latitudes from the osprey study. Java scans th
 
 **Sampled distance** sums the great-circle distances between consecutive fixes up to six hours apart. Java clips the boundary segments at the crossing coordinates. **GPS coverage** divides the duration of those clipped segments by the full elapsed time between crossings. Stationary intervals still count toward coverage when the fixes are close enough in time. The 2008 osprey leg from 24.5° N to 10° N has 90 hours of GPS gaps beyond the six-hour limit and 48.3% coverage.
 
-The map and globe draw latitude guides at those limits. Each progress bar shows how much of that bird’s elapsed UTC interval has passed at its confirmed replay time.
+The map and globe draw latitude guides at those limits. Both timelines start at their respective crossings and use the same elapsed-time scale. Each playhead follows the time confirmed by Java. The hatched intervals come from the same skipped segments used to measure coverage, and the fixes at their endpoints remain available during replay.
 
 **Crossings by season** includes every track in the selected season. Java analyses each group in the season analysis pool and joins the results with `CompletableFuture`. Concurrent requests for the same season and direction share the reference batch. Choosing another reference latitude uses the same returned profiles. The autumn 2018 sample has eight southbound 38° N crossings across three groups.
 

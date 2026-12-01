@@ -1,11 +1,11 @@
-import type { CrossingDirection, LatitudeCrossing } from './archive';
-import type { ReplayTimes } from './comparisonLinks';
+import type { CrossingDirection, CrossingGap, LatitudeCrossing } from './archive';
+import type { ReplaySide, ReplayTimes } from './comparisonLinks';
 
 export type CrossingReference = { from: number; to?: number };
 export type CrossingLegMetric = 'duration' | 'distance' | 'coverage';
 type CrossingProfiles = [LatitudeCrossing[], LatitudeCrossing[]];
 type PairedCrossing = { latitude: number; times: ReplayTimes };
-export type CrossingReplay = { from: PairedCrossing; to?: PairedCrossing };
+export type CrossingReplay = { from: PairedCrossing; to?: PairedCrossing; gaps?: Partial<Record<ReplaySide, CrossingGap[]>> };
 export type SeasonCrossingSample = NonNullable<LatitudeCrossing['crossing']> & { track: string; name: string };
 
 const degrees = new Intl.NumberFormat('en-GB', { maximumFractionDigits: 2 });
@@ -26,6 +26,14 @@ export function longitudeLabel(longitude: number) {
   return longitude === 0 ? '0°' : `${degrees.format(Math.abs(longitude))}° ${longitude < 0 ? 'W' : 'E'}`;
 }
 
+export function elapsedLabel(millis: number) {
+  const minutes = Math.round(millis / 60_000);
+  const days = Math.floor(minutes / 1440);
+  const hours = Math.floor(minutes / 60) % 24;
+  return [days && `${days} d`, hours && `${hours} h`, minutes % 60 && `${minutes % 60} min`]
+    .filter(Boolean).join(' ') || '<1 min';
+}
+
 export function pairedCrossing([first, second]: CrossingProfiles, index: number): PairedCrossing | undefined {
   const left = first[index];
   const right = second[index];
@@ -44,5 +52,9 @@ export function resolveCrossingReplay(profiles: CrossingProfiles, reference: Cro
   if (!from) return;
   if (reference.to === undefined) return { from };
   const to = pairedCrossing(profiles, index + 1);
-  if (to?.latitude === reference.to) return crossingLeg(from, to);
+  const leg = to?.latitude === reference.to ? crossingLeg(from, to) : undefined;
+  if (leg) return { ...leg, gaps: {
+    left: profiles[0][index + 1]?.legFromPrevious?.gaps,
+    right: profiles[1][index + 1]?.legFromPrevious?.gaps,
+  } };
 }

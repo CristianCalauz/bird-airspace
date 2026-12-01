@@ -614,6 +614,7 @@ async function checkAutumnStorkCrossings() {
   assert.deepEqual(sameFinish, finish);
   assert.equal(legFromPrevious.observedMillis, 78_285_458);
   assert.ok(Math.abs(legFromPrevious.km - 285.0726276) < 0.0001);
+  assert.deepEqual(legFromPrevious.gaps, []);
 
   const osprey = await request('/api/birds/osprey-74991/latitude-crossings?cohort=osprey-2008&latitude=24.5&toLatitude=10&includeLegs=true');
   assert.equal(osprey.status, 200);
@@ -621,6 +622,10 @@ async function checkAutumnStorkCrossings() {
   assert.equal(ospreyFinish.crossing.time - ospreyStart.crossing.time, 626_769_029);
   assert.equal(ospreyFinish.legFromPrevious.observedMillis, 302_769_029, 'the leg excludes 90 hours of long gaps');
   assert.ok(Math.abs(ospreyFinish.legFromPrevious.km - 2_053.3169817) < 0.0001);
+  const gaps = ospreyFinish.legFromPrevious.gaps;
+  assert.equal(gaps.length, 8);
+  assert.deepEqual(gaps[0], { from: Date.parse('2008-09-17T18:00:00Z'), to: Date.parse('2008-09-18T05:00:00Z') });
+  assert.equal(gaps.reduce((total, gap) => total + gap.to - gap.from, 0), 90 * 3_600_000);
   assert.equal((await request('/api/season-crossings?latitude=0&toLatitude=2')).status, 400);
   assert.equal((await request('/api/season-crossings?latitude=91')).status, 400);
 }
