@@ -63,7 +63,7 @@ export function ReplayWriterComparison({ open, onOpenChange, options, onOptionsC
       {result === 'running' && <p role="status">Waiting for both Java executors…</p>}
       {result === 'busy' && <p role="status">Another comparison is running. Try again in a moment.</p>}
       {result === 'failed' && <p role="status">The comparison couldn’t finish. Try again.</p>}
-      {typeof result === 'object' && <WriterSchedule {...result} />}
+      {typeof result === 'object' && <WriterSchedule {...result} visible={open} />}
     </div>
   </details>;
 }

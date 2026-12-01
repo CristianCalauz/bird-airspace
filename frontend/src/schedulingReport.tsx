@@ -19,7 +19,7 @@ function SchedulingReport() {
       <section className="intro" aria-labelledby="report-title">
         <div>
           <h1 id="report-title">How Java schedules 15 stork replays</h1>
-          <p>Two recorded trials compare a virtual thread per replay with a fixed platform pool. Move the elapsed-time slider to see which birds have started at the same instant.</p>
+          <p>Two recorded trials compare a virtual thread per replay with a fixed platform pool. Play the schedule or move the elapsed-time slider to see both queues and frame counts at the same instant.</p>
           <p className="report-provenance">
             Captured <time dateTime={capture.capturedAt}>{date.format(new Date(capture.capturedAt))}</time>
             {' · '}{capture.java}{' · '}

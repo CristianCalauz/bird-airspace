@@ -2,11 +2,17 @@
 
 Add the newest dated entry at the top. Record the change or question, what we tried, what the evidence showed, and the next step. Link the relevant commit, demo, screenshot, or benchmark so a future reader can trace the outcome.
 
+## 2026-12-01 — Play the Java scheduling timeline
+
+- **Browser.** The online comparison and offline report use the same playback control. The cursor advances at half speed through Java’s measured intervals. Moving the slider or closing the live panel pauses playback, and replaying from the end resets the cursor to zero. [Playback method](REPLAY_BENCHMARK.md#live-writer-comparison)
+- **Frames.** The table counts frames through the selected time, and the dots fill at their measured timestamps. At 200 ms in the bundled one-worker trial, the virtual executor had generated 45 of 75 frames with 15 tasks running. The platform executor had generated 3 of 75 with one running and 14 waiting. [Recorded report](REPLAY_BENCHMARK.md#recorded-scheduling-report)
+- **Verification.** Chrome at 1,440 and 320 pixels checked playback, pause, seek, and restart against both recordings with zero network requests. The first phone check found the five-column table overflow. Smaller type and padding keep the columns visible at 320 pixels. A fresh 15-stork run in each writer mode confirmed the frame counts and that Linus B’s live stream continued while the chart played. All 42 Java tests, two solar geometry tests, and six packaged smoke checks passed.
+
 ## 2026-12-01 — Find recorded night fixes
 
 - **Java.** Classifies every recorded GPS fix using the same UTC minute and solar horizon as the map. The per-track endpoint returns total and nighttime fixes, the first night fix time, and gaps in UTC day coverage. The browser requests the two tracks in parallel.
 - **Browser.** The **Night fixes** chart uses a fixed 0–100% scale. Both UTC calendar and elapsed alignment use the first recorded timestamp for each sampled day. The list gives the counts behind each point and opens the day’s first night fix with the shaded layer active. [Local comparison](../README.md#bird-airspace)
-- **Verification.** Matched 2,887 daily summaries for 34 tracks to the browser’s solar calculation. The 76,515 recorded fixes included 23,052 at night, with nine breaks between sampled dates. Chrome at 1,440 and 320 pixels verified parallel requests, retry, both alignments, share restoration, and the Java seek to Linus B’s 02:00:41 UTC fix on 12 September 2018. All 42 Java tests, two geometry tests, and six packaged smoke checks passed.
+- **Verification.** Matched 2,887 daily summaries for 34 tracks to the browser’s solar calculation. The 76,515 recorded fixes included 23,052 at night, with nine breaks between sampled dates. Chrome at 1,440 and 320 pixels verified parallel requests, retry, both alignments, share restoration, and the Java seek to Linus B’s 02:00:41 UTC fix on 12 September 2018. All 42 Java tests, two geometry tests, and six packaged smoke checks passed. [GitHub Actions run](https://github.com/CristianCalauz/bird-airspace/actions/runs/46602767113)
 
 ## 2026-12-01 — Compare daylight across two replay clocks
 

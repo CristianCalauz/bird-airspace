@@ -617,6 +617,11 @@ The local build now includes all 15 white storks and 28,249 retained fixes from 
 - Classify recorded fixes in Java using the map’s UTC-minute solar calculation. Compare the daily share of night fixes for two archived journeys. Open a day’s first nighttime fix on the shaded replay and preserve the chart choice in shared links.
 - **Release check.** Match Java’s daily totals and first night fixes to the archived coordinates and browser calculation. Check days without nighttime fixes, gaps, parallel requests, and the exact replay seek at desktop and phone widths.
 
+## v2.11 — Play the Java scheduling timeline
+
+- Play the measured schedule at half speed in the live comparison and the offline report. Fill frame dots and count frames for each executor as the shared cursor reaches its Java timestamps. Pause with the button or the elapsed-time slider.
+- **Release check.** Match the task states and frame counts to a fresh 15-stork trial and both bundled runs. Verify pause, seek, and restart on desktop and phone, and confirm that Linus B’s live Java stream keeps playing while the chart runs.
+
 ## Frontend and deployment
 
 Use **React, TypeScript, Vite, and MapLibre GL JS**. React handles the timeline, filters, and bird inspector. MapLibre handles the basemap, trails, and moving markers with GeoJSON layers. Update the map layers directly between frames so the React interface only renders when its visible state changes. [Vite guide](https://vite.dev/guide/) · [MapLibre route animation example](https://maplibre.org/maplibre-gl-js/docs/examples/animate-a-point-along-a-route/)

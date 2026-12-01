@@ -61,7 +61,9 @@ Java captures `Thread.threadId()` in each task. Compare IDs within a run to see 
 
 `POST /api/replays/writer-comparison` defaults to the three-stork sample and one platform worker. Pass `workload=season` for the larger trial and `platformWorkers=1`, `2`, or `3` to choose the fixed pool size. Each task’s `track` is its `cohort/bird` key in the atlas.
 
-Move **Elapsed time** after the trial to inspect the recorded intervals. A task starts running at `startedMs` and is finished at `finishedMs`. The browser uses those two Java timestamps to update the state labels and count table as the shared cursor moves. Use the arrow keys to move one millisecond at a time, or Home and End to jump to the edges of the chart.
+Choose **Play at ½ speed** after the trial to move the shared cursor from the current selection through the recorded intervals. A task starts running at `startedMs` and is finished at `finishedMs`. Each frame joins the total and fills its dot when the cursor reaches the frame’s `elapsedMs`. The browser plays these timestamps from the completed report while the atlas’s live Java streams continue independently.
+
+Move **Elapsed time** or close the panel to pause playback. The arrow keys move one millisecond at a time, and Home and End jump to the edges of the chart. **Replay at ½ speed** starts at zero once the cursor reaches the end.
 
 **Share comparison** encodes the workload and platform worker count in the atlas link. Follow the link and choose **Run writer comparison** to measure the same configuration again. [Open 15 storks with three workers locally](http://localhost:8080/?demo=java&panels=scheduling&workload=season&platformWorkers=3#paired-replay)
 
