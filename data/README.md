@@ -25,6 +25,26 @@ Rotics S, Kaatz M, Turjeman S, Zurell D, Wikelski M, Sapir N, Eggers U, Fiedler 
 
 The Eastern flyway group (`eastern-2016`) contains Gili (`2421/HH847/Gili`), HH596 (`2301/HH596`), and Mina (`2320/HK607/Mina`). Their archived journeys start at different latitudes in Africa and end in Germany. The selected records run from 21 January through 25 April 2016 UTC and contain **8,492 retained fixes**. The exporter keeps the three tags' visible 2016 fixes and applies the same 30-minute sampling and final-fix rules.
 
+### Autumn 2017
+
+Maxhuni Q, Gashi A, Hoxha L, Wolf G, and Fiedler W (2021). *Data from: Study “LifeTrack White Stork Kosova”.* Movebank Data Repository. The GPS source is published under CC0 1.0. [Study DOI](https://doi.org/10.5441/001/1.s367rd3k) · [CC0 terms](https://creativecommons.org/publicdomain/zero/1.0/)
+
+The **Kosovo to Tanzania** group (`kosova-2017`) follows two birds tagged in Kosovo through their southbound migration and first winter observations in Tanzania. The UTC selection runs from 5 July 2017 through 28 February 2018. Each track contains the first visible GPS record in each 30-minute bucket with valid coordinates, plus its final visible fix in the window. The export retains horizontal positions and applies the atlas’s six-hour gap rule.
+
+| Bird | Source individual | Retained fixes |
+| --- | --- | ---: |
+| Ana | `Ana / DER A1X21 (eobs 3990)` | 8,759 |
+| Paqe | `Paqe / DER A1X20 (eobs 3963)` | 8,801 |
+| **Total** | | **17,560** |
+
+Download the GPS CSV (66 MB) and run the exporter with Python 3.11 or newer. It verifies the source SHA-256 `b61fc93fc05bbe089080278c4a0e9c52433ce23dbdf3149b2504205ecb4bdc81`. [Source GPS CSV](https://datarepository.movebank.org/server/api/core/bitstreams/ae24a70e-d5b4-482d-90ff-40b849842c25/content)
+
+```sh
+python data/prepare_eastern_storks.py "LifeTrack White Stork Kosova-gps.csv" data/storks-2017-kosova.csv --cohort kosova-2017
+```
+
+The sampled CSV has SHA-256 `0c8bf5fc14c665ab7f202c459545367b28865c9993e4be76f966a8bc4940b86a`. Paqe’s southernmost retained fix falls on 31 January 2018 at 11:00:06 UTC. Historical wind fields are unavailable for this archive.
+
 ## Ospreys
 
 Meyburg B U and Holte D (2022). *Wind effects on the long-distance migration of GPS-tracked adult ospreys (Pandion haliaetus) from Germany.* Dryad. The study’s data are CC0 1.0. [Dataset DOI](https://doi.org/10.5061/dryad.w6m905qt2) · [Dryad reuse terms](https://datadryad.org/publication_policy) · [Associated paper and UTC recording schedule](https://doi.org/10.1111/jav.03016)

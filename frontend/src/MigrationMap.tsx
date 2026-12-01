@@ -62,6 +62,7 @@ const BALTIC_LABELS: MapLabel[] = [
 const MAP_LABELS: Record<MapRegion, MapLabel[]> = {
   'western-flyway': WESTERN_LABELS,
   'eastern-flyway': EASTERN_LABELS,
+  'kosovo-flyway': [['KOSOVO', 20.86, 42.61], ...EASTERN_LABELS],
   'west-africa': WEST_AFRICA_LABELS,
   'baltic-flyway': BALTIC_LABELS,
 };

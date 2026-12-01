@@ -2,6 +2,12 @@
 
 Add the newest dated entry at the top. Record the change or question, what we tried, what the evidence showed, and the next step. Link the relevant commit, demo, screenshot, or benchmark so a future reader can trace the outcome.
 
+## 2026-12-01 — Follow Ana and Paqe from Kosovo to Tanzania
+
+- **Archive.** Added 17,560 retained fixes from 5 July 2017 through 28 February 2018. The same 30-minute UTC sampling follows the birds through their autumn migration and first winter in Tanzania. The exporter verifies the source file and still reproduces the spring 2016 cohort byte for byte. [Study, licence, and reproduction](../data/README.md#autumn-2017)
+- **Java.** The eighth GPS archive loads on its own virtual thread. Both birds are available in the season’s coverage grid and closest-pair index. The atlas now holds 65,736 fixes for 27 birds.
+- **Verification.** Matched all new fixes to the source and the Java track responses. Chrome checked Paqe’s featured fix, the globe, share restoration, and independent paired playback on desktop and at 320 pixels. All 39 Java tests and the packaged smoke checks passed in both writer modes.
+
 ## 2026-12-01 — Compare Java writer scheduling in one browser run
 
 - **Java.** Both executors build five advancing frames apiece for Charlie, Hansi, and Linus B. The first trials included a delay while the platform worker started, so the comparison now waits for each executor to complete an empty task before starting the clock. The comparison uses its own executors and admits one run per JVM. [Timing method](REPLAY_BENCHMARK.md#live-writer-comparison)

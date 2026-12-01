@@ -472,6 +472,11 @@ The local build now includes all 15 white storks and 28,249 retained fixes from 
 - Run five frames for each of three archived storks on virtual threads and a one-worker platform pool. Plot both sets of Java task intervals on one time scale in the paired diagnostics.
 - **Release check.** Check that both executors receive the same storks and return advancing frames. Verify the platform queue and virtual task overlap while both live replays stay connected. Check retry and 320-pixel touch.
 
+## v1.82 — Follow Ana and Paqe from Kosovo to Tanzania
+
+- Bundle the reproducible 2017 autumn and first winter subset from the LifeTrack White Stork Kosova study. Import it with the other GPS archives on a Java virtual thread. Offer both birds in the atlas and open Paqe’s southernmost fix from Featured journeys. [Source and sampling](../data/README.md#autumn-2017)
+- **Release check.** Regenerate both eastern flyway archives, match the new catalogue and Java stream to the GPS fixes, and verify map and globe, paired comparisons, and touch at 320 pixels.
+
 ## Frontend and deployment
 
 Use **React, TypeScript, Vite, and MapLibre GL JS**. React handles the timeline, filters, and bird inspector. MapLibre handles the basemap, trails, and moving markers with GeoJSON layers. Update the map layers directly between frames so the React interface only renders when its visible state changes. [Vite guide](https://vite.dev/guide/) · [MapLibre route animation example](https://maplibre.org/maplibre-gl-js/docs/examples/animate-a-point-along-a-route/)

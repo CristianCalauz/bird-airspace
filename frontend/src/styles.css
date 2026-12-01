@@ -245,7 +245,7 @@ svg { flex-shrink: 0; }
 .atlas-tour-copy { padding: .8rem .95rem .9rem; }
 .atlas-tour h3 { margin: 0 0 .34rem; color: var(--accent); font: 400 clamp(1.25rem, 2.1vw, 1.7rem)/1.1 Georgia, serif; letter-spacing: -.03em; }
 .atlas-tour p { margin: 0; color: var(--muted); font-size: .9rem; line-height: 1.4; }
-.featured-journeys ul { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: .85rem; margin: 0; padding: 0; list-style: none; }
+.featured-journeys ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr)); gap: .85rem; margin: 0; padding: 0; list-style: none; }
 .featured-journeys a { display: block; height: 100%; padding: .85rem .95rem; border: 1px solid var(--line); border-radius: .7rem; background: var(--panel); text-decoration: none; }
 .featured-journeys a:hover { border-color: #97baaa; background: #f8fbf4; }
 .featured-journeys h3 { margin: .31rem 0 .35rem; color: var(--accent); font: 400 clamp(1.2rem, 2.1vw, 1.55rem)/1.1 Georgia, serif; letter-spacing: -.025em; }

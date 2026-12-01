@@ -27,6 +27,11 @@ const FEATURED = [
     bird: 'Gili', cohort: 'eastern-2016', birdId: 'gili', time: Date.parse('2016-02-06T06:20:56.000Z'),
   },
   {
+    title: 'South of the equator',
+    description: 'Open Paqe’s southernmost recorded fix in the Kosovo archive.',
+    bird: 'Paqe', cohort: 'kosova-2017', birdId: 'paqe', time: Date.parse('2018-01-31T11:00:06.000Z'),
+  },
+  {
     title: 'An osprey over Morocco',
     description: 'Follow the autumn route of a GPS-tagged osprey heading to West Africa.',
     bird: 'Osprey 52029', cohort: 'osprey-2011', birdId: 'osprey-52029', time: Date.parse('2011-10-07T15:00:00.000Z'),

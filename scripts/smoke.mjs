@@ -22,6 +22,10 @@ const linusFirstFix = {
 const craneFirstFix = {
   ...featuredCrane, time: Date.parse('2016-09-01T02:09:34.000Z'), coordinates: [24.573635, 55.347183], altitudeM: 90,
 };
+const paqeSouthernFix = {
+  cohort: 'kosova-2017', birdId: 'paqe', time: Date.parse('2018-01-31T11:00:06.000Z'),
+  coordinates: [36.461723, -6.461472],
+};
 const pairedQuery = new URLSearchParams({
   left: `${linusFirstFix.cohort}/${linusFirstFix.birdId}`,
   right: `${craneFirstFix.cohort}/${craneFirstFix.birdId}`,
@@ -222,6 +226,21 @@ async function checkSingleReplay(expected) {
   });
 }
 
+async function checkKosovaReplay() {
+  const catalogue = await request('/api/season?cohort=kosova-2017');
+  assert.equal(catalogue.status, 200, 'the Kosovo archive ships in the atlas');
+  const { birds, observations } = await catalogue.json();
+  assert.deepEqual(birds.map(({ id, observations }) => [id, observations]), [['ana', 8759], ['paqe', 8801]]);
+  assert.equal(observations, 17_560);
+  const { cohort, birdId, time } = paqeSouthernFix;
+  await withReplaySession({ cohort, birdId, time }, async (path, id) => {
+    await withReplayStream(path, async next => {
+      const first = await next(frame => frame.id === id);
+      assertStartingFix(first, birdId, time, paqeSouthernFix);
+    });
+  });
+}
+
 async function checkWriterPool(writer) {
   const response = await request('/api/replays/writer-pool');
   assert.equal(response.status, 200, 'writer pool responds while both replay streams are open');
@@ -417,6 +436,7 @@ async function checkPairedReplays() {
 await checkBrowserAssets();
 await checkArchiveImports();
 if (values.paired) {
+  await checkKosovaReplay();
   await checkPairedReplays();
   console.log(`Verified independent stork and crane streams and same-session crane recovery for ${new URL(pairedPath, base)}`);
 } else {
