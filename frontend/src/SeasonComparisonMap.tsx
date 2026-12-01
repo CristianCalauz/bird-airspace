@@ -1,8 +1,9 @@
-import { LocateFixed, Play, X } from 'lucide-react';
+import { Download, LocateFixed, Play, X } from 'lucide-react';
 import { LngLatBounds, Map, NavigationControl, ScaleControl, type ExpressionSpecification, type MapMouseEvent } from 'maplibre-gl';
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type CSSProperties } from 'react';
 import type { CrossingDirection, MigrationSeason, SeasonCrossingTrack, SeasonLegRoute } from './archive';
 import { coverageLabel, elapsedLabel, latitudeLabel, pairedCrossingLeg, sampledDistanceLabel, seasonLegIndex, seasonLegReading } from './crossingSamples';
+import { seasonRouteComparisonDownload } from './legSummary';
 import { addShadedRelief, migrationMapStyle } from './MigrationMap';
 import type { ComparisonInspectionProps } from './SeasonCoverageComparison';
 import type { CompareSeasonCrossings } from './SeasonCrossingLegs';
@@ -69,6 +70,7 @@ function ComparisonCanvas({ groups, from, to, inspection, onInspect, onCompare, 
     { ...compared, colour: comparedColour, dashed: comparedLayer.dashed },
   ] as const : undefined;
   const replay = comparisonColumns && pairedCrossingLeg([comparisonColumns[0].marks, comparisonColumns[1].marks], 0);
+  const download = comparisonColumns && seasonRouteComparisonDownload({ from, to }, comparisonColumns);
   const gaps = useMemo(() => inspectedLayer?.data.gaps.filter(gap => gap.track === inspectedTrack) ?? [],
     [inspectedLayer, inspectedTrack]);
   const activeGap = gaps.find(gap => gap.id === inspection?.gapId);
@@ -321,6 +323,9 @@ function ComparisonCanvas({ groups, from, to, inspection, onInspect, onCompare, 
         onClick={() => onCompare(replay, { left: comparisonColumns[0].track, right: comparisonColumns[1].track })}>
         <Play size={14} aria-hidden="true" /> Replay compared legs
       </button>}
+      {download && <a className="atlas-action" href={download.href} download={download.filename}>
+        <Download size={14} aria-hidden="true" /> Download route comparison CSV
+      </a>}
     </section>}
     <SeasonLegGapInspector gaps={gaps} activeGap={activeGap} onSelect={inspectGap} label="Comparison GPS gap details"
       onFit={map && !unavailable ? gap => fitSeasonLegGap(map, gap) : undefined} />

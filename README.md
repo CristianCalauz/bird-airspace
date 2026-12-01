@@ -96,6 +96,8 @@ With the comparison map open, **Share season ranking** also saves the inspected 
 
 After inspecting a route, choose a second route under **Compare with**. Both tracks are highlighted, and the table puts their GPS coverage, sampled distance, elapsed time and gap counts side by side. To inspect the other bird’s gaps, select its route on the map or in **Inspect comparison route**.
 
+Choose **Download route comparison CSV** below the table for one row per selected route in table order. The file includes each bird and season, both UTC crossings and their longitudes, the latitude bounds and direction, and the full precision of the leg measurements. A route with zero observed time keeps its coverage and gap count and leaves sampled distance blank.
+
 With two routes selected, **Share season ranking** saves both table columns in order and any open GPS gap on the inspected route. [Compare Osprey 74991’s 2008 and 2009 routes with its 11-hour gap open](http://localhost:8080/?left=first%2Flinus-b&right=more%2Fredrunner&chart=latitude-crossings&crossingSeason=osprey-autumn-2009&seasonLegMetric=coverage&seasonLegFrom=24.5&seasonLegTo=10&seasonLegCompare=osprey-autumn-2008&seasonLegCompareMap=1&seasonLegCompareTrack=osprey-2008%2Fosprey-74991&seasonLegCompareGap=osprey-2008%2Fosprey-74991%2F1221674400000&seasonLegCompareWith=osprey-2009%2Fosprey-74991#season-crossings)
 
 Choose **Replay compared legs** below the table to open the two routes on a shared replay map in column order. Java starts both clocks in one command, and each bird stops when it reaches its own finish crossing. **Share comparison** opens both birds paused at their leg starts.

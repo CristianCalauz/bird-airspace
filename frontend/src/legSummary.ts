@@ -70,6 +70,22 @@ export function seasonLegSummaryDownload(ranking: SeasonRankingSelection, rows: 
     `bird-airspace-season-legs-${season}-${latitudeSlug(from)}-to-${latitudeSlug(to)}-${metric}.csv`);
 }
 
+type ComparedRoute = {
+  track: string;
+  name: string;
+  season: Pick<MigrationSeason, 'id' | 'label' | 'species'>;
+  reading: NonNullable<ReturnType<typeof seasonLegReading>>;
+};
+
+export function seasonRouteComparisonDownload(interval: LegInterval, routes: readonly [ComparedRoute, ComparedRoute]) {
+  const rows = routes.map(({ track, name, season, reading }, index) => [
+    index + 1, csvText(season.id), csvText(season.label), csvText(season.species.name),
+    ...legCsvFields(interval, { track, name, start: reading.start, finish: reading.finish, leg: reading.leg }, reading.elapsed),
+  ].join(','));
+  return legCsvDownload(['route_order', 'season', 'season_label', 'species', ...COLUMNS], rows,
+    `bird-airspace-route-comparison-${latitudeSlug(interval.from)}-to-${latitudeSlug(interval.to)}.csv`);
+}
+
 export function seasonCoverageDownload(season: string, legs: readonly LegInterval[], birds: readonly (
   SeasonCrossingTrack & { readings: readonly ReturnType<typeof seasonLegReading>[] }
 )[]) {

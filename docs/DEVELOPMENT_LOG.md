@@ -2,6 +2,13 @@
 
 Add the newest dated entry at the top. Record the change or question, what we tried, what the evidence showed, and the next step. Link the relevant commit, demo, screenshot, or benchmark so a future reader can trace the outcome.
 
+## 2026-12-01 — Export the selected routes’ measurements
+
+- **CSV.** **Download route comparison CSV** writes both selected routes in table order with the season, bird, direction, exact crossing fixes and unrounded Java measurements. The route order column preserves the original order for spreadsheet use.
+- **Missing distance.** A leg with no observed time still exports its elapsed time, zero coverage and gap count. The sampled distance field is blank.
+- **Verification.** Desktop and 320-pixel Chrome downloaded identical files for Osprey 74991’s two seasons and for the 45° N to 50° N northbound stork and crane pair. Every field matched Java’s readings. Checks covered swapped columns, same-season routes, and reopening a saved pair. All 51 Java tests, 20 frontend tests and six packaged smoke checks passed.
+- **Next.** Export the selected routes’ geometry as GeoJSON.
+
 ## 2026-12-01 — Carry the source comparison in shared replays
 
 - **Share links.** Both options in **Share comparison** carry the season ranking that launched the replay. The link opens at the saved replay times, and **Return to compared routes** restores the source leg, table and open GPS gap. [Osprey paired replay with return](http://localhost:8080/?left=osprey-2008%2Fosprey-74991&right=osprey-2009%2Fosprey-74991&chart=latitude-crossings&align=elapsed&view=paired&seasonSource=left%3Dfirst%252Flinus-b%26right%3Dmore%252Fredrunner%26chart%3Dlatitude-crossings%26crossingSeason%3Dosprey-autumn-2008%26seasonLegMetric%3Dcoverage%26seasonLegFrom%3D24.5%26seasonLegTo%3D10%26seasonLegCompare%3Dosprey-autumn-2009%26seasonLegCompareMap%3D1%26seasonLegCompareTrack%3Dosprey-2008%252Fosprey-74991%26seasonLegCompareGap%3Dosprey-2008%252Fosprey-74991%252F1221760800000%26seasonLegCompareWith%3Dosprey-2009%252Fosprey-74991&layout=shared&focus=follow&crossingFrom=24.5&crossingTo=10&leftAt=2008-09-17T09%3A45%3A49.542Z&rightAt=2009-09-10T10%3A57%3A58.891Z#paired-replay)

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { seasonLegReading } from '../src/crossingSamples.ts';
-import { legSummaryDownload, seasonCoverageChangesDownload, seasonCoverageComparisonDownload, seasonCoverageDownload, seasonLegSummaryDownload } from '../src/legSummary.ts';
+import { legSummaryDownload, seasonCoverageChangesDownload, seasonCoverageComparisonDownload, seasonCoverageDownload, seasonLegSummaryDownload, seasonRouteComparisonDownload } from '../src/legSummary.ts';
 import { seasonLegCoverageCounts } from '../src/seasonLegCoverage.ts';
 
 test('exports a northbound leg and distinguishes missing measurements from known zeroes', () => {
@@ -61,6 +61,27 @@ test('exports every heatmap cell and preserves known crossings and measured zero
     '"spring-archive",2,measured,"study/a","Åse, ""A""",northbound,0,2,1970-01-01T00:00:00.500Z,1970-01-01T00:00:01.000Z,38.25,38.75,true,false,500,,0,0,1',
     `"spring-archive",1,missing,"study/b","'=B",northbound,-2,0,1970-01-01T00:00:00.100Z,,37.25,,false,,,,,,`,
     `"spring-archive",2,missing,"study/b","'=B",northbound,0,2,,1970-01-01T00:00:01.000Z,,38.75,,false,,,,,`,
+    '',
+  ].join('\r\n'));
+});
+
+test('exports selected routes in table order with exact readings and season labels', () => {
+  const start = { time: 100, longitude: 37.125, estimated: true };
+  const finish = { time: 900, longitude: 38.625, estimated: false };
+  const older = { id: 'spring-2008', label: 'Spring, "2008"', species: { name: 'White stork' } };
+  const newer = { id: 'spring-2009', label: 'Spring 2009', species: { name: 'White stork' } };
+  const routes = [
+    { track: 'study-2009/a', name: 'Åse', season: newer, reading: { start, finish, elapsed: 800,
+      coverage: 0, leg: { km: 0, observedMillis: 0, gapCount: 1 } } },
+    { track: 'study-2008/a', name: 'Åse', season: older, reading: { start, finish, elapsed: 800,
+      coverage: 375 / 800, leg: { km: 123.456789, observedMillis: 375, gapCount: 2 } } },
+  ];
+  const file = seasonRouteComparisonDownload({ from: -2, to: 0 }, routes);
+  assert.equal(file.filename, 'bird-airspace-route-comparison-2s-to-equator.csv');
+  assert.equal(decodeURIComponent(file.href.split(',')[1]), [
+    '\uFEFFroute_order,season,season_label,species,track,bird,direction,from_latitude_deg,to_latitude_deg,from_utc,to_utc,from_longitude_deg,to_longitude_deg,from_estimated,to_estimated,elapsed_ms,sampled_km,observed_ms,gps_coverage_pct,gps_gap_count',
+    '1,"spring-2009","Spring 2009","White stork","study-2009/a","Åse",northbound,-2,0,1970-01-01T00:00:00.100Z,1970-01-01T00:00:00.900Z,37.125,38.625,true,false,800,,0,0,1',
+    '2,"spring-2008","Spring, ""2008""","White stork","study-2008/a","Åse",northbound,-2,0,1970-01-01T00:00:00.100Z,1970-01-01T00:00:00.900Z,37.125,38.625,true,false,800,123.456789,375,46.875,2',
     '',
   ].join('\r\n'));
 });
