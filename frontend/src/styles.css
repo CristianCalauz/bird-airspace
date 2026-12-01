@@ -67,7 +67,9 @@ svg { flex-shrink: 0; }
 .coverage-bands span { display: inline-flex; align-items: center; gap: .2rem; }
 .coverage-bands i { width: .7rem; height: .7rem; border-radius: .15rem; }
 .ground-speed-key { display: flex; flex-wrap: wrap; align-items: center; gap: .32rem .8rem; padding: .55rem .7rem; border-bottom: 1px solid var(--line); background: #f7f9f3; font-size: .84rem; }
-.ground-speed-key > span { color: var(--muted); }
+.ground-speed-reading { display: flex; flex-wrap: wrap; align-items: center; gap: .32rem .5rem; color: var(--muted); }
+.ground-speed-reading strong { display: flex; align-items: center; gap: .35rem; color: var(--ink); }
+.ground-speed-reading i { width: .65rem; height: .65rem; border: 1px solid #29413d66; border-radius: 50%; }
 .ground-speed-key .coverage-bands { margin-top: 0; }
 .ground-speed-key .coverage-bands i { border: 1px solid #29413d66; }
 .map-dot { display: inline-block; width: 9px; height: 9px; border: 1.5px solid #a8e2bb; border-radius: 50%; }

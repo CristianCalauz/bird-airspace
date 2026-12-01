@@ -2,6 +2,12 @@
 
 Add the newest dated entry at the top. Record the change or question, what we tried, what the evidence showed, and the next step. Link the relevant commit, demo, screenshot, or benchmark so a future reader can trace the outcome.
 
+## 2026-12-01 — Show ground speed in paired replays
+
+- **Replay.** **Show ground speed** loads each bird’s profile independently. The separate maps share a colour scale, and the shared map labels both readings. At elapsed day 20 plus 12 hours, Linus B’s interval reads 27.3 km/h and Crane 15015’s reads 52.6 km/h. [Local comparison](../README.md#bird-airspace)
+- **State.** The profile stays with its replay when changing map layouts. A failed profile can retry while the other remains visible, and a GPS gap clears only the affected bird’s speed readout. Comparison links save the layer and exact selected time.
+- **Verification.** Compared the separate and shared map sources with Java’s segment records. Chrome checked independent playback, an independent profile retry, bird replacement, and the shared link at 320 pixels. All 39 Java tests and packaged smoke checks in both writer modes passed.
+
 ## 2026-12-01 — Compare daily ground speed
 
 - **Java.** The new daily profile reuses the daily movement totals and divides each day’s distance by its sampled hours. The response retains the first contributing fix, sample duration, interval count, and gaps. [Sampling method](../data/README.md#ground-speed)

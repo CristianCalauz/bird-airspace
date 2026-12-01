@@ -3,13 +3,14 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState, type CSSPrope
 import { AltitudeProfile } from './AltitudeProfile';
 import { loadArchive, positionAt, type Archive, type Bird, type Cohort } from './archive';
 import { MapSummary } from './BirdInspector';
+import { useGroundSpeed } from './groundSpeed';
 import { MigrationMap, type MapProjection, type PositionView } from './MigrationMap';
 import { commandReplayPair, keyboardSeek, UTC_DAY_MS, useReplay, watchReplayDelivery, type ObserveReplayFrames, type PairedReplayAction } from './replay';
 import { PairedCommandMetrics, ReplayStreamMetrics, type PairedCommandSample } from './ReplayDiagnostics';
 import { PairedBenchmark } from './PairedBenchmark';
 import { ParallelSeasonAnalyses } from './ParallelSeasonAnalyses';
 import { SharedReplayMap, type ReplayMapState } from './SharedReplayMap';
-import { calendarReplayLabel, lastSharedReplayDay, withinDayLabel, type ComparisonView } from './comparisonLinks';
+import { calendarReplayLabel, lastSharedReplayDay, withinDayLabel, type ComparisonLayer, type ComparisonView } from './comparisonLinks';
 
 export type JourneyChoice = { cohort: Cohort; bird: Bird; key: string };
 export type ReplayStart = { elapsedMillis: number } | { calendarTime: number };
@@ -25,14 +26,17 @@ function replayTimestamp(start: number, target?: ReplayStart) {
   return target && 'calendarTime' in target ? target.calendarTime : start + (target?.elapsedMillis ?? 0);
 }
 
-function BirdReplay({ archive, cohort, choiceKey, register, reportMap, showDiagnostics, showMovement, showUtc, startAt, controlsLocked }: {
-  archive: Archive; cohort: Cohort; choiceKey: string; register: RegisterReplay; showDiagnostics: boolean; showMovement: boolean;
+function BirdReplay({ archive, cohort, choiceKey, register, reportMap, showDiagnostics, layer, showUtc, startAt, controlsLocked }: {
+  archive: Archive; cohort: Cohort; choiceKey: string; register: RegisterReplay; showDiagnostics: boolean; layer?: ComparisonLayer;
   showUtc: boolean;
   startAt?: ReplayStart;
   controlsLocked: boolean;
   reportMap?: ReportMap;
 }) {
   const [bird] = archive.tracks;
+  const showGroundSpeed = layer === 'speed';
+  const groundSpeed = useGroundSpeed(cohort.id, bird, showGroundSpeed);
+  const speedTracks = useMemo(() => ({ [bird.id]: groundSpeed }), [bird.id, groundSpeed]);
   const [projection, setProjection] = useState<MapProjection>('mercator');
   const { start, end } = archive;
   const openingTime = replayTimestamp(start, startAt);
@@ -53,8 +57,8 @@ function BirdReplay({ archive, cohort, choiceKey, register, reportMap, showDiagn
   }, [busy, choiceKey, observeFrames, register, sessionId]);
 
   useEffect(() => {
-    reportMap?.(choiceKey, { archive, position, time });
-  }, [archive, choiceKey, position, reportMap, time]);
+    reportMap?.(choiceKey, { archive, position, time, groundSpeed });
+  }, [archive, choiceKey, groundSpeed, position, reportMap, time]);
 
   useEffect(() => () => reportMap?.(choiceKey), [choiceKey, reportMap]);
 
@@ -62,7 +66,8 @@ function BirdReplay({ archive, cohort, choiceKey, register, reportMap, showDiagn
     <>
       {!reportMap && <MigrationMap archive={archive} positions={positions} selected={bird.id}
         projection={projection} onProjectionChange={setProjection} region={cohort.season.region}
-        movement={{ enabled: showMovement, day: Math.floor(time / UTC_DAY_MS) * UTC_DAY_MS }}
+        movement={{ enabled: layer === 'movement', day: Math.floor(time / UTC_DAY_MS) * UTC_DAY_MS }}
+        groundSpeed={{ enabled: showGroundSpeed, tracks: speedTracks }}
         label={`${projection === 'globe' ? 'Globe' : 'Map'} of ${bird.name}’s migration route`}
         fallback={<MapSummary tracks={[{ bird, position }]} />} />}
       <div className="paired-replay-controls">
@@ -107,8 +112,8 @@ function BirdReplay({ archive, cohort, choiceKey, register, reportMap, showDiagn
   );
 }
 
-function ReplayPane({ choice, colour, register, reportMap, showDiagnostics, showMovement, showUtc, startAt, controlsLocked }: {
-  choice: JourneyChoice; colour: string; register: RegisterReplay; showDiagnostics: boolean; showMovement: boolean;
+function ReplayPane({ choice, colour, register, reportMap, showDiagnostics, layer, showUtc, startAt, controlsLocked }: {
+  choice: JourneyChoice; colour: string; register: RegisterReplay; showDiagnostics: boolean; layer?: ComparisonLayer;
   showUtc: boolean;
   startAt?: ReplayStart;
   controlsLocked: boolean;
@@ -135,15 +140,15 @@ function ReplayPane({ choice, colour, register, reportMap, showDiagnostics, show
       {loaded === 'failed' ? <p className="comparison-status" role="status">The track couldn’t load.
         <button type="button" onClick={() => { setLoaded(undefined); setAttempt(value => value + 1); }}>Try again</button>
       </p> : loaded ? <BirdReplay archive={loaded} cohort={cohort} choiceKey={choice.key} register={register} reportMap={reportMap}
-        showDiagnostics={showDiagnostics} showMovement={showMovement} showUtc={showUtc} startAt={startAt} controlsLocked={controlsLocked} />
+        showDiagnostics={showDiagnostics} layer={layer} showUtc={showUtc} startAt={startAt} controlsLocked={controlsLocked} />
         : <p className="comparison-status" role="status">Loading {bird.name}’s track…</p>}
     </article>
   );
 }
 
-function ReplayPair({ left, right, showDiagnostics, onDiagnosticsChange, showMovement, onMovementChange, sharedMap, onSharedMapChange, positionView, day, offsetMillis, onDayChange, calendar, startAt, shareLink }: {
-  left: JourneyChoice; right: JourneyChoice; showDiagnostics: boolean; showMovement: boolean;
-  onDiagnosticsChange: (show: boolean) => void; onMovementChange: (show: boolean) => void; shareLink: ReactNode;
+function ReplayPair({ left, right, showDiagnostics, onDiagnosticsChange, layer, onLayerChange, sharedMap, onSharedMapChange, positionView, day, offsetMillis, onDayChange, calendar, startAt, shareLink }: {
+  left: JourneyChoice; right: JourneyChoice; showDiagnostics: boolean; layer?: ComparisonLayer;
+  onDiagnosticsChange: (show: boolean) => void; onLayerChange: (layer?: ComparisonLayer) => void; shareLink: ReactNode;
   sharedMap: boolean; onSharedMapChange: (shared: boolean) => void;
   positionView: PositionView;
   day: number; offsetMillis: number; onDayChange: (day: number) => void; calendar?: CalendarReplay; startAt?: ReplayStart;
@@ -287,8 +292,12 @@ function ReplayPair({ left, right, showDiagnostics, onDiagnosticsChange, showMov
             Show Java stream diagnostics
           </label>
           <label className="paired-replay-toggle">
-            <input type="checkbox" checked={showMovement} onChange={event => onMovementChange(event.target.checked)} />
+            <input type="checkbox" checked={layer === 'movement'} onChange={event => onLayerChange(event.target.checked ? 'movement' : undefined)} />
             Highlight daily movement
+          </label>
+          <label className="paired-replay-toggle">
+            <input type="checkbox" checked={layer === 'speed'} onChange={event => onLayerChange(event.target.checked ? 'speed' : undefined)} />
+            Show ground speed
           </label>
           <label className="paired-replay-toggle">
             <input type="checkbox" checked={sharedMap} onChange={event => onSharedMapChange(event.target.checked)} />
@@ -302,25 +311,25 @@ function ReplayPair({ left, right, showDiagnostics, onDiagnosticsChange, showMov
       {showDiagnostics && <PairedBenchmark />}
       {sharedMap && (leftMap && rightMap
         ? <SharedReplayMap left={leftMap} right={rightMap} leftRegion={left.cohort.season.region}
-            rightRegion={right.cohort.season.region} showMovement={showMovement} projection={sharedProjection}
+            rightRegion={right.cohort.season.region} layer={layer} projection={sharedProjection}
             onProjectionChange={setSharedProjection} positionView={positionView} />
         : <p className="shared-map-status" role="status">The shared map needs both tracks.</p>)}
       <div className="paired-replay-grid">
         <ReplayPane key={left.key} choice={left} colour="#86e7b2" register={register}
           reportMap={sharedMap ? reportMap : undefined}
-          showDiagnostics={showDiagnostics} showMovement={showMovement} showUtc={utcTime !== undefined} startAt={startAt} controlsLocked={sending} />
+          showDiagnostics={showDiagnostics} layer={layer} showUtc={utcTime !== undefined} startAt={startAt} controlsLocked={sending} />
         <ReplayPane key={right.key} choice={right} colour="#ffc28a" register={register}
           reportMap={sharedMap ? reportMap : undefined}
-          showDiagnostics={showDiagnostics} showMovement={showMovement} showUtc={utcTime !== undefined} startAt={startAt} controlsLocked={sending} />
+          showDiagnostics={showDiagnostics} layer={layer} showUtc={utcTime !== undefined} startAt={startAt} controlsLocked={sending} />
       </div>
       {showDiagnostics && <ParallelSeasonAnalyses key={left.cohort.season.id} season={left.cohort.season} />}
     </>
   );
 }
 
-export function SideBySideReplays({ left, right, view, onViewChange, showMovement, onMovementChange, sharedMap, onSharedMapChange, positionView, day, offsetMillis, onDayChange, calendar, startAt, summaryRef, shareLink }: {
+export function SideBySideReplays({ left, right, view, onViewChange, layer, onLayerChange, sharedMap, onSharedMapChange, positionView, day, offsetMillis, onDayChange, calendar, startAt, summaryRef, shareLink }: {
   left: JourneyChoice; right: JourneyChoice; view: ComparisonView; onViewChange: (view: ComparisonView) => void;
-  showMovement: boolean; onMovementChange: (show: boolean) => void;
+  layer?: ComparisonLayer; onLayerChange: (layer?: ComparisonLayer) => void;
   sharedMap: boolean; onSharedMapChange: (shared: boolean) => void;
   positionView: PositionView;
   day: number; offsetMillis: number; onDayChange: (day: number) => void; calendar?: CalendarReplay; startAt?: ReplayStart;
@@ -342,7 +351,7 @@ export function SideBySideReplays({ left, right, view, onViewChange, showMovemen
           : 'Each bird has its own Java replay clock. Use the shared slider to choose an elapsed day for both.'}</p>
         <ReplayPair left={left} right={right} showDiagnostics={view === 'streams'}
           onDiagnosticsChange={show => onViewChange(show ? 'streams' : 'paired')}
-          showMovement={showMovement} onMovementChange={onMovementChange}
+          layer={layer} onLayerChange={onLayerChange}
           sharedMap={sharedMap} onSharedMapChange={onSharedMapChange} positionView={positionView}
           day={day} offsetMillis={offsetMillis} onDayChange={onDayChange} calendar={calendar} startAt={startAt} shareLink={shareLink} />
       </>}

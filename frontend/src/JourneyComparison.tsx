@@ -421,14 +421,14 @@ export function JourneyComparison({ cohorts, replayReady, onReplay }: {
       return <option key={key} value={key} disabled={key === excludedKey}>{bird.name}</option>;
     })}
   </optgroup>);
-  const showMovement = selection.layer === 'movement';
   const coverageOpen = selection.coverage === 'day';
   const sharedMap = selection.layout === 'shared';
   const positionFocus = sharedMap ? selection.focus : undefined;
   const changePositionFocus = useCallback((focus: ComparisonSelection['focus']) => {
     setSelection(current => current.focus === focus ? current : { ...current, focus });
   }, []);
-  const sharedOptions = [view === 'streams' && 'Java stream diagnostics', showMovement && 'daily route highlights',
+  const sharedOptions = [view === 'streams' && 'Java stream diagnostics',
+    selection.layer === 'movement' && 'daily route highlights', selection.layer === 'speed' && 'ground speed shown',
     positionFocus === 'positions' && 'both positions framed', positionFocus === 'follow' && 'the camera following both birds'].filter(Boolean);
   const selectedDay = selection.day ?? 0;
   const offsetMillis = selection.offsetMillis ?? 0;
@@ -549,11 +549,11 @@ export function JourneyComparison({ cohorts, replayReady, onReplay }: {
         <button type="button" onClick={() => { setFailedKey(undefined); setAttempt(value => value + 1); }}>Try again</button>
       </div> : <p className="comparison-status" role="status">Loading journey profiles…</p>}
       <SideBySideReplays left={left} right={right} view={view} summaryRef={pairedHeading} shareLink={shareLink}
-        showMovement={showMovement}
+        layer={selection.layer}
         sharedMap={sharedMap} positionView={{ focus: positionFocus, onChange: changePositionFocus }}
         day={selectedDay} offsetMillis={offsetMillis} onDayChange={selectDay} startAt={selection.startAt}
         calendar={sharedCalendar && { ...sharedCalendar, time: calendarTime, onChange: selectCalendar }}
-        onMovementChange={show => setSelection(current => ({ ...current, layer: show ? 'movement' : undefined }))}
+        onLayerChange={layer => setSelection(current => ({ ...current, layer }))}
         onSharedMapChange={shared => setSelection(current => ({ ...current, layout: shared ? 'shared' : undefined,
           focus: shared ? current.focus : undefined }))}
         onViewChange={next => setSelection(current => next === 'chart'

@@ -2,9 +2,9 @@ import type { FeatureCollection, LineString, Point, Polygon } from 'geojson';
 import { Gauge, Globe2, Layers, LocateFixed, Map as MapIcon, Navigation, Route, Wind } from 'lucide-react';
 import { LngLat, LngLatBounds, Map, Marker, NavigationControl, ScaleControl, type ExpressionSpecification, type FilterSpecification, type GeoJSONSource, type LineLayerSpecification, type MapLibreEvent, type StyleSpecification } from 'maplibre-gl';
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { loadGroundSpeed, loadWind, type Archive, type GroundSpeedSegment, type MapRegion, type Observation, type Position, type TrackCoverage, type WindField } from './archive';
+import { loadWind, type Archive, type MapRegion, type Observation, type Position, type TrackCoverage, type WindField } from './archive';
 import type { PositionFocus } from './comparisonLinks';
-import { GROUND_SPEED_BANDS, groundSpeedRoute } from './groundSpeed';
+import { GROUND_SPEED_BANDS, type GroundSpeedReading } from './groundSpeed';
 import { UTC_DAY_MS } from './replay';
 import { chunkRoute, routeInWindow, routeProgress } from './routeProgress';
 import { WIND_BANDS, windArrows } from './wind';
@@ -169,7 +169,11 @@ export type CoverageOverlay = {
 export type WindOverlay = { available: boolean; enabled: boolean; day: string; onToggle: () => void };
 export type MovementOverlay = { enabled: boolean; onToggle?: () => void } &
   ({ day: number; daysByBird?: never } | { day?: never; daysByBird: Record<string, number> });
-export type GroundSpeedOverlay = { enabled: boolean; cohort: string; onToggle: () => void };
+export type GroundSpeedOverlay = {
+  enabled: boolean;
+  tracks: Readonly<Record<string, GroundSpeedReading | undefined>>;
+  onToggle?: () => void;
+};
 
 type ReplayConnector = readonly [[number, number], [number, number]];
 export type PositionView = { focus?: PositionFocus; onChange: (focus?: PositionFocus) => void };
@@ -236,7 +240,6 @@ export function MigrationMap({ archive, positions, selected, onSelect, projectio
   const ready = readyMap !== null;
   const [unavailable, setUnavailable] = useState(false);
   const [windResult, setWindResult] = useState<{ day: string; field?: WindField }>();
-  const [speedResult, setSpeedResult] = useState<{ cohort: string; bird: string; segments: GroundSpeedSegment[] | 'failed' }>();
   const shared = selected === undefined;
   const selectedPosition = selected === undefined ? undefined : positions[selected];
   const usablePosition = selectedPosition?.phase === 'recorded' || selectedPosition?.phase === 'estimated' ? selectedPosition : undefined;
@@ -364,8 +367,12 @@ export function MigrationMap({ archive, positions, selected, onSelect, projectio
         map.addSource('ground-speed', { type: 'geojson', data: EMPTY });
         map.addLayer({
           id: 'ground-speed', type: 'line', source: 'ground-speed', layout: ROUTE_LAYOUT,
-          paint: { 'line-width': 4.5, 'line-color': ['step', ['get', 'kmPerHour'], GROUND_SPEED_BANDS[0].colour,
-            ...GROUND_SPEED_BANDS.slice(1).flatMap(band => [band.minimum, band.colour])] as ExpressionSpecification },
+          paint: {
+            'line-width': 4.5,
+            'line-offset': shared ? ['match', ['get', 'birdId'], 'left', -3, 'right', 3, 0] : 0,
+            'line-color': ['step', ['get', 'kmPerHour'], GROUND_SPEED_BANDS[0].colour,
+              ...GROUND_SPEED_BANDS.slice(1).flatMap(band => [band.minimum, band.colour])] as ExpressionSpecification,
+          },
         });
       }
       map.addSource('fixes', { type: 'geojson', data: EMPTY });
@@ -568,29 +575,19 @@ export function MigrationMap({ archive, positions, selected, onSelect, projectio
     if (ready && source) source.setData(movementRoute?.data ?? EMPTY);
   }, [movementRoute, ready]);
 
-  const speedCohort = groundSpeed?.cohort;
-  const speedBird = groundSpeed?.enabled && ready && !unavailable ? selected : undefined;
-  const speedSegments = speedResult?.cohort === speedCohort && speedResult?.bird === speedBird ? speedResult?.segments : undefined;
-  useEffect(() => {
-    if (!speedCohort || !speedBird || speedSegments !== undefined) return;
-    const controller = new AbortController();
-    loadGroundSpeed(speedCohort, speedBird, controller.signal).then(segments => {
-      if (!controller.signal.aborted) setSpeedResult({ cohort: speedCohort, bird: speedBird, segments });
-    }, () => {
-      if (!controller.signal.aborted) setSpeedResult({ cohort: speedCohort, bird: speedBird, segments: 'failed' });
-    });
-    return () => controller.abort();
-  }, [speedBird, speedCohort, speedSegments]);
-
-  const speedRoute = useMemo(() => {
-    const track = archive.tracks.find(candidate => candidate.id === speedBird);
-    return track && speedSegments && speedSegments !== 'failed' ? groundSpeedRoute(track, speedSegments) : undefined;
-  }, [archive, speedBird, speedSegments]);
-  const intervalSpeed = usablePosition && speedRoute?.byStart.get(usablePosition.lastFix.time)?.kmPerHour;
+  const speedTracks = groundSpeed?.enabled ? groundSpeed.tracks : undefined;
+  const speedData = useMemo(() => {
+    if (!speedTracks) return EMPTY;
+    if (!shared) return Object.values(speedTracks)[0]?.route?.data ?? EMPTY;
+    const features = Object.entries(speedTracks).flatMap(([birdId, reading]) => reading?.route?.data.features.map(feature => ({
+      ...feature, properties: { ...feature.properties, birdId },
+    })) ?? []);
+    return { type: 'FeatureCollection' as const, features };
+  }, [shared, speedTracks]);
   useEffect(() => {
     const source = mapRef.current?.getSource<GeoJSONSource>('ground-speed');
-    if (readyMap === mapRef.current && source) source.setData(speedRoute?.data ?? EMPTY);
-  }, [readyMap, speedRoute]);
+    if (readyMap === mapRef.current && source) source.setData(speedData);
+  }, [readyMap, speedData]);
 
   function fitMovementRoute() {
     const map = mapRef.current;
@@ -623,7 +620,7 @@ export function MigrationMap({ archive, positions, selected, onSelect, projectio
               <span><i className="map-dot estimated" /> Estimated</span>
               <span><i className="map-dot stale" /> Last known</span>
             </div>
-            {!speedRoute?.data.features.length && <div className="map-legend-row">
+            {!speedData.features.length && <div className="map-legend-row">
               <span><i className="map-trail" /> To replay time</span>
               <span><i className="map-trail later" /> Later in archive</span>
             </div>}
@@ -642,7 +639,7 @@ export function MigrationMap({ archive, positions, selected, onSelect, projectio
           </div>}
           {followView && <button className="map-overlay-toggle" type="button" aria-pressed={following} disabled={!ready}
             onClick={() => changeFollow?.(!following)}><Navigation size={15} aria-hidden="true" /> Follow bird</button>}
-          {(coverage || wind?.available || movement?.onToggle || groundSpeed) && <div className="map-overlay-buttons" role="group" aria-label="Map layers">
+          {(coverage || wind?.available || movement?.onToggle || groundSpeed?.onToggle) && <div className="map-overlay-buttons" role="group" aria-label="Map layers">
             {coverage && <button className="map-overlay-toggle" type="button" aria-pressed={coverage.enabled} disabled={!ready}
               onClick={coverage.onToggle}><Layers size={15} aria-hidden="true" /> Track overlap</button>}
             {wind?.available && <button className="map-overlay-toggle" type="button" aria-pressed={wind.enabled} disabled={!ready}
@@ -652,7 +649,7 @@ export function MigrationMap({ archive, positions, selected, onSelect, projectio
               }}><Wind size={15} aria-hidden="true" /> Wind</button>}
             {movement?.onToggle && <button className="map-overlay-toggle" type="button" aria-pressed={movement.enabled} disabled={!ready}
               onClick={movement.onToggle}><Route size={15} aria-hidden="true" /> Daily movement</button>}
-            {groundSpeed && <button className="map-overlay-toggle" type="button" aria-pressed={groundSpeed.enabled} disabled={!ready}
+            {groundSpeed?.onToggle && <button className="map-overlay-toggle" type="button" aria-pressed={groundSpeed.enabled} disabled={!ready}
               onClick={groundSpeed.onToggle}><Gauge size={15} aria-hidden="true" /> Ground speed</button>}
           </div>}
           {coverage?.enabled && <div className="map-overlay-key" role="status">
@@ -705,20 +702,28 @@ export function MigrationMap({ archive, positions, selected, onSelect, projectio
         </div>
       </>}
     </div>
-    {!unavailable && groundSpeed?.enabled && <div className="ground-speed-key" role="group" aria-label="Ground speed legend">
-      {speedSegments === 'failed' ? <>
-        <span role="status">Ground speed couldn’t load.</span>
-        <button className="atlas-action" type="button" onClick={() => setSpeedResult(undefined)}>Try again</button>
-      </> : speedRoute ? <>
-        <strong>Average between fixes · km/h</strong>
-        {speedRoute.data.features.length > 0 && <div className="coverage-bands">
-          {GROUND_SPEED_BANDS.map(band => <span key={band.minimum}>
-            <i aria-hidden="true" style={{ background: band.colour }} />{band.label}
-          </span>)}
-        </div>}
-        <span>{intervalSpeed === undefined ? 'Speed unavailable at this replay time'
-          : `Current interval ${speedNumbers.format(intervalSpeed)} km/h`}</span>
-      </> : <span role="status">Loading ground speed…</span>}
+    {speedTracks && <div className="ground-speed-key" role="group" aria-label="Ground speed legend">
+      <strong>Average between fixes · km/h</strong>
+      {speedData.features.length > 0 && <div className="coverage-bands">
+        {GROUND_SPEED_BANDS.map(band => <span key={band.minimum}>
+          <i aria-hidden="true" style={{ background: band.colour }} />{band.label}
+        </span>)}
+      </div>}
+      {archive.tracks.filter(track => Object.hasOwn(speedTracks, track.id)).map(track => {
+        const reading = speedTracks[track.id];
+        const position = positions[track.id];
+        const interval = position?.phase === 'recorded' || position?.phase === 'estimated'
+          ? reading?.route?.byStart.get(position.lastFix.time)?.kmPerHour : undefined;
+        return <div className="ground-speed-reading" key={track.id} role={shared ? 'group' : undefined}
+          aria-label={shared ? `${track.name} ground speed` : undefined}>
+          {shared && <strong><i style={{ background: track.colour }} aria-hidden="true" />{track.name}</strong>}
+          {reading?.retry ? <>
+            <span role="status">Ground speed couldn’t load.</span>
+            <button className="atlas-action" type="button" onClick={reading.retry}>Try again</button>
+          </> : reading?.route ? <span>{interval === undefined ? 'Speed unavailable at this replay time'
+            : `Current interval ${speedNumbers.format(interval)} km/h`}</span> : <span role="status">Loading ground speed…</span>}
+        </div>;
+      })}
     </div>}
   </>);
 }

@@ -1,5 +1,5 @@
 import { Activity, Bird, CalendarDays, Database, Pause, Play, RotateCcw } from 'lucide-react';
-import { StrictMode, useEffect, useRef, useState, type CSSProperties } from 'react';
+import { StrictMode, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { createRoot } from 'react-dom/client';
 import { AltitudeProfile } from './AltitudeProfile';
 import { AtlasTour, JAVA_REPLAY_DEMO, atlasTourCards, reopenComparison } from './AtlasTour';
@@ -8,6 +8,7 @@ import { DesktopBirdInspector, MapSummary, MobileBirdInspector } from './BirdIns
 import { comparisonUrl, readComparisonLink } from './comparisonLinks';
 import { JourneyComparison } from './JourneyComparison';
 import { FeaturedJourneys, journeyUrl, readJourneyLink, ShareJourney, type JourneySelection } from './JourneyLinks';
+import { useGroundSpeed } from './groundSpeed';
 import { MigrationMap, type CoverageOverlay, type GroundSpeedOverlay, type MapProjection, type MovementOverlay, type WindOverlay } from './MigrationMap';
 import { ReplayDiagnostics } from './ReplayDiagnostics';
 import { keyboardSeek, UTC_DAY_MS, useReplay } from './replay';
@@ -47,7 +48,7 @@ function Replay({ archive, cohort, season, target, projection, onProjectionChang
   coverage: CoverageOverlay;
   wind: Omit<WindOverlay, 'day'>;
   movement: Pick<MovementOverlay, 'enabled' | 'onToggle'>;
-  groundSpeed: Omit<GroundSpeedOverlay, 'cohort'>;
+  groundSpeed: Pick<GroundSpeedOverlay, 'enabled' | 'onToggle'>;
 }) {
   const { start, end, tracks } = archive;
   const { species } = season;
@@ -75,6 +76,8 @@ function Replay({ archive, cohort, season, target, projection, onProjectionChang
   }, [controlsDisabled, target]);
 
   const selectedTrack = tracks.find(track => track.id === selected) ?? tracks[0];
+  const speedReading = useGroundSpeed(cohort, selectedTrack, groundSpeed.enabled);
+  const speedTracks = useMemo(() => ({ [selectedTrack.id]: speedReading }), [selectedTrack.id, speedReading]);
   const positions: Record<string, Position> = frame?.time === time ? frame.positions :
     Object.fromEntries(tracks.map(track => [track.id, positionAt(track, time, archive.maxGapMillis)]));
   const position: Position = positions[selectedTrack.id] ?? { phase: 'waiting' };
@@ -90,7 +93,7 @@ function Replay({ archive, cohort, season, target, projection, onProjectionChang
           followView={{ enabled: following, onChange: setFollowing }}
           wind={{ ...wind, day: new Date(time).toISOString().slice(0, 10) }}
           movement={{ ...movement, day: Math.floor(time / UTC_DAY_MS) * UTC_DAY_MS }}
-          groundSpeed={{ ...groundSpeed, cohort }}
+          groundSpeed={{ ...groundSpeed, tracks: speedTracks }}
           region={season.region}
           label={`${projection === 'globe' ? 'Globe' : 'Map'} of ${species.name.toLowerCase()} migration routes`}
           fallback={<MapSummary tracks={[{ bird: selectedTrack, position }]} />} />

@@ -4,6 +4,7 @@ import { UTC_DAY_MS } from './replay';
 export type Alignment = 'calendar' | 'elapsed';
 export type Metric = 'distance' | 'movement' | 'ground-speed' | 'wind' | 'along-track-wind' | 'altitude' | 'separation';
 export type ComparisonView = 'chart' | 'paired' | 'streams';
+export type ComparisonLayer = 'movement' | 'speed';
 export type PositionFocus = 'positions' | 'follow';
 export type ComparisonSelection = {
   left: string;
@@ -11,7 +12,7 @@ export type ComparisonSelection = {
   metric: Metric;
   alignment?: Alignment;
   view: ComparisonView;
-  layer?: 'movement';
+  layer?: ComparisonLayer;
   layout?: 'shared';
   focus?: PositionFocus;
   sample?: Exclude<SeparationSampling, 'day-start'>;
@@ -73,6 +74,7 @@ export function readComparisonLink(search: string, cohorts: Cohort[]): Compariso
   const view = requestedView === 'paired' || requestedView === 'streams' ? requestedView : 'chart';
   const layout = view !== 'chart' && query.get('layout') === 'shared' ? 'shared' : undefined;
   const focus = query.get('focus');
+  const layer = query.get('layer');
   const requestedDay = unsignedInteger(query.get('day') ?? '0');
   const lastDay = lastSharedReplayDay(first, second);
   const day = view !== 'chart' && requestedDay > 0 ? Math.min(requestedDay, lastDay) : undefined;
@@ -94,7 +96,7 @@ export function readComparisonLink(search: string, cohorts: Cohort[]): Compariso
       || metric === 'along-track-wind' || metric === 'altitude' || metric === 'separation' ? metric : 'distance',
     alignment: align === 'calendar' || align === 'elapsed' ? align : undefined,
     view,
-    layer: view !== 'chart' && query.get('layer') === 'movement' ? 'movement' : undefined,
+    layer: view !== 'chart' && (layer === 'movement' || layer === 'speed') ? layer : undefined,
     layout,
     focus: layout && (focus === 'positions' || focus === 'follow') ? focus : undefined,
     sample: metric === 'separation' && (sample === 'first-available' || sample === 'closest') ? sample : undefined,

@@ -447,6 +447,11 @@ The local build now includes all 15 white storks and 28,249 retained fixes from 
 - Calculate each UTC day’s speed from its sampled distance and duration. Show two birds on a shared scale and retain the coverage and first contributing fix for every result.
 - **Release check.** Match every speed and interval count to the archives. Verify both alignments, missing days, retry, share restoration, and the jump to the first interval on the speed map from a 320-pixel screen.
 
+## v1.77 — Show ground speed in paired replays
+
+- Load both birds’ speed profiles alongside the Java replay streams. Use one colour scale on the separate maps and on the shared map, with a current interval readout for each bird. Keep the profiles available when changing layouts and restore the layer from comparison links.
+- **Release check.** Check both routes against Java’s samples, seek one bird into a gap, retry a failed profile, replace a bird, and verify that switching map layouts preserves both streams. Reopen the comparison at 320 pixels.
+
 ## Frontend and deployment
 
 Use **React, TypeScript, Vite, and MapLibre GL JS**. React handles the timeline, filters, and bird inspector. MapLibre handles the basemap, trails, and moving markers with GeoJSON layers. Update the map layers directly between frames so the React interface only renders when its visible state changes. [Vite guide](https://vite.dev/guide/) · [MapLibre route animation example](https://maplibre.org/maplibre-gl-js/docs/examples/animate-a-point-along-a-route/)
