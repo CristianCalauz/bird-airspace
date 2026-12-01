@@ -94,7 +94,9 @@ Open **GPS altitude** under a crane or osprey replay to see tag readings in metr
 
 ## Run locally
 
-With JDK 25, Maven 3.9 or later, and Node 24 on your path, run these commands from the repository root.
+Run the tested atlas with Java 25 using the [GitHub Actions download](docs/DEPLOYMENT.md#download-the-tested-jar).
+
+To build from source, run these commands from the repository root with JDK 25, Maven 3.9 or later, and Node 24 on your path.
 
 ```sh
 npm --prefix frontend ci

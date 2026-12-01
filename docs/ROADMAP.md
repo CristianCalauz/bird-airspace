@@ -492,6 +492,11 @@ The local build now includes all 15 white storks and 28,249 retained fixes from 
 - Place direction arrows along the archived route in timestamp order. Retain the GPS gap breaks and colour the arrows by bird on the shared map. Save the layer in journey and comparison links.
 - **Release check.** Verify arrow orientation on northbound and southbound routes, the two colours on an overlapping route, and the layer on the map and globe. Check links, live replay connections, and touch at 320 pixels.
 
+## v1.86 — Download the tested Java atlas
+
+- On a manual GitHub Actions run, package the jar from the tested container with its SHA-256 checksum. A reviewer with repository access can download it and run the browser demo with Java 25.
+- **Release check.** Verify the workflow completes, the extracted jar matches its checksum, and the download serves the atlas and both Java writer modes.
+
 ## Frontend and deployment
 
 Use **React, TypeScript, Vite, and MapLibre GL JS**. React handles the timeline, filters, and bird inspector. MapLibre handles the basemap, trails, and moving markers with GeoJSON layers. Update the map layers directly between frames so the React interface only renders when its visible state changes. [Vite guide](https://vite.dev/guide/) · [MapLibre route animation example](https://maplibre.org/maplibre-gl-js/docs/examples/animate-a-point-along-a-route/)

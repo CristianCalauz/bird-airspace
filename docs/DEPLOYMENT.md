@@ -14,6 +14,13 @@ The **Replay container** workflow builds the same Dockerfile as Render on Linux.
 
 The workflow runs on pushes and pull requests to `main` and can also run from the Actions tab. The production HTTPS smoke check still runs separately against the service URL once a host is assigned. [Verify the deployment](#verify-the-deployment)
 
+## Download the tested jar
+
+1. Open the **Replay container** workflow, select **Run workflow**, and choose `main`. Starting the workflow requires write access to the repository. [Workflow runs](https://github.com/CristianCalauz/bird-airspace/actions/workflows/replay-container.yml) · [GitHub workflow documentation](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/manually-run-a-workflow)
+2. After the run succeeds, open its **Artifacts** section and download `bird-airspace-<commit>-<attempt>`. The manual run copies the jar from the image after both writer modes pass the smoke checks. The download is available to signed-in users with repository access and expires after 14 days. [GitHub artifact downloads](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/download-workflow-artifacts)
+3. Extract the ZIP. To verify the jar, run `shasum -a 256 -c bird-airspace.jar.sha256` on macOS or `sha256sum -c bird-airspace.jar.sha256` on Linux. In PowerShell, compare `(Get-FileHash .\bird-airspace.jar -Algorithm SHA256).Hash` with the first field in `bird-airspace.jar.sha256`.
+4. With Java 25 on your path, run `java -jar bird-airspace.jar --server.address=127.0.0.1` from the extracted folder. Open [localhost:8080](http://127.0.0.1:8080) to use the bundled maps, tracks, and historical winds.
+
 ## Deploy on Render
 
 The [Render Blueprint](../render.yaml) defines one free Docker web service named `bird-airspace`. It builds the repository Dockerfile and checks `/api/season`. Use a Render workspace with GitHub access to `CristianCalauz/bird-airspace`, import the Blueprint, and apply it. Copy the HTTPS URL from the service dashboard. Render sets `PORT` to `10000` by default. [Render Blueprints](https://render.com/docs/infrastructure-as-code) · [Web service port](https://render.com/docs/web-services#port-binding) · [Render health checks](https://render.com/docs/health-checks)
