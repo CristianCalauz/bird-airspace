@@ -541,6 +541,7 @@ svg { flex-shrink: 0; }
 .season-comparison-route-measurements { width: 100%; }
 .season-comparison-route-inspector strong { display: block; margin-bottom: .35rem; color: var(--accent); font-size: .84rem; }
 .season-comparison-route-table { width: 100%; table-layout: fixed; border: 1px solid var(--line); border-radius: .45rem; border-spacing: 0; overflow-wrap: anywhere; font-size: .8rem; }
+.season-comparison-route-table caption { caption-side: bottom; padding-top: .4rem; color: var(--muted); text-align: start; }
 .season-comparison-route-table :is(th, td) { padding: .38rem .32rem; text-align: start; }
 .season-comparison-route-table thead th { background: #e5efe4; }
 .season-comparison-route-table thead small { display: block; color: var(--muted); font-weight: 400; }
@@ -548,6 +549,7 @@ svg { flex-shrink: 0; }
 .season-comparison-route-table tbody th { color: var(--muted); font-weight: 600; }
 .season-comparison-route-table tbody :is(th, td) { border-top: 1px solid var(--line); }
 .season-comparison-route-table td { color: var(--ink); font-weight: 650; font-variant-numeric: tabular-nums; }
+.season-comparison-route-table :is(th, td):last-child { border-inline-start: 1px solid var(--line); background: #eff4eb; }
 .season-leg-scatter { margin-block: .65rem; padding: .75rem .85rem; border: 1px solid var(--line); border-radius: .5rem; background: var(--panel); }
 .season-leg-scatter h4 { margin: 0 0 .65rem; font-size: .96rem; color: var(--accent); }
 .season-scatter-chart { display: grid; grid-template-columns: max-content minmax(0, 1fr); column-gap: .6rem; padding-right: 1.3rem; color: var(--muted); font-size: .78rem; }
@@ -965,6 +967,10 @@ svg { flex-shrink: 0; }
 }
 
 @media (max-width: 460px) {
+  .season-comparison-route-inspector { padding-inline: .4rem; }
+  .season-comparison-route-table { font-size: .74rem; }
+  .season-comparison-route-table :is(th, td) { padding-inline: .16rem; }
+  .season-comparison-route-table thead th:first-child { width: 27%; }
   .season-comparison-map .maplibregl-ctrl-bottom-left { bottom: 2rem; }
   .crossing-leg-detail { display: block; margin-inline-start: 0; }
   .frame-timeline-track i[data-kind="playing"], .frame-spacing-track i { width: 1px; }

@@ -921,6 +921,11 @@ The local build now includes all 15 white storks and 28,249 retained fixes from 
 - Export both selected routes as GeoJSON in table order. Preserve the exact crossing coordinates, isolated fixes, and the separate segments on either side of GPS gaps.
 - **Release check.** Download the osprey pair and a custom northbound pair on desktop and phone, and match all coordinates and fragment boundaries to Java. Swap the routes and reopen a saved pair to check feature order.
 
+## v2.71 — Show changes between selected routes
+
+- Show the signed change in GPS coverage, sampled distance, elapsed time and gap count in the comparison table. Calculate the change from Java’s full-precision readings.
+- **Release check.** Compare the two osprey seasons, swap their order, and verify the signs on desktop and phone. Check a saved pair, a northbound leg, and the distinction between zero and unavailable distance.
+
 ## Frontend and deployment
 
 Use **React, TypeScript, Vite, and MapLibre GL JS**. React handles the timeline, filters, and bird inspector. MapLibre handles the basemap, trails, and moving markers with GeoJSON layers. Update the map layers directly between frames so the React interface only renders when its visible state changes. [Vite guide](https://vite.dev/guide/) · [MapLibre route animation example](https://maplibre.org/maplibre-gl-js/docs/examples/animate-a-point-along-a-route/)

@@ -96,6 +96,8 @@ With the comparison map open, **Share season ranking** also saves the inspected 
 
 After inspecting a route, choose a second route under **Compare with**. Both tracks are highlighted, and the table puts their GPS coverage, sampled distance, elapsed time and gap counts side by side. To inspect the other bird’s gaps, select its route on the map or in **Inspect comparison route**.
 
+The **Change** column subtracts the first route’s readings from the second’s. GPS coverage changes use percentage points. Swapping the routes reverses the signs. A distance change requires observed time on both routes.
+
 Choose **Download route comparison CSV** below the table for one row per selected route in table order. The file includes each bird and season, both UTC crossings and their longitudes, the latitude bounds and direction, and the full precision of the leg measurements. A route with zero observed time keeps its coverage and gap count and leaves sampled distance blank.
 
 Choose **Download route GeoJSON** to export both selected tracks for use in a map or GIS. Each continuous GPS segment becomes a line, and isolated fixes and the start and finish crossings become points. Features retain their route order, bird, season, and UTC times.

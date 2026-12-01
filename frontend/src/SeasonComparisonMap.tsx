@@ -2,7 +2,8 @@ import { Download, LocateFixed, Play, X } from 'lucide-react';
 import { LngLatBounds, Map, NavigationControl, ScaleControl, type ExpressionSpecification, type MapMouseEvent } from 'maplibre-gl';
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type CSSProperties } from 'react';
 import type { CrossingDirection, MigrationSeason, SeasonCrossingTrack, SeasonLegRoute } from './archive';
-import { coverageLabel, elapsedLabel, latitudeLabel, pairedCrossingLeg, sampledDistanceLabel, seasonLegIndex, seasonLegReading } from './crossingSamples';
+import { coverageLabel, elapsedLabel, latitudeLabel, pairedCrossingLeg, sampledDistanceLabel,
+  seasonLegDifferenceLabels, seasonLegIndex, seasonLegReading } from './crossingSamples';
 import { seasonRouteComparisonDownload, seasonRouteComparisonGeoJson } from './legSummary';
 import { addShadedRelief, migrationMapStyle } from './MigrationMap';
 import type { ComparisonInspectionProps } from './SeasonCoverageComparison';
@@ -23,11 +24,13 @@ type Interval = { from: number; to: number };
 type RouteReading = NonNullable<ReturnType<typeof seasonLegReading>>;
 type ComparisonRouteActions = ComparisonInspectionProps & { onCompare: CompareSeasonCrossings };
 
-const routeMeasurements: { label: string; display: (reading: RouteReading) => string }[] = [
-  { label: 'GPS coverage', display: reading => coverageLabel(reading.coverage) },
-  { label: 'Sampled distance', display: reading => sampledDistanceLabel(reading.leg) },
-  { label: 'Elapsed time', display: reading => elapsedLabel(reading.elapsed) },
-  { label: 'GPS gaps', display: reading => String(reading.leg.gapCount) },
+const routeMeasurements: {
+  id: keyof ReturnType<typeof seasonLegDifferenceLabels>; label: string; display: (reading: RouteReading) => string;
+}[] = [
+  { id: 'coverage', label: 'GPS coverage', display: reading => coverageLabel(reading.coverage) },
+  { id: 'distance', label: 'Sampled distance', display: reading => sampledDistanceLabel(reading.leg) },
+  { id: 'elapsed', label: 'Elapsed time', display: reading => elapsedLabel(reading.elapsed) },
+  { id: 'gaps', label: 'GPS gaps', display: reading => String(reading.leg.gapCount) },
 ];
 
 function seasonName(season: MigrationSeason) {
@@ -69,6 +72,7 @@ function ComparisonCanvas({ groups, from, to, inspection, onInspect, onCompare, 
     { ...inspected, colour: inspectedLayer.colour, dashed: inspectedLayer.dashed },
     { ...compared, colour: comparedColour, dashed: comparedLayer.dashed },
   ] as const : undefined;
+  const differences = comparisonColumns && seasonLegDifferenceLabels(comparisonColumns[0].reading, comparisonColumns[1].reading);
   const replay = comparisonColumns && pairedCrossingLeg([comparisonColumns[0].marks, comparisonColumns[1].marks], 0);
   const download = comparisonColumns && seasonRouteComparisonDownload({ from, to }, comparisonColumns);
   const gaps = useMemo(() => inspectedLayer?.data.gaps.filter(gap => gap.track === inspectedTrack) ?? [],
@@ -309,7 +313,8 @@ function ComparisonCanvas({ groups, from, to, inspection, onInspect, onCompare, 
         </div>}
       </div>
       <div className="season-comparison-route-measurements" aria-live="polite">
-        {comparisonColumns ? <table className="season-comparison-route-table" aria-label="Selected route measurements">
+        {comparisonColumns && differences ? <table className="season-comparison-route-table" aria-label="Selected route measurements">
+          <caption>Change is the second route minus the first.</caption>
           <thead><tr>
             <th scope="col">Metric</th>
             {comparisonColumns.map(({ track, name, season, colour, dashed }) => <th scope="col" key={track}>
@@ -318,17 +323,19 @@ function ComparisonCanvas({ groups, from, to, inspection, onInspect, onCompare, 
               </span>
               {name}<small>{season.label}</small>
             </th>)}
+            <th scope="col">Change</th>
           </tr></thead>
           <tbody>
-            {routeMeasurements.map(({ label, display }) => <tr key={label}>
+            {routeMeasurements.map(({ id, label, display }) => <tr key={id}>
               <th scope="row">{label}</th>
               {comparisonColumns.map(({ track, reading }) => <td key={track}>{display(reading)}</td>)}
+              <td>{differences[id]}</td>
             </tr>)}
           </tbody>
         </table> : inspected && <>
           <strong>{inspected.name} · {inspected.season.label}</strong>
           <dl>
-            {routeMeasurements.map(({ label, display }) => <div key={label}><dt>{label}</dt><dd>{display(inspected.reading)}</dd></div>)}
+            {routeMeasurements.map(({ id, label, display }) => <div key={id}><dt>{label}</dt><dd>{display(inspected.reading)}</dd></div>)}
           </dl>
         </>}
       </div>

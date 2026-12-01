@@ -22,6 +22,10 @@ export type SeasonCrossingSample = NonNullable<LatitudeCrossing['crossing']> & {
 const degrees = new Intl.NumberFormat('en-GB', { maximumFractionDigits: 2 });
 const percentages = new Intl.NumberFormat('en-GB', { style: 'percent', maximumFractionDigits: 1 });
 const kilometres = new Intl.NumberFormat('en-GB', { maximumFractionDigits: 1 });
+const signedNumbers = new Intl.NumberFormat('en-GB', { maximumFractionDigits: 1, signDisplay: 'exceptZero' });
+const signedPercentagePoints = new Intl.NumberFormat('en-GB', {
+  minimumFractionDigits: 1, maximumFractionDigits: 1, signDisplay: 'exceptZero',
+});
 
 export function isCrossingLatitude(latitude: number) {
   return Math.abs(latitude) <= 90 && Number(latitude.toFixed(2)) === latitude;
@@ -68,6 +72,25 @@ export function seasonLegReading(crossings: SeasonCrossingTrack['crossings'], in
   if (!start || !finish || !leg || finish.time <= start.time) return;
   const elapsed = finish.time - start.time;
   return { start, finish, leg, elapsed, coverage: leg.observedMillis / elapsed };
+}
+
+type LegMeasurements = Pick<NonNullable<ReturnType<typeof seasonLegReading>>, 'coverage' | 'elapsed' | 'leg'>;
+
+function differenceLabel(value: number, unit: string, formatter: Intl.NumberFormat) {
+  const magnitude = Math.abs(value);
+  if (magnitude > 0 && magnitude < 0.05) return `${value < 0 ? '-' : '+'}<0.1 ${unit}`;
+  return `${formatter.format(value)} ${unit}`;
+}
+
+export function seasonLegDifferenceLabels(first: LegMeasurements, second: LegMeasurements) {
+  const elapsed = second.elapsed - first.elapsed;
+  return {
+    coverage: differenceLabel(100 * (second.coverage - first.coverage), 'pp', signedPercentagePoints),
+    distance: first.leg.observedMillis > 0 && second.leg.observedMillis > 0
+      ? differenceLabel(second.leg.km - first.leg.km, 'km', signedNumbers) : 'Unavailable',
+    elapsed: elapsed === 0 ? '0 min' : `${elapsed < 0 ? '-' : '+'}${elapsedLabel(Math.abs(elapsed))}`,
+    gaps: signedNumbers.format(second.leg.gapCount - first.leg.gapCount),
+  };
 }
 
 export function pairedCrossing([first, second]: CrossingProfiles, index: number): PairedCrossing | undefined {

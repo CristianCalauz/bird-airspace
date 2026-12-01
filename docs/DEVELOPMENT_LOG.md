@@ -2,6 +2,13 @@
 
 Add the newest dated entry at the top. Record the change or question, what we tried, what the evidence showed, and the next step. Link the relevant commit, demo, screenshot, or benchmark so a future reader can trace the outcome.
 
+## 2026-12-01 — Show changes between selected routes
+
+- **Change.** The comparison table shows the second route minus the first for GPS coverage, sampled distance, elapsed time and gap count. Swapping routes reverses the signs. Coverage changes use percentage points.
+- **Precision.** The calculation uses the readings before display rounding. A distance change requires observed time on both routes. Small changes that would round to zero retain their sign.
+- **Verification.** Desktop and 320-pixel Chrome matched the changes to Java for saved, same-season and northbound pairs. Osprey 74991’s 2009 leg had 0.1 percentage points more GPS coverage, 162.7 fewer sampled kilometres, and two fewer gaps than in 2008. Swapping the columns reversed the signs. All 51 Java tests, 23 frontend tests and six packaged smoke checks passed.
+- **Next.** Include the route differences in the comparison CSV export.
+
 ## 2026-12-01 — Export the selected route geometry
 
 - **GeoJSON.** **Download route GeoJSON** uses the two routes Java already supplied for the active leg. The file keeps their table order, season labels, longitude and latitude coordinates, and UTC times.
