@@ -49,18 +49,25 @@ jobs:
             docker rm --force "$container"
             container=
           done
-      - name: Prepare the tested Java package
+      - name: Prepare the tested Java package and scheduling report
         if: github.event_name == 'workflow_dispatch'
         shell: bash
         run: |
           destination="$RUNNER_TEMP/bird-airspace-package"
-          mkdir -p "$destination"
+          report="$RUNNER_TEMP/bird-airspace-report"
+          mkdir -p "$destination" "$report"
           container=$(docker create bird-airspace:ci)
           trap 'docker rm "$container" >/dev/null || true' EXIT
           docker cp "$container:/app/app.jar" "$destination/bird-airspace.jar"
+          unzip -p "$destination/bird-airspace.jar" BOOT-INF/classes/static/scheduling-report.html > "$report/scheduling-report.html"
+          test -s "$report/scheduling-report.html"
           (
             cd "$destination"
             sha256sum bird-airspace.jar > bird-airspace.jar.sha256
+          )
+          (
+            cd "$report"
+            sha256sum scheduling-report.html > scheduling-report.html.sha256
           )
       - name: Upload the tested Java package
         if: github.event_name == 'workflow_dispatch'
@@ -70,4 +77,12 @@ jobs:
           path: ${{ runner.temp }}/bird-airspace-package
           if-no-files-found: error
           compression-level: 0
+          retention-days: 14
+      - name: Upload the recorded scheduling report
+        if: github.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: bird-airspace-scheduling-report-${{ github.sha }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/bird-airspace-report
+          if-no-files-found: error
           retention-days: 14

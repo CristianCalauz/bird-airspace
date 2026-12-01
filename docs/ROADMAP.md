@@ -597,6 +597,11 @@ The local build now includes all 15 white storks and 28,249 retained fixes from 
 - Capture the 15-stork workload with one and three platform workers. Bundle both measurements and the atlas’s interactive chart into a single HTML file with source and JVM provenance.
 - **Release check.** Open the file from disk with networking disabled at desktop and phone widths. Match the frame dots and selected task states to the captured JVM data. Verify that the packaged atlas serves the same file.
 
+## v2.7 — Download the tested scheduling report from GitHub Actions
+
+- Add a separate HTML report download to manual **Replay container** runs. Extract it from the tested Java jar and include a SHA-256 checksum alongside it.
+- **Release check.** Verify the extracted report against the jar and the frontend build. Confirm that a manual GitHub run uploads both downloads after both writer modes pass their smoke checks.
+
 ## Frontend and deployment
 
 Use **React, TypeScript, Vite, and MapLibre GL JS**. React handles the timeline, filters, and bird inspector. MapLibre handles the basemap, trails, and moving markers with GeoJSON layers. Update the map layers directly between frames so the React interface only renders when its visible state changes. [Vite guide](https://vite.dev/guide/) · [MapLibre route animation example](https://maplibre.org/maplibre-gl-js/docs/examples/animate-a-point-along-a-route/)

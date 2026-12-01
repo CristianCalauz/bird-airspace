@@ -2,11 +2,16 @@
 
 Add the newest dated entry at the top. Record the change or question, what we tried, what the evidence showed, and the next step. Link the relevant commit, demo, screenshot, or benchmark so a future reader can trace the outcome.
 
+## 2026-12-01 — Download the tested scheduling report from GitHub Actions
+
+- **Packaging.** Manual **Replay container** runs now extract the portable HTML from the jar copied out of the tested image. The report and its SHA-256 checksum get a separate download named by build commit and attempt. [Download instructions](DEPLOYMENT.md#download-the-recorded-scheduling-report)
+- **Verification.** Ran the workflow’s Bash packaging commands locally against the tested jar. Both checksums matched, the report matched the frontend build byte for byte, and the ZIP round trip preserved it. Packaging stopped when a fixture jar lacked the report. The GitHub upload awaits a manual run of this change.
+
 ## 2026-12-01 — Open recorded Java scheduling runs offline
 
 - **Capture.** Recorded the 15-stork workload with one and three platform workers from source commit `ca6cfcd` on Eclipse Temurin 25.0.5.1+2. The capture preserves both executors’ task intervals, thread IDs, and frame times. [Capture method](REPLAY_BENCHMARK.md#recorded-scheduling-report)
 - **Browser.** Reused the live chart in a standalone HTML report. Its elapsed-time slider and recording selector interpret the bundled runs from disk. The atlas build packages the same file for serving from the jar. [Report location](../README.md#bird-airspace)
-- **Verification.** Chrome opened the final file offline at 1,440 and 320 pixels with zero network requests. Both recordings matched the 300 frame marks and the task counts at each tested time. The jar served a byte-identical file. All 39 Java tests and six packaged smoke checks passed.
+- **Verification.** Chrome opened the final file offline at 1,440 and 320 pixels with zero network requests. Both recordings matched the 300 frame marks and the task counts at each tested time. The jar served a byte-identical file. All 39 Java tests and six packaged smoke checks passed. [GitHub Actions run](https://github.com/CristianCalauz/bird-airspace/actions/runs/46596069533)
 
 ## 2026-12-01 — Share a reproducible scheduling setup
 

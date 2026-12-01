@@ -21,6 +21,14 @@ The workflow runs on pushes and pull requests to `main` and can also run from th
 3. Extract the ZIP. To verify the jar, run `shasum -a 256 -c bird-airspace.jar.sha256` on macOS or `sha256sum -c bird-airspace.jar.sha256` on Linux. In PowerShell, compare `(Get-FileHash .\bird-airspace.jar -Algorithm SHA256).Hash` with the first field in `bird-airspace.jar.sha256`.
 4. With Java 25 on your path, run `java -jar bird-airspace.jar --server.address=127.0.0.1` from the extracted folder. Open [localhost:8080](http://127.0.0.1:8080) to use the bundled maps, tracks, and historical winds.
 
+## Download the recorded scheduling report
+
+1. Start a manual **Replay container** run as described above. After the smoke checks pass in both writer modes, the run extracts `scheduling-report.html` from the same jar it will upload. [Workflow runs](https://github.com/CristianCalauz/bird-airspace/actions/workflows/replay-container.yml)
+2. Download `bird-airspace-scheduling-report-<commit>-<attempt>` from the run’s **Artifacts** section. The ZIP is available for 14 days to signed-in users with repository read access. [GitHub artifact downloads](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/download-workflow-artifacts)
+3. Extract the ZIP and open `scheduling-report.html` in a browser. To verify it, run `sha256sum -c scheduling-report.html.sha256` on Linux or `shasum -a 256 -c scheduling-report.html.sha256` on macOS. In PowerShell, compare `(Get-FileHash .\scheduling-report.html -Algorithm SHA256).Hash` with the first field in `scheduling-report.html.sha256`.
+
+The artifact name identifies the build that packaged the report. The source commit displayed inside the report identifies the JVM code used to capture the measurements. [Capture method](REPLAY_BENCHMARK.md#recorded-scheduling-report)
+
 ## Deploy on Render
 
 The [Render Blueprint](../render.yaml) defines one free Docker web service named `bird-airspace`. It builds the repository Dockerfile and checks `/api/season`. Use a Render workspace with GitHub access to `CristianCalauz/bird-airspace`, import the Blueprint, and apply it. Copy the HTTPS URL from the service dashboard. Render sets `PORT` to `10000` by default. [Render Blueprints](https://render.com/docs/infrastructure-as-code) · [Web service port](https://render.com/docs/web-services#port-binding) · [Render health checks](https://render.com/docs/health-checks)
