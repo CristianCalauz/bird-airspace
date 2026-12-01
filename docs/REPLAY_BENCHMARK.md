@@ -61,6 +61,8 @@ Java captures `Thread.threadId()` in each task. Compare IDs within a run to see 
 
 `POST /api/replays/writer-comparison` defaults to the three-stork sample and one platform worker. Pass `workload=season` for the larger trial and `platformWorkers=1`, `2`, or `3` to choose the fixed pool size. Each task’s `track` is its `cohort/bird` key in the atlas.
 
+Move **Elapsed time** after the trial to inspect the recorded intervals. A task starts running at `startedMs` and is finished at `finishedMs`. The browser uses those two Java timestamps to update the state labels and count table as the shared cursor moves. Use the arrow keys to move one millisecond at a time, or Home and End to jump to the edges of the chart.
+
 ## GPS archive imports
 
 Open **GPS archive imports** inside **Java replay diagnostics**. The JVM takes one monotonic timestamp before submitting the GPS files to its virtual-thread executor. Each bar spans the task’s entry through parsing, track indexing, and closing its reader. The batch duration ends when the startup code has collected every result. The report captures `Thread.currentThread().isVirtual()` in each task and keeps the importer’s observation, bird, invalid-row, and duplicate-timestamp counts.

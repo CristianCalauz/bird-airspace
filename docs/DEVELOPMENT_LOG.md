@@ -2,11 +2,16 @@
 
 Add the newest dated entry at the top. Record the change or question, what we tried, what the evidence showed, and the next step. Link the relevant commit, demo, screenshot, or benchmark so a future reader can trace the outcome.
 
+## 2026-12-01 — Inspect task states at a shared time
+
+- **Browser.** Added an elapsed-time slider to completed writer comparisons. Both charts mark the chosen time, each stork’s row shows its state, and the table counts waiting, running, and finished tasks for both executors. The browser derives these values from the report’s start and finish timestamps. [Measurement method](REPLAY_BENCHMARK.md#live-writer-comparison)
+- **Verification.** In one 15-stork run at 204 ms, all 15 virtual tasks were running. The platform pool had one running and 14 waiting. Chrome matched the cursor, counts, and row labels to the Java timings at the start, finish, and intermediate points at 1,440 and 320 pixels. A shorter platform label kept the phone table readable. All 39 Java tests and six packaged smoke checks passed.
+
 ## 2026-12-01 — Compare scheduling across the autumn stork archive
 
 - **Java.** Added a workload containing all 15 Autumn 2018 storks across the four cohorts. Each executor receives the same track keys and builds five frames per bird. The full season has a seven-second budget and shares the same one-run limit as the three-stork trial. [Measurement method](REPLAY_BENCHMARK.md#live-writer-comparison)
 - **Browser.** Added the workload selector and hatched the time from submission to task entry. Wide screens show both executors side by side with matching axes. The two charts stack on phones. [Local scheduling demo](../README.md#bird-airspace)
-- **Verification.** In one local 15-stork run, the virtual executor finished in 305.9 ms with 15 tasks overlapping. The single platform worker reused one thread and finished in 4,068.5 ms. Chrome matched the waits and frame dots to Java at 1,440 and 320 pixels. A simultaneous trial received HTTP 429 and a fresh trial succeeded after completion. All 39 Java tests and six packaged smoke checks passed.
+- **Verification.** In one local 15-stork run, the virtual executor finished in 305.9 ms with 15 tasks overlapping. The single platform worker reused one thread and finished in 4,068.5 ms. Chrome matched the waits and frame dots to Java at 1,440 and 320 pixels. A simultaneous trial received HTTP 429 and a fresh trial succeeded after completion. All 39 Java tests and six packaged smoke checks passed. [GitHub Actions run](https://github.com/CristianCalauz/bird-airspace/actions/runs/46591212729)
 
 ## 2026-12-01 — Trace Java threads and frames in the scheduling experiment
 

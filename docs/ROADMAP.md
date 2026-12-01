@@ -582,6 +582,11 @@ The local build now includes all 15 white storks and 28,249 retained fixes from 
 - Add a 15-stork workload spanning the four Autumn 2018 cohorts. Plot each task’s wait alongside its five generated frames and use the same elapsed scale on both executor charts.
 - **Release check.** Match the selected tracks to the catalogue in both executors. Run the full workload with one and three platform workers, verify queue waits and thread reuse, and check both chart layouts.
 
+## v2.4 — Inspect task states at a shared time
+
+- Add a shared time slider for completed writer comparisons. Show both executors’ task counts beside the slider and mark the selected instant and task state on each stork’s timeline.
+- **Release check.** Match the counts and states at the start, end, and a point within the run to the Java report. Check keyboard, mouse, and touch input for the shared cursor.
+
 ## Frontend and deployment
 
 Use **React, TypeScript, Vite, and MapLibre GL JS**. React handles the timeline, filters, and bird inspector. MapLibre handles the basemap, trails, and moving markers with GeoJSON layers. Update the map layers directly between frames so the React interface only renders when its visible state changes. [Vite guide](https://vite.dev/guide/) · [MapLibre route animation example](https://maplibre.org/maplibre-gl-js/docs/examples/animate-a-point-along-a-route/)
