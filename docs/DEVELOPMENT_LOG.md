@@ -2,6 +2,12 @@
 
 Add the newest dated entry at the top. Record the change or question, what we tried, what the evidence showed, and the next step. Link the relevant commit, demo, screenshot, or benchmark so a future reader can trace the outcome.
 
+## 2026-12-01 — Compare daily ground speed
+
+- **Java.** The new daily profile reuses the daily movement totals and divides each day’s distance by its sampled hours. The response retains the first contributing fix, sample duration, interval count, and gaps. [Sampling method](../data/README.md#ground-speed)
+- **Browser.** **Ground speed** opens two profiles in parallel and plots them by calendar date or time since each bird’s first fix. Comparison links preserve the chart. Linus B’s 12 September average was 11.7 km/h, and the sample list opened his first contributing interval on the speed map.
+- **Verification.** Matched 1,683 daily averages from 46,465 intervals for all 25 birds. Chrome checked both alignments, retry, empty profiles, link restoration, and the exact map jump at 320 pixels. All 39 Java tests and the packaged smoke checks in both writer modes passed.
+
 ## 2026-12-01 — Colour routes by ground speed
 
 - **Java.** The ground-speed endpoint divides the great-circle distance between consecutive fixes by elapsed hours. The six-hour gap limit is inclusive, and valid intervals can cross midnight UTC. [Sampling method](../data/README.md#ground-speed)

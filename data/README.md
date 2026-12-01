@@ -86,6 +86,8 @@ Java divides the great-circle distance between consecutive retained GPS fixes by
 
 These are estimates from horizontal displacement and elapsed time. A bird can move along a longer path between fixes, and location error can affect short segments. The four colour bands use cutoffs at 10, 30, and 60 km/h for display.
 
+The **Ground speed** comparison uses the same qualifying intervals as [Daily movement](#daily-movement). Both fixes fall on the same UTC date and are at most six hours apart. Java divides the sum of segment distances by the sum of their durations, so each segment contributes in proportion to its length in time. Dates without a qualifying interval leave a break. The chart places each daily average at its first contributing fix, and the list links to the individual interval starting at that fix.
+
 ## Compare journeys
 
 The distance profile adds great-circle distances between adjacent retained fixes up to six hours apart. Longer intervals appear as breaks in the chart. Calendar alignment uses the recorded UTC timestamps. Elapsed alignment starts at day zero for the first displayed observation of each bird.

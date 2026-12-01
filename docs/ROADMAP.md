@@ -442,6 +442,11 @@ The local build now includes all 15 white storks and 28,249 retained fixes from 
 - Calculate average speed between consecutive GPS fixes in Java and colour the selected bird’s route on the map and globe. Keep GPS gaps open and show the interval under the replay cursor. Save the layer in journey links. [Ground speed method](../data/README.md#ground-speed)
 - **Release check.** Compare the speeds with the archived fixes for every bird. Check exact boundaries, midnight, gaps, a cancelled selection, and link restoration by touch at 320 pixels.
 
+## v1.76 — Compare daily ground speed
+
+- Calculate each UTC day’s speed from its sampled distance and duration. Show two birds on a shared scale and retain the coverage and first contributing fix for every result.
+- **Release check.** Match every speed and interval count to the archives. Verify both alignments, missing days, retry, share restoration, and the jump to the first interval on the speed map from a 320-pixel screen.
+
 ## Frontend and deployment
 
 Use **React, TypeScript, Vite, and MapLibre GL JS**. React handles the timeline, filters, and bird inspector. MapLibre handles the basemap, trails, and moving markers with GeoJSON layers. Update the map layers directly between frames so the React interface only renders when its visible state changes. [Vite guide](https://vite.dev/guide/) · [MapLibre route animation example](https://maplibre.org/maplibre-gl-js/docs/examples/animate-a-point-along-a-route/)

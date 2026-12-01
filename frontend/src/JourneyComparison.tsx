@@ -1,6 +1,8 @@
 import { MapPin } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
-import { altitudeReferenceLabel, loadAlongTrackWind, loadAltitudeProfile, loadDailyMovement, loadJourney, loadJourneySeparation, loadWindProfile, type AlongTrackWindProfile, type Cohort, type DailyMovementProfile, type DailySeparation, type Journey, type RouteAltitudeProfile, type RouteWindProfile, type SeparationSampling } from './archive';
+import { altitudeReferenceLabel, loadAlongTrackWind, loadAltitudeProfile, loadDailyGroundSpeed, loadDailyMovement, loadJourney,
+  loadJourneySeparation, loadWindProfile, type AlongTrackWindProfile, type Cohort, type DailyGroundSpeedProfile,
+  type DailyMovementProfile, type DailySeparation, type Journey, type RouteAltitudeProfile, type RouteWindProfile, type SeparationSampling } from './archive';
 import { calendarReplayLabel, calendarReplayRange, comparisonUrl, readComparisonLink, utcDayIndex, withinDayLabel, type Alignment, type ComparisonSelection, type Metric } from './comparisonLinks';
 import type { ReplayTarget } from './JourneyLinks';
 import { ShareLink } from './ShareLink';
@@ -20,6 +22,7 @@ const signedNumbers = new Intl.NumberFormat('en-GB', { maximumFractionDigits: 1,
 const AXES = {
   distance: { units: 'km', step: 500, quantity: 'Cumulative distance in kilometres', gaps: 'GPS gaps' },
   movement: { units: 'km', step: 100, quantity: 'Daily GPS movement in kilometres', gaps: 'days without qualifying GPS segments' },
+  'ground-speed': { units: 'km/h', step: 20, quantity: 'Daily ground speed in kilometres per hour', gaps: 'days without qualifying GPS segments' },
   wind: { units: 'm/s', step: 4, quantity: 'Regional wind speed in metres per second', gaps: 'missing daily samples' },
   'along-track-wind': { units: 'm/s', step: 4, quantity: 'Regional wind along track in metres per second', gaps: 'days without a qualifying sample' },
   altitude: { units: 'm', step: 400, quantity: 'GPS altitude in metres', gaps: 'missing altitude readings or GPS gaps' },
@@ -28,11 +31,14 @@ type Pair<T> = [T, T];
 type JourneySupplement = { metric: 'wind'; profiles: Pair<RouteWindProfile> }
   | { metric: 'along-track-wind'; profiles: Pair<AlongTrackWindProfile> }
   | { metric: 'movement'; profiles: Pair<DailyMovementProfile> }
+  | { metric: 'ground-speed'; profiles: Pair<DailyGroundSpeedProfile> }
   | { metric: 'altitude'; profiles: Pair<RouteAltitudeProfile> };
 type Supplement = JourneySupplement | { metric: 'separation'; points: DailySeparation[] };
 type SupplementLoad = { key: string; result: Supplement | 'failed' };
 const SUPPLEMENT_STATUS = {
   movement: { loading: 'Loading daily movement…', failed: 'Daily movement couldn’t load.', empty: 'No daily movement samples are available for these birds.' },
+  'ground-speed': { loading: 'Loading daily ground speed…', failed: 'Daily ground speed couldn’t load.',
+    empty: 'No daily ground speed samples are available for these birds.' },
   wind: { loading: 'Loading wind profiles…', failed: 'Wind profiles couldn’t load.', empty: 'No daily wind samples are available for these birds.' },
   'along-track-wind': { loading: 'Loading along-track wind…', failed: 'Along-track wind couldn’t load.', empty: 'No along-track wind samples are available for these birds.' },
   altitude: { loading: 'Loading altitude profiles…', failed: 'Altitude profiles couldn’t load.', empty: 'No GPS altitude readings are available for these birds.' },
@@ -52,6 +58,7 @@ function loadSupplement(metric: Supplement['metric'], leftKey: string, rightKey:
   signal: AbortSignal): Promise<Supplement> {
   switch (metric) {
     case 'movement': return loadPair(loadDailyMovement, leftKey, rightKey, signal).then(profiles => ({ metric, profiles }));
+    case 'ground-speed': return loadPair(loadDailyGroundSpeed, leftKey, rightKey, signal).then(profiles => ({ metric, profiles }));
     case 'wind': return loadPair(loadWindProfile, leftKey, rightKey, signal).then(profiles => ({ metric, profiles }));
     case 'along-track-wind': return loadPair(loadAlongTrackWind, leftKey, rightKey, signal).then(profiles => ({ metric, profiles }));
     case 'altitude': return loadPair(loadAltitudeProfile, leftKey, rightKey, signal).then(profiles => ({ metric, profiles }));
@@ -75,7 +82,8 @@ function JourneyChart({ profiles, alignment, supplement }: { profiles: Pair<Jour
     const spansYears = alignment === 'calendar' && new Date(start).getUTCFullYear() !== new Date(end).getUTCFullYear();
     const series = (supplement?.profiles ?? profiles).map(profile => profile.points.map(point => ({
       time: point.time, gapBefore: point.gapBefore,
-      value: 'km' in point ? point.km : 'speedMs' in point ? point.speedMs : 'alongTrackMs' in point ? point.alongTrackMs : point.altitudeM,
+      value: 'km' in point ? point.km : 'kmPerHour' in point ? point.kmPerHour
+        : 'speedMs' in point ? point.speedMs : 'alongTrackMs' in point ? point.alongTrackMs : point.altitudeM,
     })));
     let low = 0;
     let high = 0;
@@ -174,18 +182,21 @@ function JourneyChart({ profiles, alignment, supplement }: { profiles: Pair<Jour
     aria-label={`${axis.quantity} by ${timeline}. ${signed ? 'Positive values are tailwinds and negative values are headwinds. ' : ''}Breaks indicate ${axis.gaps}.`} />;
 }
 
-function JourneySummary({ choice, profile, movement, wind, alongTrack, altitude, index, onReplay }: {
+function JourneySummary({ choice, profile, movement, groundSpeed, wind, alongTrack, altitude, index, onReplay }: {
   choice: JourneyChoice; profile: Journey; wind?: RouteWindProfile; alongTrack?: AlongTrackWindProfile; altitude?: RouteAltitudeProfile;
   movement?: DailyMovementProfile;
+  groundSpeed?: DailyGroundSpeedProfile;
   index: number; onReplay: (target: ReplayTarget) => void;
 }) {
   const sample = profile.stopovers.find(stay => stay.wind)?.wind;
   const sampledDays = wind?.points.length ?? 0;
   const peak = altitude?.peak;
+  const daily = groundSpeed ?? movement;
+  const dailyLabel = groundSpeed ? 'Daily ground speed' : 'Daily movement';
   let total = `${numbers.format(profile.totalKm)} km across fixes`;
-  if (movement) {
-    const days = movement.points.length;
-    total = days ? `${days} sampled ${days === 1 ? 'day' : 'days'}` : 'No daily movement samples';
+  if (daily) {
+    const days = daily.points.length;
+    total = days ? `${days} sampled ${days === 1 ? 'day' : 'days'}` : `No ${dailyLabel.toLowerCase()} samples`;
   }
   if (wind) {
     const mean = wind.points.reduce((sum, point) => sum + point.speedMs, 0) / Math.max(1, sampledDays);
@@ -237,17 +248,24 @@ function JourneySummary({ choice, profile, movement, wind, alongTrack, altitude,
           </li>)}
         </ol>
       </details>}
-      {movement && movement.points.length > 0 && <details className="movement-samples">
-        <summary>Daily movement samples</summary>
-        <ol className="stopover-weather-scroll" role="list" tabIndex={0} aria-label={`Daily movement samples for ${choice.bird.name}`}>
-          {movement.points.map(point => <li key={point.time}>
-            <time dateTime={new Date(point.time).toISOString().slice(0, 10)}>{ticks.format(point.time)}</time>
-            <span>{measuredNumbers.format(point.km)} km · {measuredNumbers.format(point.observedMillis / 3_600_000)} h sampled</span>
-            <button className="atlas-action" type="button" aria-label={`Show movement on ${ticks.format(point.time)}`}
-              onClick={() => onReplay({ cohort: choice.cohort.id, birdId: choice.bird.id, time: point.time, layer: 'movement' })}>
-              <MapPin size={14} aria-hidden="true" /> Show day on map
-            </button>
-          </li>)}
+      {daily && daily.points.length > 0 && <details className="movement-samples">
+        <summary>{dailyLabel} samples</summary>
+        <ol className="stopover-weather-scroll" role="list" tabIndex={0} aria-label={`${dailyLabel} samples for ${choice.bird.name}`}>
+          {daily.points.map(point => {
+            const day = ticks.format(point.time);
+            const speed = 'kmPerHour' in point;
+            const reading = speed ? `${measuredNumbers.format(point.kmPerHour)} km/h` : `${measuredNumbers.format(point.km)} km`;
+            return <li key={point.time}>
+              <time dateTime={new Date(point.time).toISOString().slice(0, 10)}>{day}</time>
+              <span>{reading} · {measuredNumbers.format(point.observedMillis / 3_600_000)} h sampled</span>
+              <button className="atlas-action" type="button"
+                aria-label={speed ? `Show first speed interval on ${day}` : `Show movement on ${day}`}
+                onClick={() => onReplay({ cohort: choice.cohort.id, birdId: choice.bird.id, time: point.time,
+                  layer: speed ? 'speed' : 'movement' })}>
+                <MapPin size={14} aria-hidden="true" /> {speed ? 'Show first interval on map' : 'Show day on map'}
+              </button>
+            </li>;
+          })}
         </ol>
       </details>}
       <details>
@@ -330,6 +348,7 @@ export function JourneyComparison({ cohorts, replayReady, onReplay }: {
   const journeySupplement = supplement?.metric === 'separation' ? undefined : supplement;
   const wind = supplement?.metric === 'wind' ? supplement.profiles : undefined;
   const movement = supplement?.metric === 'movement' ? supplement.profiles : undefined;
+  const groundSpeed = supplement?.metric === 'ground-speed' ? supplement.profiles : undefined;
   const alongTrack = supplement?.metric === 'along-track-wind' ? supplement.profiles : undefined;
   const altitude = supplement?.metric === 'altitude' ? supplement.profiles : undefined;
   const status = metric === 'distance' ? undefined : SUPPLEMENT_STATUS[metric];
@@ -454,11 +473,12 @@ export function JourneyComparison({ cohorts, replayReady, onReplay }: {
   return (
     <section className="comparison" aria-labelledby="comparison-title">
       <div className="comparison-header">
-        <div><h2 id="comparison-title" ref={heading} tabIndex={-1}>Compare journeys</h2><p>Compare distance, regional winds, and GPS altitude.</p></div>
+        <div><h2 id="comparison-title" ref={heading} tabIndex={-1}>Compare journeys</h2><p>Compare distance, ground speed, regional winds, and GPS altitude.</p></div>
         <div className="comparison-controls">
           <div className="compare-field"><label htmlFor="journey-metric">Chart</label>
             <select id="journey-metric" value={metric} onChange={event => setSelection({ ...selection, metric: event.target.value as Metric })}>
-              <option value="distance">Distance</option><option value="movement">Daily movement</option><option value="wind">Wind speed</option>
+              <option value="distance">Distance</option><option value="movement">Daily movement</option>
+              <option value="ground-speed">Ground speed</option><option value="wind">Wind speed</option>
               <option value="along-track-wind">Along-track</option><option value="altitude">GPS altitude</option>
               <option value="separation">Replay separation</option>
             </select>
@@ -514,11 +534,14 @@ export function JourneyComparison({ cohorts, replayReady, onReplay }: {
         {metric === 'distance' || journeySupplement?.profiles.some(profile => profile.points.length > 0)
           ? <JourneyChart profiles={profiles} alignment={alignment} supplement={journeySupplement} /> : supplementStatus}
         <div className="journey-summaries">
-          <JourneySummary choice={left} profile={profiles[0]} movement={movement?.[0]} wind={wind?.[0]} alongTrack={alongTrack?.[0]} altitude={altitude?.[0]} index={0} onReplay={onReplay} />
-          <JourneySummary choice={right} profile={profiles[1]} movement={movement?.[1]} wind={wind?.[1]} alongTrack={alongTrack?.[1]} altitude={altitude?.[1]} index={1} onReplay={onReplay} />
+          <JourneySummary choice={left} profile={profiles[0]} movement={movement?.[0]} groundSpeed={groundSpeed?.[0]}
+            wind={wind?.[0]} alongTrack={alongTrack?.[0]} altitude={altitude?.[0]} index={0} onReplay={onReplay} />
+          <JourneySummary choice={right} profile={profiles[1]} movement={movement?.[1]} groundSpeed={groundSpeed?.[1]}
+            wind={wind?.[1]} alongTrack={alongTrack?.[1]} altitude={altitude?.[1]} index={1} onReplay={onReplay} />
         </div>
         {metric === 'distance' && <p className="comparison-note">Distance adds up between consecutive fixes up to six hours apart. Marks below the chart show possible stopovers with at least {profiles[0].stopoverMinHours} hours of fixes within {profiles[0].stopoverRadiusKm} km of the first fix.</p>}
         {movement && <p className="comparison-note">Daily movement adds distances between consecutive fixes on the same UTC day, up to {movement[0].maxGapMillis / 3_600_000} hours apart. The sample list shows how many hours those segments cover.</p>}
+        {groundSpeed && <p className="comparison-note">Daily ground speed divides distance by sampled hours for consecutive fixes on the same UTC day, up to {groundSpeed[0].maxGapMillis / 3_600_000} hours apart.</p>}
         {wind && <p className="comparison-note">Each point is a daily model wind at {wind[0].pressureHpa} hPa, sampled from the nearest {wind[0].gridDegrees}° grid point to that day’s first GPS fix. Breaks mark missing samples.</p>}
         {alongTrack && <p className="comparison-note">Positive values are tailwinds and negative values are headwinds. Each point projects the daily {alongTrack[0].pressureHpa} hPa wind onto the first segment of that UTC day with fixes at least {alongTrack[0].minDistanceKm} km apart and up to {alongTrack[0].maxGapMillis / 3_600_000} hours apart.</p>}
         {altitude && <p className="comparison-note">Each series uses its source’s vertical reference. Breaks mark missing readings or GPS gaps.</p>}

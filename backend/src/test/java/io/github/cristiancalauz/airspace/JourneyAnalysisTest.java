@@ -111,6 +111,26 @@ class JourneyAnalysisTest {
     }
 
     @Test
+    void weightsDailyGroundSpeedBySampledHoursAndPreservesGaps() {
+        long hour = Duration.ofHours(1).toMillis();
+        var observations = List.of(fix(0, 0), fix(1, 1), fix(6, 1), fix(14, 5), fix(15, 6),
+                fix(23, 6), fix(24, 70), fix(48, 70), fix(49, 70));
+
+        var movement = JourneyAnalysis.dailyMovement(observations, 6 * hour);
+        var result = JourneyAnalysis.dailyGroundSpeed(movement);
+
+        assertThat(result.maxGapMillis()).isEqualTo(6 * hour);
+        assertThat(result.points()).hasSize(2);
+        var first = result.points().getFirst();
+        assertThat(first.time()).isZero();
+        assertThat(first.kmPerHour()).isCloseTo(31.77, offset(0.01));
+        assertThat(first.observedMillis()).isEqualTo(7 * hour);
+        assertThat(first.segments()).isEqualTo(3);
+        assertThat(first.gapBefore()).isFalse();
+        assertThat(result.points().getLast()).isEqualTo(new JourneyAnalysis.DailyGroundSpeed(48 * hour, 0, hour, 1, true));
+    }
+
+    @Test
     void samplesSharedElapsedDaysWithTheReplayInterpolationAndGapRule() {
         var first = archive(fix(0, 0), fix(21, 2), fix(27, 4), fix(72, 12), fix(96, 16));
         var second = archive(fix(10, 1), fix(34, 4), fix(58, 7), fix(82, 12));

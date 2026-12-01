@@ -91,6 +91,13 @@ final class JourneyAnalysis {
         return new MovementProfile(gapLimitMillis, List.copyOf(points));
     }
 
+    static DailyGroundSpeedProfile dailyGroundSpeed(MovementProfile movement) {
+        var points = movement.points().stream().map(point -> new DailyGroundSpeed(point.time(),
+                kmPerHour(point.km(), point.observedMillis()), point.observedMillis(), point.segments(), point.gapBefore()))
+                .toList();
+        return new DailyGroundSpeedProfile(movement.maxGapMillis(), points);
+    }
+
     static List<GroundSpeed> groundSpeed(Iterable<Observation> observations, long gapLimitMillis) {
         var segments = new ArrayList<GroundSpeed>();
         Observation previous = null;
@@ -98,13 +105,16 @@ final class JourneyAnalysis {
             if (previous != null) {
                 long duration = current.time() - previous.time();
                 if (duration > 0 && duration <= gapLimitMillis) {
-                    double kmPerHour = distanceKm(previous, current) / ((double) duration / HOUR_MILLIS);
-                    segments.add(new GroundSpeed(previous.time(), current.time(), kmPerHour));
+                    segments.add(new GroundSpeed(previous.time(), current.time(), kmPerHour(distanceKm(previous, current), duration)));
                 }
             }
             previous = current;
         }
         return List.copyOf(segments);
+    }
+
+    private static double kmPerHour(double kilometres, long milliseconds) {
+        return kilometres * HOUR_MILLIS / milliseconds;
     }
 
     static List<DailySeparation> separation(MigrationArchive leftArchive, Bird left, MigrationArchive rightArchive,
@@ -276,6 +286,8 @@ final class JourneyAnalysis {
     public record AltitudeProfile(List<Altitude> points, Altitude peak) {}
     public record DailyMovement(long time, double km, long observedMillis, int segments, boolean gapBefore) {}
     public record MovementProfile(long maxGapMillis, List<DailyMovement> points) {}
+    public record DailyGroundSpeed(long time, double kmPerHour, long observedMillis, int segments, boolean gapBefore) {}
+    public record DailyGroundSpeedProfile(long maxGapMillis, List<DailyGroundSpeed> points) {}
     public record GroundSpeed(long from, long to, double kmPerHour) {}
     enum SeparationAlignment { ELAPSED, CALENDAR }
     enum SeparationSampling { DAY_START, FIRST_AVAILABLE, CLOSEST }
