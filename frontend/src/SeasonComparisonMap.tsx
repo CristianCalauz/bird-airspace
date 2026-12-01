@@ -31,7 +31,8 @@ function seasonName(season: MigrationSeason) {
   return `${season.species.name} · ${season.label}`;
 }
 
-function ComparisonCanvas({ groups, from, to, inspection, onInspect }: Interval & ComparisonInspectionProps & { groups: RouteGroup[] }) {
+function ComparisonCanvas({ groups, from, to, inspection, onInspect, unavailableComparedTrack }:
+  Interval & ComparisonInspectionProps & { groups: RouteGroup[]; unavailableComparedTrack?: string }) {
   const container = useRef<HTMLDivElement>(null);
   const inspectId = useId();
   const compareId = useId();
@@ -39,7 +40,6 @@ function ComparisonCanvas({ groups, from, to, inspection, onInspect }: Interval 
   const [unavailable, setUnavailable] = useState(false);
   const [hidden, setHidden] = useState<string[]>([]);
   const [nearby, setNearby] = useState<string[]>([]);
-  const [comparedTrack, setComparedTrack] = useState('');
   const layers = useMemo(() => groups.flatMap(({ season, routes, tracks }, index) => {
     if (!routes.length) return [];
     const readings = new globalThis.Map(tracks.map(({ track, crossings }) =>
@@ -55,6 +55,7 @@ function ComparisonCanvas({ groups, from, to, inspection, onInspect }: Interval 
   const inspected = visibleRoutes.find(route => route.track === inspection?.track);
   const inspectedTrack = inspected?.track ?? '';
   const inspectedLayer = visibleLayers.find(layer => layer.season.id === inspected?.season.id);
+  const comparedTrack = inspection?.comparedTrack ?? inspection?.deferredComparedTrack;
   const compared = inspected && visibleRoutes.find(route => route.track === comparedTrack && route.track !== inspectedTrack);
   const comparedLayer = visibleLayers.find(layer => layer.season.id === compared?.season.id);
   const comparedColour = comparedLayer && (comparedLayer === inspectedLayer ? SAME_SEASON_ROUTE_COLOUR : comparedLayer.colour);
@@ -79,19 +80,26 @@ function ComparisonCanvas({ groups, from, to, inspection, onInspect }: Interval 
   }, [visibleLayers]);
   const inspectRoute = useCallback((track: string) => {
     if (track !== inspectedTrack) {
-      setComparedTrack(current => !track ? '' : track === current ? inspectedTrack : current);
-      onInspect(track ? { track } : undefined);
+      onInspect(track ? { track, comparedTrack: track === compared?.track ? inspectedTrack : compared?.track } : undefined);
     }
     setNearby([]);
-  }, [inspectedTrack, onInspect]);
+  }, [compared?.track, inspectedTrack, onInspect]);
   const inspectGap = useCallback((gapId?: string) => {
-    if (inspectedTrack) onInspect({ track: inspectedTrack, gapId });
+    if (inspectedTrack) onInspect({ track: inspectedTrack, gapId, comparedTrack: compared?.track,
+      deferredComparedTrack: inspection?.deferredComparedTrack });
     setNearby([]);
-  }, [inspectedTrack, onInspect]);
+  }, [compared?.track, inspectedTrack, inspection?.deferredComparedTrack, onInspect]);
 
   useEffect(() => {
-    if (inspection?.pending) onInspect(inspected ? { track: inspected.track, gapId: activeGap?.id } : undefined);
-  }, [activeGap, inspected, inspection?.pending, onInspect]);
+    if (inspection?.pending || (inspection?.deferredComparedTrack && !unavailableComparedTrack)) {
+      onInspect(inspected ? {
+        track: inspected.track,
+        gapId: activeGap?.id,
+        comparedTrack: compared?.track,
+        deferredComparedTrack: unavailableComparedTrack,
+      } : undefined);
+    }
+  }, [activeGap, compared?.track, inspected, inspection?.deferredComparedTrack, inspection?.pending, onInspect, unavailableComparedTrack]);
 
   useEffect(() => {
     if (!container.current) return;
@@ -213,6 +221,10 @@ function ComparisonCanvas({ groups, from, to, inspection, onInspect }: Interval 
     });
   }
 
+  function chooseComparedRoute(track: string) {
+    onInspect({ track: inspectedTrack, gapId: activeGap?.id, comparedTrack: track || undefined });
+  }
+
   return <>
     <div className="season-comparison-map-controls" role="group" aria-label="Seasons on comparison map">
       {layers.map(({ id, season, routes, colour, dashed }) => <button key={id} type="button" className="atlas-action"
@@ -220,7 +232,7 @@ function ComparisonCanvas({ groups, from, to, inspection, onInspect }: Interval 
           setHidden(current => current.includes(id) ? current.filter(layer => layer !== id) : [...current, id]);
           if (inspected?.season.id === season.id) inspectRoute('');
           else {
-            if (compared?.season.id === season.id) setComparedTrack('');
+            if (compared?.season.id === season.id) chooseComparedRoute('');
             setNearby([]);
           }
         }}>
@@ -269,7 +281,7 @@ function ComparisonCanvas({ groups, from, to, inspection, onInspect }: Interval 
         </div>
         {inspected && visibleRoutes.length > 1 && <div className="compare-field">
           <label htmlFor={compareId}>Compare with</label>
-          <select id={compareId} value={compared?.track ?? ''} onChange={event => setComparedTrack(event.target.value)}>
+          <select id={compareId} value={compared?.track ?? ''} onChange={event => chooseComparedRoute(event.target.value)}>
             <option value="">Choose another route</option>
             {routeOptions(inspectedTrack)}
           </select>
@@ -323,6 +335,8 @@ export function SeasonComparisonMap({ primary, comparison, primaryTracks, compar
   const hasRoutes = groups.some(group => group.routes.length > 0);
   const failedTracks = left.routes === 'failed' ? primaryTracks : right.routes === 'failed' ? comparisonTracks : undefined;
   const waitingForRetry = inspection?.pending && failedTracks?.some(track => track.track === inspection.track);
+  const requestedComparedTrack = inspection?.comparedTrack ?? inspection?.deferredComparedTrack;
+  const unavailableComparedTrack = failedTracks?.some(track => track.track === requestedComparedTrack) ? requestedComparedTrack : undefined;
   const requests = [{ season: primary, result: left }, { season: comparison, result: right }];
   return <div className="season-comparison-map-panel">
     <h4>{latitudeLabel(from)} to {latitudeLabel(to)} routes</h4>
@@ -336,7 +350,7 @@ export function SeasonComparisonMap({ primary, comparison, primaryTracks, compar
       </p> : null;
     })}
     {pending ? <p className="comparison-note" role="status">Loading comparison routes…</p>
-      : hasRoutes && <ComparisonCanvas groups={groups} from={from} to={to}
+      : hasRoutes && <ComparisonCanvas groups={groups} from={from} to={to} unavailableComparedTrack={unavailableComparedTrack}
         inspection={waitingForRetry ? undefined : inspection} onInspect={onInspect} />}
   </div>;
 }

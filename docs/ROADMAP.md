@@ -891,6 +891,11 @@ The local build now includes all 15 white storks and 28,249 retained fixes from 
 - Show both routes’ Java measurements for the same leg. Highlight both tracks with swatches that match their table columns, including when both birds come from one season.
 - **Release check.** Compare Osprey 74991’s two autumn routes on desktop and phone. Match each cell to Java, swap which route is inspected, and check the result after hiding a season or changing legs.
 
+## v2.65 — Share two selected routes
+
+- Save the inspected route, its GPS gap and the second route in the comparison map link. Restore both table columns in order and keep a valid inspection when the second route is unavailable.
+- **Release check.** Copy a pair link, reopen it on desktop and phone, swap the columns and share again. Check history navigation, duplicate or stale routes and a retry for each season.
+
 ## Frontend and deployment
 
 Use **React, TypeScript, Vite, and MapLibre GL JS**. React handles the timeline, filters, and bird inspector. MapLibre handles the basemap, trails, and moving markers with GeoJSON layers. Update the map layers directly between frames so the React interface only renders when its visible state changes. [Vite guide](https://vite.dev/guide/) · [MapLibre route animation example](https://maplibre.org/maplibre-gl-js/docs/examples/animate-a-point-along-a-route/)

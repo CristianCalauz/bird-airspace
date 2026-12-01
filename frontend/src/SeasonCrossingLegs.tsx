@@ -78,7 +78,8 @@ export function SeasonCrossingLegs({ tracks, season, seasons, direction, customL
   const comparisonDescription = sharedComparisonView ? 'the percentage-point chart' : 'the season coverage comparison';
   let comparisonMapDescription = 'the comparison map';
   if (sharedComparisonMap?.inspection) {
-    comparisonMapDescription += sharedInspection?.gapId ? ' with the inspected route and GPS gap' : ' with the inspected route';
+    comparisonMapDescription += sharedInspection?.comparedTrack ? ' with both selected routes' : ' with the inspected route';
+    if (sharedInspection?.gapId) comparisonMapDescription += ' and GPS gap';
   }
   const sharedViews = [
     sharedMap ? 'the leg map' : undefined,

@@ -14,9 +14,10 @@ const ComparisonMap = lazy(() => import('./SeasonComparisonMap').then(
 ));
 
 type Leg = { from: number; to: number };
+type ComparisonInspection = ComparisonRouteInspection & { pending?: true; deferredComparedTrack?: string };
 export type ComparisonInspectionProps = {
-  inspection?: ComparisonRouteInspection & { pending?: true };
-  onInspect: (inspection?: ComparisonRouteInspection) => void;
+  inspection?: ComparisonInspection;
+  onInspect: (inspection?: ComparisonInspection) => void;
 };
 type CoverageComparison = ComparisonInspectionProps & {
   primary: MigrationSeason;

@@ -2,6 +2,13 @@
 
 Add the newest dated entry at the top. Record the change or question, what we tried, what the evidence showed, and the next step. Link the relevant commit, demo, screenshot, or benchmark so a future reader can trace the outcome.
 
+## 2026-12-01 — Share two selected routes
+
+- **Share links.** Links restore both highlights and the comparison table in the chosen order. They also reopen the inspected bird’s GPS gap. [Osprey 74991 across two autumn migrations](http://localhost:8080/?left=first%2Flinus-b&right=more%2Fredrunner&chart=latitude-crossings&crossingSeason=osprey-autumn-2009&seasonLegMetric=coverage&seasonLegFrom=24.5&seasonLegTo=10&seasonLegCompare=osprey-autumn-2008&seasonLegCompareMap=1&seasonLegCompareTrack=osprey-2008%2Fosprey-74991&seasonLegCompareGap=osprey-2008%2Fosprey-74991%2F1221674400000&seasonLegCompareWith=osprey-2009%2Fosprey-74991#season-crossings)
+- **Restoration.** Both tracks must belong to the selected seasons and have measurements on the saved leg. A duplicate or stale second route leaves the inspected bird selected. A successful retry can restore a saved route after a temporary request error.
+- **Verification.** Desktop and 320-pixel Chrome restored Osprey 74991’s two routes and 11-hour gap, including after swapping columns and using Back and Forward. Checks covered same-season pairs, stale and duplicate tracks, and retrying either season. The existing route comparison controls, 51 Java tests, 19 frontend tests and six packaged smoke checks passed.
+- **Next.** Open the two selected routes in paired Java replay.
+
 ## 2026-12-01 — Compare two selected routes
 
 - **Comparison.** After inspecting a route, **Compare with** adds another visible route to a table of GPS coverage, sampled distance, elapsed time and gap counts. Both highlights match their column swatches. A violet highlight distinguishes the second route when both birds come from the same season.
