@@ -57,14 +57,16 @@ function fitRoutes(map: Map, bounds: LngLatBounds, maxZoom = 10) {
   map.fitBounds(bounds, { padding: { top: 98, bottom: 43, left: 32, right: 42 }, maxZoom, duration: 0 });
 }
 
-type MapInterval = { from: number; to: number; selected: string[]; onToggle: (track: string) => void };
+type MapInterval = {
+  from: number; to: number; selected: string[]; onToggle: (track: string) => void;
+  gapId?: string; onGapChange: (id?: string) => void;
+};
 
-function SeasonLegCanvas({ routes, from, to, selected, onToggle }: MapInterval & { routes: SeasonLegRoute[] }) {
+function SeasonLegCanvas({ routes, from, to, selected, onToggle, gapId, onGapChange }: MapInterval & { routes: SeasonLegRoute[] }) {
   const container = useRef<HTMLDivElement>(null);
   const [map, setMap] = useState<Map>();
   const [unavailable, setUnavailable] = useState(false);
   const [nearby, setNearby] = useState<string[]>([]);
-  const [gapId, setGapId] = useState<string>();
   const data = useMemo(() => mapData(routes), [routes]);
   const selectedGaps = data.gaps.filter(gap => selected.includes(gap.track));
   const activeGap = selectedGaps.find(gap => gap.id === gapId);
@@ -124,12 +126,12 @@ function SeasonLegCanvas({ routes, from, to, selected, onToggle }: MapInterval &
   }, [map, selected]);
 
   useEffect(() => {
-    if (gapId && !activeGap) setGapId(undefined);
+    if (gapId && !activeGap) onGapChange(undefined);
     map?.setPaintProperty(GAP_FIXES, 'circle-radius', activeGap
       ? ['case', ['all', ['==', ['get', 'track'], activeGap.track],
           ['in', ['get', 'time'], ['literal', [activeGap.before.time, activeGap.after.time]]]], 4.6, 2.7]
       : 2.7);
-  }, [map, gapId, activeGap]);
+  }, [map, gapId, activeGap, onGapChange]);
 
   useEffect(() => {
     if (!map) return;
@@ -148,7 +150,7 @@ function SeasonLegCanvas({ routes, from, to, selected, onToggle }: MapInterval &
           && (item.before.time === closest.time || item.after.time === closest.time));
         if (gap) {
           setNearby([]);
-          setGapId(gap.id);
+          onGapChange(gap.id);
           return;
         }
       }
@@ -171,7 +173,7 @@ function SeasonLegCanvas({ routes, from, to, selected, onToggle }: MapInterval &
       map.off('mouseenter', layers, enter);
       map.off('mouseleave', layers, leave);
     };
-  }, [data.gaps, map, onToggle, selected, selectionFull]);
+  }, [data.gaps, map, onGapChange, onToggle, selected, selectionFull]);
 
   return <>
     <section className="map-frame season-leg-map" aria-label={`Map of season legs from ${latitudeLabel(from)} to ${latitudeLabel(to)}`}>
@@ -207,7 +209,7 @@ function SeasonLegCanvas({ routes, from, to, selected, onToggle }: MapInterval &
           onClick={() => { if (map) fitRoutes(map, data.bounds); }}><LocateFixed size={17} aria-hidden="true" /></button>
       </>}
     </section>
-    {map && !unavailable && <SeasonLegGapInspector gaps={selectedGaps} activeGap={activeGap} onSelect={setGapId} onFit={gap => {
+    {map && !unavailable && <SeasonLegGapInspector gaps={selectedGaps} activeGap={activeGap} onSelect={onGapChange} onFit={gap => {
       const bounds = new LngLatBounds(coordinates(gap.before), coordinates(gap.after));
       fitRoutes(map, bounds, 12);
       map.getContainer().scrollIntoView({ block: 'nearest' });
@@ -215,7 +217,8 @@ function SeasonLegCanvas({ routes, from, to, selected, onToggle }: MapInterval &
   </>;
 }
 
-export function SeasonLegMap({ season, direction, from, to, selected, onToggle }: MapInterval & { season: string; direction: CrossingDirection }) {
+export function SeasonLegMap({ season, direction, ...interval }: MapInterval & { season: string; direction: CrossingDirection }) {
+  const { from, to } = interval;
   const [routes, setRoutes] = useState<SeasonLegRoute[] | 'failed'>();
   const [attempt, setAttempt] = useState(0);
 
@@ -237,5 +240,5 @@ export function SeasonLegMap({ season, direction, from, to, selected, onToggle }
     }}>Try again</button>
   </p>;
   if (!routes.length) return <p className="comparison-note" role="status">No sampled routes are available for this leg.</p>;
-  return <SeasonLegCanvas routes={routes} from={from} to={to} selected={selected} onToggle={onToggle} />;
+  return <SeasonLegCanvas routes={routes} {...interval} />;
 }

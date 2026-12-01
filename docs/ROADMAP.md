@@ -774,6 +774,11 @@ The local build now includes all 15 white storks and 28,249 retained fixes from 
 - Show the two UTC fixes and elapsed duration for a selected GPS gap. Provide a gap picker and a camera fit for the two fixes.
 - **Release check.** Select overlapping stork routes on desktop and phone. Inspect the 11-hour osprey gap by tapping its marker and by using the keyboard.
 
+## v2.42 — Share a season map and inspected gap
+
+- Let a ranking link reopen the map with the selected routes in their original order and the saved gap inspector. Check the saved choices against the requested leg and its Java route segments.
+- **Release check.** Copy an osprey map with two selected routes and an inspected gap. Reopen it at desktop and phone widths, traverse browser history, and check the behaviour of stale choices and links copied with the map closed.
+
 ## Frontend and deployment
 
 Use **React, TypeScript, Vite, and MapLibre GL JS**. React handles the timeline, filters, and bird inspector. MapLibre handles the basemap, trails, and moving markers with GeoJSON layers. Update the map layers directly between frames so the React interface only renders when its visible state changes. [Vite guide](https://vite.dev/guide/) · [MapLibre route animation example](https://maplibre.org/maplibre-gl-js/docs/examples/animate-a-point-along-a-route/)

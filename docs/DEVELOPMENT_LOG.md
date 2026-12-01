@@ -2,6 +2,13 @@
 
 Add the newest dated entry at the top. Record the change or question, what we tried, what the evidence showed, and the next step. Link the relevant commit, demo, screenshot, or benchmark so a future reader can trace the outcome.
 
+## 2026-12-01 — Share a season map and inspected gap
+
+- **Link.** A link copied with the map open carries the birds in selection order and the inspected gap, identified by its track and first UTC fix. Opening the link fits the map to the leg interval with the saved markers highlighted. [Open the 11-hour osprey gap](http://localhost:8080/?left=osprey-2008%2Fosprey-74991&right=osprey-2009%2Fosprey-74991&chart=latitude-crossings&crossingSeason=osprey-autumn-2008&seasonLegMetric=coverage&seasonLegFrom=24.5&seasonLegTo=10&seasonLegMap=1&seasonLegTrack=osprey-2008%2Fosprey-74991&seasonLegTrack=osprey-2008%2Fosprey-74990&seasonLegGap=osprey-2008%2Fosprey-74991%2F1221674400000#season-crossings)
+- **Restore.** The ranking accepts up to two measured tracks and looks for the requested gap in Java’s route segments. For an unavailable gap, the link opens the map with the valid routes.
+- **Verification.** Chrome at 1,440 and 320 pixels restored both osprey routes in selection order with the 11-hour gap. The checks covered Back and Forward, empty maps, stale choices, and the existing route and gap controls. All 51 Java tests, 13 frontend tests, and six packaged smoke checks passed.
+- **Next.** Add a map view that compares GPS coverage across all measured routes in the season.
+
 ## 2026-12-01 — Select season routes and inspect GPS gaps
 
 - **Selection.** The map and ranking use the same two-bird selection. Clicking an overlapping route opens a chooser, and the selected birds are available for paired replay. [Map instructions](../README.md#bird-airspace)

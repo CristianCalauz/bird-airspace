@@ -22,12 +22,6 @@ export function SeasonCrossingLegs({ tracks, season, direction, latitude, metric
   const legId = useId();
   const mapId = useId();
   const [chosenIndex, setChosenIndex] = useState<number>();
-  const [selection, setSelection] = useState<string[]>([]);
-  const [showMap, setShowMap] = useState(false);
-  const toggleTrack = useCallback((track: string) => {
-    setSelection(current => current.includes(track) ? current.filter(key => key !== track)
-      : current.length < 2 ? [...current, track] : current);
-  }, []);
   const marks = tracks[0]?.crossings ?? [];
   const options = marks.slice(0, -1);
   const reference = marks.findIndex(mark => mark.latitude === latitude);
@@ -47,6 +41,17 @@ export function SeasonCrossingLegs({ tracks, season, direction, latitude, metric
     const coverage = leg.observedMillis / elapsed;
     return [{ ...track, start, finish: finish.crossing, leg, elapsed, coverage, value: distanceMetric ? leg.km : coverage }];
   }).sort((first, second) => second.value - first.value || first.name.localeCompare(second.name));
+  const linkedMap = linkedIndex >= 0 ? initialRanking?.map : undefined;
+  const [selection, setSelection] = useState(() =>
+    linkedMap?.tracks.filter(track => rows.some(row => row.track === track)).slice(0, 2) ?? []);
+  const [showMap, setShowMap] = useState(() => Boolean(linkedMap && rows.length));
+  const linkedGap = linkedMap?.gapId;
+  const [gapId, setGapId] = useState(() => selection.some(track => linkedGap?.startsWith(`${track}/`)) ? linkedGap : undefined);
+  const toggleTrack = useCallback((track: string) => {
+    setSelection(current => current.includes(track) ? current.filter(key => key !== track)
+      : current.length < 2 ? [...current, track] : current);
+  }, []);
+  const sharedMap = showMap && rows.length > 0 ? { tracks: selection, gapId } : undefined;
   const download = ranking && seasonLegSummaryDownload(ranking, rows);
   const maximum = distanceMetric ? rows[0]?.value || 1 : 1;
   const left = rows.find(row => row.track === selection[0]);
@@ -63,6 +68,7 @@ export function SeasonCrossingLegs({ tracks, season, direction, latitude, metric
         <select id={legId} value={index} onChange={event => {
           setChosenIndex(Number(event.target.value));
           setSelection([]);
+          setGapId(undefined);
         }}>
           {options.map((mark, position) => <option key={mark.latitude} value={position}>{legLabel(position)}</option>)}
         </select>
@@ -74,13 +80,17 @@ export function SeasonCrossingLegs({ tracks, season, direction, latitude, metric
         if (leg) onCompare(leg, { left: left.track, right: right.track });
       }}><Play size={14} aria-hidden="true" /> Replay selected legs</button>}
       {ranking && <ShareLink title="Share season ranking" label="Season ranking link"
-        description="Open this season and leg with the current ranking metric." getUrl={() => rankingUrl(ranking)} />}
+        description={sharedMap ? 'Open the leg map with this ranking’s current selection.' : 'Open this season and leg with the current ranking metric.'}
+        getUrl={() => rankingUrl({ ...ranking, map: sharedMap })} />}
       {download && <a className="atlas-action" href={download.href} download={download.filename}
         aria-label={`Download season CSV for ${legLabel(index)}`}>
         <Download size={14} aria-hidden="true" /> Download season CSV
       </a>}
       {rows.length > 0 && <button type="button" className="atlas-action" aria-expanded={showMap} aria-controls={mapId}
-        onClick={() => setShowMap(current => !current)}>
+        onClick={() => {
+          if (showMap) setGapId(undefined);
+          setShowMap(!showMap);
+        }}>
         <Map size={14} aria-hidden="true" /> {showMap ? 'Hide leg map' : 'Show leg map'}
       </button>}
     </div>
@@ -90,7 +100,7 @@ export function SeasonCrossingLegs({ tracks, season, direction, latitude, metric
     {rows.length > 0 && <div id={mapId}>
       {showMap && ranking && <Suspense fallback={<p className="comparison-note" role="status">Loading the leg map…</p>}>
         <LegMap key={index} season={season} direction={direction} from={ranking.from} to={ranking.to}
-          selected={selection} onToggle={toggleTrack} />
+          selected={selection} onToggle={toggleTrack} gapId={gapId} onGapChange={setGapId} />
       </Suspense>}
     </div>}
     {rows.length > 0 && <>

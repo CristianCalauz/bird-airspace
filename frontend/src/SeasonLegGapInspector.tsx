@@ -19,8 +19,10 @@ export function SeasonLegGapInspector({ gaps, activeGap, onSelect, onFit }: {
   const panelId = useId();
   const panel = useRef<HTMLElement>(null);
   const open = Boolean(activeGap);
+  const wasOpen = useRef(open);
   useEffect(() => {
-    if (open) panel.current?.scrollIntoView({ block: 'nearest' });
+    if (open && !wasOpen.current) panel.current?.scrollIntoView({ block: 'nearest' });
+    wasOpen.current = open;
   }, [open]);
 
   if (!gaps.length) return null;

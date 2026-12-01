@@ -12,7 +12,13 @@ export type ComparisonLayer = 'movement' | 'speed' | 'wind' | 'direction' | 'alt
 export type ReplaySide = 'left' | 'right';
 export type PositionFocus = 'positions' | 'follow';
 export type ReplayTimes = { left: number; right: number };
-export type SeasonRankingSelection = { season: string; metric: 'distance' | 'coverage'; from: number; to: number };
+export type SeasonRankingSelection = {
+  season: string;
+  metric: 'distance' | 'coverage';
+  from: number;
+  to: number;
+  map?: { tracks: string[]; gapId?: string };
+};
 export type ComparisonSelection = {
   left: string;
   right: string;
@@ -118,7 +124,19 @@ function readSeasonRanking(query: URLSearchParams, cohorts: Cohort[], direction:
   if (metric !== 'distance' && metric !== 'coverage') return;
   if (from === undefined || to === undefined || !followsCrossingDirection(from, to, direction)) return;
   if (customLatitudes && (from !== customLatitudes.from || to !== customLatitudes.to)) return;
-  return { season, metric, from, to };
+  const ranking: SeasonRankingSelection = { season, metric, from, to };
+  if (query.get('seasonLegMap') !== '1') return ranking;
+
+  const available = new Set(cohorts.filter(cohort => cohort.season.id === season)
+    .flatMap(cohort => cohort.birds.map(bird => `${cohort.id}/${bird.id}`)));
+  const tracks = [...new Set(query.getAll('seasonLegTrack').filter(track => available.has(track)))];
+  const requestedGap = query.get('seasonLegGap') ?? '';
+  const separator = requestedGap.lastIndexOf('/');
+  const stamp = requestedGap.slice(separator + 1);
+  const time = unsignedInteger(stamp);
+  const gapId = tracks.includes(requestedGap.slice(0, separator)) && Number.isFinite(time) && String(time) === stamp
+    ? requestedGap : undefined;
+  return { ...ranking, map: { tracks, gapId } };
 }
 
 function requestedComparison(search: string) {
@@ -246,6 +264,11 @@ export function comparisonUrl(selection: ComparisonSelection & { alignment: Alig
     url.searchParams.set('seasonLegMetric', ranking.metric);
     url.searchParams.set('seasonLegFrom', String(ranking.from));
     url.searchParams.set('seasonLegTo', String(ranking.to));
+    if (ranking.map) {
+      url.searchParams.set('seasonLegMap', '1');
+      ranking.map.tracks.forEach(track => url.searchParams.append('seasonLegTrack', track));
+      if (ranking.map.gapId) url.searchParams.set('seasonLegGap', ranking.map.gapId);
+    }
   }
   if (selection.metric === 'separation' && selection.coverage) url.searchParams.set('coverage', selection.coverage);
   if (selection.metric === 'separation' && selection.alignment === 'calendar' && selection.calendarDay !== undefined) {
