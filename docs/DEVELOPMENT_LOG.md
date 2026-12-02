@@ -2,6 +2,12 @@
 
 Add the newest dated entry at the top. Record the change or question, what we tried, what the evidence showed, and the next step. Link the relevant commit, demo, screenshot, or benchmark so a future reader can trace the outcome.
 
+## 2026-12-02 — Package and verify the v2.81 release
+
+- **Package.** Bundled the tested Java 25 jar, standalone scheduling report and SHA-256 checksums from build `82971cb`. The Linux amd64 Jib archive contains the same browser build and all 19 GPS and wind CSVs.
+- **Local release check.** Ran the Jib application layers on the host JDK through a forwarding proxy. The crane and paired replay smoke checks passed with both Java writer modes after retries for a dropped connection, a startup page and an HTTP 503. The health route returned HTTP 200, and the served scheduling report matched the packaged file.
+- **Portfolio.** Updated the two-page project brief with the Gibraltar replay, the Java scheduler recording and the two UTC windows for the osprey GPS gap overlap. When publishing resumes, build and run the Render Dockerfile in GitHub Actions and verify the hosted atlas over HTTPS. [Deployment guide](DEPLOYMENT.md)
+
 ## 2026-12-02 — Replay from a selected GPS gap overlap
 
 - **Replay.** **Replay from overlap start** uses one paired Java command. Each clock starts at the UTC time shown for its route and stops at its original finish crossing. The progress view keeps the full leg. A replay link opens both birds paused at the selected overlap, and returning restores the source comparison.
