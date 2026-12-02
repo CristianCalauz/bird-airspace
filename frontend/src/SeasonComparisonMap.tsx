@@ -88,6 +88,11 @@ function ComparisonCanvas({ groups, from, to, inspection, onInspect, onCompare, 
   }, [gaps, comparedGaps, start, comparedStart]);
   const savedOverlap = inspection?.overlap;
   const activeOverlap = savedOverlap && timeline?.overlaps.find(gap => gap.from === savedOverlap.from && gap.to === savedOverlap.to);
+  const replayPair = comparisonColumns && { left: comparisonColumns[0].track, right: comparisonColumns[1].track };
+  const overlapStart = replay?.to && activeOverlap && {
+    left: replay.from.times.left + activeOverlap.from,
+    right: replay.from.times.right + activeOverlap.from,
+  };
   const activeGap = gaps.find(gap => gap.id === inspection?.gapId);
   const gapLayer = inspectedLayer && gaps.length > 0 ? `${inspectedLayer.id}-gap-fixes` : undefined;
   const nearbyRoutes = visibleRoutes.filter(route => nearby.includes(route.track));
@@ -339,9 +344,9 @@ function ComparisonCanvas({ groups, from, to, inspection, onInspect, onCompare, 
       </div>
       {comparisonColumns && timeline && <SeasonRouteGapTimeline key={`${comparisonColumns[0].track}:${comparisonColumns[1].track}`}
         from={from} to={to} routes={comparisonColumns} routeGaps={timeline.routeGaps} overlaps={timeline.overlaps}
-        selectedOverlap={activeOverlap} onSelectOverlap={selectOverlap} />}
-      {comparisonColumns && replay && <button type="button" className="atlas-action"
-        onClick={() => onCompare(replay, { left: comparisonColumns[0].track, right: comparisonColumns[1].track })}>
+        selectedOverlap={activeOverlap} onSelectOverlap={selectOverlap}
+        onReplayOverlap={replay && replayPair && overlapStart ? () => onCompare(replay, replayPair, { startTimes: overlapStart }) : undefined} />}
+      {replayPair && replay && <button type="button" className="atlas-action" onClick={() => onCompare(replay, replayPair)}>
         <Play size={14} aria-hidden="true" /> Replay compared legs
       </button>}
       {download && <a className="atlas-action" href={download.href} download={download.filename}>

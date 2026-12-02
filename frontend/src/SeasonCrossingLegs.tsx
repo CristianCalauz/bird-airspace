@@ -1,7 +1,7 @@
 import { Download, Map, Palette, Play } from 'lucide-react';
 import { lazy, Suspense, useCallback, useId, useMemo, useRef, useState } from 'react';
 import type { CrossingDirection, MigrationSeason, SeasonCrossingTrack } from './archive';
-import type { SeasonRankingSelection } from './comparisonLinks';
+import type { ReplayTimes, SeasonRankingSelection } from './comparisonLinks';
 import { coverageLabel, elapsedLabel, latitudeLabel, pairedCrossingLeg, sampledDistanceLabel, seasonLegReading, type CrossingReference, type CrossingReplay } from './crossingSamples';
 import { seasonLegSummaryDownload } from './legSummary';
 import { SEASON_LEG_COVERAGE_BANDS, seasonLegCoverageColour, type SeasonHeatmapBand } from './seasonLegCoverage';
@@ -11,8 +11,9 @@ import { SeasonCoverageComparison, type ComparisonInspectionProps } from './Seas
 import { ShareLink } from './ShareLink';
 
 export type SeasonLegMetric = SeasonRankingSelection['metric'];
+export type SeasonCrossingReplayOptions = { returnRanking?: SeasonRankingSelection; startTimes?: ReplayTimes };
 export type CompareSeasonCrossings = (crossing: CrossingReplay, pair: { left: string; right: string },
-  returnRanking?: SeasonRankingSelection) => void;
+  options?: SeasonCrossingReplayOptions) => void;
 const shareViewList = new Intl.ListFormat('en-GB');
 const LegMap = lazy(() => import('./SeasonLegMap').then(
   module => ({ default: module.SeasonLegMap }),
@@ -181,7 +182,7 @@ export function SeasonCrossingLegs({ tracks, season, seasons, direction, customL
         if (showComparisonMap) setComparisonInspection(undefined);
         setShowComparisonMap(!showComparisonMap);
       }} inspection={comparisonInspection} onInspect={setComparisonInspection} activeLeg={index} onViewLeg={viewChartLeg}
-      onCompare={(crossing, pair) => onCompare(crossing, pair, sharedRanking)}
+      onCompare={(crossing, pair, options) => onCompare(crossing, pair, { ...options, returnRanking: sharedRanking })}
       routeSourceUrl={inspection => rankingUrl({ ...sharedRanking, comparisonMap: { inspection } })} />}
     {ranking && <h4 ref={rankingHeading} tabIndex={-1} className="season-leg-ranking-heading">{legLabel(index)} ranking</h4>}
     <p className="comparison-note" role="status"><strong>{rows.length} of {tracks.length} birds have a measured {direction} leg.</strong>

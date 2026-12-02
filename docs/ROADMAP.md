@@ -971,13 +971,20 @@ The local build now includes all 15 white storks and 28,249 retained fixes from 
 - Save both exact elapsed endpoints in the comparison link and restore the UTC windows when the loaded routes contain that interval. Carry the same selection in the PDF and paired replay source links.
 - **Release check.** Copy and reopen a selection at desktop and phone widths. Check swapped and same-season routes, a northbound pair, malformed or stale endpoints, and retrying either route request.
 
+## v2.81 — Replay from a selected GPS gap overlap
+
+- Start both Java replays with one paired command using each route’s UTC overlap start and original finish crossing. Keep the full leg in the progress view.
+- **Release check.** Match both start times and finish limits to Java, verify the shorter northbound leg stops first, and check that a shared replay opens paused at the overlap. Return to the selected overlap and map gap on desktop and phone.
+
+This milestone closes the current development scope. Public launch follows the [deployment guide](DEPLOYMENT.md).
+
 ## Frontend and deployment
 
 Use **React, TypeScript, Vite, and MapLibre GL JS**. React handles the timeline, filters, and bird inspector. MapLibre handles the basemap, trails, and moving markers with GeoJSON layers. Update the map layers directly between frames so the React interface only renders when its visible state changes. [Vite guide](https://vite.dev/guide/) · [MapLibre route animation example](https://maplibre.org/maplibre-gl-js/docs/examples/animate-a-point-along-a-route/)
 
 Open on a full-width map framed around the selected migration corridor. Put the timeline below it and the bird inspector alongside it on wide screens. Keep study and basemap attribution visible. Vite builds the frontend as static assets that Spring Boot serves alongside the Java API. The first deployment can run as one container with the curated data bundled. Choose a hosting service with streaming support when v0.3 needs it. [Spring Boot static content documentation](https://docs.spring.io/spring-boot/reference/web/servlet.html#web.servlet.spring-mvc.static-content)
 
-## Planned expansions
+## Future expansions
 
 | Expansion | What it adds |
 | --- | --- |

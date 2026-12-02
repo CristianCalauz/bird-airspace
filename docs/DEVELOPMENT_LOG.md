@@ -2,6 +2,12 @@
 
 Add the newest dated entry at the top. Record the change or question, what we tried, what the evidence showed, and the next step. Link the relevant commit, demo, screenshot, or benchmark so a future reader can trace the outcome.
 
+## 2026-12-02 — Replay from a selected GPS gap overlap
+
+- **Replay.** **Replay from overlap start** uses one paired Java command. Each clock starts at the UTC time shown for its route and stops at its original finish crossing. The progress view keeps the full leg. A replay link opens both birds paused at the selected overlap, and returning restores the source comparison.
+- **Verification.** Desktop and 320-pixel Chrome matched both start times and finish limits to Java for the osprey pair in both orders, two birds from one season, and the northbound stork and crane pair. The shorter crane replay stopped at 50° N while the stork continued. Reopening and returning from a shared replay restored both clocks and the source selection. All 51 Java tests, 27 frontend tests and six packaged smoke checks passed. [Open the first osprey overlap locally](http://localhost:8080/?left=first%2Flinus-b&right=more%2Fredrunner&chart=latitude-crossings&crossingSeason=osprey-autumn-2009&seasonLegMetric=coverage&seasonLegFrom=24.5&seasonLegTo=10&seasonLegCompare=osprey-autumn-2008&seasonLegCompareMap=1&seasonLegCompareTrack=osprey-2008%2Fosprey-74991&seasonLegCompareGap=osprey-2008%2Fosprey-74991%2F1221674400000&seasonLegCompareWith=osprey-2009%2Fosprey-74991&seasonLegCompareOverlap=29650458%2F69250458#season-crossings)
+- **Release status.** v2.81 completes the current development scope. Public hosting and verification of the live atlas are the remaining release steps. [Deployment guide](DEPLOYMENT.md)
+
 ## 2026-12-01 — Share a selected GPS gap overlap
 
 - **Links.** **Share season ranking** saves both exact elapsed endpoints with the route pair and any open map gap. The loaded pair must contain those endpoints before the atlas opens both UTC windows. A failed route request retains the pending selection for retry.

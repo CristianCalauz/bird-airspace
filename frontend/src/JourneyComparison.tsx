@@ -15,6 +15,7 @@ import type { MatchedLegView } from './mapScale';
 import { PairedReplaySpeed } from './PairedReplaySpeed';
 import { ShareLink } from './ShareLink';
 import { SeparationChart } from './SeparationChart';
+import type { SeasonCrossingReplayOptions } from './SeasonCrossingLegs';
 import { SeasonCrossings } from './SeasonCrossings';
 import { SeasonPairComparison } from './SeasonPairComparison';
 import { SideBySideReplays, type JourneyChoice, type ReplayStart } from './SideBySideReplays';
@@ -578,14 +579,15 @@ export function JourneyComparison({ cohorts, replayReady, onReplay, primary = fa
     pairedHeading.current?.focus({ preventScroll: true });
   }
 
-  function replayCrossing({ from, to }: CrossingReplay, pair?: Pick<ComparisonSelection, 'left' | 'right'>, returnRanking?: SeasonRankingSelection) {
+  function replayCrossing({ from, to }: CrossingReplay, pair?: Pick<ComparisonSelection, 'left' | 'right'>,
+    { returnRanking, startTimes = from.times }: SeasonCrossingReplayOptions = {}) {
     setSelection(current => {
       const layout = current.view === 'chart' ? 'shared' : current.layout;
       const { left, right, alignment, crossingDirection, customLatitudes, legMetric } = current;
       return {
         ...current, ...pair, layout, view: current.view === 'chart' ? 'paired' : current.view,
         focus: layout ? (to ? 'follow' : 'positions') : undefined,
-        calendarTime: undefined, day: undefined, offsetMillis: undefined, startAt: { replayTimes: from.times, until: to?.times },
+        calendarTime: undefined, day: undefined, offsetMillis: undefined, startAt: { replayTimes: startTimes, until: to?.times },
         crossingReference: { from: from.latitude, to: to?.latitude }, matchedLegView: undefined,
         seasonReplayOrigin: returnRanking ? { left, right, alignment, crossingDirection, customLatitudes, legMetric, seasonRanking: returnRanking } : undefined,
       };

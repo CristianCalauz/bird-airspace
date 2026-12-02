@@ -1,4 +1,4 @@
-import { Download } from 'lucide-react';
+import { Download, Play } from 'lucide-react';
 import { useId, useState, type CSSProperties } from 'react';
 import type { CrossingGap } from './archive';
 import { calendarReplayLabel } from './comparisonLinks';
@@ -17,12 +17,13 @@ function overlapRange({ from, to }: CrossingGap) {
   return `${elapsedTime(from)} to ${elapsedTime(to)}`;
 }
 
-function RouteGapOverlapLane({ routes, overlaps, maximum, selected, onSelectOverlap }: {
+function RouteGapOverlapLane({ routes, overlaps, maximum, selected, onSelectOverlap, onReplayOverlap }: {
   routes: SeasonComparisonRoutes;
   overlaps: readonly CrossingGap[];
   maximum: number;
   selected?: CrossingGap;
   onSelectOverlap: (overlap?: CrossingGap) => void;
+  onReplayOverlap?: () => void;
 }) {
   const windowsId = useId();
   const duration = overlaps.reduce((total, gap) => total + gap.to - gap.from, 0);
@@ -65,12 +66,15 @@ function RouteGapOverlapLane({ routes, overlaps, maximum, selected, onSelectOver
             </div>;
           })}
         </div>
+        {onReplayOverlap && <button type="button" className="atlas-action" onClick={onReplayOverlap}>
+          <Play size={14} aria-hidden="true" /> Replay from overlap start
+        </button>}
       </section>}
     </div>
   </div>;
 }
 
-export function SeasonRouteGapTimeline({ from, to, routes, routeGaps, overlaps, selectedOverlap, onSelectOverlap }: {
+export function SeasonRouteGapTimeline({ from, to, routes, routeGaps, overlaps, selectedOverlap, onSelectOverlap, onReplayOverlap }: {
   from: number;
   to: number;
   routes: SeasonComparisonRoutes;
@@ -78,6 +82,7 @@ export function SeasonRouteGapTimeline({ from, to, routes, routeGaps, overlaps, 
   overlaps: readonly CrossingGap[];
   selectedOverlap?: CrossingGap;
   onSelectOverlap: (overlap?: CrossingGap) => void;
+  onReplayOverlap?: () => void;
 }) {
   const headingId = useId();
   const fieldId = useId();
@@ -131,7 +136,7 @@ export function SeasonRouteGapTimeline({ from, to, routes, routeGaps, overlaps, 
         </div>
       </div>)}
       {allGaps.length > 0 && <RouteGapOverlapLane routes={routes} overlaps={overlaps} maximum={maximum}
-        selected={selectedOverlap} onSelectOverlap={onSelectOverlap} />}
+        selected={selectedOverlap} onSelectOverlap={onSelectOverlap} onReplayOverlap={onReplayOverlap} />}
     </div>
     {allGaps.length > 0 ? <>
       <div className="compare-field season-route-gap-choice">
